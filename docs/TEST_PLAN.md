@@ -61,3 +61,14 @@ APK SHA-256 `a0d802c3ed2b06248c73236d376f556a3bfc707eec43faf70ca375accfbe046d`.
 | GitHub Actions APK의 스마트폰 설치 및 터치 | NOT RUN. 사용자는 별도 PB-002 APK에서 스마트폰 설치와 SYSTEM CHECK 성공을 보고했다. |
 
 Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미지정 메시지가 출력됐다. 빌드와 검증 단계는 정상 종료했다. GitHub 러너의 SDK 설치와 Actions 업로드는 로컬 검증 범위에 포함되지 않는다.
+
+## INFRA-001-FIX 실행 기록
+
+2026-12-01 KST. GitHub main의 기준 커밋 `b84493abbfff15a95fb38f24ff32e9b08a6c8dfd`에서 시작했다. Ubuntu 24.04 러너 이미지 문서의 SDK 경로는 `/usr/local/lib/android/sdk`이며 `ANDROID_HOME`과 `ANDROID_SDK_ROOT`가 이 경로를 가리킨다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `actionlint .github/workflows/android-build.yml` | PASS. |
+| 수정된 Prepare Android SDK 스크립트 | PASS. sdkmanager가 PATH에 없는 상태와 빈 SDK 경로에서 공식 도구 다운로드·SHA-256 검증, sdkmanager 12.0 실행, 라이선스 수락, Build-Tools 35.0.0과 Platform-Tools 37.0.3 설치 및 PATH 설정 확인. Cloud에서만 Java 프록시를 지정했다. |
+| 기존 테스트와 APK 내보내기 | PASS. 새 SDK로 기존 headless 테스트, ARM64 APK 빌드, ZIP CRC, 정렬, 서명 및 SHA-256 검증을 수행했다. |
+| GitHub Actions의 수정 워크플로 및 Artifact | NOT RUN. 원격 반영 후 실제 러너에서 성공을 확인해야 한다. |

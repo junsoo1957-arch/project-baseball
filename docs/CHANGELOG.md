@@ -1,5 +1,10 @@
 # 변경 이력
 
+## INFRA-001-FIX · 2026-12-01 KST
+
+- GitHub Actions의 SDK 준비 단계에서 Google Command-line Tools 12.0을 다운로드하고 SHA-256을 검증하도록 변경했다.
+- sdkmanager 경로와 버전을 확인하고, SDK 라이선스와 APK 빌드에 필요한 도구를 구성한다.
+
 ## INFRA-001 · 2026-12-01 KST
 
 - GitHub Actions에서 main 업데이트와 수동 실행으로 ARM64 Android 디버그 APK를 빌드하는 워크플로를 추가했다.
