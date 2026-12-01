@@ -6,6 +6,16 @@ const MatchState = preload("res://scripts/domain/match_state.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
+const EngineModel = preload("res://scripts/domain/plate_appearance_engine.gd")
+const CONFIG_PATH = "res://data/config/plate_appearance_config.json"
+const TEST_SEED := 6006
+const BATCH_SIZE := 1000
+const HISTORY_LIMIT := 8
+
+var _engine := EngineModel.new()
+var _rng := RandomNumberGenerator.new()
+var _distribution: Dictionary = {}
+var _recent := PackedStringArray()
 var _match := MatchState.new()
 var _home: Club
 var _away: Club
@@ -16,6 +26,10 @@ func show_match(home: Club, away: Club, catalog: PlayerCatalog) -> void:
 	_home = home
 	_away = away
 	_catalog = catalog
+	_engine.configure(
+		JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH)),
+		JSON.parse_string(FileAccess.get_file_as_string(PlayerCatalog.TEST_SCHEMA))
+	)
 	_reset()
 
 
@@ -72,10 +86,84 @@ func _refresh() -> void:
 	%Order.text = _order_text(away) + "\n\n" + _order_text(home)
 	%Records.text = _record_text("BATTER", batting, batter) + "\n\n" \
 		+ _record_text("PITCHER", fielding, pitcher)
+	_refresh_probabilities(batting, fielding, batter, pitcher, state)
+
+
+func _refresh_probabilities(batting: Dictionary, fielding: Dictionary, batter: String,
+		pitcher: String, state: Dictionary) -> void:
+	var batter_skills: Dictionary = _player(batting, batter).get("skills", {})
+	var pitcher_skills: Dictionary = _player(fielding, pitcher).get("skills", {})
+	%Abilities.text = "BATTER   " + _skills_text(batter_skills) + "\nPITCHER   " + _skills_text(pitcher_skills)
+	var runners := 0
+	for card_id in state["bases"]:
+		if not card_id.is_empty():
+			runners += 1
+	_distribution = _engine.probabilities(batter_skills, pitcher_skills, state["outs"], runners)
+	%Simulate.disabled = _distribution.is_empty()
+	%RunBatch.disabled = _distribution.is_empty()
+	if _distribution.is_empty():
+		%Expected.text = _engine.last_error
+	else:
+		var lines := PackedStringArray()
+		for outcome in EngineModel.OUTCOMES:
+			lines.append("%s   %.2f%%" % [outcome.capitalize(), _distribution[outcome] * 100.0])
+		%Expected.text = "\n".join(lines)
+	_clear_probability_tests()
+
+
+func _skills_text(skills: Dictionary) -> String:
+	var values := PackedStringArray()
+	for skill in skills:
+		values.append("%s %d" % [skill.capitalize(), skills[skill]])
+	return " · ".join(values)
+
+
+func _simulate_at_bat() -> void:
+	var outcome := _engine.sample(_distribution, _rng)
+	if outcome.is_empty():
+		return
+	var label := outcome.capitalize()
+	_recent.insert(0, label)
+	if _recent.size() > HISTORY_LIMIT:
+		_recent.resize(HISTORY_LIMIT)
+	%AtBatResult.text = "Result: " + label
+	%Recent.text = "Recent: " + ", ".join(_recent)
+
+
+func _run_batch() -> void:
+	if _distribution.is_empty():
+		return
+	var counts: Dictionary = {}
+	for outcome in EngineModel.OUTCOMES:
+		counts[outcome] = 0
+	var batch_rng := RandomNumberGenerator.new()
+	batch_rng.seed = TEST_SEED
+	for index in BATCH_SIZE:
+		var outcome := _engine.sample(_distribution, batch_rng)
+		if outcome.is_empty():
+			%BatchResult.text = "Invalid probability distribution."
+			return
+		counts[outcome] += 1
+	var lines := PackedStringArray(["1,000 trials"])
+	for outcome in EngineModel.OUTCOMES:
+		lines.append("%s   %d (%.1f%%)" % [outcome.capitalize(), counts[outcome], counts[outcome] * 100.0 / BATCH_SIZE])
+	%BatchResult.text = "\n".join(lines)
+
+
+func _clear_probability_tests() -> void:
+	_rng.seed = TEST_SEED
+	_recent.clear()
+	%AtBatResult.text = ""
+	%Recent.text = ""
+	%BatchResult.text = ""
+
+
+func _player(team: Dictionary, card_id: String) -> Dictionary:
+	return _catalog.find_player(team["participants"][card_id]["player_id"])
 
 
 func _player_name(team: Dictionary, card_id: String) -> String:
-	var player := _catalog.find_player(team["participants"][card_id]["player_id"])
+	var player := _player(team, card_id)
 	return player.get("name", "Unknown player")
 
 

@@ -116,6 +116,33 @@ func _run() -> void:
 		printerr("Sample match state was not displayed.")
 		quit(1)
 		return
+	var before_match: Array = []
+	for path in ["%Score", "%Situation", "%FirstBase", "%SecondBase", "%ThirdBase", "%Order", "%Players", "%Records"]:
+		before_match.append(match_screen.get_node(path).text)
+	if "%" not in match_screen.get_node("%Expected").text \
+			or "Contact" not in match_screen.get_node("%Abilities").text \
+			or "Stamina" not in match_screen.get_node("%Abilities").text:
+		printerr("Plate appearance preview is missing.")
+		quit(1)
+		return
+	match_screen.get_node("%Simulate").pressed.emit()
+	match_screen.get_node("%RunBatch").pressed.emit()
+	if "Result:" not in match_screen.get_node("%AtBatResult").text \
+			or "Recent:" not in match_screen.get_node("%Recent").text \
+			or "1,000 trials" not in match_screen.get_node("%BatchResult").text:
+		printerr("Plate appearance test results are missing.")
+		quit(1)
+		return
+	var after_match: Array = []
+	for path in ["%Score", "%Situation", "%FirstBase", "%SecondBase", "%ThirdBase", "%Order", "%Players", "%Records"]:
+		after_match.append(match_screen.get_node(path).text)
+	match_screen.get_node("%ClearTests").pressed.emit()
+	if before_match != after_match or not match_screen.get_node("%BatchResult").text.is_empty() \
+			or not match_screen.get_node("%Recent").text.is_empty() \
+			or not match_screen.get_node("%AtBatResult").text.is_empty():
+		printerr("Plate appearance testing modified the match or did not clear results.")
+		quit(1)
+		return
 	match_screen.get_node("%Reset").pressed.emit()
 	match_screen.get_node("%Back").pressed.emit()
 	if match_screen.visible or not match_button.is_visible_in_tree() \

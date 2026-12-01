@@ -87,6 +87,64 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
+[node name="ProbabilityTitle" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+text = "AT BAT TEST"
+
+[node name="Abilities" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Expected" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Simulate" type="Button" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(0, 68)
+text = "SIMULATE AT BAT"
+
+[node name="AtBatResult" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Recent" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="RunBatch" type="Button" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(0, 68)
+text = "RUN 1000 TESTS"
+
+[node name="BatchResult" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="ClearTests" type="Button" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(0, 68)
+text = "CLEAR TEST RESULTS"
+
 [node name="OrderHeading" type="Label" parent="Layout/Scroll/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
@@ -141,3 +199,6 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/Sample" to="." method="_show_sample"]
 [connection signal="pressed" from="Layout/Reset" to="." method="_reset"]
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
+[connection signal="pressed" from="Layout/Scroll/Content/Simulate" to="." method="_simulate_at_bat"]
+[connection signal="pressed" from="Layout/Scroll/Content/RunBatch" to="." method="_run_batch"]
+[connection signal="pressed" from="Layout/Scroll/Content/ClearTests" to="." method="_clear_probability_tests"]

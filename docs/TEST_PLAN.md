@@ -126,3 +126,28 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 Android 디버그 내보내기 | PASS. ZIP 무결성, 경기 모델과 화면 포함, ARM64, 기존 패키지 ID, 버전 코드 3 및 버전명 0.0.3-dev 확인. |
 | GitHub Actions 실행 및 실제 스마트폰 조작 | NOT RUN. 워크플로에 새 테스트를 추가했으며, 원격 반영 후 고정 서명 빌드로 확인한다. |
+
+## PB-006 실행 기록
+
+2026-12-01 KST. GitHub main의 `2c893f25c9e46d8bd80922a6c6f2307d2e698928`에서 분기했다. Godot 4.7.2를 사용했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` | PASS. 스크립트 파싱 오류가 없었다. |
+| `godot --headless --path . --script res://tests/plate_appearance_test.gd` | PASS. 확률 합, 고정 시드 1,000회 재현, 컨택·파워·제구 효과, 상황·피로도, 극단값, 잘못된 입력·설정, 100,000회 분포 검증. |
+| `player_catalog_test.gd`, `club_test.gd`, `match_state_test.gd`, `smoke_test.gd` headless 실행 | PASS. PB-003~005 회귀, 타석 테스트 출력 및 경기 점수·주자·아웃·타순·기록 보존 검증. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 4, 버전명 0.0.4-dev, ZIP 무결성, 엔진 및 설정 JSON 포함 확인. |
+| GitHub Actions 및 스마트폰 실행 | NOT RUN. 새 테스트를 워크플로에 추가했고 실제 원격 실행과 기기 조작은 남았다. |
+
+고정 시드 6006, 능력치 전부 50, 0아웃·주자 없음·피로도 0인 조건에서 100,000회를 실행했다.
+
+| 결과 | 횟수 | 관측 | 예상 |
+| --- | ---: | ---: | ---: |
+| 삼진 | 22,033 | 22.033% | 22.060% |
+| 볼넷 | 8,019 | 8.019% | 8.010% |
+| 일반 아웃 | 45,203 | 45.203% | 44.986% |
+| 1루타 | 14,879 | 14.879% | 15.003% |
+| 2루타 | 5,395 | 5.395% | 5.471% |
+| 3루타 | 517 | 0.517% | 0.497% |
+| 홈런 | 3,954 | 3.954% | 3.973% |

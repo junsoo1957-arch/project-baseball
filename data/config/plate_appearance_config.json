@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "base_probabilities": {
+    "strikeout": 0.22, "walk": 0.08, "out": 0.45, "single": 0.15,
+    "double": 0.055, "triple": 0.005, "home_run": 0.04
+  },
+  "weights": {
+    "strikeout": {"contact": -0.65, "discipline": -0.25, "velocity": 0.65, "fatigue": -0.3},
+    "walk": {"discipline": 0.7, "control": -0.8, "runners": 0.08, "fatigue": 0.4},
+    "out": {"contact": -0.15, "control": 0.2},
+    "single": {"contact": 0.55, "velocity": -0.35, "control": -0.2, "fatigue": 0.2},
+    "double": {"contact": 0.45, "power": 0.5, "velocity": -0.25, "control": -0.15},
+    "triple": {"contact": 0.4, "power": 0.4, "velocity": -0.25},
+    "home_run": {"contact": 0.3, "power": 0.95, "velocity": -0.35, "control": -0.2, "outs": 0.1}
+  }
+}
