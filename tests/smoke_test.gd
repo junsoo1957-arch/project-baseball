@@ -167,5 +167,72 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("Main scene, system check, player preview, team editor and match screen passed.")
+	var play := current_scene.get_node_or_null("%PlayMatch") as Button
+	if play == null:
+		printerr("PLAY MATCH is missing.")
+		quit(1)
+		return
+	play.pressed.emit()
+	var screen := current_scene.get_node_or_null("PlayMatchScreen") as Control
+	if screen == null or not screen.visible or match_screen.visible:
+		printerr("Play and test screens were not separated.")
+		quit(1)
+		return
+	var timer: Timer = screen.get_node("%PlayTimer")
+	var phase: Label = screen.get_node("%Phase")
+	var pause: Button = screen.get_node("%PauseResume")
+	var speed: OptionButton = screen.get_node("%Speed")
+	screen.get_node("%Start").pressed.emit()
+	screen.get_node("%Next").pressed.emit()
+	screen.get_node("%Auto").pressed.emit()
+	speed.select(2)
+	speed.item_selected.emit(2)
+	if timer.is_stopped() or not timer.one_shot or not is_equal_approx(timer.wait_time, 0.175):
+		printerr("Auto play did not start a single 4× timer.")
+		quit(1)
+		return
+	var before_tick: String = screen.get_node("%Log").text
+	await timer.timeout
+	if screen.get_node("%Log").text == before_tick:
+		printerr("Timer did not advance the match.")
+		quit(1)
+		return
+	pause.pressed.emit()
+	var paused_log: String = screen.get_node("%Log").text
+	await create_timer(0.22).timeout
+	if not timer.is_stopped() or phase.text != "Paused" or screen.get_node("%Log").text != paused_log:
+		printerr("Paused match kept advancing.")
+		quit(1)
+		return
+	pause.pressed.emit()
+	if timer.is_stopped():
+		printerr("Resume did not restart automatic progress.")
+		quit(1)
+		return
+	screen.get_node("%Finish").pressed.emit()
+	var result: String = screen.get_node("%Result").text
+	var records: String = screen.get_node("%Records").text
+	if not timer.is_stopped() or phase.text != "Final" or result not in ["WIN", "LOSS", "DRAW"] \
+			or "Thorn Lark" not in records or "PITCHER" not in records or "HOME RUNS" not in records:
+		printerr("The final screen or edited lineup is incorrect.")
+		quit(1)
+		return
+	screen.get_node("%Start").pressed.emit()
+	screen.get_node("%Auto").pressed.emit()
+	if timer.is_stopped() or screen.get_node("%BoxScore").visible:
+		printerr("Play again did not start a fresh match.")
+		quit(1)
+		return
+	screen.get_node("%Back").pressed.emit()
+	if not timer.is_stopped() or not play.is_visible_in_tree():
+		printerr("Leaving the match did not stop the timer.")
+		quit(1)
+		return
+	await process_frame
+	if is_instance_valid(screen):
+		printerr("The previous play screen and timer were not freed.")
+		quit(1)
+		return
+
+	print("Main scene, developer tools and playable match navigation passed.")
 	quit(0)

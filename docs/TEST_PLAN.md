@@ -164,3 +164,17 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 5, 버전명 0.0.5-dev, APK ZIP 무결성, 규칙 코드와 설정 포함 확인. |
 | GitHub Actions 및 스마트폰 실행 | NOT RUN. 규칙 테스트를 워크플로에 등록했고 원격 반영 후 실제 실행을 확인한다. |
+
+## PB-008 실행 기록
+
+2026-12-01 KST. GitHub main의 `621d3553b978ca022335255be48f8acb199cf2bd`에서 분기했다. Godot 4.7.2를 사용했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` | PASS. 스크립트 파싱 오류가 없었다. |
+| `godot --headless --path . --script res://tests/auto_match_test.gd` | PASS. 전체 자동 경기, 승패·무승부, 새 시드·고정 시드, 라인업 복사, 속도·정지·재개, 빠른 종료, 연속 경기, 안전 한도와 종료 후 변경 거부, 최종 기록 정합성. |
+| 고정 시드 8000~8099로 전체 100경기 | PASS. 홈팀 56승·43패·1무, 연장 14경기, 경기당 63~97타석, 정상 종료 100/100. |
+| 기존 PB-003~007 headless 테스트와 `smoke_test.gd` | PASS. 기존 기능과 분리된 화면, 4배속 일회성 타이머의 실제 진행, 일시 정지·재개, 결과·재경기 및 화면 이탈 시 타이머 해제를 확인했다. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 패키지 ID, 버전 코드 6, 버전명 0.0.6-dev, APK 무결성과 새 화면·서비스 포함을 확인했다. |
+| 실제 GitHub Actions 및 스마트폰 조작 | NOT RUN. 원격 반영 이후 고정 서명 APK로 확인한다. |

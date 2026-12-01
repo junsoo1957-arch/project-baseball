@@ -5,7 +5,8 @@
   },
   "test_defaults": {
     "max_innings": 12,
-    "tie_at_limit": true
+    "tie_at_limit": true,
+    "max_plate_appearances": 512
   },
   "undecided": [
     "plate_appearance_probabilities",

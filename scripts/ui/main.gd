@@ -8,6 +8,9 @@ const TeamScreen = preload("res://scenes/roster/team_screen.tscn")
 const Club = preload("res://scripts/domain/club.gd")
 const MatchScreen = preload("res://scenes/match/match_screen.tscn")
 
+const PlayMatchScreen = preload("res://scenes/match/play_match_screen.tscn")
+
+var _play_screen: Control
 var _club: Club
 var _match_screen: Control
 var _team_screen: Control
@@ -73,12 +76,9 @@ func _on_match_test_pressed() -> void:
 	if not _ensure_club():
 		return
 	if _match_screen == null:
-		var away := TestClubLoader.load_club(_catalog)
+		var away := _load_opponent()
 		if away == null:
-			status_label.text = "Could not load the away test club."
 			return
-		away.club_id = "test-silver-ridge"
-		away.club_name = "Silver Ridge Owls"
 		_match_screen = MatchScreen.instantiate()
 		_match_screen.name = "MatchScreen"
 		add_child(_match_screen)
@@ -86,3 +86,26 @@ func _on_match_test_pressed() -> void:
 		_match_screen.show_match(_club, away, _catalog)
 	$Margins.hide()
 	_match_screen.show()
+
+
+func _load_opponent() -> Club:
+	var away := TestClubLoader.load_club(_catalog)
+	if away == null:
+		status_label.text = "Could not load the away club."
+		return null
+	away.club_id = "test-silver-ridge"
+	away.club_name = "Silver Ridge Owls"
+	return away
+
+
+func _on_play_match_pressed() -> void:
+	if is_instance_valid(_play_screen) or not _ensure_club():
+		return
+	var away := _load_opponent()
+	if away == null:
+		return
+	_play_screen = PlayMatchScreen.instantiate()
+	add_child(_play_screen)
+	_play_screen.back_requested.connect($Margins.show)
+	_play_screen.setup(_club, away, _catalog)
+	$Margins.hide()
