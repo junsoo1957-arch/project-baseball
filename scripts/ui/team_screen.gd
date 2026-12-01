@@ -1,6 +1,7 @@
 extends MarginContainer
 
 signal back_requested
+signal club_changed
 
 const Club = preload("res://scripts/domain/club.gd")
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
@@ -85,6 +86,7 @@ func _choose_card(card_id: String) -> void:
 		return
 	%TeamStatus.text = "%s updated." % _selected_position
 	_refresh()
+	club_changed.emit()
 
 
 func _move_order(offset: int) -> void:
@@ -92,8 +94,13 @@ func _move_order(offset: int) -> void:
 	if _club.move_batter(index, index + offset):
 		%TeamStatus.text = "Batting order updated."
 		_refresh()
+		club_changed.emit()
 
 
 func _on_back_pressed() -> void:
 	hide()
 	back_requested.emit()
+
+
+func show_save_status(message: String) -> void:
+	%TeamStatus.text += "\n" + message

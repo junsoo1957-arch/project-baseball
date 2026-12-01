@@ -12,6 +12,12 @@ const PlayMatchScreen = preload("res://scenes/match/play_match_screen.tscn")
 
 const BalanceScreen = preload("res://scenes/match/balance_screen.tscn")
 
+const ProfileStore = preload("res://scripts/infrastructure/profile_store.gd")
+const SaveScreen = preload("res://scenes/home/save_screen.tscn")
+
+var save_directory := ProfileStore.DEFAULT_DIRECTORY
+var _store: ProfileStore
+var _save_screen: Control
 var _balance_screen: Control
 var _play_screen: Control
 var _club: Club
@@ -22,6 +28,29 @@ var _player_ids := PackedStringArray()
 var _player_index: int = 0
 
 @onready var status_label: Label = %Status
+
+
+func _ready() -> void:
+	if not _catalog.load_files():
+		%SaveStatus.text = _catalog.last_error
+		return
+	_store = ProfileStore.new(_catalog, save_directory)
+	if _store.open_profile():
+		_store.visit()
+		_club = _store.club
+	%SaveStatus.text = _store.status
+
+
+func _notification(what: int) -> void:
+	if _store == null:
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_store.flush_if_needed()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_store.visit()
+	else:
+		return
+	%SaveStatus.text = _store.status
 
 
 func _on_system_check_pressed() -> void:
@@ -53,13 +82,8 @@ func _on_test_players_pressed() -> void:
 func _ensure_club() -> bool:
 	if _club != null:
 		return true
-	if _catalog.player_ids().is_empty() and not _catalog.load_files():
-		status_label.text = _catalog.last_error
-		return false
-	_club = TestClubLoader.load_club(_catalog)
-	if _club == null:
-		status_label.text = "Could not load the test club."
-	return _club != null
+	%SaveStatus.text = "Open SAVE DATA to check the local profile."
+	return false
 
 
 func _on_my_team_pressed() -> void:
@@ -70,6 +94,7 @@ func _on_my_team_pressed() -> void:
 		_team_screen.name = "TeamScreen"
 		add_child(_team_screen)
 		_team_screen.back_requested.connect($Margins.show)
+		_team_screen.club_changed.connect(_on_club_changed)
 		_team_screen.show_club(_club, _catalog)
 	$Margins.hide()
 	_team_screen.show()
@@ -110,6 +135,7 @@ func _on_play_match_pressed() -> void:
 	_play_screen = PlayMatchScreen.instantiate()
 	add_child(_play_screen)
 	_play_screen.back_requested.connect($Margins.show)
+	_play_screen.match_completed.connect(_on_match_completed)
 	_play_screen.setup(_club, away, _catalog)
 	$Margins.hide()
 
@@ -125,3 +151,41 @@ func _on_balance_test_pressed() -> void:
 	_balance_screen.back_requested.connect($Margins.show)
 	_balance_screen.setup(_club, away, _catalog)
 	$Margins.hide()
+
+
+func _on_club_changed() -> void:
+	_store.club_changed()
+	%SaveStatus.text = _store.status
+	_team_screen.show_save_status(_store.status)
+
+
+func _on_match_completed(result: Dictionary) -> void:
+	_store.record_result(result)
+	%SaveStatus.text = _store.status
+	_play_screen.show_save_status(_store.status)
+
+
+func _on_save_data_pressed() -> void:
+	if _store == null or is_instance_valid(_save_screen):
+		return
+	_save_screen = SaveScreen.instantiate()
+	add_child(_save_screen)
+	_save_screen.back_requested.connect(_close_save_screen)
+	_save_screen.profile_replaced.connect(_on_profile_replaced)
+	_save_screen.setup(_store)
+	$Margins.hide()
+
+
+func _close_save_screen() -> void:
+	%SaveStatus.text = _store.status
+	$Margins.show()
+
+
+func _on_profile_replaced() -> void:
+	_club = _store.club
+	for screen in [_team_screen, _match_screen]:
+		if is_instance_valid(screen):
+			remove_child(screen)
+			screen.queue_free()
+	_team_screen = null
+	_match_screen = null

@@ -1,6 +1,7 @@
 extends MarginContainer
 
 signal back_requested
+signal match_completed(result: Dictionary)
 
 const AutoMatch = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
@@ -12,6 +13,8 @@ const PHASE_LABELS := ["Ready to start", "Ready", "Playing", "Paused", "Final", 
 const SIDES := [Match.TeamSide.AWAY, Match.TeamSide.HOME]
 
 var _finishing := false
+var _reported_match_id := ""
+var _save_status := ""
 var _game := AutoMatch.new()
 var _home: Club
 var _away: Club
@@ -49,6 +52,7 @@ func _start() -> void:
 	if _game.is_active():
 		return
 	_timer.stop()
+	_save_status = ""
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema)
 	%Body.scroll_vertical = 0
 	_refresh()
@@ -142,6 +146,11 @@ func _refresh() -> void:
 	%Live.visible = not final
 	%BoxScore.visible = final
 	if final:
+		var id: String = state["match_id"]
+		if id != _reported_match_id:
+			_reported_match_id = id
+			match_completed.emit({"match_id": id, "opponent": away["name"], "result": _game.result(),
+				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)})
 		%Result.text = _game.result()
 		%Records.text = _team_records(away) + "\n\n" + _team_records(home)
 		%Body.scroll_vertical = 0
@@ -182,6 +191,8 @@ func _update_controls() -> void:
 	%Phase.text = _game.error_text if _game.phase == AutoMatch.Phase.ERROR else PHASE_LABELS[_game.phase]
 	if _finishing:
 		%Phase.text = "Finishing… (%d PA)" % _game.plate_appearances
+	elif _game.phase == AutoMatch.Phase.FINAL and not _save_status.is_empty():
+		%Phase.text = "Final · " + _save_status
 
 
 func _inning_scores(state: Dictionary) -> String:
@@ -218,3 +229,8 @@ func _team_records(team: Dictionary) -> String:
 		pitcher["home_runs_allowed"], pitcher["runs_allowed"], pitcher["strikeouts"]
 	])
 	return "\n".join(lines)
+
+
+func show_save_status(message: String) -> void:
+	_save_status = message
+	_update_controls()

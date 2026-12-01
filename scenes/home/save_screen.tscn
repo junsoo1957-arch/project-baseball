@@ -1,0 +1,102 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/save_screen.gd" id="1"]
+
+[node name="SaveScreen" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_bottom = 24
+script = ExtResource("1")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 40
+autowrap_mode = 3
+text = "SAVE DATA"
+
+[node name="Status" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 23
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Layout/Scroll"]
+layout_mode = 2
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Details" type="Label" parent="Layout/Scroll/Body"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 27
+autowrap_mode = 3
+
+[node name="HistoryHeading" type="Label" parent="Layout/Scroll/Body"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 30
+autowrap_mode = 3
+text = "RECENT MATCHES"
+
+[node name="Recent" type="Label" parent="Layout/Scroll/Body"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="SaveNow" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 24
+text = "SAVE NOW"
+
+[node name="Reload" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 24
+text = "RELOAD DATA"
+
+[node name="Reset" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 24
+text = "RESET SAVE DATA"
+
+[node name="Back" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 24
+text = "BACK TO MAIN"
+
+[node name="ConfirmReset" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Reset save data?"
+size = Vector2i(480, 220)
+dialog_text = "This replaces the local profile and match history. Continue?"
+ok_button_text = "RESET DATA"
+
+[connection signal="pressed" from="Layout/SaveNow" to="." method="_save"]
+[connection signal="pressed" from="Layout/Reload" to="." method="_reload"]
+[connection signal="pressed" from="Layout/Reset" to="." method="_ask_reset"]
+[connection signal="pressed" from="Layout/Back" to="." method="_back"]
+[connection signal="confirmed" from="ConfirmReset" to="." method="_reset_confirmed"]

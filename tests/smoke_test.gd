@@ -6,12 +6,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	if change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene"))) != OK:
-		printerr("Main scene did not load.")
-		quit(1)
-		return
-
-	await scene_changed
+	var scene: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
+	var main := scene.instantiate()
+	main.save_directory = "user://test-smoke-" + Crypto.new().generate_random_bytes(8).hex_encode()
+	root.add_child(main)
+	current_scene = main
 	var button := current_scene.get_node_or_null("%SystemCheck") as Button
 	var status := current_scene.get_node_or_null("%Status") as Label
 	if button == null or status == null or button.text != "SYSTEM CHECK" or not status.text.is_empty():
@@ -220,7 +219,7 @@ func _run() -> void:
 		await process_frame
 	var result: String = screen.get_node("%Result").text
 	var records: String = screen.get_node("%Records").text
-	if not timer.is_stopped() or phase.text != "Final" or result not in ["WIN", "LOSS", "DRAW"] \
+	if not timer.is_stopped() or not phase.text.begins_with("Final · Save successful") or result not in ["WIN", "LOSS", "DRAW"] \
 			or "Thorn Lark" not in records or "PITCHER" not in records or "HOME RUNS" not in records:
 		printerr("The final screen or edited lineup is incorrect.")
 		quit(1)
@@ -286,5 +285,40 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("Main scene, developer tools, playable match and balance controls passed.")
+	var save_button := current_scene.get_node_or_null("%SaveData") as Button
+	save_button.pressed.emit()
+	var save_screen := current_scene.get_node_or_null("SaveScreen") as Control
+	if save_screen == null or "Completed: 1" not in save_screen.get_node("%Details").text:
+		printerr("Only the completed user match should have been recorded.")
+		quit(1)
+		return
+	save_screen.get_node("%SaveNow").pressed.emit()
+	save_screen.get_node("%Reload").pressed.emit()
+	if "Completed: 1" not in save_screen.get_node("%Details").text:
+		printerr("Completed match was not reloaded.")
+		quit(1)
+		return
+	save_screen.get_node("%Reset").pressed.emit()
+	var confirm: ConfirmationDialog = save_screen.get_node("%ConfirmReset")
+	if not confirm.visible or "Completed: 1" not in save_screen.get_node("%Details").text:
+		printerr("Reset did not require confirmation.")
+		quit(1)
+		return
+	confirm.hide()
+	confirm.confirmed.emit()
+	if "Completed: 0" not in save_screen.get_node("%Details").text:
+		printerr("Confirmed reset did not clear history.")
+		quit(1)
+		return
+	save_screen.get_node("%Back").pressed.emit()
+	if not save_button.is_visible_in_tree():
+		printerr("Save screen did not restore the main screen.")
+		quit(1)
+		return
+	var directory := ProjectSettings.globalize_path(current_scene.save_directory)
+	for file in DirAccess.get_files_at(directory):
+		DirAccess.remove_absolute(directory.path_join(file))
+	DirAccess.remove_absolute(directory)
+
+	print("Main scene, developer tools, playable match, balance and save controls passed.")
 	quit(0)

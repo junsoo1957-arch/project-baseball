@@ -1,0 +1,129 @@
+extends RefCounted
+## Versioned JSON contract; model reconstruction reuses Club's lineup checks.
+
+const Club = preload("res://scripts/domain/club.gd")
+const Card = preload("res://scripts/domain/player_card.gd")
+const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const VERSION := 1
+const HISTORY_LIMIT := 20
+const RESULT_KEYS := {"WIN": "wins", "LOSS": "losses", "DRAW": "draws"}
+const COUNTERS := ["completed", "wins", "losses", "draws", "runs_for", "runs_against"]
+
+
+static func encode_club(club: Club) -> Dictionary:
+	var cards: Array = []
+	for id in club.card_ids():
+		var card := club.find_card(id)
+		cards.append({"card_instance_id": id, "player_id": card.player_id,
+			"level": card.level, "experience": card.experience})
+	var lineup: Dictionary = {}
+	for position in club.batting_order() + PackedStringArray([club.pitcher_position]):
+		lineup[position] = club.starter_id(position)
+	return {"club_id": club.club_id, "name": club.club_name, "cards": cards,
+		"batting_order": Array(club.batting_order()), "lineup": lineup,
+		"pitcher_position": club.pitcher_position, "reserve_ids": Array(club.reserve_ids())}
+
+
+static func decode_club(data: Variant, catalog: Catalog) -> Club:
+	if data is not Dictionary or not _text(data.get("club_id")) or not _text(data.get("name")) \
+			or not _text(data.get("pitcher_position")) or data.get("batting_order") is not Array \
+			or data["batting_order"].size() != 9 or data.get("lineup") is not Dictionary \
+			or data["lineup"].size() != 10 or data.get("cards") is not Array \
+			or data.get("reserve_ids") is not Array:
+		return null
+	var order := PackedStringArray()
+	for position in data["batting_order"]:
+		if not _text(position) or position in order or position == data["pitcher_position"]:
+			return null
+		order.append(position)
+	var club := Club.new(data["club_id"], data["name"], order, data["pitcher_position"])
+	var roles: Dictionary = {}
+	for item in data["cards"]:
+		if item is not Dictionary or not _text(item.get("card_instance_id")) \
+				or not _text(item.get("player_id")) or not whole(item.get("level"), 1) \
+				or not whole(item.get("experience")):
+			return null
+		var player := catalog.find_player(item["player_id"])
+		var card := Card.new(item["card_instance_id"], item["player_id"])
+		card.level = int(item["level"])
+		card.experience = int(item["experience"])
+		if not club.register_card(card, player):
+			return null
+		roles[card.card_instance_id] = player["role"]
+	for position in order + PackedStringArray([club.pitcher_position]):
+		var id: Variant = data["lineup"].get(position)
+		var role := "pitcher" if position == club.pitcher_position else "batter"
+		if not _text(id) or roles.get(id) != role or not club.assign_starter(position, id).is_empty():
+			return null
+	var reserves := Array(club.reserve_ids())
+	var saved: Array = data["reserve_ids"].duplicate()
+	for id in saved:
+		if not _text(id):
+			return null
+	reserves.sort()
+	saved.sort()
+	return club if reserves == saved else null
+
+
+static func valid_profile(data: Variant) -> bool:
+	if data is not Dictionary or not whole(data.get("schema_version"), 1) \
+			or data["schema_version"] != VERSION or not _text(data.get("user_id")) \
+			or data.get("extensions") is not Dictionary:
+		return false
+	for key in ["created_at", "saved_at", "last_access_at"]:
+		if not whole(data.get(key), 1):
+			return false
+	if data["created_at"] > data["last_access_at"] or data["last_access_at"] > data["saved_at"]:
+		return false
+	var stats: Variant = data.get("matches")
+	if stats is not Dictionary or stats.get("applied_ids") is not Dictionary \
+			or stats.get("recent") is not Array:
+		return false
+	for key in COUNTERS:
+		if not whole(stats.get(key)):
+			return false
+	if stats["completed"] != stats["wins"] + stats["losses"] + stats["draws"] \
+			or stats["completed"] != stats["applied_ids"].size() \
+			or stats["recent"].size() != mini(HISTORY_LIMIT, int(stats["completed"])):
+		return false
+	for id in stats["applied_ids"]:
+		if not _text(id) or stats["applied_ids"][id] is not bool or not stats["applied_ids"][id]:
+			return false
+	var seen: Dictionary = {}
+	var runs_for := 0
+	var runs_against := 0
+	var recent_counts := {"wins": 0, "losses": 0, "draws": 0}
+	for result in stats["recent"]:
+		if not valid_result(result) or not stats["applied_ids"].has(result["match_id"]) \
+				or seen.has(result["match_id"]):
+			return false
+		seen[result["match_id"]] = true
+		runs_for += int(result["runs_for"])
+		runs_against += int(result["runs_against"])
+		recent_counts[RESULT_KEYS[result["result"]]] += 1
+	if stats["completed"] <= HISTORY_LIMIT:
+		return runs_for == stats["runs_for"] and runs_against == stats["runs_against"] \
+			and recent_counts["wins"] == stats["wins"] and recent_counts["losses"] == stats["losses"] \
+			and recent_counts["draws"] == stats["draws"]
+	return runs_for <= stats["runs_for"] and runs_against <= stats["runs_against"] \
+		and recent_counts["wins"] <= stats["wins"] and recent_counts["losses"] <= stats["losses"] \
+		and recent_counts["draws"] <= stats["draws"]
+
+
+static func valid_result(result: Variant) -> bool:
+	if result is not Dictionary or not _text(result.get("match_id")) \
+			or not _text(result.get("opponent")) or not whole(result.get("runs_for")) \
+			or not whole(result.get("runs_against")):
+		return false
+	var ours: int = result["runs_for"]
+	var theirs: int = result["runs_against"]
+	return result.get("result") == ("DRAW" if ours == theirs else ("WIN" if ours > theirs else "LOSS"))
+
+
+static func whole(value: Variant, minimum: int = 0) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) \
+		and value >= minimum and value <= 9007199254740991 and value == floor(value)
+
+
+static func _text(value: Variant) -> bool:
+	return value is String and not value.strip_edges().is_empty() and value == value.strip_edges()

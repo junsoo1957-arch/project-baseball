@@ -192,3 +192,19 @@ GitHub main의 `32933faa9ab1977a460e7b60187d0f28a2fb962b`에서 분기했다. Go
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 7, 버전명 0.0.7-dev, APK ZIP 무결성 및 분석 화면 리소스 확인. |
 | 실제 GitHub Actions 및 스마트폰 성능 검증 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |
+
+## PB-010 실행 기록
+
+GitHub main의 `c0264029def49f93ce843541ef3b06b01b4e579c`에서 분기했다. Godot 4.7.2로 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` | PASS. 스크립트 파싱 및 임포트. |
+| `godot --headless --path . --script res://tests/profile_store_test.gd` | PASS. 새 프로필, 카드 ID·중복 선수·성장 기초값·교체·타순, 20건 제한, 경기 ID 중복 억제, 별도 Godot 프로세스에서 실제 화면 복원. |
+| 저장 실패 및 복구 테스트 | PASS. 임시 쓰기·본문 교체 실패 시 기존 본문과 정상 백업 보호, 경기 집계 재시도, 손상 본문 복구, 잘못된 선수·카드 참조와 미래 본문·백업 거부, 두 저장본 손상 시 자동 초기화 방지. |
+| PB-003~009 headless 회귀 및 `smoke_test.gd` | PASS. 라인업 자동 저장과 실제 완료 경기 1건, 테스트 경기 미집계, 수동 저장·불러오기, 확인 팝업 선행 및 사용자 확인 후 초기화. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. 저장 검증을 Android 워크플로에 추가했다. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 8, 버전명 0.0.8-dev, APK ZIP 무결성과 저장 코드 포함 확인. 사용자 저장 파일은 APK에 포함되지 않았다. |
+| 실제 GitHub Actions 및 스마트폰 재부팅·같은 서명 업데이트 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |
+
+테스트는 `user://test-profile-*`과 `user://test-smoke-*`를 사용했으며 전체 테스트 실행에는 별도 XDG 데이터 디렉터리를 사용했다.
