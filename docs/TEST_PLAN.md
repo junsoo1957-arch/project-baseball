@@ -178,3 +178,17 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 Android 디버그 내보내기 | PASS. ARM64, 패키지 ID, 버전 코드 6, 버전명 0.0.6-dev, APK 무결성과 새 화면·서비스 포함을 확인했다. |
 | 실제 GitHub Actions 및 스마트폰 조작 | NOT RUN. 원격 반영 이후 고정 서명 APK로 확인한다. |
+
+## PB-009 실행 기록
+
+GitHub main의 `32933faa9ab1977a460e7b60187d0f28a2fb962b`에서 분기했다. Godot 4.7.2로 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` | PASS. 스크립트 파싱 및 임포트. |
+| `godot --headless --path . --script res://tests/balance_report.gd` | PASS. 기준 및 능력치 교차 축소 검사, 시드 재현, 안전 오류·시드·상태 격리 확인. GitHub Actions에 이 명령을 추가했다. |
+| `godot --headless --path . --script res://tests/balance_report.gd -- --full --output=/tmp/pb009/balance.json` | PASS. [전체 분석 보고서](PB-009_BALANCE_REPORT.md) 및 [통계 JSON](pb-009-balance.json). |
+| PB-003~008 headless 회귀 및 `smoke_test.gd` | PASS. 1,000경기 요청의 부분 진행과 취소, 다음 100경기 완료, 메인 복귀, 메뉴 타이머 및 분할 빠른 완료. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 7, 버전명 0.0.7-dev, APK ZIP 무결성 및 분석 화면 리소스 확인. |
+| 실제 GitHub Actions 및 스마트폰 성능 검증 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |

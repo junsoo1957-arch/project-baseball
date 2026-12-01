@@ -21,6 +21,7 @@ var _engine := EngineModel.new()
 var _match := Match.new()
 var _rng := RandomNumberGenerator.new()
 var _players: Dictionary = {}
+var _outcomes: Dictionary = {}
 var _events: Array[Dictionary] = []
 
 
@@ -30,6 +31,7 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 		return false
 	plate_appearances = 0
 	_events.clear()
+	_outcomes = {Match.TeamSide.AWAY: {}, Match.TeamSide.HOME: {}}
 	_players.clear()
 	error_text = ""
 	_match = Match.new()
@@ -135,6 +137,11 @@ func player_name(card_id: String) -> String:
 	return player.get("name", "—")
 
 
+func outcome_counts(side: int) -> Dictionary:
+	var counts: Dictionary = _outcomes.get(side, {})
+	return counts.duplicate()
+
+
 func recent_events() -> Array[Dictionary]:
 	return _events.duplicate(true)
 
@@ -161,11 +168,14 @@ func _advance() -> bool:
 	var distribution := _engine.probabilities(batter["skills"], pitcher["skills"], before["outs"], runners)
 	if distribution.is_empty():
 		return _fail(_engine.last_error)
-	var event := _match.apply_plate_appearance(_engine.sample(distribution, _rng))
+	var side := _match.batting_side()
+	var outcome := _engine.sample(distribution, _rng)
+	var event := _match.apply_plate_appearance(outcome)
 	if event.is_empty():
 		return _fail("The rules engine rejected the plate appearance.")
 
 	plate_appearances += 1
+	_outcomes[side][outcome] = _outcomes[side].get(outcome, 0) + 1
 	_events.push_front(event)
 	if _events.size() > HISTORY_LIMIT:
 		_events.pop_back()

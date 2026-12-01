@@ -40,7 +40,7 @@ horizontal_alignment = 1
 [node name="Version" type="Label" parent="Margins/Center/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
-text = "Development Build 0.0.6"
+text = "Development Build 0.0.7"
 horizontal_alignment = 1
 
 [node name="Environment" type="Label" parent="Margins/Center/Content"]
@@ -97,8 +97,16 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "PLAY MATCH"
 
+[node name="BalanceTest" type="Button" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "BALANCE TEST"
+
 [connection signal="pressed" from="Margins/Center/Content/SystemCheck" to="." method="_on_system_check_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/TestPlayers" to="." method="_on_test_players_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/MyTeam" to="." method="_on_my_team_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/MatchTest" to="." method="_on_match_test_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/PlayMatch" to="." method="_on_play_match_pressed"]
+[connection signal="pressed" from="Margins/Center/Content/BalanceTest" to="." method="_on_balance_test_pressed"]

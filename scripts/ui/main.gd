@@ -10,6 +10,9 @@ const MatchScreen = preload("res://scenes/match/match_screen.tscn")
 
 const PlayMatchScreen = preload("res://scenes/match/play_match_screen.tscn")
 
+const BalanceScreen = preload("res://scenes/match/balance_screen.tscn")
+
+var _balance_screen: Control
 var _play_screen: Control
 var _club: Club
 var _match_screen: Control
@@ -108,4 +111,17 @@ func _on_play_match_pressed() -> void:
 	add_child(_play_screen)
 	_play_screen.back_requested.connect($Margins.show)
 	_play_screen.setup(_club, away, _catalog)
+	$Margins.hide()
+
+
+func _on_balance_test_pressed() -> void:
+	if is_instance_valid(_balance_screen) or not _ensure_club():
+		return
+	var away := _load_opponent()
+	if away == null:
+		return
+	_balance_screen = BalanceScreen.instantiate()
+	add_child(_balance_screen)
+	_balance_screen.back_requested.connect($Margins.show)
+	_balance_screen.setup(_club, away, _catalog)
 	$Margins.hide()

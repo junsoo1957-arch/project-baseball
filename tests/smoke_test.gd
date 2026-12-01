@@ -210,6 +210,14 @@ func _run() -> void:
 		quit(1)
 		return
 	screen.get_node("%Finish").pressed.emit()
+	if not screen.is_processing() or not phase.text.begins_with("Finishing"):
+		printerr("Quick finish did not schedule frame slices.")
+		quit(1)
+		return
+	for frame in 180:
+		if not screen.is_processing():
+			break
+		await process_frame
 	var result: String = screen.get_node("%Result").text
 	var records: String = screen.get_node("%Records").text
 	if not timer.is_stopped() or phase.text != "Final" or result not in ["WIN", "LOSS", "DRAW"] \
@@ -234,5 +242,49 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("Main scene, developer tools and playable match navigation passed.")
+	var balance := current_scene.get_node_or_null("%BalanceTest") as Button
+	if balance == null:
+		printerr("BALANCE TEST is missing.")
+		quit(1)
+		return
+	balance.pressed.emit()
+	var balance_screen := current_scene.get_node_or_null("BalanceScreen") as Control
+	if balance_screen == null or not balance_screen.visible:
+		printerr("Balance screen did not open.")
+		quit(1)
+		return
+	var progress: ProgressBar = balance_screen.get_node("%Progress")
+	balance_screen.get_node("%Run1000").pressed.emit()
+	for frame in 10:
+		await process_frame
+		if progress.value > 0:
+			break
+	if not balance_screen.is_processing() or progress.value <= 0 or progress.value >= 1000:
+		printerr("Balance batch did not yield with partial progress.")
+		quit(1)
+		return
+	balance_screen.get_node("%Cancel").pressed.emit()
+	var canceled_at := progress.value
+	await process_frame
+	if balance_screen.is_processing() or progress.value != canceled_at \
+			or not balance_screen.get_node("%Status").text.begins_with("Canceled"):
+		printerr("Canceled batch kept running.")
+		quit(1)
+		return
+	balance_screen.get_node("%Run100").pressed.emit()
+	for frame in 600:
+		if not balance_screen.is_processing():
+			break
+		await process_frame
+	if progress.value != 100 or "ERRORS  0" not in balance_screen.get_node("%Results").text:
+		printerr("Balance batch did not complete with statistics.")
+		quit(1)
+		return
+	balance_screen.get_node("%Back").pressed.emit()
+	if not balance.is_visible_in_tree():
+		printerr("Balance screen did not restore the main screen.")
+		quit(1)
+		return
+
+	print("Main scene, developer tools, playable match and balance controls passed.")
 	quit(0)

@@ -6,10 +6,12 @@ const AutoMatch = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const FAST_FINISH_BUDGET_USEC := 4000
 const SPEEDS := [1, 2, 4]
 const PHASE_LABELS := ["Ready to start", "Ready", "Playing", "Paused", "Final", "Error"]
 const SIDES := [Match.TeamSide.AWAY, Match.TeamSide.HOME]
 
+var _finishing := false
 var _game := AutoMatch.new()
 var _home: Club
 var _away: Club
@@ -36,6 +38,7 @@ func _ready() -> void:
 	for speed in SPEEDS:
 		%Speed.add_item("%d× speed" % speed)
 	visibility_changed.connect(_stop_when_hidden)
+	set_process(false)
 
 
 func _read_json(path: String) -> Variant:
@@ -52,12 +55,12 @@ func _start() -> void:
 
 
 func _auto_play() -> void:
-	if _game.auto_play():
+	if not _finishing and _game.auto_play():
 		_schedule()
 
 
 func _pause_resume() -> void:
-	if _game.pause() or _game.resume():
+	if not _finishing and (_game.pause() or _game.resume()):
 		_schedule()
 
 
@@ -74,7 +77,7 @@ func _schedule() -> void:
 
 
 func _on_timeout() -> void:
-	if not is_visible_in_tree():
+	if _finishing or not is_visible_in_tree():
 		return
 	_game.tick()
 	_refresh()
@@ -82,13 +85,30 @@ func _on_timeout() -> void:
 
 
 func _next() -> void:
+	if _finishing:
+		return
 	_game.next_at_bat()
 	_refresh()
 
 
 func _finish() -> void:
+	if _finishing or not _game.is_active():
+		return
 	_timer.stop()
-	_game.finish_match()
+	_game.pause()
+	_finishing = true
+	set_process(true)
+	_update_controls()
+
+
+func _process(_delta: float) -> void:
+	var deadline := Time.get_ticks_usec() + FAST_FINISH_BUDGET_USEC
+	while _game.is_active() and Time.get_ticks_usec() < deadline:
+		if not _game.next_at_bat():
+			break
+	if not _game.is_active():
+		_finishing = false
+		set_process(false)
 	_refresh()
 
 
@@ -96,6 +116,8 @@ func _stop_when_hidden() -> void:
 	if not is_visible_in_tree():
 		_timer.stop()
 		_game.pause()
+		_finishing = false
+		set_process(false)
 
 
 func _back() -> void:
@@ -152,12 +174,14 @@ func _update_controls() -> void:
 	%Start.visible = not active
 	%Start.text = "PLAY AGAIN" if _game.phase == AutoMatch.Phase.FINAL else "START MATCH"
 	%LiveControls.visible = active
-	%Auto.disabled = _game.phase != AutoMatch.Phase.READY
-	%PauseResume.disabled = _game.phase not in [AutoMatch.Phase.AUTO, AutoMatch.Phase.PAUSED]
+	%Auto.disabled = _finishing or _game.phase != AutoMatch.Phase.READY
+	%PauseResume.disabled = _finishing or _game.phase not in [AutoMatch.Phase.AUTO, AutoMatch.Phase.PAUSED]
 	%PauseResume.text = "RESUME" if _game.phase == AutoMatch.Phase.PAUSED else "PAUSE"
-	%Next.disabled = not active or autoplay
-	%Finish.disabled = not active
+	%Next.disabled = _finishing or not active or autoplay
+	%Finish.disabled = _finishing or not active
 	%Phase.text = _game.error_text if _game.phase == AutoMatch.Phase.ERROR else PHASE_LABELS[_game.phase]
+	if _finishing:
+		%Phase.text = "Finishing… (%d PA)" % _game.plate_appearances
 
 
 func _inning_scores(state: Dictionary) -> String:

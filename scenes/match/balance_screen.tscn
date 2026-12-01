@@ -1,0 +1,92 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/balance_screen.gd" id="1"]
+
+[node name="BalanceScreen" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_bottom = 24
+script = ExtResource("1")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 40
+autowrap_mode = 3
+text = "BALANCE TEST"
+
+[node name="Controls" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Run100" type="Button" parent="Layout/Controls"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "RUN 100"
+
+[node name="Run1000" type="Button" parent="Layout/Controls"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "RUN 1,000"
+
+[node name="Progress" type="ProgressBar" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+
+[node name="Status" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 25
+autowrap_mode = 3
+text = "Ready"
+
+[node name="Body" type="ScrollContainer" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Results" type="Label" parent="Layout/Body"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 25
+autowrap_mode = 3
+size_flags_horizontal = 3
+
+[node name="Cancel" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "CANCEL"
+disabled = true
+
+[node name="Back" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "BACK TO MAIN"
+
+[connection signal="pressed" from="Layout/Cancel" to="." method="_cancel"]
+[connection signal="pressed" from="Layout/Back" to="." method="_back"]
