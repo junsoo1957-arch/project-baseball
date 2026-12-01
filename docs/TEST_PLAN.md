@@ -46,3 +46,18 @@
 SDK의 별도 API 플랫폼과 Gradle은 사전 빌드 템플릿 내보내기에 필요하지 않았다. Godot은 대상 SDK와 버전이 같은 Build-Tools를 찾지 못해 35.0.0을 사용했다. 앱 아이콘 미지정으로 템플릿 아이콘을 사용했다. Cloud 샌드박스에서는 편집기 TCP 리스너와 ADB 데몬 시작이 제한됐으며 파일 내보내기와 APK 검증은 완료됐다.
 
 APK SHA-256 `a0d802c3ed2b06248c73236d376f556a3bfc707eec43faf70ca375accfbe046d`.
+
+## INFRA-001 실행 기록
+
+2026-12-01 KST. 원격 main의 PB-002 커밋 `55fabdb299ba827dfd863c93eeb9f020d8330a28`을 기반으로 작성했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `actionlint .github/workflows/android-build.yml` (1.7.7) | PASS. GitHub Actions 문법 및 표현식 검사. |
+| Godot 및 템플릿 설치 단계 | PASS. 공식 다운로드 파일의 SHA-256, Godot 버전, Android 템플릿 버전 및 설정 경로 확인. 첫 로컬 실행에서 템플릿 경로의 상위 디렉터리가 없어 실패했고 디렉터리 생성 후 재검증했다. |
+| 워크플로의 기존 프로젝트 및 headless 테스트 단계 | PASS. Cloud에서 JDK 21과 기존 Android SDK를 사용해 파일·JSON, import, 시작, GDScript 파싱, 버튼 동작을 검증했다. |
+| 워크플로의 로컬 APK 빌드·검증 단계 | PASS. ARM64, 디버그 서명 v2/v3, ZIP CRC, 16KB 정렬 및 SHA-256을 확인했다. |
+| GitHub 호스팅 러너 실행 및 Artifact 업로드·다운로드 | NOT RUN. 원격에 워크플로를 반영한 뒤 실제 실행에서 확인한다. |
+| GitHub Actions APK의 스마트폰 설치 및 터치 | NOT RUN. 사용자는 별도 PB-002 APK에서 스마트폰 설치와 SYSTEM CHECK 성공을 보고했다. |
+
+Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미지정 메시지가 출력됐다. 빌드와 검증 단계는 정상 종료했다. GitHub 러너의 SDK 설치와 Actions 업로드는 로컬 검증 범위에 포함되지 않는다.
