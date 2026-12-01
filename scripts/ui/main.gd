@@ -2,6 +2,10 @@ extends Control
 
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
+const TestClubLoader = preload("res://scripts/infrastructure/test_club_loader.gd")
+const TeamScreen = preload("res://scenes/roster/team_screen.tscn")
+
+var _team_screen: Control
 var _catalog := PlayerCatalog.new()
 var _player_ids := PackedStringArray()
 var _player_index: int = 0
@@ -33,3 +37,21 @@ func _on_test_players_pressed() -> void:
 		lines.append("%s  %d" % [skill.capitalize(), player["skills"][skill]])
 	%PlayerDetails.text = "\n".join(lines)
 	%TestPlayers.text = "NEXT PLAYER"
+
+
+func _on_my_team_pressed() -> void:
+	if _team_screen == null:
+		if _catalog.player_ids().is_empty() and not _catalog.load_files():
+			status_label.text = _catalog.last_error
+			return
+		var club := TestClubLoader.load_club(_catalog)
+		if club == null:
+			status_label.text = "Could not load the test club."
+			return
+		_team_screen = TeamScreen.instantiate()
+		_team_screen.name = "TeamScreen"
+		add_child(_team_screen)
+		_team_screen.back_requested.connect($Margins.show)
+		_team_screen.show_club(club, _catalog)
+	$Margins.hide()
+	_team_screen.show()

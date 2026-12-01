@@ -99,3 +99,17 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 `--export-debug "Android Debug"` | PASS. ZIP 무결성, ARM64 및 패키지 ID, 두 선수 JSON의 원본 일치 및 선수 스크립트 포함 확인. |
 | GitHub Actions 고정 서명과 스마트폰 표시 | NOT RUN. 서명 단계는 INFRA-002 그대로이며, 실제 CI 및 스마트폰 동작은 원격 반영 후 확인한다. |
+
+## PB-004 실행 기록
+
+2026-12-01 KST. GitHub main의 `49acdb5a66ac5444091d7d9d7272e60a3d2a2ec7`을 기준으로 Godot 4.7.2에서 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import`, `--quit-after 3` | PASS. 가져오기 및 정상 시작. Cloud 편집기 TCP와 ADB 제한은 기존과 동일했다. |
+| `godot --headless --path . --script res://tests/player_catalog_test.gd` | PASS. 가상 선수 12명 로딩 및 기존 선수·카드 검증. |
+| `godot --headless --path . --script res://tests/club_test.gd` | PASS. 구단 생성, 카드 등록, 9명 타순과 선발투수·후보, 타순 변경, 유격수·투수 교체, 미보유 카드·부적합 포지션·동일 카드·동일 선수 중복 차단. |
+| `godot --headless --path . --script res://tests/smoke_test.gd` | PASS. SYSTEM CHECK, 선수 미리보기, 팀 화면 이동, 타순 변경, 오류 안내, 후보 교체, 복귀 후 세션 상태 확인. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android ARM64 내보내기 | PASS. APK ZIP 무결성, 패키지 ID, 버전 코드 2, 버전 이름 0.0.2-dev, 구단·선수 JSON과 화면 리소스 확인. |
+| 실제 GitHub Actions 및 Android 스마트폰 조작 | NOT RUN. 원격 반영과 고정 서명 CI 빌드 후 확인한다. |

@@ -7,7 +7,11 @@
       "role": "batter",
       "position": "SS",
       "grade": "B",
-      "skills": {"contact": 72, "power": 55, "discipline": 64}
+      "skills": {
+        "contact": 72,
+        "power": 55,
+        "discipline": 64
+      }
     },
     {
       "player_id": "test-flint-02",
@@ -15,7 +19,11 @@
       "role": "pitcher",
       "position": "SP",
       "grade": "A",
-      "skills": {"velocity": 81, "control": 67, "stamina": 72}
+      "skills": {
+        "velocity": 81,
+        "control": 67,
+        "stamina": 72
+      }
     },
     {
       "player_id": "test-briar-03",
@@ -23,7 +31,119 @@
       "role": "batter",
       "position": "RF",
       "grade": "C",
-      "skills": {"contact": 49, "power": 68, "discipline": 41}
+      "skills": {
+        "contact": 49,
+        "power": 68,
+        "discipline": 41
+      }
+    },
+    {
+      "player_id": "test-moss",
+      "name": "Moss Bracken",
+      "role": "batter",
+      "position": "C",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-ash",
+      "name": "Ash Kestrel",
+      "role": "batter",
+      "position": "1B",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-reed",
+      "name": "Reed Thistle",
+      "role": "batter",
+      "position": "2B",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-gale",
+      "name": "Gale Ember",
+      "role": "batter",
+      "position": "3B",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-birch",
+      "name": "Birch Sable",
+      "role": "batter",
+      "position": "LF",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-rook",
+      "name": "Rook Alder",
+      "role": "batter",
+      "position": "CF",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-dune",
+      "name": "Dune Sorrel",
+      "role": "batter",
+      "position": "DH",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-thorn",
+      "name": "Thorn Lark",
+      "role": "batter",
+      "position": "SS",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 59,
+        "discipline": 58
+      }
+    },
+    {
+      "player_id": "test-cedar",
+      "name": "Cedar Frost",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "C",
+      "skills": {
+        "velocity": 66,
+        "control": 59,
+        "stamina": 61
+      }
     }
   ]
 }

@@ -45,5 +45,55 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("Main scene, system check and player preview passed.")
+	var my_team := current_scene.get_node_or_null("%MyTeam") as Button
+	if my_team == null:
+		printerr("MY TEAM is missing.")
+		quit(1)
+		return
+	my_team.pressed.emit()
+	var team := current_scene.get_node_or_null("TeamScreen") as Control
+	if team == null or not team.visible or team.get_node("%ClubName").text != "Ember Harbor Foxes":
+		printerr("Test team failed to open.")
+		quit(1)
+		return
+	var lineup := team.get_node("%LineupRows")
+	var cards := team.get_node("%CardRows")
+	if lineup.get_child_count() != 10 or cards.get_child_count() != 13:
+		printerr("The team screen did not display the full lineup and roster.")
+		quit(1)
+		return
+	lineup.get_child(0).pressed.emit()
+	team.get_node("%MoveDown").pressed.emit()
+	if not lineup.get_child(1).text.begins_with("▶ 2 · SS"):
+		printerr("Batting order change did not update the team screen.")
+		quit(1)
+		return
+	for row in cards.get_children():
+		if row.text.begins_with("Flint Wren"):
+			row.pressed.emit()
+			break
+	if team.get_node("%TeamStatus").text == "SS updated." or "already" not in team.get_node("%TeamStatus").text:
+		printerr("Invalid selection did not show an error.")
+		quit(1)
+		return
+	for row in cards.get_children():
+		if row.text.begins_with("Thorn Lark"):
+			row.pressed.emit()
+			break
+	if "Thorn Lark" not in lineup.get_child(1).text:
+		printerr("Bench substitution did not update the team screen.")
+		quit(1)
+		return
+	team.get_node("%Back").pressed.emit()
+	if team.visible or not my_team.is_visible_in_tree():
+		printerr("Back did not restore the main screen.")
+		quit(1)
+		return
+	my_team.pressed.emit()
+	if "Thorn Lark" not in lineup.get_child(1).text:
+		printerr("The lineup should persist while the app is open.")
+		quit(1)
+		return
+
+	print("Main scene, system check, player preview and team navigation passed.")
 	quit(0)
