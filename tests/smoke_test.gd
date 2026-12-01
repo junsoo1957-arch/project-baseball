@@ -25,5 +25,25 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("Main scene and system check button passed.")
+	var players := current_scene.get_node_or_null("%TestPlayers") as Button
+	var details := current_scene.get_node_or_null("%PlayerDetails") as Label
+	if players == null or details == null or players.text != "TEST PLAYERS":
+		printerr("Player preview controls are missing.")
+		quit(1)
+		return
+
+	players.pressed.emit()
+	if not ("Cinder Vale" in details.text and "SS" in details.text
+			and "Grade B" in details.text and "Contact  72" in details.text):
+		printerr("Batter preview did not display the expected fields.")
+		quit(1)
+		return
+	players.pressed.emit()
+	if not ("Flint Wren" in details.text and "SP" in details.text
+			and "Grade A" in details.text and "Velocity  81" in details.text):
+		printerr("Pitcher preview did not display the expected fields.")
+		quit(1)
+		return
+
+	print("Main scene, system check and player preview passed.")
 	quit(0)

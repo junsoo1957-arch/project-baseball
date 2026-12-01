@@ -86,3 +86,16 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | 임시 키 정리 | PASS. 서명 단계가 끝난 후 복원된 임시 키가 남아 있지 않았다. |
 | GitHub Actions Secrets 주입 및 Artifact 생성 | NOT RUN. 운영 테스트 키 등록과 GitHub 워크플로 실행이 필요하다. |
 | 스마트폰 업데이트 설치와 저장 데이터 유지 | NOT RUN. 업데이트는 고정 키 APK 두 개로 확인한다. 게임 저장 데이터 검증은 저장 기능 구현 후 진행한다. |
+
+## PB-003 실행 기록
+
+2026-12-01 KST. GitHub main의 `59560e6615915bab977dd934167f8d6116e2eb33`에서 분기했다. Cloud에서 Godot 4.7.2를 사용했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import`, `--quit-after 3`, GDScript `--check-only` | PASS. Cloud 편집기 TCP/ADB 제한 메시지는 기존과 동일했다. |
+| `godot --headless --path . --script res://tests/player_catalog_test.gd` | PASS. JSON 로딩과 조회, 중복 카드의 구별과 독립 성장, 잘못된 포지션·능력치·등급·중복 선수 ID 거부, 실패 시 기존 카탈로그 보존 확인. |
+| `godot --headless --path . --script res://tests/smoke_test.gd` | PASS. SYSTEM CHECK와 타자·투수 미리보기 표시 확인. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 `--export-debug "Android Debug"` | PASS. ZIP 무결성, ARM64 및 패키지 ID, 두 선수 JSON의 원본 일치 및 선수 스크립트 포함 확인. |
+| GitHub Actions 고정 서명과 스마트폰 표시 | NOT RUN. 서명 단계는 INFRA-002 그대로이며, 실제 CI 및 스마트폰 동작은 원격 반영 후 확인한다. |

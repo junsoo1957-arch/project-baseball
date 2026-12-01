@@ -10,6 +10,7 @@ Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F6 대신 �
 godot --headless --path . --editor --import
 godot --headless --path . --quit-after 3
 godot --headless --path . --script res://tests/smoke_test.gd
+godot --headless --path . --script res://tests/player_catalog_test.gd
 python3 tests/check_project.py
 git diff --cached --check
 ```
@@ -17,6 +18,8 @@ git diff --cached --check
 [개발 순서](docs/TASKS.md) · [게임 기획](docs/GDD.md) · [기술 설계](docs/TECH_SPEC.md) · [밸런스](docs/BALANCE.md) · [검증 기록](docs/TEST_PLAN.md) · [변경 이력](docs/CHANGELOG.md)
 
 ## Android에서 확인하기
+
+PB-003 APK에서는 환경 테스트 화면의 **TEST PLAYERS**를 누르면 Cinder Vale의 포지션, 등급과 타격 능력치가 표시됩니다. **NEXT PLAYER**를 누르면 Flint Wren의 투구 능력치와 다음 가상 선수 정보를 차례로 확인할 수 있습니다.
 
 PB-002의 ARM64 테스트 APK는 Android 7.0(API 24) 이상을 대상으로 합니다. APK를 스마트폰의 다운로드 폴더에 저장하고 파일을 엽니다. Android가 요청하면 파일을 연 앱에 **이 출처 허용**을 켠 다음 **설치 → 열기**를 누릅니다. 앱이 세로로 열리고 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시되는지 확인합니다. 기기 모델과 Android 버전, 실행 결과를 기록합니다.
 

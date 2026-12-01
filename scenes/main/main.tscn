@@ -63,4 +63,18 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 23
 horizontal_alignment = 1
 
+[node name="TestPlayers" type="Button" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "TEST PLAYERS"
+
+[node name="PlayerDetails" type="Label" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+
 [connection signal="pressed" from="Margins/Center/Content/SystemCheck" to="." method="_on_system_check_pressed"]
+[connection signal="pressed" from="Margins/Center/Content/TestPlayers" to="." method="_on_test_players_pressed"]

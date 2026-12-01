@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "players": [
+    {
+      "player_id": "test-cinder-01",
+      "name": "Cinder Vale",
+      "role": "batter",
+      "position": "SS",
+      "grade": "B",
+      "skills": {"contact": 72, "power": 55, "discipline": 64}
+    },
+    {
+      "player_id": "test-flint-02",
+      "name": "Flint Wren",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "A",
+      "skills": {"velocity": 81, "control": 67, "stamina": 72}
+    },
+    {
+      "player_id": "test-briar-03",
+      "name": "Briar Fen",
+      "role": "batter",
+      "position": "RF",
+      "grade": "C",
+      "skills": {"contact": 49, "power": 68, "discipline": 41}
+    }
+  ]
+}

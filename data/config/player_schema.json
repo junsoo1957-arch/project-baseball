@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "skill_min": 1,
+  "skill_max": 100,
+  "grades": ["C", "B", "A"],
+  "roles": {
+    "batter": {
+      "positions": ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"],
+      "skills": ["contact", "power", "discipline"]
+    },
+    "pitcher": {
+      "positions": ["SP", "RP"],
+      "skills": ["velocity", "control", "stamina"]
+    }
+  }
+}
