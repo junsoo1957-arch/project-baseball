@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "requirements": {
+    "regulation_innings": 9
+  },
+  "test_defaults": {},
+  "undecided": [
+    "plate_appearance_probabilities",
+    "extra_innings_policy"
+  ]
+}

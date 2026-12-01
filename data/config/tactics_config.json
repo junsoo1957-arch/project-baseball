@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "requirements": {
+    "offense_profiles": [
+      "balanced",
+      "contact",
+      "power"
+    ]
+  },
+  "test_defaults": {},
+  "undecided": [
+    "profile_modifiers"
+  ]
+}

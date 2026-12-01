@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "requirements": {
+    "pitch_types": [
+      "fastball"
+    ],
+    "input": "one_touch"
+  },
+  "test_defaults": {},
+  "undecided": [
+    "pitch_speed",
+    "timing_windows",
+    "ability_modifiers"
+  ]
+}

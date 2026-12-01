@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "requirements": {},
+  "test_defaults": {},
+  "undecided": [
+    "ability_ranges",
+    "experience_curve",
+    "training_costs"
+  ]
+}

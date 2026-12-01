@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "requirements": {},
+  "test_defaults": {
+    "seconds_per_game": 300,
+    "max_elapsed_seconds": 28800
+  },
+  "undecided": [
+    "reward_formula"
+  ]
+}

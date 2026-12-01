@@ -1,0 +1,13 @@
+.godot/
+.import/
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+export_presets.local.cfg
+export_credentials.cfg
+__pycache__/

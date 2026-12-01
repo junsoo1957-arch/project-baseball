@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "requirements": {
+    "free_packs_supported": true
+  },
+  "test_defaults": {},
+  "undecided": [
+    "pack_size",
+    "pool",
+    "draw_weights",
+    "refresh_policy"
+  ]
+}
