@@ -95,5 +95,35 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("Main scene, system check, player preview and team navigation passed.")
+	team.get_node("%Back").pressed.emit()
+	var match_button := current_scene.get_node_or_null("%MatchTest") as Button
+	if match_button == null:
+		printerr("MATCH TEST is missing.")
+		quit(1)
+		return
+	match_button.pressed.emit()
+	var match_screen := current_scene.get_node_or_null("MatchScreen") as Control
+	if match_screen == null or not match_screen.visible \
+			or "INNING 1 · TOP · OUT 0" not in match_screen.get_node("%Situation").text \
+			or "Thorn Lark" not in match_screen.get_node("%Order").text:
+		printerr("Match screen did not open with the edited home lineup.")
+		quit(1)
+		return
+	match_screen.get_node("%Sample").pressed.emit()
+	if "BOTTOM · OUT 1" not in match_screen.get_node("%Situation").text \
+			or "◆" not in match_screen.get_node("%FirstBase").text \
+			or "Plate Appearances: 1" not in match_screen.get_node("%Records").text:
+		printerr("Sample match state was not displayed.")
+		quit(1)
+		return
+	match_screen.get_node("%Reset").pressed.emit()
+	match_screen.get_node("%Back").pressed.emit()
+	if match_screen.visible or not match_button.is_visible_in_tree() \
+			or "TOP · OUT 0" not in match_screen.get_node("%Situation").text \
+			or "◇" not in match_screen.get_node("%FirstBase").text:
+		printerr("Match reset or back navigation failed.")
+		quit(1)
+		return
+
+	print("Main scene, system check, player preview, team editor and match screen passed.")
 	quit(0)

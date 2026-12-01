@@ -1,0 +1,143 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/match_screen.gd" id="1"]
+
+[node name="MatchScreen" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_bottom = 24
+script = ExtResource("1")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Scroll" type="ScrollContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Layout/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+autowrap_mode = 3
+text = "SCOREBOARD"
+horizontal_alignment = 1
+
+[node name="Score" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 3
+
+[node name="Situation" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="SecondBase" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="Middle" type="HBoxContainer" parent="Layout/Scroll/Content"]
+layout_mode = 2
+
+[node name="ThirdBase" type="Label" parent="Layout/Scroll/Content/Middle"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+horizontal_alignment = 1
+size_flags_horizontal = 3
+
+[node name="FirstBase" type="Label" parent="Layout/Scroll/Content/Middle"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+horizontal_alignment = 1
+size_flags_horizontal = 3
+
+[node name="HomePlate" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+text = "◇ HOME"
+horizontal_alignment = 1
+
+[node name="Players" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="OrderHeading" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+autowrap_mode = 3
+text = "BATTING ORDER"
+
+[node name="Order" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="RecordsHeading" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+autowrap_mode = 3
+text = "PLAYER RECORDS"
+
+[node name="Records" type="Label" parent="Layout/Scroll/Content"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Message" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Sample" type="Button" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 24
+text = "LOAD SAMPLE STATE"
+
+[node name="Reset" type="Button" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 24
+text = "RESET MATCH"
+
+[node name="Back" type="Button" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 24
+text = "BACK TO MAIN"
+
+[connection signal="pressed" from="Layout/Sample" to="." method="_show_sample"]
+[connection signal="pressed" from="Layout/Reset" to="." method="_reset"]
+[connection signal="pressed" from="Layout/Back" to="." method="_back"]

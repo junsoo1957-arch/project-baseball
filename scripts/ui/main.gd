@@ -5,6 +5,11 @@ const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const TestClubLoader = preload("res://scripts/infrastructure/test_club_loader.gd")
 const TeamScreen = preload("res://scenes/roster/team_screen.tscn")
 
+const Club = preload("res://scripts/domain/club.gd")
+const MatchScreen = preload("res://scenes/match/match_screen.tscn")
+
+var _club: Club
+var _match_screen: Control
 var _team_screen: Control
 var _catalog := PlayerCatalog.new()
 var _player_ids := PackedStringArray()
@@ -39,19 +44,45 @@ func _on_test_players_pressed() -> void:
 	%TestPlayers.text = "NEXT PLAYER"
 
 
+func _ensure_club() -> bool:
+	if _club != null:
+		return true
+	if _catalog.player_ids().is_empty() and not _catalog.load_files():
+		status_label.text = _catalog.last_error
+		return false
+	_club = TestClubLoader.load_club(_catalog)
+	if _club == null:
+		status_label.text = "Could not load the test club."
+	return _club != null
+
+
 func _on_my_team_pressed() -> void:
 	if _team_screen == null:
-		if _catalog.player_ids().is_empty() and not _catalog.load_files():
-			status_label.text = _catalog.last_error
-			return
-		var club := TestClubLoader.load_club(_catalog)
-		if club == null:
-			status_label.text = "Could not load the test club."
+		if not _ensure_club():
 			return
 		_team_screen = TeamScreen.instantiate()
 		_team_screen.name = "TeamScreen"
 		add_child(_team_screen)
 		_team_screen.back_requested.connect($Margins.show)
-		_team_screen.show_club(club, _catalog)
+		_team_screen.show_club(_club, _catalog)
 	$Margins.hide()
 	_team_screen.show()
+
+
+func _on_match_test_pressed() -> void:
+	if not _ensure_club():
+		return
+	if _match_screen == null:
+		var away := TestClubLoader.load_club(_catalog)
+		if away == null:
+			status_label.text = "Could not load the away test club."
+			return
+		away.club_id = "test-silver-ridge"
+		away.club_name = "Silver Ridge Owls"
+		_match_screen = MatchScreen.instantiate()
+		_match_screen.name = "MatchScreen"
+		add_child(_match_screen)
+		_match_screen.back_requested.connect($Margins.show)
+		_match_screen.show_match(_club, away, _catalog)
+	$Margins.hide()
+	_match_screen.show()

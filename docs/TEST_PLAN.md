@@ -113,3 +113,16 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 Android ARM64 내보내기 | PASS. APK ZIP 무결성, 패키지 ID, 버전 코드 2, 버전 이름 0.0.2-dev, 구단·선수 JSON과 화면 리소스 확인. |
 | 실제 GitHub Actions 및 Android 스마트폰 조작 | NOT RUN. 원격 반영과 고정 서명 CI 빌드 후 확인한다. |
+
+## PB-005 실행 기록
+
+2026-12-01 KST. GitHub main의 `76ebb5494dd03f604123f2cbfffa83a057ecbd68`을 기준으로 Godot 4.7.2에서 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` 및 `--quit-after 3` | PASS. 가져오기와 시작 확인. Cloud 편집기 TCP 및 ADB 제한 메시지는 기존과 같았다. |
+| `godot --headless --path . --script res://tests/match_state_test.gd` | PASS. 초기 상태, 팀 격리, 선발 스냅샷, 이닝·초말·아웃·주자·타순, 기록 초기화, 잘못된 상태·선수 참조 거부 및 종료 검증. |
+| `godot --headless --path . --script res://tests/player_catalog_test.gd`, `res://tests/club_test.gd`, `res://tests/smoke_test.gd` | PASS. PB-003·004 및 SYSTEM CHECK 회귀, 편집된 라인업에서 경기 열기, 샘플 상태·초기화·복귀 검증. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android 디버그 내보내기 | PASS. ZIP 무결성, 경기 모델과 화면 포함, ARM64, 기존 패키지 ID, 버전 코드 3 및 버전명 0.0.3-dev 확인. |
+| GitHub Actions 실행 및 실제 스마트폰 조작 | NOT RUN. 워크플로에 새 테스트를 추가했으며, 원격 반영 후 고정 서명 빌드로 확인한다. |
