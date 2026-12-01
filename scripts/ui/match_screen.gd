@@ -7,6 +7,7 @@ const Club = preload("res://scripts/domain/club.gd")
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
 const EngineModel = preload("res://scripts/domain/plate_appearance_engine.gd")
+const RULES_PATH = "res://data/config/match_config.json"
 const CONFIG_PATH = "res://data/config/plate_appearance_config.json"
 const TEST_SEED := 6006
 const BATCH_SIZE := 1000
@@ -14,9 +15,12 @@ const HISTORY_LIMIT := 8
 
 var _engine := EngineModel.new()
 var _rng := RandomNumberGenerator.new()
+var _game_rng := RandomNumberGenerator.new()
+var _game_log := PackedStringArray()
 var _distribution: Dictionary = {}
 var _recent := PackedStringArray()
 var _match := MatchState.new()
+var _rules_ready := false
 var _home: Club
 var _away: Club
 var _catalog: PlayerCatalog
@@ -30,28 +34,71 @@ func show_match(home: Club, away: Club, catalog: PlayerCatalog) -> void:
 		JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH)),
 		JSON.parse_string(FileAccess.get_file_as_string(PlayerCatalog.TEST_SCHEMA))
 	)
+	_rules_ready = _match.configure_rules(JSON.parse_string(FileAccess.get_file_as_string(RULES_PATH)))
+	if not _rules_ready:
+		%Message.text = "Invalid match rules configuration."
+		%PlayNext.disabled = true
+		%ForceResult.disabled = true
+		return
+	for outcome in EngineModel.OUTCOMES:
+		%ForcedOutcome.add_item(outcome.capitalize())
 	_reset()
 
 
 func _reset() -> void:
+	if not _rules_ready:
+		return
 	var match_id := Crypto.new().generate_random_bytes(16).hex_encode()
 	if not _match.start(match_id, _away, _home):
 		%Message.text = "Could not initialize the match lineup."
 		return
+	_game_rng.seed = TEST_SEED
+	_game_log.clear()
+	%GameLog.text = ""
 	%Message.text = "Match state test"
 	_refresh()
 
 
 func _show_sample() -> void:
-	var order: PackedStringArray = _match.team_state(MatchState.TeamSide.HOME).get("batting_order", [])
-	if order.size() < 3:
+	if not _rules_ready:
 		return
-	_match.set_situation(2, MatchState.Half.BOTTOM, 1, PackedStringArray([order[0], "", order[1]]))
-	_match.set_batting_index(MatchState.TeamSide.HOME, 2)
-	_match.set_inning_runs(MatchState.TeamSide.HOME, 1, 1)
-	_match.set_stat(MatchState.TeamSide.HOME, order[2], "plate_appearances", 1)
-	_match.set_stat(MatchState.TeamSide.AWAY, _match.current_pitcher_id(), "batters_faced", 1)
+	_reset()
+	for outcome in ["out", "out", "out", "home_run", "out", "out", "out", "out", "out", "out",
+			"double", "single", "out"]:
+		if _match.apply_plate_appearance(outcome).is_empty():
+			%Message.text = "Could not load the sample state."
+			return
 	%Message.text = "Sample state loaded."
+	_refresh()
+
+
+func _play_next() -> void:
+	var outcome := _engine.sample(_distribution, _game_rng)
+	_apply_live_result(outcome, "RANDOM")
+
+
+func _force_result() -> void:
+	var index: int = %ForcedOutcome.selected
+	if index >= 0 and index < EngineModel.OUTCOMES.size():
+		_apply_live_result(EngineModel.OUTCOMES[index], "FORCED TEST")
+
+
+func _apply_live_result(outcome: String, source: String) -> void:
+	var team := _match.team_state(_match.batting_side())
+	var batter := _player_name(team, _match.current_batter_id())
+	var event := _match.apply_plate_appearance(outcome)
+	if event.is_empty():
+		%Message.text = "Plate appearance rejected."
+		return
+	var half := "TOP" if event["half"] == MatchState.Half.TOP else "BOTTOM"
+	var line := "%s · %d %s · %s: %s · %d run(s)" % [
+		source, event["inning"], half, batter, outcome.capitalize(), event["runs"],
+	]
+	_game_log.insert(0, line)
+	if _game_log.size() > HISTORY_LIMIT:
+		_game_log.resize(HISTORY_LIMIT)
+	%GameLog.text = "\n".join(_game_log)
+	%Message.text = "Plate appearance applied."
 	_refresh()
 
 
@@ -87,6 +134,14 @@ func _refresh() -> void:
 	%Records.text = _record_text("BATTER", batting, batter) + "\n\n" \
 		+ _record_text("PITCHER", fielding, pitcher)
 	_refresh_probabilities(batting, fielding, batter, pitcher, state)
+	var finished: bool = state["status"] == MatchState.Status.FINISHED
+	%PlayNext.disabled = finished or _distribution.is_empty()
+	%ForceResult.disabled = finished
+	if finished:
+		var away_score := _match.score(MatchState.TeamSide.AWAY)
+		var home_score := _match.score(MatchState.TeamSide.HOME)
+		var result: String = home["name"] if home_score > away_score else away["name"]
+		%Message.text = "Final · Tie" if home_score == away_score else "Final · " + result + " wins"
 
 
 func _refresh_probabilities(batting: Dictionary, fielding: Dictionary, batter: String,

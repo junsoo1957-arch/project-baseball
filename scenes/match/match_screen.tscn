@@ -87,6 +87,32 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
+[node name="PlayNext" type="Button" parent="Layout/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(0, 68)
+text = "PLAY NEXT AT BAT"
+
+[node name="ForcedOutcome" type="OptionButton" parent="Layout/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(0, 68)
+
+[node name="ForceResult" type="Button" parent="Layout/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(0, 68)
+text = "APPLY FORCED TEST RESULT"
+
+[node name="GameLog" type="Label" parent="Layout/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
 [node name="ProbabilityTitle" type="Label" parent="Layout/Scroll/Content"]
 layout_mode = 2
 unique_name_in_owner = true
@@ -202,3 +228,5 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/Scroll/Content/Simulate" to="." method="_simulate_at_bat"]
 [connection signal="pressed" from="Layout/Scroll/Content/RunBatch" to="." method="_run_batch"]
 [connection signal="pressed" from="Layout/Scroll/Content/ClearTests" to="." method="_clear_probability_tests"]
+[connection signal="pressed" from="Layout/Scroll/Content/PlayNext" to="." method="_play_next"]
+[connection signal="pressed" from="Layout/Scroll/Content/ForceResult" to="." method="_force_result"]

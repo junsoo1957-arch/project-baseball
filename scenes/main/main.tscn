@@ -40,7 +40,7 @@ horizontal_alignment = 1
 [node name="Version" type="Label" parent="Margins/Center/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
-text = "Development Build 0.0.4"
+text = "Development Build 0.0.5"
 horizontal_alignment = 1
 
 [node name="Environment" type="Label" parent="Margins/Center/Content"]

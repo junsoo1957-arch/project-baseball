@@ -63,13 +63,17 @@ func _initialize() -> void:
 		and match_state.team_state(h)["records"][home_order[0]]["hits"] == 0, "Snapshot changed externally.")
 
 	var bases := PackedStringArray([home_order[0], "", home_order[1]])
+	_check(match_state.set_batting_index(h, 2), "Could not set up home batter.")
 	_check(match_state.set_situation(2, Match.Half.BOTTOM, 2, bases), "Valid bottom-half state rejected.")
 	_check(match_state.set_batting_index(h, 2) and match_state.current_batter_id() == home_order[2]
 		and match_state.current_pitcher_id() == away_state["pitcher_id"]
 		and match_state.team_state(a)["batting_index"] == 0, "Teams share a batting index or wrong current participants.")
 	_check(match_state.set_inning_runs(h, 1, 3) and match_state.set_inning_runs(h, 2, 1)
 		and match_state.score(h) == 4 and match_state.score(a) == 0, "Inning scores are not independent.")
-	_check(match_state.set_stat(h, home_order[2], "hits", 1)
+	_check(match_state.set_stat(h, home_order[2], "plate_appearances", 1)
+		and match_state.set_stat(h, home_order[2], "at_bats", 1)
+		and match_state.set_stat(h, home_order[2], "hits", 1)
+		and match_state.set_stat(a, away_state["pitcher_id"], "batters_faced", 1)
 		and match_state.set_stat(a, away_state["pitcher_id"], "hits_allowed", 1)
 		and match_state.team_state(a)["records"][away_order[2]]["hits"] == 0, "Player records are not independent.")
 

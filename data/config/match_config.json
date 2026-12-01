@@ -3,7 +3,10 @@
   "requirements": {
     "regulation_innings": 9
   },
-  "test_defaults": {},
+  "test_defaults": {
+    "max_innings": 12,
+    "tie_at_limit": true
+  },
   "undecided": [
     "plate_appearance_probabilities",
     "extra_innings_policy"

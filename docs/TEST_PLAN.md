@@ -151,3 +151,16 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | 2루타 | 5,395 | 5.395% | 5.471% |
 | 3루타 | 517 | 0.517% | 0.497% |
 | 홈런 | 3,954 | 3.954% | 3.973% |
+
+## PB-007 실행 기록
+
+2026-12-01 KST. GitHub main의 `17c17f1682bdfcb45ac27b06f72d3144aaab7d23`에서 분기했다. Godot 4.7.2를 사용했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` | PASS. 스크립트 파싱 오류가 없었다. |
+| `godot --headless --path . --script res://tests/match_rules_test.gd` | PASS. 주자 점유 8종 × 타석 결과 7종, 만루·비강제 볼넷 및 만루 홈런, 타순 순환과 공수 교대, 9회 초·말 종료, 원정 승리, 연장 끝내기·무승부, 기록 정합성, 잘못된 입력과 종료 후 변경 차단. |
+| `player_catalog_test.gd`, `club_test.gd`, `match_state_test.gd`, `plate_appearance_test.gd`, `smoke_test.gd` headless 실행 | PASS. PB-003~006 회귀, 테스트 버튼의 경기 상태 격리, 강제 홈런 득점, 확률 적용 로그 구분, 초기화. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 5, 버전명 0.0.5-dev, APK ZIP 무결성, 규칙 코드와 설정 포함 확인. |
+| GitHub Actions 및 스마트폰 실행 | NOT RUN. 규칙 테스트를 워크플로에 등록했고 원격 반영 후 실제 실행을 확인한다. |

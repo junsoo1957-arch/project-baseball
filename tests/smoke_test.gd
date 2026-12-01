@@ -112,7 +112,7 @@ func _run() -> void:
 	match_screen.get_node("%Sample").pressed.emit()
 	if "BOTTOM · OUT 1" not in match_screen.get_node("%Situation").text \
 			or "◆" not in match_screen.get_node("%FirstBase").text \
-			or "Plate Appearances: 1" not in match_screen.get_node("%Records").text:
+			or "Plate Appearances: 0" not in match_screen.get_node("%Records").text:
 		printerr("Sample match state was not displayed.")
 		quit(1)
 		return
@@ -143,11 +143,26 @@ func _run() -> void:
 		printerr("Plate appearance testing modified the match or did not clear results.")
 		quit(1)
 		return
+	match_screen.get_node("%ForcedOutcome").select(6)
+	match_screen.get_node("%ForceResult").pressed.emit()
+	if "FORCED TEST" not in match_screen.get_node("%GameLog").text \
+			or "Home Run" not in match_screen.get_node("%GameLog").text \
+			or "Ember Harbor Foxes   4" not in match_screen.get_node("%Score").text:
+		printerr("Forced home run did not score both runners and the batter.")
+		quit(1)
+		return
+	match_screen.get_node("%PlayNext").pressed.emit()
+	if not match_screen.get_node("%GameLog").text.begins_with("RANDOM") \
+			or "FORCED TEST" not in match_screen.get_node("%GameLog").text:
+		printerr("Probability-based play and forced play were not distinguished.")
+		quit(1)
+		return
 	match_screen.get_node("%Reset").pressed.emit()
 	match_screen.get_node("%Back").pressed.emit()
 	if match_screen.visible or not match_button.is_visible_in_tree() \
 			or "TOP · OUT 0" not in match_screen.get_node("%Situation").text \
-			or "◇" not in match_screen.get_node("%FirstBase").text:
+			or "◇" not in match_screen.get_node("%FirstBase").text \
+			or not match_screen.get_node("%GameLog").text.is_empty():
 		printerr("Match reset or back navigation failed.")
 		quit(1)
 		return
