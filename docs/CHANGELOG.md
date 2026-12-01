@@ -1,5 +1,11 @@
 # 변경 이력
 
+## INFRA-002 · 2026-12-01 KST
+
+- GitHub Actions에서 등록된 PKCS#12 테스트 키로 APK를 서명하도록 변경했다.
+- 누락된 서명 Secret을 보고하고, APK 체크섬과 함께 공개 서명 인증서 지문을 제공한다.
+- Termux 키 생성, Secrets 등록 및 앱 업데이트 검증 절차를 문서화했다.
+
 ## INFRA-001-FIX · 2026-12-01 KST
 
 - GitHub Actions의 SDK 준비 단계에서 Google Command-line Tools 12.0을 다운로드하고 SHA-256을 검증하도록 변경했다.

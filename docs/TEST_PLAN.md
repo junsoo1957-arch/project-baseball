@@ -72,3 +72,17 @@ Cloud 검증 중 편집기 TCP 및 ADB 접근 제한과 기존 앱 아이콘 미
 | 수정된 Prepare Android SDK 스크립트 | PASS. sdkmanager가 PATH에 없는 상태와 빈 SDK 경로에서 공식 도구 다운로드·SHA-256 검증, sdkmanager 12.0 실행, 라이선스 수락, Build-Tools 35.0.0과 Platform-Tools 37.0.3 설치 및 PATH 설정 확인. Cloud에서만 Java 프록시를 지정했다. |
 | 기존 테스트와 APK 내보내기 | PASS. 새 SDK로 기존 headless 테스트, ARM64 APK 빌드, ZIP CRC, 정렬, 서명 및 SHA-256 검증을 수행했다. |
 | GitHub Actions의 수정 워크플로 및 Artifact | NOT RUN. 원격 반영 후 실제 러너에서 성공을 확인해야 한다. |
+
+## INFRA-002 실행 기록
+
+2026-12-01 KST. GitHub main의 `9c16e05f2408ba48d528146f9d83f3997f0ffff2`에서 시작했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 워크플로 서명 단계의 Secret 누락 및 잘못된 Base64 | PASS. 두 Secret을 각각 누락하고 잘못된 Base64를 입력해 검증했다. 각 입력에 해당하는 오류로 중단됐다. |
+| 기존 프로젝트 검사와 Godot headless 테스트 | PASS. |
+| 같은 로컬 테스트 키로 연속 2회 빌드 및 서명 | PASS. 두 APK에서 ARM64, 디버그, 기존 패키지 ID, ZIP 무결성, 16KB 정렬, APK SHA-256, 서명 검증을 통과했다. 서로 다른 APK 파일의 서명 인증서 SHA-256은 둘 다 `873b50ff8785ef9ac7fe15d5e67b2f6e306a133513492ef9ccd11e7b1cbb6536`이었다. |
+| 임시 키 정리 | PASS. 서명 단계가 끝난 후 복원된 임시 키가 남아 있지 않았다. |
+| GitHub Actions Secrets 주입 및 Artifact 생성 | NOT RUN. 운영 테스트 키 등록과 GitHub 워크플로 실행이 필요하다. |
+| 스마트폰 업데이트 설치와 저장 데이터 유지 | NOT RUN. 업데이트는 고정 키 APK 두 개로 확인한다. 게임 저장 데이터 검증은 저장 기능 구현 후 진행한다. |

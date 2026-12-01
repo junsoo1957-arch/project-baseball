@@ -35,11 +35,11 @@ apksigner verify --verbose build/project-baseball-PB-002.apk
 `Android APK` 워크플로는 `main` 업데이트 때 자동 실행됩니다. GitHub의 기본 브랜치에 워크플로가 등록되면 **Actions → Android APK → Run workflow**에서 수동으로 실행할 수 있습니다. 자동 빌드가 이미 실행 중이면 그 실행을 확인하세요. 같은 브랜치에 새 실행이 시작되면 이전 진행 중인 실행은 취소됩니다. 기본 브랜치가 `main`과 다르면 관리자가 설정을 확인해야 합니다. [수동 실행 조건](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
 1. 스마트폰 브라우저에서 GitHub에 로그인하고 저장소의 **Actions → Android APK**를 엽니다. 메뉴가 보이지 않으면 브라우저에서 **데스크톱 사이트**를 켭니다.
-2. 해당 커밋의 녹색 체크 표시가 있는 실행을 열고 **Artifacts → project-baseball-android-arm64-debug**를 누릅니다. ZIP에는 APK와 SHA-256 파일이 들어 있고 보관 기간은 7일입니다. 실패한 실행에서는 **build**를 열고 실패한 단계의 로그를 확인합니다. [Artifact 다운로드 안내](https://docs.github.com/en/actions/managing-workflow-runs/downloading-workflow-artifacts)
+2. 해당 커밋의 녹색 체크 표시가 있는 실행을 열고 **Artifacts → project-baseball-android-arm64-debug**를 누릅니다. ZIP에는 APK, 파일 SHA-256과 서명 인증서 SHA-256이 들어 있고 보관 기간은 7일입니다. 실패한 실행에서는 **build**를 열고 실패한 단계의 로그를 확인합니다. [Artifact 다운로드 안내](https://docs.github.com/en/actions/managing-workflow-runs/downloading-workflow-artifacts)
 3. ZIP을 풀고 APK를 위 설치 절차대로 엽니다. Termux에서 두 파일이 있는 폴더로 이동해 `sha256sum -c project-baseball-android-arm64-debug.apk.sha256`을 실행하면 다운로드한 APK를 확인할 수 있습니다.
 
 ### 무료 사용과 디버그 서명
 
 공개 저장소의 표준 GitHub 호스팅 러너 `ubuntu-24.04`를 사용합니다. 저장소가 비공개로 바뀌면 빌드 작업을 건너뜁니다. APK와 체크섬만 업로드하며 GitHub의 Artifact 저장 한도는 계정 정책을 따릅니다. [GitHub Actions 요금](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
-매 실행마다 임시 디버그 키로 서명하므로 PB-002 APK나 이전 CI APK 위에 설치할 때 Android가 서명 불일치로 업데이트를 거부할 수 있습니다. 필요한 데이터를 백업한 뒤 이전 테스트 앱을 삭제하고 설치하세요. 이후 데이터 유지가 필요하면 전용 테스트 키를 오프라인에 백업하고, GitHub Actions의 보호된 환경 Secret으로 같은 키를 승인된 브랜치 빌드에만 주입하는 방안을 사용할 수 있습니다. 이 옵션은 아직 구성하지 않았습니다. 키를 커밋하거나 Artifact 또는 로그에 포함하지 않습니다.
+GitHub Actions APK는 등록된 테스트 키로 서명합니다. APK ZIP에는 서명 인증서 SHA-256을 담은 `.cert-sha256` 파일도 포함됩니다. [Termux 키 생성·Secrets 등록 및 업데이트 테스트 절차](docs/ANDROID_SIGNING.md)
