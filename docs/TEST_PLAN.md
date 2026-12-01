@@ -29,3 +29,20 @@
 | PB-003 이후 게임 기능 | NOT RUN · 각 후속 작업에서 기능을 구현한 뒤 검증한다. |
 
 기본 샌드박스에서는 외부 프록시에 대한 curl 연결이 실패했다. 승인된 읽기 전용 `git ls-remote`는 공개 GitHub 원격에서 성공했고 참조가 0개였다. 이 환경에서 Godot 추가 설치는 필요 없었다. 관리 패키지 설치 헬퍼는 발견되지 않았으며 Android 도구 설치는 시도하지 않았다.
+
+## PB-002 실행 기록
+
+2026-12-01 KST. GitHub `main`에서 가져온 PB-001 커밋 `740d0d7124a10bb4f859e02028024b213ed51d28`을 기반으로 `pb-002`에서 작업했다. Godot 4.7.2.stable.official.ed1daf0bf, 공식 4.7.2.stable Android 디버그 템플릿, Temurin JDK 21.0.13.1+2, Android Build-Tools 35.0.0, Platform-Tools 37.0.3을 사용했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| 기존 headless import, 시작, GDScript 파싱 2건, 버튼 신호 테스트, Python 검사 | PASS. 기존 PB-001 명령을 재실행했다. |
+| `godot --headless --path . --export-debug "Android Debug" build/project-baseball-PB-002.apk` | PASS. 첫 시도는 ETC2/ASTC 가져오기 설정이 없어서 실패했다. 설정을 켠 뒤 정상 종료했다. |
+| `apksigner verify --verbose --print-certs` | PASS. 별도 로컬 디버그 키로 최종 서명했다. 서명 v2와 v3 확인. |
+| `unzip -tq`와 `zipalign -c -P 16 4` | PASS. ZIP CRC와 APK 정렬 확인. |
+| `aapt dump badging`, `aapt dump xmltree`, APK 파일 목록 | PASS. ARM64, min API 24, target API 36, 디버그, 세로 방향, Compatibility, 메인 씬 리소스, 설정 JSON 6개 확인. |
+| 실제 Android 설치, 시작, 세로 화면과 터치 | NOT RUN. 사용자의 ARM64 스마트폰에서 확인해야 한다. |
+
+SDK의 별도 API 플랫폼과 Gradle은 사전 빌드 템플릿 내보내기에 필요하지 않았다. Godot은 대상 SDK와 버전이 같은 Build-Tools를 찾지 못해 35.0.0을 사용했다. 앱 아이콘 미지정으로 템플릿 아이콘을 사용했다. Cloud 샌드박스에서는 편집기 TCP 리스너와 ADB 데몬 시작이 제한됐으며 파일 내보내기와 APK 검증은 완료됐다.
+
+APK SHA-256 `a0d802c3ed2b06248c73236d376f556a3bfc707eec43faf70ca375accfbe046d`.

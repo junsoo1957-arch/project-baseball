@@ -18,4 +18,14 @@ git diff --cached --check
 
 ## Android에서 확인하기
 
-PB-002에서 엔진 버전에 맞는 Godot 내보내기 템플릿, Godot이 지원하는 JDK, Android SDK를 구성합니다. Godot Android 내보내기 프리셋으로 디버그 APK를 생성한 뒤 스마트폰으로 내려받아 설치합니다. 설치 시 Android가 요청하면 해당 파일을 연 앱의 설치 권한을 승인합니다. 앱을 열어 세로 화면과 버튼 응답을 확인하고 기기 모델, Android 버전, 결과를 기록합니다. Google Play 등록과 릴리스 서명은 이후 작업입니다. [Godot Android 내보내기 안내](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)
+PB-002의 ARM64 테스트 APK는 Android 7.0(API 24) 이상을 대상으로 합니다. APK를 스마트폰의 다운로드 폴더에 저장하고 파일을 엽니다. Android가 요청하면 파일을 연 앱에 **이 출처 허용**을 켠 다음 **설치 → 열기**를 누릅니다. 앱이 세로로 열리고 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시되는지 확인합니다. 기기 모델과 Android 버전, 실행 결과를 기록합니다.
+
+빌드 환경에는 Godot 4.7.2와 일치하는 Android 내보내기 템플릿, JDK 21, Android SDK Build-Tools 및 Platform-Tools가 필요합니다. Godot 편집기의 Android 내보내기 설정에 로컬 JDK와 SDK 경로를 지정합니다. Gradle을 사용하지 않는 기본 템플릿 내보내기입니다.
+
+```sh
+mkdir -p build
+godot --headless --path . --export-debug "Android Debug" build/project-baseball-PB-002.apk
+apksigner verify --verbose build/project-baseball-PB-002.apk
+```
+
+배포한 테스트 APK는 Cloud에서 생성한 별도의 디버그 키로 최종 서명했습니다. 같은 패키지의 다른 서명 빌드에서 이 APK로 바꿀 때 Android가 업데이트를 거부하면, 필요한 앱 데이터를 먼저 백업한 뒤 기존 테스트 앱을 삭제하고 설치합니다. Google Play 등록과 릴리스 서명은 이후 작업입니다. [Godot Android 내보내기 안내](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)
