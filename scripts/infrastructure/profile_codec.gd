@@ -1,6 +1,7 @@
 extends RefCounted
 ## Versioned JSON contract; model reconstruction reuses Club's lineup checks.
 
+const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
@@ -69,6 +70,9 @@ static func valid_profile(data: Variant) -> bool:
 	if data is not Dictionary or not whole(data.get("schema_version"), 1) \
 			or data["schema_version"] != VERSION or not _text(data.get("user_id")) \
 			or data.get("extensions") is not Dictionary or not _valid_recruitment(data):
+		return false
+	var tactics: Variant = data["extensions"].get("tactics", {})
+	if tactics is not Dictionary or tactics.get("offense", Tactics.DEFAULT) not in Tactics.PROFILES:
 		return false
 	for key in ["created_at", "saved_at", "last_access_at"]:
 		if not whole(data.get(key), 1):

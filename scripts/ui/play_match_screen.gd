@@ -3,6 +3,7 @@ extends MarginContainer
 signal back_requested
 signal match_completed(result: Dictionary, participants: PackedStringArray)
 
+const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 const AutoMatch = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
@@ -27,8 +28,13 @@ var _schema: Variant
 @onready var _timer: Timer = %PlayTimer
 
 
-func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null) -> void:
-	_game = AutoMatch.new(growth)
+func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
+		tactics: Tactics = null, home_tactic: String = Tactics.DEFAULT) -> void:
+	_game = AutoMatch.new(growth, tactics, home_tactic)
+	var popup: PopupMenu = %ChangeTactics.get_popup()
+	for index in Tactics.PROFILES.size():
+		popup.add_item(Tactics.PROFILES[index].to_upper(), index)
+	popup.id_pressed.connect(_change_tactic)
 	_home = home
 	_away = away
 	_catalog = catalog
@@ -68,6 +74,12 @@ func _auto_play() -> void:
 func _pause_resume() -> void:
 	if not _finishing and (_game.pause() or _game.resume()):
 		_schedule()
+
+
+func _change_tactic(index: int) -> void:
+	if not _finishing and index in range(Tactics.PROFILES.size()) \
+			and _game.change_tactics(Match.TeamSide.HOME, Tactics.PROFILES[index]):
+		_refresh()
 
 
 func _set_speed(index: int) -> void:
@@ -144,6 +156,10 @@ func _refresh() -> void:
 		away["name"], _game.score(Match.TeamSide.AWAY), home["name"], _game.score(Match.TeamSide.HOME)
 	]
 	%Innings.text = _inning_scores(state)
+	var tactics := _game.team_tactics(Match.TeamSide.HOME)
+	var away_tactics := _game.team_tactics(Match.TeamSide.AWAY)
+	%TacticsStatus.text = "OFFENSE · HOME %s / AWAY %s" % [
+		tactics["active"].to_upper(), away_tactics["active"].to_upper()]
 	var final := _game.phase == AutoMatch.Phase.FINAL
 	%Live.visible = not final
 	%BoxScore.visible = final
@@ -155,6 +171,9 @@ func _refresh() -> void:
 				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)},
 				_game.completed_home_participants())
 		%Result.text = _game.result()
+		%TacticsStatus.text = "HOME TACTICS · %s → %s · %d changes\nAWAY TACTICS · %s → %s · %d changes" % [
+			tactics["start"].to_upper(), tactics["active"].to_upper(), tactics["changes"],
+			away_tactics["start"].to_upper(), away_tactics["active"].to_upper(), away_tactics["changes"]]
 		%Records.text = _team_records(away) + "\n\n" + _team_records(home)
 		%Body.scroll_vertical = 0
 		return
@@ -171,6 +190,10 @@ func _refresh() -> void:
 	]
 	var lines := PackedStringArray()
 	for event in _game.recent_events():
+		if event.get("kind") == "tactics":
+			var team := "HOME" if event["side"] == Match.TeamSide.HOME else "AWAY"
+			lines.append("%s TACTICS · %s → %s" % [team, event["from"].to_upper(), event["to"].to_upper()])
+			continue
 		var short_half := "T" if event["half"] == Match.Half.TOP else "B"
 		lines.append("%d%s   %s · %s%s" % [
 			event["inning"], short_half, _game.player_name(event["batter_id"]),
@@ -191,6 +214,7 @@ func _update_controls() -> void:
 	%PauseResume.text = "RESUME" if _game.phase == AutoMatch.Phase.PAUSED else "PAUSE"
 	%Next.disabled = _finishing or not active or autoplay
 	%Finish.disabled = _finishing or not active
+	%ChangeTactics.disabled = _finishing or _game.phase != AutoMatch.Phase.PAUSED
 	%Phase.text = _game.error_text if _game.phase == AutoMatch.Phase.ERROR else PHASE_LABELS[_game.phase]
 	if _finishing:
 		%Phase.text = "Finishing… (%d PA)" % _game.plate_appearances

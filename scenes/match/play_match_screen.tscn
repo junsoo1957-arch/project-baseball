@@ -49,6 +49,12 @@ unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
+[node name="TacticsStatus" type="Label" parent="Layout/Body/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 24
+
 [node name="Innings" type="Label" parent="Layout/Body/Content"]
 layout_mode = 2
 unique_name_in_owner = true
@@ -202,6 +208,13 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
+
+[node name="ChangeTactics" type="MenuButton" parent="Layout/LiveControls"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text = "CHANGE TACTICS"
 
 [node name="Start" type="Button" parent="Layout"]
 layout_mode = 2

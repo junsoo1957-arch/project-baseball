@@ -124,6 +124,13 @@ func _run() -> void:
 		printerr("Plate appearance preview is missing.")
 		quit(1)
 		return
+	var expected_before: String = match_screen.get_node("%Expected").text
+	match_screen.get_node("%TacticsPreview").select(2)
+	match_screen.get_node("%TacticsPreview").item_selected.emit(2)
+	if match_screen.get_node("%Expected").text == expected_before:
+		printerr("MATCH TEST tactic selection did not change probabilities.")
+		quit(1)
+		return
 	match_screen.get_node("%Simulate").pressed.emit()
 	match_screen.get_node("%RunBatch").pressed.emit()
 	if "Result:" not in match_screen.get_node("%AtBatResult").text \
@@ -166,6 +173,23 @@ func _run() -> void:
 		quit(1)
 		return
 
+	var tactics_button := current_scene.get_node_or_null("%TeamTactics") as Button
+	tactics_button.pressed.emit()
+	var tactics_screen := current_scene.get_node_or_null("TacticsScreen") as Control
+	if tactics_screen == null or "CURRENT · BALANCED" not in tactics_screen.get_node("%Current").text:
+		printerr("Team tactics did not open with balanced default.")
+		quit(1)
+		return
+	var profile: OptionButton = tactics_screen.get_node("%Profile")
+	profile.select(1)
+	profile.item_selected.emit(1)
+	tactics_screen.get_node("%Apply").pressed.emit()
+	if "CURRENT · CONTACT" not in tactics_screen.get_node("%Current").text:
+		printerr("Tactics default was not saved.")
+		quit(1)
+		return
+	tactics_screen.get_node("%Back").pressed.emit()
+
 	var play := current_scene.get_node_or_null("%PlayMatch") as Button
 	if play == null:
 		printerr("PLAY MATCH is missing.")
@@ -197,6 +221,17 @@ func _run() -> void:
 		quit(1)
 		return
 	pause.pressed.emit()
+	var change: MenuButton = screen.get_node("%ChangeTactics")
+	if change.disabled or "HOME CONTACT / AWAY BALANCED" not in screen.get_node("%TacticsStatus").text:
+		printerr("Paused tactic action or starting snapshot is incorrect.")
+		quit(1)
+		return
+	change.get_popup().id_pressed.emit(2)
+	if "HOME POWER / AWAY BALANCED" not in screen.get_node("%TacticsStatus").text \
+			or "HOME TACTICS · CONTACT → POWER" not in screen.get_node("%Log").text:
+		printerr("Paused tactic or log did not update.")
+		quit(1)
+		return
 	var paused_log: String = screen.get_node("%Log").text
 	await create_timer(0.22).timeout
 	if not timer.is_stopped() or phase.text != "Paused" or screen.get_node("%Log").text != paused_log:
@@ -221,11 +256,16 @@ func _run() -> void:
 	var records: String = screen.get_node("%Records").text
 	if not timer.is_stopped() or not phase.text.begins_with("Final · Save successful") or result not in ["WIN", "LOSS", "DRAW"] \
 			or "Thorn Lark" not in records or "PITCHER" not in records or "HOME RUNS" not in records \
-			or "+20 XP" not in screen.get_node("%MatchGrowth").text:
+			or "+20 XP" not in screen.get_node("%MatchGrowth").text \
+			or "CONTACT → POWER · 1 changes" not in screen.get_node("%TacticsStatus").text:
 		printerr("The final screen or edited lineup is incorrect.")
 		quit(1)
 		return
 	screen.get_node("%Start").pressed.emit()
+	if "HOME CONTACT / AWAY BALANCED" not in screen.get_node("%TacticsStatus").text:
+		printerr("In-game tactic leaked into the following match.")
+		quit(1)
+		return
 	screen.get_node("%Auto").pressed.emit()
 	if timer.is_stopped() or screen.get_node("%BoxScore").visible:
 		printerr("Play again did not start a fresh match.")

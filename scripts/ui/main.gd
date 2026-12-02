@@ -20,6 +20,9 @@ const GrowthScreen = preload("res://scenes/training/growth_screen.tscn")
 const RecruitScreen = preload("res://scenes/recruit/recruit_screen.tscn")
 const CollectionScreen = preload("res://scenes/roster/collection_screen.tscn")
 
+const TacticsScreen = preload("res://scenes/home/tactics_screen.tscn")
+
+var _tactics_screen: Control
 var _recruit_screen: Control
 var _collection_screen: Control
 var _growth_screen: Control
@@ -122,7 +125,7 @@ func _on_match_test_pressed() -> void:
 		_match_screen.name = "MatchScreen"
 		add_child(_match_screen)
 		_match_screen.back_requested.connect($Margins.show)
-		_match_screen.show_match(_club, away, _catalog)
+		_match_screen.show_match(_club, away, _catalog, _store.tactics)
 	$Margins.hide()
 	_match_screen.show()
 
@@ -150,7 +153,7 @@ func _on_play_match_pressed() -> void:
 	add_child(_play_screen)
 	_play_screen.back_requested.connect($Margins.show)
 	_play_screen.match_completed.connect(_on_match_completed)
-	_play_screen.setup(_club, away, _catalog, _store.growth)
+	_play_screen.setup(_club, away, _catalog, _store.growth, _store.tactics, _store.default_tactic())
 	$Margins.hide()
 
 
@@ -247,4 +250,15 @@ func _on_collection_pressed() -> void:
 	add_child(_collection_screen)
 	_collection_screen.setup(_store, _catalog)
 	_collection_screen.back_requested.connect($Margins.show)
+	$Margins.hide()
+
+
+func _on_tactics_pressed() -> void:
+	if is_instance_valid(_tactics_screen) or not _ensure_club():
+		return
+	_tactics_screen = TacticsScreen.instantiate()
+	add_child(_tactics_screen)
+	_tactics_screen.setup(_store)
+	_tactics_screen.back_requested.connect($Margins.show)
+	_tactics_screen.save_status_changed.connect(_update_save_status)
 	$Margins.hide()

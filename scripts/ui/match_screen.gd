@@ -6,6 +6,7 @@ const MatchState = preload("res://scripts/domain/match_state.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
+const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const EngineModel = preload("res://scripts/domain/plate_appearance_engine.gd")
 const RULES_PATH = "res://data/config/match_config.json"
 const CONFIG_PATH = "res://data/config/plate_appearance_config.json"
@@ -13,6 +14,8 @@ const TEST_SEED := 6006
 const BATCH_SIZE := 1000
 const HISTORY_LIMIT := 8
 
+var _tactics: Tactics
+var _profile := Tactics.DEFAULT
 var _engine := EngineModel.new()
 var _rng := RandomNumberGenerator.new()
 var _game_rng := RandomNumberGenerator.new()
@@ -26,7 +29,11 @@ var _away: Club
 var _catalog: PlayerCatalog
 
 
-func show_match(home: Club, away: Club, catalog: PlayerCatalog) -> void:
+func show_match(home: Club, away: Club, catalog: PlayerCatalog, tactics: Tactics = null) -> void:
+	_tactics = tactics
+	for profile in Tactics.PROFILES:
+		%TacticsPreview.add_item(profile.to_upper())
+	%TacticsPreview.item_selected.connect(_change_tactics_preview)
 	_home = home
 	_away = away
 	_catalog = catalog
@@ -144,6 +151,11 @@ func _refresh() -> void:
 		%Message.text = "Final · Tie" if home_score == away_score else "Final · " + result + " wins"
 
 
+func _change_tactics_preview(index: int) -> void:
+	_profile = Tactics.PROFILES[index]
+	_refresh()
+
+
 func _refresh_probabilities(batting: Dictionary, fielding: Dictionary, batter: String,
 		pitcher: String, state: Dictionary) -> void:
 	var batter_skills: Dictionary = _player(batting, batter).get("skills", {})
@@ -154,6 +166,8 @@ func _refresh_probabilities(batting: Dictionary, fielding: Dictionary, batter: S
 		if not card_id.is_empty():
 			runners += 1
 	_distribution = _engine.probabilities(batter_skills, pitcher_skills, state["outs"], runners)
+	if _tactics != null and _tactics.supports(_profile):
+		_distribution = _tactics.apply(_distribution, _profile)
 	%Simulate.disabled = _distribution.is_empty()
 	%RunBatch.disabled = _distribution.is_empty()
 	if _distribution.is_empty():

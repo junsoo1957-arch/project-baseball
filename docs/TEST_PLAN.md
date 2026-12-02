@@ -236,3 +236,17 @@ GitHub main의 `d8a25e97f66c8135918cddf1088855c6c6286d68`를 기준으로 Godot 
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. Android CI에 영입 테스트를 추가했다. |
 | 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 코드 10, 버전명 0.0.10-dev, APK 무결성 및 영입 소재 포함. |
 | 실제 GitHub Actions 및 스마트폰 검증 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |
+
+## PB-013 실행 기록
+
+GitHub main의 `ebad48b4079f99bc0864b776cebdb1ec01350faf`를 기준으로 Godot 4.7.2에서 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/tactics_test.gd` | PASS. BALANCED 정확 일치와 시드 재현, 전술별 방향·합계·극단값, 잘못된 설정 거부, 팀 독립성 및 일시 정지 변경·기존 타석 보존, 저장 실패와 v1 복원. |
+| `godot --headless --path . --script res://tests/tactics_report.gd` | PASS. 축소된 24개 구성·대진의 홈·원정 비교. CI에서 같은 명령을 실행한다. |
+| 전술 전체 비교 `--full` | 28,000경기, 네 결과 JSON의 24개 그룹과 모든 정상 종료를 별도 검증했다. 병렬 실행 외부 명령은 오류 메시지 없이 종료 코드 1을 반환했다. 네 JSON은 완전하며 게임 오류는 0건이었다. [보고서](PB-013_TACTICS_REPORT.md) |
+| PB-003~012 headless 회귀 및 `smoke_test.gd` | PASS. 설정 미리보기·저장, MATCH TEST 분포, PAUSE/CHANGE TACTICS/RESUME, 로그와 종료 요약, 다음 경기에서 기본 전술 재사용. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
+| 로컬 Android 디버그 내보내기 | PASS. 기존 패키지 ID·ARM64·버전 코드 11·버전명 0.0.11-dev, 전술 화면과 설정 포함, ZIP 검사. |
+| 실제 GitHub Actions 및 스마트폰 실행 | NOT RUN. 고정 서명 설정 유지. |

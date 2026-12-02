@@ -126,6 +126,12 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
+[node name="TacticsPreview" type="OptionButton" parent="Layout/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 24
+
 [node name="Expected" type="Label" parent="Layout/Scroll/Content"]
 layout_mode = 2
 unique_name_in_owner = true

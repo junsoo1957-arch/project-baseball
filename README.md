@@ -1,6 +1,6 @@
 # PROJECT BASEBALL
 
-Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.10-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
+Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.11-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
 
 ## 실행
 
@@ -20,6 +20,8 @@ godot --headless --path . --script res://tests/balance_report.gd
 godot --headless --path . --script res://tests/profile_store_test.gd
 godot --headless --path . --script res://tests/player_growth_test.gd
 godot --headless --path . --script res://tests/recruit_test.gd
+godot --headless --path . --script res://tests/tactics_test.gd
+godot --headless --path . --script res://tests/tactics_report.gd
 python3 tests/check_project.py
 git diff --cached --check
 ```
@@ -27,6 +29,8 @@ git diff --cached --check
 [개발 순서](docs/TASKS.md) · [게임 기획](docs/GDD.md) · [기술 설계](docs/TECH_SPEC.md) · [밸런스](docs/BALANCE.md) · [검증 기록](docs/TEST_PLAN.md) · [변경 이력](docs/CHANGELOG.md)
 
 ## Android에서 확인하기
+
+메인에서 **TEAM TACTICS**를 열어 설명과 확률 예시를 비교하고 **APPLY TACTICS**를 누르세요. 다음 **PLAY MATCH**가 저장된 기본 전술로 시작합니다. **AUTO PLAY → PAUSE → CHANGE TACTICS → RESUME** 순서로 경기 중 전술을 바꿀 수 있습니다. 변경은 해당 경기의 다음 공격 타석부터 적용됩니다. 결과 화면에 시작 전술·종료 전술·변경 횟수를 표시합니다. **MATCH TEST**의 전술 선택은 시험 확률만 바꿉니다.
 
 메인 화면을 아래로 스크롤해 **RECRUIT PLAYERS**를 열면 무료 테스트팩 확률을 볼 수 있습니다. **OPEN 1 PACK** 또는 **OPEN 5 PACKS**를 누르면 저장 완료 후 결과가 표시됩니다. 저장 실패 시 **RETRY SAVE**는 이전에 뽑힌 같은 카드만 저장합니다. **PLAYER COLLECTION**에서 카드와 기본·성장 능력치를 보고, 등급·레벨·이름·최근순 정렬과 포지션·중복 필터를 사용할 수 있습니다. 새 카드는 후보로 추가되며 **MY TEAM**에서 수동 배치하거나 **PLAYER GROWTH**에서 훈련할 수 있습니다.
 
@@ -46,7 +50,7 @@ git diff --cached --check
 
 **MATCH TEST**에서 양 팀 점수, 이닝과 초·말, 아웃, 베이스 상태, 현재 타자·투수, 타순과 선수 기록을 확인할 수 있습니다. **LOAD SAMPLE STATE**를 누르면 2회 말 1아웃과 1·3루 주자가 표시됩니다. 아래로 스크롤하면 양 팀 타순과 현재 타자·투수 기록이 나옵니다. **RESET MATCH**로 초기화하고 **BACK TO MAIN**으로 돌아갑니다. 샘플 버튼은 고정된 테스트 데이터를 넣습니다.
 
-**Development Build 0.0.10**에서 **MY TEAM**을 누르면 Ember Harbor Foxes의 타순과 선발투수를 볼 수 있습니다. 타순 행을 선택한 뒤 **MOVE UP** 또는 **MOVE DOWN**을 누르세요. 해당 포지션을 선택한 상태로 아래 **Owned cards**까지 스크롤해 같은 포지션의 후보 카드를 누르면 교체됩니다. 예를 들어 **SS**를 선택한 뒤 **Thorn Lark**를 누르면 유격수가 교체됩니다. **BACK TO MAIN**으로 돌아갈 수 있습니다. 편집 내용은 로컬 프로필에 자동 저장됩니다.
+**Development Build 0.0.11**에서 **MY TEAM**을 누르면 Ember Harbor Foxes의 타순과 선발투수를 볼 수 있습니다. 타순 행을 선택한 뒤 **MOVE UP** 또는 **MOVE DOWN**을 누르세요. 해당 포지션을 선택한 상태로 아래 **Owned cards**까지 스크롤해 같은 포지션의 후보 카드를 누르면 교체됩니다. 예를 들어 **SS**를 선택한 뒤 **Thorn Lark**를 누르면 유격수가 교체됩니다. **BACK TO MAIN**으로 돌아갈 수 있습니다. 편집 내용은 로컬 프로필에 자동 저장됩니다.
 
 PB-003 APK에서는 환경 테스트 화면의 **TEST PLAYERS**를 누르면 Cinder Vale의 포지션, 등급과 타격 능력치가 표시됩니다. **NEXT PLAYER**를 누르면 Flint Wren의 투구 능력치와 다음 가상 선수 정보를 차례로 확인할 수 있습니다.
 
@@ -56,8 +60,8 @@ PB-002의 ARM64 테스트 APK는 Android 7.0(API 24) 이상을 대상으로 합�
 
 ```sh
 mkdir -p build
-godot --headless --path . --export-debug "Android Debug" build/project-baseball-PB-012.apk
-apksigner verify --verbose build/project-baseball-PB-012.apk
+godot --headless --path . --export-debug "Android Debug" build/project-baseball-PB-013.apk
+apksigner verify --verbose build/project-baseball-PB-013.apk
 ```
 
 배포한 테스트 APK는 Cloud에서 생성한 별도의 디버그 키로 최종 서명했습니다. 같은 패키지의 다른 서명 빌드에서 이 APK로 바꿀 때 Android가 업데이트를 거부하면, 필요한 앱 데이터를 먼저 백업한 뒤 기존 테스트 앱을 삭제하고 설치합니다. Google Play 등록과 릴리스 서명은 이후 작업입니다. [Godot Android 내보내기 안내](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)

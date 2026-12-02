@@ -4,6 +4,7 @@ extends RefCounted
 const Codec = preload("res://scripts/infrastructure/profile_codec.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
@@ -11,6 +12,7 @@ const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
 var growth: Growth
+var tactics := Tactics.new()
 var last_recruitment: Array = []
 var _recruit_pending: Dictionary = {}
 var _recruit_journal_invalid := false
@@ -29,6 +31,7 @@ var _backup_refresh_failed := false
 func _init(catalog: Catalog, directory: String = DEFAULT_DIRECTORY) -> void:
 	_catalog = catalog
 	_directory = directory
+	tactics.configure(JSON.parse_string(FileAccess.get_file_as_string(Tactics.CONFIG)))
 	var model := Growth.new()
 	if model.configure(JSON.parse_string(FileAccess.get_file_as_string(Growth.CONFIG)),
 			JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_SCHEMA))):
@@ -106,15 +109,29 @@ func train_card(card_id: String) -> bool:
 	return _save_transaction(card_id)
 
 
+func default_tactic() -> String:
+	return _data.get("extensions", {}).get("tactics", {}).get("offense", Tactics.DEFAULT)
+
+
+func set_default_tactic(id: String) -> bool:
+	if club == null or not tactics.supports(id):
+		return _fail("Invalid offensive tactic.")
+	return _save_transaction("", id)
+
+
 func match_awards(id: String) -> Array:
 	var awards: Array = _committed_awards.get(id, [])
 	return awards.duplicate(true)
 
 
-func _save_transaction(training_id: String) -> bool:
+func _save_transaction(training_id: String, new_tactic: String = "") -> bool:
 	if club == null:
 		return false
 	var candidate := _data.duplicate(true)
+	if not new_tactic.is_empty():
+		var extension: Dictionary = candidate["extensions"].get("tactics", {})
+		extension["offense"] = new_tactic
+		candidate["extensions"]["tactics"] = extension
 	candidate["club"] = Codec.encode_club(club)
 	candidate["last_access_at"] = maxi(int(candidate["last_access_at"]), _last_access_pending)
 	candidate["saved_at"] = maxi(_now(), maxi(int(candidate["last_access_at"]), int(candidate["saved_at"])))

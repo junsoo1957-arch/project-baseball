@@ -2,6 +2,7 @@ extends RefCounted
 ## Orchestrates draws and rules. The caller owns scheduling and presentation.
 
 const Match = preload("res://scripts/domain/match_state.gd")
+const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const EngineModel = preload("res://scripts/domain/plate_appearance_engine.gd")
@@ -18,6 +19,12 @@ var plate_appearances := 0
 var match_seed: int
 var speed := 1
 var _growth: Growth
+var _tactics: Tactics
+var _home_default: String
+var _away_default: String
+var _starting_tactics: Dictionary = {}
+var _active_tactics: Dictionary = {}
+var _changes: Dictionary = {}
 var _limit := 0
 var _engine := EngineModel.new()
 var _match := Match.new()
@@ -27,14 +34,24 @@ var _outcomes: Dictionary = {}
 var _events: Array[Dictionary] = []
 
 
-func _init(growth: Growth = null) -> void:
+func _init(growth: Growth = null, tactics: Tactics = null,
+		home_tactic: String = Tactics.DEFAULT, away_tactic: String = Tactics.DEFAULT) -> void:
 	_growth = growth
+	_tactics = tactics
+	_home_default = home_tactic
+	_away_default = away_tactic
 
 
 func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 		probabilities: Variant, schema: Variant, fixed_seed: Variant = null) -> bool:
 	if is_active():
 		return false
+	if (_tactics == null and (_home_default != Tactics.DEFAULT or _away_default != Tactics.DEFAULT)) \
+			or (_tactics != null and (not _tactics.supports(_home_default) or not _tactics.supports(_away_default))):
+		return _fail("Invalid team tactics.")
+	_starting_tactics = {Match.TeamSide.HOME: _home_default, Match.TeamSide.AWAY: _away_default}
+	_active_tactics = _starting_tactics.duplicate()
+	_changes = {Match.TeamSide.HOME: 0, Match.TeamSide.AWAY: 0}
 	plate_appearances = 0
 	_events.clear()
 	_outcomes = {Match.TeamSide.AWAY: {}, Match.TeamSide.HOME: {}}
@@ -183,9 +200,32 @@ func result() -> String:
 	return "WIN" if home > away else "LOSS"
 
 
-func _advance() -> bool:
-	if plate_appearances >= _limit:
-		return _fail("Safety limit reached. Match ended without a result.")
+func team_tactics(side: int) -> Dictionary:
+	return {"start": _starting_tactics.get(side, Tactics.DEFAULT),
+		"active": _active_tactics.get(side, Tactics.DEFAULT), "changes": _changes.get(side, 0)}
+
+
+func change_tactics(side: int, id: String) -> bool:
+	if phase != Phase.PAUSED or _tactics == null or not _active_tactics.has(side) or not _tactics.supports(id):
+		return false
+	var previous: String = _active_tactics[side]
+	if previous == id:
+		return true
+	_active_tactics[side] = id
+	_changes[side] += 1
+	_add_event({"kind": "tactics", "side": side, "from": previous, "to": id})
+	return true
+
+
+func _add_event(event: Dictionary) -> void:
+	_events.push_front(event)
+	if _events.size() > HISTORY_LIMIT:
+		_events.pop_back()
+
+
+func current_probabilities() -> Dictionary:
+	if not is_active():
+		return {}
 	var before := _match.state()
 	var batter: Dictionary = _players[before["batter_id"]]
 	var pitcher: Dictionary = _players[before["pitcher_id"]]
@@ -193,8 +233,16 @@ func _advance() -> bool:
 	for card in before["bases"]:
 		runners += int(not card.is_empty())
 	var distribution := _engine.probabilities(batter["skills"], pitcher["skills"], before["outs"], runners)
+	return _tactics.apply(distribution, _active_tactics[_match.batting_side()]) \
+		if _tactics != null else distribution
+
+
+func _advance() -> bool:
+	if plate_appearances >= _limit:
+		return _fail("Safety limit reached. Match ended without a result.")
+	var distribution := current_probabilities()
 	if distribution.is_empty():
-		return _fail(_engine.last_error)
+		return _fail("Could not calculate the plate appearance distribution.")
 	var side := _match.batting_side()
 	var outcome := _engine.sample(distribution, _rng)
 	var event := _match.apply_plate_appearance(outcome)
@@ -203,9 +251,7 @@ func _advance() -> bool:
 
 	plate_appearances += 1
 	_outcomes[side][outcome] = _outcomes[side].get(outcome, 0) + 1
-	_events.push_front(event)
-	if _events.size() > HISTORY_LIMIT:
-		_events.pop_back()
+	_add_event(event)
 	if _match.state()["status"] == Match.Status.FINISHED:
 		phase = Phase.FINAL
 	elif plate_appearances == _limit:

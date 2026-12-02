@@ -7,7 +7,27 @@
       "power"
     ]
   },
-  "test_defaults": {},
+  "test_defaults": {
+    "multipliers": {
+      "balanced": {},
+      "contact": {
+        "strikeout": 0.94,
+        "out": 1.02,
+        "single": 1.12,
+        "double": 0.95,
+        "triple": 0.95,
+        "home_run": 0.88
+      },
+      "power": {
+        "strikeout": 1.1,
+        "out": 1.01,
+        "single": 0.9,
+        "double": 1.12,
+        "triple": 1.05,
+        "home_run": 1.18
+      }
+    }
+  },
   "undecided": [
     "profile_modifiers"
   ]
