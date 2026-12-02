@@ -24,6 +24,9 @@ const TacticsScreen = preload("res://scenes/home/tactics_screen.tscn")
 
 const OfflineScreen = preload("res://scenes/home/offline_screen.tscn")
 
+const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
+
+var _batting_screen: Control
 var _offline_screen: Control
 var _tactics_screen: Control
 var _recruit_screen: Control
@@ -297,4 +300,15 @@ func _on_tactics_pressed() -> void:
 	_tactics_screen.setup(_store)
 	_tactics_screen.back_requested.connect($Margins.show)
 	_tactics_screen.save_status_changed.connect(_update_save_status)
+	$Margins.hide()
+
+
+
+func _on_batting_practice_pressed() -> void:
+	if is_instance_valid(_batting_screen) or not _ensure_club() or _store.growth == null:
+		return
+	_batting_screen = BattingScreen.instantiate()
+	add_child(_batting_screen)
+	_batting_screen.setup(_club, _catalog, _store.growth)
+	_batting_screen.back_requested.connect($Margins.show)
 	$Margins.hide()

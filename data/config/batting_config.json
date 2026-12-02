@@ -1,15 +1,39 @@
 {
   "schema_version": 1,
-  "requirements": {
-    "pitch_types": [
-      "fastball"
-    ],
-    "input": "one_touch"
+  "requirements": {"pitch_types": ["fastball"], "input": "one_touch"},
+  "test_defaults": {
+    "preparation": 0.65,
+    "timing_ms": [50, 110, 180],
+    "zone_half": [0.76, 0.72],
+    "bat_reach": [1.13, 1.10],
+    "contact_window_bonus": 0.36,
+    "contact_skill_weight": 0.24,
+    "contact_base": 0.90,
+    "spatial_penalty": 0.24,
+    "weak_contact_penalty": 0.26,
+    "velocity_factor": 0.24,
+    "control_factor": 0.26,
+    "foul_base": 0.17,
+    "power_weight": 0.28,
+    "hit_base": 0.34,
+    "hit_power_weight": 0.14,
+    "timing_hit_bonus": 0.12,
+    "good_timing_quality": 0.55,
+    "off_center_quality_loss": 0.40,
+    "extra_base": 0.20,
+    "timing_extra_bonus": 0.12,
+    "home_run_share": 0.27,
+    "home_run_power_floor": 0.55,
+    "home_run_quality_floor": 0.50,
+    "triple_share": 0.08,
+    "discipline_cue_min": 75,
+    "difficulty": {"relaxed": [1.20, 1.25], "standard": [1.0, 1.0], "challenge": [0.87, 0.83]},
+    "pitches": {
+      "fastball":  {"flight": 0.80, "break": [0.02, 0.10], "target": [0.10, -0.18], "spread": [1.25, 1.08], "pace": 1.0},
+      "curveball": {"flight": 1.04, "break": [-0.21, -1.15], "target": [-0.10, 0.20], "spread": [1.32, 1.16], "pace": 1.0},
+      "slider":   {"flight": 0.91, "break": [-1.04, -0.21], "target": [0.27, 0.12], "spread": [1.32, 1.12], "pace": 1.0},
+      "changeup": {"flight": 1.14, "break": [0.05, 0.28], "target": [-0.06, 0.16], "spread": [1.22, 1.10], "pace": 1.20}
+    }
   },
-  "test_defaults": {},
-  "undecided": [
-    "pitch_speed",
-    "timing_windows",
-    "ability_modifiers"
-  ]
+  "undecided": ["final_mobile_timing_and_outcome_balance"]
 }

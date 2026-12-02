@@ -1,0 +1,211 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/batting_screen.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/batting_field.gd" id="2"]
+
+[node name="BattingScreen" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+script = ExtResource("1")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "BATTING PRACTICE"
+autowrap_mode = 3
+
+[node name="Setup" type="ScrollContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Options" type="VBoxContainer" parent="Layout/Setup"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="BatterLabel" type="Label" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "OWNED BATTER"
+autowrap_mode = 3
+
+[node name="Batter" type="OptionButton" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 23
+
+[node name="PitcherLabel" type="Label" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "TEST PITCHER"
+autowrap_mode = 3
+
+[node name="Pitcher" type="OptionButton" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 23
+
+[node name="PitchLabel" type="Label" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "PITCH TYPE"
+autowrap_mode = 3
+
+[node name="Pitch" type="OptionButton" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 23
+
+[node name="DifficultyLabel" type="Label" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "DIFFICULTY"
+autowrap_mode = 3
+
+[node name="Difficulty" type="OptionButton" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 23
+
+[node name="SetupStatus" type="Label" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Watch the ball approach the plate, then tap SWING."
+autowrap_mode = 3
+
+[node name="Start" type="Button" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 66)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "START PRACTICE"
+
+[node name="Play" type="VBoxContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Players" type="Label" parent="Layout/Play"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = ""
+autowrap_mode = 3
+
+[node name="Count" type="Label" parent="Layout/Play"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "0 BALL  ·  0 STRIKE"
+autowrap_mode = 3
+
+[node name="FieldFrame" type="AspectRatioContainer" parent="Layout/Play"]
+layout_mode = 2
+size_flags_vertical = 3
+ratio = 1.05
+stretch_mode = 0
+mouse_filter = 2
+
+[node name="Field" type="Control" parent="Layout/Play/FieldFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="Message" type="Label" parent="Layout/Play"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = ""
+autowrap_mode = 3
+custom_minimum_size = Vector2(0, 52)
+
+[node name="Swing" type="Button" parent="Layout/Play"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 84)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "SWING"
+theme_override_colors/font_color = Color(0.62, 1, 0.83, 1)
+
+[node name="Controls" type="HBoxContainer" parent="Layout/Play"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Next" type="Button" parent="Layout/Play/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 66)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "NEXT PITCH"
+
+[node name="Pause" type="Button" parent="Layout/Play/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 66)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "PAUSE"
+
+[node name="Stats" type="Label" parent="Layout/Play"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "0 Pitches  ·  0 Swings  ·  0 Misses\n0 Contacts  ·  0 Perfect  ·  0.0% Contact\n0 Hits  ·  0 HR  ·  0 At bats finished"
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 66)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "BACK TO MAIN"
+
+[connection signal="pressed" from="Layout/Setup/Options/Start" to="." method="_start"]
+
+[connection signal="pressed" from="Layout/Play/Swing" to="." method="_swing"]
+
+[connection signal="pressed" from="Layout/Play/Controls/Next" to="." method="_next"]
+
+[connection signal="pressed" from="Layout/Play/Controls/Pause" to="." method="_toggle_pause"]
+
+[connection signal="pressed" from="Layout/Back" to="." method="_back"]
