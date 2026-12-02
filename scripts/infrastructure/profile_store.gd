@@ -2,6 +2,7 @@ extends RefCounted
 ## Owns the live profile and the only write path for a user's save files.
 
 const Codec = preload("res://scripts/infrastructure/profile_codec.gd")
+const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
@@ -10,6 +11,9 @@ const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
 var growth: Growth
+var last_recruitment: Array = []
+var _recruit_pending: Dictionary = {}
+var _recruit_journal_invalid := false
 var last_training: Dictionary = {}
 var _committed_awards: Dictionary = {}
 var status := "Save data not loaded."
@@ -43,6 +47,7 @@ func open_profile() -> bool:
 	if primary["state"] == "valid":
 		_adopt(primary)
 		status = "Save loaded."
+		_resume_recruitment()
 		return true
 	if backup["state"] == "valid":
 		_adopt(backup)
@@ -50,15 +55,17 @@ func open_profile() -> bool:
 			status = "Backup loaded. Could not restore the main save."
 		else:
 			status = "Recovered from the last valid backup."
+		_resume_recruitment()
 		return true
 	if primary["state"] == "missing" and backup["state"] == "missing" \
-			and not _exists(_path(false) + ".tmp") and not _exists(_path(true) + ".tmp"):
+			and not _exists(_path(false) + ".tmp") and not _exists(_path(true) + ".tmp") \
+			and not _exists(_journal_path()):
 		return reset_profile()
 	return _fail("No valid save or backup. Files were preserved.")
 
 
 func reload() -> bool:
-	if (_dirty or not _pending.is_empty()) and not save_now():
+	if (_dirty or not _pending.is_empty() or has_pending_recruitment()) and not save_now():
 		return false
 	return open_profile()
 
@@ -85,7 +92,7 @@ func club_changed() -> bool:
 
 
 func flush_if_needed() -> bool:
-	return save_now() if _dirty or not _pending.is_empty() else true
+	return save_now() if _dirty or not _pending.is_empty() or has_pending_recruitment() else true
 
 
 func save_now() -> bool:
@@ -142,6 +149,12 @@ func _save_transaction(training_id: String) -> bool:
 		if cards[training_id]["level"] >= growth.max_level:
 			return _fail("This card is already at maximum level.")
 		training = _grant_card(cards[training_id], growth.training_xp)
+	var recruited: Array = []
+	if has_pending_recruitment():
+		if not _stage_recruitment_journal():
+			return false
+		if not _apply_recruitment(candidate, recruited):
+			return _fail("Recruitment could not be validated. No cards were added.")
 	if not _persist(candidate, false):
 		return false
 	_data = candidate
@@ -149,6 +162,13 @@ func _save_transaction(training_id: String) -> bool:
 		var live := club.find_card(id)
 		live.level = int(cards[id]["level"])
 		live.experience = int(cards[id]["experience"])
+	for item in recruited:
+		var player := _catalog.find_player(item["player_id"])
+		club.register_card(Card.new(item["card_instance_id"], item["player_id"]), player)
+	if has_pending_recruitment():
+		last_recruitment = recruited.duplicate(true)
+		_recruit_pending.clear()
+		_remove_journal()
 	if not awards.is_empty():
 		_committed_awards = awards
 	if not training.is_empty():
@@ -207,6 +227,10 @@ func reset_profile() -> bool:
 	_data = data
 	_pending.clear()
 	_committed_awards.clear()
+	last_recruitment.clear()
+	_recruit_pending.clear()
+	_recruit_journal_invalid = false
+	_remove_journal()
 	last_training = {}
 	_dirty = false
 	_last_access_pending = 0
@@ -317,3 +341,112 @@ func _now() -> int:
 func _fail(message: String) -> bool:
 	status = message
 	return false
+
+
+func has_pending_recruitment() -> bool:
+	return not _recruit_pending.is_empty()
+
+
+func recruit(operation_id: String, player_ids: PackedStringArray) -> bool:
+	if club == null or _recruit_journal_invalid:
+		return _fail("Recruitment is unavailable until the save issue is resolved.")
+	var applied: Dictionary = _data["extensions"].get("recruitment", {}).get("operations", {})
+	if applied.has(operation_id):
+		last_recruitment = applied[operation_id].duplicate(true)
+		status = "Recruitment was already saved."
+		return true
+	var packet := {"user_id": _data["user_id"], "operation_id": operation_id, "players": Array(player_ids)}
+	if not _valid_recruitment(packet):
+		return _fail("Invalid recruitment request.")
+	if has_pending_recruitment() and _recruit_pending != packet:
+		return _fail("Retry the pending pack before opening another.")
+	_recruit_pending = packet
+	return save_now()
+
+
+func _apply_recruitment(data: Dictionary, recruited: Array) -> bool:
+	var extension: Dictionary = data["extensions"].get("recruitment", {})
+	var operations: Dictionary = extension.get("operations", {})
+	var id: String = _recruit_pending["operation_id"]
+	if operations.has(id):
+		return true
+	var seen: Dictionary = {}
+	for card in data["club"]["cards"]:
+		seen[card["player_id"]] = true
+	for index in _recruit_pending["players"].size():
+		var player_id: String = _recruit_pending["players"][index]
+		var card_id := "recruit-%s-%d" % [id, index]
+		if club.find_card(card_id) != null:
+			return false
+		recruited.append({"player_id": player_id, "card_instance_id": card_id, "duplicate": seen.has(player_id)})
+		data["club"]["cards"].append({"player_id": player_id, "card_instance_id": card_id,
+			"level": 1, "experience": 0})
+		data["club"]["reserve_ids"].append(card_id)
+		seen[player_id] = true
+	operations[id] = recruited.duplicate(true)
+	extension["operations"] = operations
+	data["extensions"]["recruitment"] = extension
+	return true
+
+
+func _valid_recruitment(packet: Variant) -> bool:
+	if packet is not Dictionary or packet.get("user_id") != _data.get("user_id") \
+			or packet.get("operation_id") is not String or packet["operation_id"].strip_edges().is_empty() \
+			or packet["operation_id"] != packet["operation_id"].strip_edges() \
+			or packet["operation_id"].length() > 128 or packet.get("players") is not Array \
+			or packet["players"].size() not in [1, 5]:
+		return false
+	for id in packet["players"]:
+		if id is not String or _catalog.find_player(id).is_empty():
+			return false
+	return true
+
+
+func _stage_recruitment_journal() -> bool:
+	var path := _journal_path()
+	if _exists(path):
+		var stored: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if stored == _recruit_pending:
+			return true
+		return _fail("Recruitment journal conflict. Existing files were preserved.")
+	var temporary := path + ".tmp"
+	var encoded := JSON.stringify(_recruit_pending)
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return _fail("Could not write the recruitment journal.")
+	var written := file.store_string(encoded)
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if not written or error != OK or FileAccess.get_file_as_string(temporary) != encoded \
+			or _rename(temporary, path) != OK:
+		return _fail("Could not verify the recruitment journal.")
+	return true
+
+
+func _resume_recruitment() -> void:
+	_recruit_journal_invalid = false
+	if not _exists(_journal_path()):
+		return
+	var packet: Variant = JSON.parse_string(FileAccess.get_file_as_string(_journal_path()))
+	if not _valid_recruitment(packet):
+		_recruit_journal_invalid = true
+		status = "Recruitment journal is invalid. Existing profile was preserved."
+		return
+	_recruit_journal_invalid = false
+	var operations: Dictionary = _data["extensions"].get("recruitment", {}).get("operations", {})
+	if operations.has(packet["operation_id"]):
+		last_recruitment = operations[packet["operation_id"]].duplicate(true)
+		_remove_journal()
+		return
+	_recruit_pending = packet
+	save_now()
+
+
+func _journal_path() -> String:
+	return _directory.path_join("recruitment.pending.json")
+
+
+func _remove_journal() -> void:
+	if _exists(_journal_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_journal_path()))

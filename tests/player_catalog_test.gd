@@ -9,8 +9,8 @@ func _initialize() -> void:
 	var catalog := PlayerCatalog.new()
 	_check(catalog.load_files(), catalog.last_error)
 	var ids := catalog.player_ids()
-	_check(ids.size() == 12, "Expected twelve fictional players.")
-	if ids.size() != 12:
+	_check(ids.size() == 62, "Expected 62 fictional players.")
+	if ids.size() != 62:
 		quit(1)
 		return
 

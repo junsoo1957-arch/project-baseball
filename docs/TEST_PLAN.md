@@ -222,3 +222,17 @@ GitHub main의 `7be534c6318bba5628c69bab600efe2370d64795`를 기준으로 Godot 
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. CI에는 축소 비교를 포함하는 성장 테스트를 추가했다. |
 | 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 9, 버전명 0.0.9-dev, APK 무결성과 성장 설정 및 화면 포함 확인. |
 | 실제 GitHub Actions 및 스마트폰 검증 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |
+
+## PB-012 실행 기록
+
+GitHub main의 `d8a25e97f66c8135918cddf1088855c6c6286d68`를 기준으로 Godot 4.7.2에서 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| 기존·신규 선수와 확률 | PASS. 기존 12명 JSON 객체 동일, 총 62명 및 10개 필수 포지션, 등급 확률 검증, 빈 풀 차단, 동일 시드 재현, 100,000회 등급 및 등급 내 분포. |
+| `godot --headless --path . --script res://tests/recruit_test.gd` | PASS. 1·5장, 신규·중복 표시, 독립 카드 ID와 Lv.1·XP 0, 교체·훈련 연동, 저장 오류 시 부분 추가 차단, 별도 프로세스에서 실패 작업 복구, 반영 저널 중복 방지, 기존 형식과 전적·성장 보존. |
+| 대량 카드 보관함 | PASS. 1,019장 중 페이지당 최대 100행, 다음 페이지, 포지션 필터 및 등급 정렬. Cloud headless 페이지 준비 약 8–10ms. |
+| PB-003~011 headless 회귀 및 `smoke_test.gd` | PASS. 실제 메인 → 영입 → 5장 결과 → 보관함 → 중복 필터 → 복귀 및 동시 입력 차단. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. Android CI에 영입 테스트를 추가했다. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 코드 10, 버전명 0.0.10-dev, APK 무결성 및 영입 소재 포함. |
+| 실제 GitHub Actions 및 스마트폰 검증 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |

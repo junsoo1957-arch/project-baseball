@@ -15,6 +15,8 @@ static func load_club(catalog: PlayerCatalog) -> Club:
 	if config.get("batting_positions") is not Array or config["batting_positions"].size() != 9:
 		return null
 
+	if config.get("starter_pool") is not Array or config["starter_pool"].is_empty():
+		return null
 	var roles: Dictionary = {}
 	for player_id in catalog.player_ids():
 		var player := catalog.find_player(player_id)
@@ -29,7 +31,7 @@ static func load_club(catalog: PlayerCatalog) -> Club:
 		return null
 
 	var club := Club.new(config["club_id"], config["name"], positions, pitcher_position)
-	var player_ids := catalog.player_ids()
+	var player_ids := PackedStringArray(config["starter_pool"])
 	player_ids.append(config["duplicate_player_id"])
 	for player_id in player_ids:
 		var card := catalog.create_card(player_id)

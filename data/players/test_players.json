@@ -144,6 +144,606 @@
         "control": 59,
         "stamina": 61
       }
+    },
+    {
+      "player_id": "draft-c-01",
+      "name": "Aevren Cloudbarrow",
+      "role": "batter",
+      "position": "C",
+      "grade": "B",
+      "skills": {
+        "contact": 70,
+        "power": 57,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-c-02",
+      "name": "Aevren Flintwake",
+      "role": "batter",
+      "position": "C",
+      "grade": "A",
+      "skills": {
+        "contact": 61,
+        "power": 72,
+        "discipline": 55
+      }
+    },
+    {
+      "player_id": "draft-c-03",
+      "name": "Aevren Copperfern",
+      "role": "batter",
+      "position": "C",
+      "grade": "B",
+      "skills": {
+        "contact": 57,
+        "power": 62,
+        "discipline": 71
+      }
+    },
+    {
+      "player_id": "draft-c-04",
+      "name": "Aevren Driftbloom",
+      "role": "batter",
+      "position": "C",
+      "grade": "C",
+      "skills": {
+        "contact": 60,
+        "power": 62,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-c-05",
+      "name": "Aevren Mossquill",
+      "role": "batter",
+      "position": "C",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 62,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-1b-01",
+      "name": "Belrix Cloudbarrow",
+      "role": "batter",
+      "position": "1B",
+      "grade": "A",
+      "skills": {
+        "contact": 70,
+        "power": 56,
+        "discipline": 60
+      }
+    },
+    {
+      "player_id": "draft-1b-02",
+      "name": "Belrix Flintwake",
+      "role": "batter",
+      "position": "1B",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 71,
+        "discipline": 56
+      }
+    },
+    {
+      "player_id": "draft-1b-03",
+      "name": "Belrix Copperfern",
+      "role": "batter",
+      "position": "1B",
+      "grade": "C",
+      "skills": {
+        "contact": 57,
+        "power": 61,
+        "discipline": 72
+      }
+    },
+    {
+      "player_id": "draft-1b-04",
+      "name": "Belrix Driftbloom",
+      "role": "batter",
+      "position": "1B",
+      "grade": "C",
+      "skills": {
+        "contact": 60,
+        "power": 61,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-1b-05",
+      "name": "Belrix Mossquill",
+      "role": "batter",
+      "position": "1B",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 61,
+        "discipline": 60
+      }
+    },
+    {
+      "player_id": "draft-2b-01",
+      "name": "Corvyn Cloudbarrow",
+      "role": "batter",
+      "position": "2B",
+      "grade": "B",
+      "skills": {
+        "contact": 70,
+        "power": 55,
+        "discipline": 61
+      }
+    },
+    {
+      "player_id": "draft-2b-02",
+      "name": "Corvyn Flintwake",
+      "role": "batter",
+      "position": "2B",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 70,
+        "discipline": 57
+      }
+    },
+    {
+      "player_id": "draft-2b-03",
+      "name": "Corvyn Copperfern",
+      "role": "batter",
+      "position": "2B",
+      "grade": "C",
+      "skills": {
+        "contact": 57,
+        "power": 60,
+        "discipline": 69
+      }
+    },
+    {
+      "player_id": "draft-2b-04",
+      "name": "Corvyn Driftbloom",
+      "role": "batter",
+      "position": "2B",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 60,
+        "discipline": 60
+      }
+    },
+    {
+      "player_id": "draft-2b-05",
+      "name": "Corvyn Mossquill",
+      "role": "batter",
+      "position": "2B",
+      "grade": "A",
+      "skills": {
+        "contact": 61,
+        "power": 60,
+        "discipline": 61
+      }
+    },
+    {
+      "player_id": "draft-3b-01",
+      "name": "Deylor Cloudbarrow",
+      "role": "batter",
+      "position": "3B",
+      "grade": "C",
+      "skills": {
+        "contact": 70,
+        "power": 57,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-3b-02",
+      "name": "Deylor Flintwake",
+      "role": "batter",
+      "position": "3B",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 72,
+        "discipline": 54
+      }
+    },
+    {
+      "player_id": "draft-3b-03",
+      "name": "Deylor Copperfern",
+      "role": "batter",
+      "position": "3B",
+      "grade": "B",
+      "skills": {
+        "contact": 57,
+        "power": 62,
+        "discipline": 70
+      }
+    },
+    {
+      "player_id": "draft-3b-04",
+      "name": "Deylor Driftbloom",
+      "role": "batter",
+      "position": "3B",
+      "grade": "A",
+      "skills": {
+        "contact": 60,
+        "power": 62,
+        "discipline": 61
+      }
+    },
+    {
+      "player_id": "draft-3b-05",
+      "name": "Deylor Mossquill",
+      "role": "batter",
+      "position": "3B",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 62,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-ss-01",
+      "name": "Edrin Cloudbarrow",
+      "role": "batter",
+      "position": "SS",
+      "grade": "C",
+      "skills": {
+        "contact": 70,
+        "power": 56,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-ss-02",
+      "name": "Edrin Flintwake",
+      "role": "batter",
+      "position": "SS",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 71,
+        "discipline": 55
+      }
+    },
+    {
+      "player_id": "draft-ss-03",
+      "name": "Edrin Copperfern",
+      "role": "batter",
+      "position": "SS",
+      "grade": "A",
+      "skills": {
+        "contact": 57,
+        "power": 61,
+        "discipline": 71
+      }
+    },
+    {
+      "player_id": "draft-ss-04",
+      "name": "Edrin Driftbloom",
+      "role": "batter",
+      "position": "SS",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 61,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-ss-05",
+      "name": "Edrin Mossquill",
+      "role": "batter",
+      "position": "SS",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 61,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-lf-01",
+      "name": "Fennix Cloudbarrow",
+      "role": "batter",
+      "position": "LF",
+      "grade": "B",
+      "skills": {
+        "contact": 70,
+        "power": 55,
+        "discipline": 60
+      }
+    },
+    {
+      "player_id": "draft-lf-02",
+      "name": "Fennix Flintwake",
+      "role": "batter",
+      "position": "LF",
+      "grade": "A",
+      "skills": {
+        "contact": 61,
+        "power": 70,
+        "discipline": 56
+      }
+    },
+    {
+      "player_id": "draft-lf-03",
+      "name": "Fennix Copperfern",
+      "role": "batter",
+      "position": "LF",
+      "grade": "B",
+      "skills": {
+        "contact": 57,
+        "power": 60,
+        "discipline": 72
+      }
+    },
+    {
+      "player_id": "draft-lf-04",
+      "name": "Fennix Driftbloom",
+      "role": "batter",
+      "position": "LF",
+      "grade": "C",
+      "skills": {
+        "contact": 60,
+        "power": 60,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-lf-05",
+      "name": "Fennix Mossquill",
+      "role": "batter",
+      "position": "LF",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 60,
+        "discipline": 60
+      }
+    },
+    {
+      "player_id": "draft-cf-01",
+      "name": "Gavrel Cloudbarrow",
+      "role": "batter",
+      "position": "CF",
+      "grade": "A",
+      "skills": {
+        "contact": 70,
+        "power": 57,
+        "discipline": 61
+      }
+    },
+    {
+      "player_id": "draft-cf-02",
+      "name": "Gavrel Flintwake",
+      "role": "batter",
+      "position": "CF",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 72,
+        "discipline": 57
+      }
+    },
+    {
+      "player_id": "draft-cf-03",
+      "name": "Gavrel Copperfern",
+      "role": "batter",
+      "position": "CF",
+      "grade": "C",
+      "skills": {
+        "contact": 57,
+        "power": 62,
+        "discipline": 69
+      }
+    },
+    {
+      "player_id": "draft-cf-04",
+      "name": "Gavrel Driftbloom",
+      "role": "batter",
+      "position": "CF",
+      "grade": "C",
+      "skills": {
+        "contact": 60,
+        "power": 62,
+        "discipline": 60
+      }
+    },
+    {
+      "player_id": "draft-cf-05",
+      "name": "Gavrel Mossquill",
+      "role": "batter",
+      "position": "CF",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 62,
+        "discipline": 61
+      }
+    },
+    {
+      "player_id": "draft-rf-01",
+      "name": "Hesryn Cloudbarrow",
+      "role": "batter",
+      "position": "RF",
+      "grade": "B",
+      "skills": {
+        "contact": 70,
+        "power": 56,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-rf-02",
+      "name": "Hesryn Flintwake",
+      "role": "batter",
+      "position": "RF",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 71,
+        "discipline": 54
+      }
+    },
+    {
+      "player_id": "draft-rf-03",
+      "name": "Hesryn Copperfern",
+      "role": "batter",
+      "position": "RF",
+      "grade": "C",
+      "skills": {
+        "contact": 57,
+        "power": 61,
+        "discipline": 70
+      }
+    },
+    {
+      "player_id": "draft-rf-04",
+      "name": "Hesryn Driftbloom",
+      "role": "batter",
+      "position": "RF",
+      "grade": "B",
+      "skills": {
+        "contact": 60,
+        "power": 61,
+        "discipline": 61
+      }
+    },
+    {
+      "player_id": "draft-rf-05",
+      "name": "Hesryn Mossquill",
+      "role": "batter",
+      "position": "RF",
+      "grade": "A",
+      "skills": {
+        "contact": 61,
+        "power": 61,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-dh-01",
+      "name": "Ioval Cloudbarrow",
+      "role": "batter",
+      "position": "DH",
+      "grade": "C",
+      "skills": {
+        "contact": 70,
+        "power": 55,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-dh-02",
+      "name": "Ioval Flintwake",
+      "role": "batter",
+      "position": "DH",
+      "grade": "C",
+      "skills": {
+        "contact": 61,
+        "power": 70,
+        "discipline": 55
+      }
+    },
+    {
+      "player_id": "draft-dh-03",
+      "name": "Ioval Copperfern",
+      "role": "batter",
+      "position": "DH",
+      "grade": "B",
+      "skills": {
+        "contact": 57,
+        "power": 60,
+        "discipline": 71
+      }
+    },
+    {
+      "player_id": "draft-dh-04",
+      "name": "Ioval Driftbloom",
+      "role": "batter",
+      "position": "DH",
+      "grade": "A",
+      "skills": {
+        "contact": 60,
+        "power": 60,
+        "discipline": 62
+      }
+    },
+    {
+      "player_id": "draft-dh-05",
+      "name": "Ioval Mossquill",
+      "role": "batter",
+      "position": "DH",
+      "grade": "B",
+      "skills": {
+        "contact": 61,
+        "power": 60,
+        "discipline": 59
+      }
+    },
+    {
+      "player_id": "draft-sp-01",
+      "name": "Jorven Cloudbarrow",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "C",
+      "skills": {
+        "velocity": 70,
+        "control": 57,
+        "stamina": 60
+      }
+    },
+    {
+      "player_id": "draft-sp-02",
+      "name": "Jorven Flintwake",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "B",
+      "skills": {
+        "velocity": 61,
+        "control": 72,
+        "stamina": 56
+      }
+    },
+    {
+      "player_id": "draft-sp-03",
+      "name": "Jorven Copperfern",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "A",
+      "skills": {
+        "velocity": 57,
+        "control": 62,
+        "stamina": 72
+      }
+    },
+    {
+      "player_id": "draft-sp-04",
+      "name": "Jorven Driftbloom",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "B",
+      "skills": {
+        "velocity": 60,
+        "control": 62,
+        "stamina": 59
+      }
+    },
+    {
+      "player_id": "draft-sp-05",
+      "name": "Jorven Mossquill",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "C",
+      "skills": {
+        "velocity": 61,
+        "control": 62,
+        "stamina": 60
+      }
     }
   ]
 }

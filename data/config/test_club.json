@@ -2,7 +2,31 @@
   "schema_version": 1,
   "club_id": "test-ember-harbor",
   "name": "Ember Harbor Foxes",
-  "batting_positions": ["SS", "CF", "1B", "DH", "RF", "3B", "LF", "2B", "C"],
+  "batting_positions": [
+    "SS",
+    "CF",
+    "1B",
+    "DH",
+    "RF",
+    "3B",
+    "LF",
+    "2B",
+    "C"
+  ],
   "starting_pitcher_position": "SP",
-  "duplicate_player_id": "test-cinder-01"
+  "duplicate_player_id": "test-cinder-01",
+  "starter_pool": [
+    "test-cinder-01",
+    "test-flint-02",
+    "test-briar-03",
+    "test-moss",
+    "test-ash",
+    "test-reed",
+    "test-gale",
+    "test-birch",
+    "test-rook",
+    "test-dune",
+    "test-thorn",
+    "test-cedar"
+  ]
 }

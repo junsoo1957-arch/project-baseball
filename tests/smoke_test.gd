@@ -338,10 +338,41 @@ func _run() -> void:
 		printerr("Save screen did not restore the main screen.")
 		quit(1)
 		return
+	var recruit_button := current_scene.get_node_or_null("%RecruitPlayers") as Button
+	recruit_button.pressed.emit()
+	var recruit := current_scene.get_node_or_null("RecruitScreen") as Control
+	if recruit == null or "60.0%" not in recruit.get_node("%Odds").text:
+		printerr("Recruit screen or published odds were missing.")
+		quit(1)
+		return
+	recruit.get_node("%OpenFive").pressed.emit()
+	recruit.get_node("%OpenFive").pressed.emit()
+	if recruit.get_node("%Results").get_child_count() != 5 \
+			or recruit.get_node("%Owned").text != "Owned cards: 18":
+		printerr("Pack cards were not displayed atomically or the same-frame guard failed.")
+		quit(1)
+		return
+	recruit.get_node("%Collection").pressed.emit()
+	var collection := current_scene.get_node_or_null("CollectionScreen") as Control
+	if collection == null or "18 cards" not in collection.get_node("%Summary").text \
+			or "62 players" not in collection.get_node("%Summary").text:
+		printerr("Collection is missing newly acquired cards.")
+		quit(1)
+		return
+	collection.get_node("%Duplicates").button_pressed = true
+	if "Duplicate copies:" not in collection.get_node("%Details").text:
+		printerr("Duplicate filter did not show the repeated player.")
+		quit(1)
+		return
+	collection.get_node("%Back").pressed.emit()
+	if not recruit_button.is_visible_in_tree():
+		printerr("Collection did not return to the main screen.")
+		quit(1)
+		return
 	var directory := ProjectSettings.globalize_path(current_scene.save_directory)
 	for file in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(file))
 	DirAccess.remove_absolute(directory)
 
-	print("Main scene, developer tools, playable match, balance and save controls passed.")
+	print("Main scene, developer tools, playable match, save, growth and recruitment passed.")
 	quit(0)

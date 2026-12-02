@@ -68,7 +68,7 @@ static func decode_club(data: Variant, catalog: Catalog) -> Club:
 static func valid_profile(data: Variant) -> bool:
 	if data is not Dictionary or not whole(data.get("schema_version"), 1) \
 			or data["schema_version"] != VERSION or not _text(data.get("user_id")) \
-			or data.get("extensions") is not Dictionary:
+			or data.get("extensions") is not Dictionary or not _valid_recruitment(data):
 		return false
 	for key in ["created_at", "saved_at", "last_access_at"]:
 		if not whole(data.get(key), 1):
@@ -108,6 +108,37 @@ static func valid_profile(data: Variant) -> bool:
 	return runs_for <= stats["runs_for"] and runs_against <= stats["runs_against"] \
 		and recent_counts["wins"] <= stats["wins"] and recent_counts["losses"] <= stats["losses"] \
 		and recent_counts["draws"] <= stats["draws"]
+
+
+static func _valid_recruitment(data: Dictionary) -> bool:
+	var extension: Variant = data["extensions"].get("recruitment", {})
+	if extension is not Dictionary:
+		return false
+	var operations: Variant = extension.get("operations", {})
+	if operations is not Dictionary:
+		return false
+	if operations.is_empty():
+		return true
+	var club: Variant = data.get("club")
+	if club is not Dictionary or club.get("cards") is not Array:
+		return false
+	var cards: Dictionary = {}
+	for row in club["cards"]:
+		if row is not Dictionary:
+			return false
+		cards[row.get("card_instance_id")] = row.get("player_id")
+	for operation_id in operations:
+		var results: Variant = operations[operation_id]
+		if not _text(operation_id) or results is not Array or results.size() not in [1, 5]:
+			return false
+		for index in results.size():
+			var item: Variant = results[index]
+			var id := "recruit-%s-%d" % [operation_id, index]
+			if item is not Dictionary or item.get("card_instance_id") != id \
+					or not _text(item.get("player_id")) or cards.get(id) != item["player_id"] \
+					or item.get("duplicate") is not bool:
+				return false
+	return true
 
 
 static func valid_result(result: Variant) -> bool:

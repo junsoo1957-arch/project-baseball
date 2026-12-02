@@ -23,11 +23,13 @@ theme_override_constants/margin_right = 36
 theme_override_constants/margin_top = 36
 theme_override_constants/margin_bottom = 36
 
-[node name="Center" type="CenterContainer" parent="Margins"]
+[node name="Center" type="ScrollContainer" parent="Margins"]
 layout_mode = 2
+horizontal_scroll_mode = 0
 
 [node name="Content" type="VBoxContainer" parent="Margins/Center"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 22
 
 [node name="Title" type="Label" parent="Margins/Center/Content"]
@@ -40,7 +42,7 @@ horizontal_alignment = 1
 [node name="Version" type="Label" parent="Margins/Center/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
-text = "Development Build 0.0.9"
+text = "Development Build 0.0.10"
 horizontal_alignment = 1
 
 [node name="Environment" type="Label" parent="Margins/Center/Content"]
@@ -118,6 +120,20 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "PLAYER GROWTH"
 
+[node name="RecruitPlayers" type="Button" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "RECRUIT PLAYERS"
+
+[node name="PlayerCollection" type="Button" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "PLAYER COLLECTION"
+
 [node name="SaveStatus" type="Label" parent="Margins/Center/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -133,3 +149,5 @@ autowrap_mode = 3
 [connection signal="pressed" from="Margins/Center/Content/BalanceTest" to="." method="_on_balance_test_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/SaveData" to="." method="_on_save_data_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/PlayerGrowth" to="." method="_on_growth_pressed"]
+[connection signal="pressed" from="Margins/Center/Content/RecruitPlayers" to="." method="_on_recruit_pressed"]
+[connection signal="pressed" from="Margins/Center/Content/PlayerCollection" to="." method="_on_collection_pressed"]

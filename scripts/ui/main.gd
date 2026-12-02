@@ -17,6 +17,11 @@ const SaveScreen = preload("res://scenes/home/save_screen.tscn")
 
 const GrowthScreen = preload("res://scenes/training/growth_screen.tscn")
 
+const RecruitScreen = preload("res://scenes/recruit/recruit_screen.tscn")
+const CollectionScreen = preload("res://scenes/roster/collection_screen.tscn")
+
+var _recruit_screen: Control
+var _collection_screen: Control
 var _growth_screen: Control
 var save_directory := ProfileStore.DEFAULT_DIRECTORY
 var _store: ProfileStore
@@ -221,3 +226,25 @@ func _on_growth_pressed() -> void:
 
 func _update_save_status() -> void:
 	%SaveStatus.text = _store.status
+
+
+func _on_recruit_pressed() -> void:
+	if is_instance_valid(_recruit_screen) or not _ensure_club():
+		return
+	_recruit_screen = RecruitScreen.instantiate()
+	add_child(_recruit_screen)
+	_recruit_screen.setup(_store, _catalog)
+	_recruit_screen.back_requested.connect($Margins.show)
+	_recruit_screen.collection_requested.connect(_on_collection_pressed)
+	_recruit_screen.save_status_changed.connect(_update_save_status)
+	$Margins.hide()
+
+
+func _on_collection_pressed() -> void:
+	if is_instance_valid(_collection_screen) or not _ensure_club():
+		return
+	_collection_screen = CollectionScreen.instantiate()
+	add_child(_collection_screen)
+	_collection_screen.setup(_store, _catalog)
+	_collection_screen.back_requested.connect($Margins.show)
+	$Margins.hide()
