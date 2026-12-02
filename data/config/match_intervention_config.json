@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "test_defaults": {
+    "default_mode": "semi_auto",
+    "max_suggestions": 3,
+    "close_inning": 7,
+    "close_margin": 3,
+    "walkoff_margin": 3,
+    "extra_inning_margin": 3,
+    "direct_tactics": {
+      "balanced": {"contact_delta": 0.0, "extra_delta": 0.0},
+      "contact": {"contact_delta": 0.025, "extra_delta": -0.015},
+      "power": {"contact_delta": -0.035, "extra_delta": 0.050}
+    }
+  }
+}

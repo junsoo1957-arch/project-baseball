@@ -10,6 +10,8 @@ const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
 enum Phase { IDLE, READY, AUTO, PAUSED, FINAL, ERROR }
 
+const INTERVENTION_CONFIG := "res://data/config/match_intervention_config.json"
+const MODES := ["auto", "semi_auto", "manual"]
 const HISTORY_LIMIT := 8
 const TICK_SECONDS := 0.7
 
@@ -32,6 +34,15 @@ var _rng := RandomNumberGenerator.new()
 var _players: Dictionary = {}
 var _outcomes: Dictionary = {}
 var _events: Array[Dictionary] = []
+var _mode := "auto"
+var _intervention: Dictionary = {}
+var _offer: Dictionary = {}
+var _batting: Dictionary = {}
+var _offer_count := 0
+var _last_offered := -1
+var _attempt := 0
+var _regulation := 9
+var _fast_finishing := false
 
 
 func _init(growth: Growth = null, tactics: Tactics = null,
@@ -43,12 +54,23 @@ func _init(growth: Growth = null, tactics: Tactics = null,
 
 
 func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
-		probabilities: Variant, schema: Variant, fixed_seed: Variant = null) -> bool:
+		probabilities: Variant, schema: Variant, fixed_seed: Variant = null,
+		mode: String = "auto", intervention: Variant = null) -> bool:
 	if is_active():
 		return false
 	if (_tactics == null and (_home_default != Tactics.DEFAULT or _away_default != Tactics.DEFAULT)) \
 			or (_tactics != null and (not _tactics.supports(_home_default) or not _tactics.supports(_away_default))):
 		return _fail("Invalid team tactics.")
+	if mode not in MODES or (mode != "auto" and not valid_intervention(intervention)):
+		return _fail("Invalid match mode or intervention settings.")
+	_mode = mode
+	_intervention = {} if mode == "auto" else intervention["test_defaults"].duplicate(true)
+	_offer.clear()
+	_batting.clear()
+	_offer_count = 0
+	_last_offered = -1
+	_attempt = 0
+	_fast_finishing = false
 	_starting_tactics = {Match.TeamSide.HOME: _home_default, Match.TeamSide.AWAY: _away_default}
 	_active_tactics = _starting_tactics.duplicate()
 	_changes = {Match.TeamSide.HOME: 0, Match.TeamSide.AWAY: 0}
@@ -84,6 +106,7 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 				player["skills"] = _growth.effective_skills(player, participants[card_id]["level"])
 			_players[card_id] = player
 
+	_regulation = int(rules["requirements"]["regulation_innings"])
 	_limit = int(limit)
 	var next_seed := entropy.decode_s64(0) if fixed_seed == null else int(fixed_seed)
 	if fixed_seed == null and next_seed == match_seed:
@@ -99,21 +122,21 @@ func is_active() -> bool:
 
 
 func auto_play() -> bool:
-	if phase != Phase.READY:
+	if phase != Phase.READY or not _batting.is_empty():
 		return false
 	phase = Phase.AUTO
 	return true
 
 
 func pause() -> bool:
-	if phase != Phase.AUTO:
+	if phase != Phase.AUTO or not _batting.is_empty():
 		return false
 	phase = Phase.PAUSED
 	return true
 
 
 func resume() -> bool:
-	if phase != Phase.PAUSED:
+	if phase != Phase.PAUSED or not _batting.is_empty():
 		return false
 	phase = Phase.AUTO
 	return true
@@ -139,6 +162,8 @@ func tick() -> bool:
 
 
 func finish_match() -> bool:
+	if not prepare_fast_finish():
+		return phase == Phase.FINAL
 	while is_active():
 		if not _advance():
 			break
@@ -206,7 +231,7 @@ func team_tactics(side: int) -> Dictionary:
 
 
 func change_tactics(side: int, id: String) -> bool:
-	if phase != Phase.PAUSED or _tactics == null or not _active_tactics.has(side) or not _tactics.supports(id):
+	if phase != Phase.PAUSED or not _batting.is_empty() or _tactics == null or not _active_tactics.has(side) or not _tactics.supports(id):
 		return false
 	var previous: String = _active_tactics[side]
 	if previous == id:
@@ -238,24 +263,176 @@ func current_probabilities() -> Dictionary:
 
 
 func _advance() -> bool:
+	if not _batting.is_empty() or not offer().is_empty():
+		return false
+	return _automatic_result()
+
+
+func _automatic_result() -> bool:
 	if plate_appearances >= _limit:
 		return _fail("Safety limit reached. Match ended without a result.")
 	var distribution := current_probabilities()
 	if distribution.is_empty():
 		return _fail("Could not calculate the plate appearance distribution.")
+	return _apply(_engine.sample(distribution, _rng), false)
+
+
+func _apply(outcome: String, direct: bool) -> bool:
+	if plate_appearances >= _limit:
+		return _fail("Safety limit reached. Match ended without a result.")
 	var side := _match.batting_side()
-	var outcome := _engine.sample(distribution, _rng)
 	var event := _match.apply_plate_appearance(outcome)
 	if event.is_empty():
 		return _fail("The rules engine rejected the plate appearance.")
 
 	plate_appearances += 1
 	_outcomes[side][outcome] = _outcomes[side].get(outcome, 0) + 1
+	if direct:
+		event["source"] = "direct"
 	_add_event(event)
 	if _match.state()["status"] == Match.Status.FINISHED:
 		phase = Phase.FINAL
 	elif plate_appearances == _limit:
 		return _fail("Safety limit reached. Match ended without a result.")
+	return true
+
+
+func pending_offer() -> Dictionary:
+	return _offer.duplicate(true)
+
+
+func offer() -> Dictionary:
+	if not is_active() or _fast_finishing or _mode == "auto" or not _batting.is_empty():
+		return {}
+	if not _offer.is_empty():
+		return pending_offer()
+	if _match.batting_side() != Match.TeamSide.HOME or plate_appearances == _last_offered:
+		return {}
+	var snapshot := state()
+	var reasons: Array = _important_reasons(snapshot) if _mode == "semi_auto" else ["Home batting"]
+	if reasons.is_empty() or (_mode == "semi_auto" and _offer_count >= int(_intervention["max_suggestions"])):
+		return {}
+	_last_offered = plate_appearances
+	_offer_count += 1
+	_offer = {"match_id": snapshot["match_id"], "plate_id": _plate_id(snapshot["match_id"]), "reasons": reasons, "can_take": true}
+	return pending_offer()
+
+
+func _important_reasons(snapshot: Dictionary) -> Array[String]:
+	var reasons: Array[String] = []
+	var bases: PackedStringArray = snapshot["bases"]
+	var inning: int = snapshot["inning"]
+	var deficit := score(Match.TeamSide.AWAY) - score(Match.TeamSide.HOME)
+	if not bases[1].is_empty() or not bases[2].is_empty():
+		reasons.append("Runner in scoring position")
+	if inning >= int(_intervention["close_inning"]) and absi(deficit) <= int(_intervention["close_margin"]):
+		reasons.append("Close game late in the innings")
+	# A home run can score the batter plus all occupied bases.
+	var max_runs := 1
+	for runner in bases:
+		max_runs += int(not runner.is_empty())
+	if inning >= _regulation and deficit >= 0 and deficit <= int(_intervention["walkoff_margin"]) and deficit < max_runs:
+		reasons.append("Walk-off chance")
+	if not bases[0].is_empty() and not bases[1].is_empty() and not bases[2].is_empty():
+		reasons.append("Bases loaded")
+	if inning > _regulation and absi(deficit) <= int(_intervention["extra_inning_margin"]):
+		reasons.append("Extra innings")
+	return reasons
+
+
+func begin_direct() -> Dictionary:
+	if not is_active() or not _offer.get("can_take", false) or not _batting.is_empty() \
+			or _match.batting_side() != Match.TeamSide.HOME:
+		return {}
+	var snapshot := state()
+	if _offer["plate_id"] != _plate_id(snapshot["match_id"]):
+		return {}
+	_offer["can_take"] = false
+	_attempt += 1
+	_batting = {"match_id": snapshot["match_id"], "plate_id": _offer["plate_id"], "attempt": _attempt}
+	var batter: String = snapshot["batter_id"]
+	var pitcher: String = snapshot["pitcher_id"]
+	var tactic: String = _active_tactics[Match.TeamSide.HOME]
+	snapshot["home_score"] = score(Match.TeamSide.HOME)
+	snapshot["away_score"] = score(Match.TeamSide.AWAY)
+	return {"ticket": _batting.duplicate(), "match_state": snapshot,
+		"card_id": batter, "batter_skills": player_skills(batter), "pitcher_skills": player_skills(pitcher),
+		"tactic": tactic, "direct_tactic": _intervention["direct_tactics"][tactic].duplicate(),
+		"batter_name": player_name(batter), "pitcher_name": player_name(pitcher),
+		"seed": match_seed ^ ((plate_appearances + 1) * 2654435761), "pitch_type": "fastball"}
+
+
+func submit_direct(ticket: Dictionary, result_data: Dictionary) -> bool:
+	if not _valid_ticket(ticket) or result_data.get("completed") != true or result_data.get("cancelled") != false:
+		return false
+	var outcome: Variant = result_data.get("outcome")
+	if outcome not in EngineModel.OUTCOMES:
+		return false
+	_batting.clear()
+	_offer.clear()
+	return _apply(outcome, true)
+
+
+func cancel_direct(ticket: Dictionary) -> bool:
+	if not _valid_ticket(ticket):
+		return false
+	_batting.clear()
+	return true
+
+
+func continue_automatically() -> bool:
+	if not is_active() or _offer.is_empty() or not _batting.is_empty():
+		return false
+	_offer.clear()
+	return _automatic_result()
+
+
+func prepare_fast_finish() -> bool:
+	if not is_active() or not _batting.is_empty():
+		return false
+	_offer.clear()
+	_fast_finishing = true
+	pause()
+	return true
+
+
+func stop_fast_finish() -> void:
+	_fast_finishing = false
+
+
+func _valid_ticket(ticket: Dictionary) -> bool:
+	if not is_active() or _batting.is_empty() or ticket != _batting:
+		return false
+	var snapshot := state()
+	return _match.batting_side() == Match.TeamSide.HOME and ticket["match_id"] == snapshot["match_id"] \
+		and ticket["plate_id"] == _plate_id(snapshot["match_id"])
+
+
+func _plate_id(match_id: String) -> String:
+	return "%s:%d" % [match_id, plate_appearances + 1]
+
+
+static func valid_intervention(config: Variant) -> bool:
+	if config is not Dictionary or config.get("schema_version") != 1 or config.get("test_defaults") is not Dictionary:
+		return false
+	var defaults: Dictionary = config["test_defaults"]
+	if defaults.get("default_mode") not in MODES or defaults.get("direct_tactics") is not Dictionary:
+		return false
+	for key in ["max_suggestions", "close_inning", "close_margin", "walkoff_margin", "extra_inning_margin"]:
+		var value: Variant = defaults.get(key)
+		if (value is not int and value is not float) or value != floor(value) or value < 0 or value > 100:
+			return false
+	if defaults["close_inning"] < 1:
+		return false
+	for tactic in Tactics.PROFILES:
+		var factors: Variant = defaults["direct_tactics"].get(tactic)
+		if factors is not Dictionary:
+			return false
+		for key in ["contact_delta", "extra_delta"]:
+			var value: Variant = factors.get(key)
+			if (value is not int and value is not float) or not is_finite(value) or absf(value) > 0.15 \
+					or (tactic == Tactics.DEFAULT and value != 0.0):
+				return false
 	return true
 
 

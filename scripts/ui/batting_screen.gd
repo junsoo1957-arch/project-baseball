@@ -1,6 +1,9 @@
 extends MarginContainer
 
 signal back_requested
+signal appearance_completed(ticket: Dictionary, result_data: Dictionary)
+signal auto_continue_requested(ticket: Dictionary)
+signal batting_effect(event: Dictionary)
 
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Club = preload("res://scripts/domain/club.gd")
@@ -9,6 +12,7 @@ const CONTACT_SOUND = preload("res://assets/audio/bat_contact.wav")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 
 var clock: Callable = Time.get_ticks_usec
+var _ticket: Dictionary = {}
 var _config: Variant
 var _game: Practice
 var _batters: Array[Dictionary] = []
@@ -63,6 +67,36 @@ func setup(club: Club, catalog: Catalog, growth: Growth) -> void:
 		%SetupStatus.text = "Practice settings or players are unavailable."
 
 
+func setup_match(request: Dictionary) -> bool:
+	if _game != null or request.get("ticket") is not Dictionary or request["ticket"].is_empty():
+		return false
+	_config = JSON.parse_string(FileAccess.get_file_as_string(Practice.CONFIG))
+	_request = request.duplicate(true)
+	_ticket = request["ticket"].duplicate()
+	if not _new_appearance():
+		return false
+	var snapshot: Dictionary = request["match_state"]
+	%Title.text = "LIVE BATTING"
+	var occupied := PackedStringArray()
+	for index in 3:
+		if not snapshot["bases"][index].is_empty():
+			occupied.append("%dB" % (index + 1))
+	var context := "AWAY %d · HOME %d  /  %s %d  /  %d OUT\n%s  /  %s" % [
+		snapshot["away_score"], snapshot["home_score"], "TOP" if snapshot["half"] == 0 else "BOTTOM",
+		snapshot["inning"], snapshot["outs"], "Bases empty" if occupied.is_empty() else "Runners " + ", ".join(occupied),
+		str(request["tactic"]).to_upper()]
+	%MatchContext.text = context
+	%MatchContext.show()
+	%Players.text = "%s  vs  %s" % [request["batter_name"], request["pitcher_name"]]
+	%Stats.hide()
+	%Back.text = "CANCEL BATTING"
+	%AutoContinue.show()
+	%Setup.hide()
+	%Play.show()
+	_next()
+	return true
+
+
 func _start() -> void:
 	if %Start.disabled or _game != null or _app_suspended or _focus_lost:
 		return
@@ -90,6 +124,8 @@ func _new_appearance() -> bool:
 
 func _next() -> void:
 	if _game == null or _paused_at >= 0 or _app_suspended or _focus_lost or _leaving:
+		return
+	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
 		return
 	if _game.phase == Practice.Phase.COMPLETE and not _new_appearance():
 		return
@@ -152,11 +188,18 @@ func _record(now: int) -> void:
 		result_text = "%s · %s" % [_label(timing), result_text]
 	%Message.text = result_text
 	_update_stats()
+	batting_effect.emit({"kind": kind, "timing": timing, "outcome": outcome,
+		"contact_at": pitch_result.get("contact_at", Vector2.ZERO), "ticket": _ticket.duplicate()})
+	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
+		%AutoContinue.hide()
+		%Back.text = "RETURN TO MATCH"
+		appearance_completed.emit(_ticket.duplicate(), _game.result())
 
 
 func _render(elapsed: float, feedback: float) -> void:
 	var flying := _game.phase == Practice.Phase.FLIGHT
 	%Swing.disabled = not flying or _paused_at >= 0
+	%Next.visible = _ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE
 	%Next.disabled = not _recorded or _paused_at >= 0
 	%Next.text = "NEXT AT BAT" if _game.phase == Practice.Phase.COMPLETE else "NEXT PITCH"
 	%Count.text = "%d BALL  ·  %d STRIKE" % [_game.balls, _game.strikes]
@@ -230,7 +273,23 @@ func _safe_area() -> void:
 		add_theme_constant_override("margin_" + edge, ceili(margins[index]))
 
 
+func _auto_continue() -> void:
+	if _ticket.is_empty() or _leaving or _app_suspended or _focus_lost or _game.phase == Practice.Phase.COMPLETE:
+		return
+	_leaving = true
+	set_process(false)
+	_game.cancel()
+	auto_continue_requested.emit(_ticket.duplicate())
+	queue_free()
+
+
+func show_result_error(message: String) -> void:
+	%Message.text = message
+
+
 func _back() -> void:
+	if _leaving or _app_suspended or _focus_lost:
+		return
 	_leaving = true
 	set_process(false)
 	if _game != null:

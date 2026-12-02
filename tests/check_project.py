@@ -34,4 +34,9 @@ if economy.get("schema_version") != 1 or not {
 } <= economy.keys():
     raise SystemExit("Invalid economy config structure")
 
-print("Required files and seven JSON configs passed.")
+with (root / "data/config/match_intervention_config.json").open(encoding="utf-8") as source:
+    intervention = json.load(source)
+if intervention.get("schema_version") != 1 or not isinstance(intervention.get("test_defaults"), dict):
+    raise SystemExit("Invalid match intervention config structure")
+
+print("Required files and eight JSON configs passed.")

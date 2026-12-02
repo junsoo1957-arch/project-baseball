@@ -26,6 +26,13 @@ theme_override_font_sizes/font_size = 36
 text = "BATTING PRACTICE"
 autowrap_mode = 3
 
+[node name="MatchContext" type="Label" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3
+
 [node name="Setup" type="ScrollContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -192,6 +199,14 @@ theme_override_font_sizes/font_size = 20
 text = "0 Pitches  ·  0 Swings  ·  0 Misses\n0 Contacts  ·  0 Perfect  ·  0.0% Contact\n0 Hits  ·  0 HR  ·  0 At bats finished"
 autowrap_mode = 3
 
+[node name="AutoContinue" type="Button" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "AUTO CONTINUE"
+
 [node name="Back" type="Button" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -209,3 +224,5 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/Play/Controls/Pause" to="." method="_toggle_pause"]
 
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
+
+[connection signal="pressed" from="Layout/AutoContinue" to="." method="_auto_continue"]

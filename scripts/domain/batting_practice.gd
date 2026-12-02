@@ -18,6 +18,8 @@ var _batter: Dictionary
 var _pitcher: Dictionary
 var _context: Dictionary = {}
 var _rng: RandomNumberGenerator
+var _contact_delta := 0.0
+var _extra_delta := 0.0
 var _difficulty: String
 var _selection: String
 var _outcome := ""
@@ -33,6 +35,7 @@ func begin(config: Variant, request: Dictionary) -> bool:
 	var selection: Variant = request.get("pitch_type", "random")
 	var difficulty: Variant = request.get("difficulty", "standard")
 	var rng: Variant = request.get("rng")
+	var direct_tactic: Variant = request.get("direct_tactic", {"contact_delta": 0.0, "extra_delta": 0.0})
 	var seed_value: Variant = request.get("seed", 0)
 	if not _valid_skills(batter, ["contact", "power", "discipline"]) \
 			or not _valid_skills(pitcher, ["velocity", "control", "stamina"]) \
@@ -41,8 +44,13 @@ func begin(config: Variant, request: Dictionary) -> bool:
 			or (rng == null and request.has("seed") and seed_value is not int) \
 			or request.get("match_state", {}) is not Dictionary \
 			or request.get("tactic", "balanced") is not String \
-			or request.get("card_id", "") is not String:
+			or request.get("card_id", "") is not String \
+			or direct_tactic is not Dictionary \
+			or not _number(direct_tactic.get("contact_delta"), -0.15, 0.15) \
+			or not _number(direct_tactic.get("extra_delta"), -0.15, 0.15):
 		return false
+	_contact_delta = float(direct_tactic["contact_delta"])
+	_extra_delta = float(direct_tactic["extra_delta"])
 	_settings = config["test_defaults"].duplicate(true)
 	_batter = batter.duplicate()
 	_pitcher = pitcher.duplicate()
@@ -117,7 +125,7 @@ func swing(elapsed: float) -> bool:
 	var relative := absf(flight_time - float(pitch["flight"]))
 	var window := windows()
 	var weak: bool = relative > window[1] + TIME_EPSILON
-	var contact_chance := float(_settings["contact_base"]) \
+	var contact_chance := float(_settings["contact_base"]) + _contact_delta \
 		+ (_skill(_batter, "contact") - 0.5) * float(_settings["contact_skill_weight"]) \
 		- distance * float(_settings["spatial_penalty"]) - (float(_settings["weak_contact_penalty"]) if weak else 0.0)
 	if relative > window[2] + TIME_EPSILON or distance > 1.0 or _rng.randf() >= clampf(contact_chance, 0.0, 1.0):
@@ -205,7 +213,7 @@ func _batted_ball(timing: String, distance: float) -> String:
 		+ quality * float(_settings["timing_hit_bonus"])
 	if _rng.randf() >= clampf(hit, 0.0, 1.0):
 		return "out"
-	var extra := float(_settings["extra_base"]) + (power - 0.5) * float(_settings["power_weight"]) \
+	var extra := float(_settings["extra_base"]) + _extra_delta + (power - 0.5) * float(_settings["power_weight"]) \
 		+ quality * float(_settings["timing_extra_bonus"])
 	if _rng.randf() >= clampf(extra, 0.0, 1.0):
 		return "single"
