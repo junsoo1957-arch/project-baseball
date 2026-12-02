@@ -10,6 +10,7 @@ signal batting_effect(event: Dictionary)
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const Field = preload("res://scripts/ui/batting_field.gd")
 const Effect = preload("res://scripts/ui/batting_effect.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 
@@ -26,6 +27,7 @@ var _pitch_start := 0
 var _resolved_at := 0
 var _effect: Effect
 var _preview_only := false
+var _pending_contact: Dictionary = {}
 var _paused_at := -1
 var _recorded := false
 var _leaving := false
@@ -80,15 +82,11 @@ func setup_match(request: Dictionary) -> bool:
 		return false
 	var snapshot: Dictionary = request["match_state"]
 	%Title.text = tr("LIVE BATTING")
-	var occupied := PackedStringArray()
-	for index in 3:
-		if not snapshot["bases"][index].is_empty():
-			occupied.append("%dB" % (index + 1))
-	var context := tr("AWAY %d · HOME %d  /  %s %d  /  %d OUT\n%s  /  %s") % [
-		snapshot["away_score"], snapshot["home_score"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
-		snapshot["inning"], snapshot["outs"], tr("Bases empty") if occupied.is_empty() else tr("Runners ") + ", ".join(occupied),
-		tr(str(request["tactic"]).to_upper())]
-	%MatchContext.text = context
+	%MatchContext.text = tr("Inning scoreboard") % [
+		snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
+		snapshot["outs"], snapshot["away_score"], snapshot["home_score"], tr(str(request["tactic"]).to_upper())]
+	%LiveRunners.show_snapshot(snapshot["match_id"], 0, snapshot["bases"], snapshot.get("runner_labels", {}))
+	%LiveRunners.show()
 	%MatchContext.show()
 	%Players.text = "%s  vs  %s" % [tr(request["batter_name"]), tr(request["pitcher_name"])]
 	%Stats.hide()
@@ -136,6 +134,7 @@ func _next() -> void:
 		return
 	_recorded = false
 	_effect.clear()
+	_pending_contact.clear()
 	_pitch_start = int(clock.call())
 	%Message.text = tr("%s · Pitcher preparing") % tr(_game.pitch["type"].to_upper())
 	_render(0.0, 0.0)
@@ -148,6 +147,9 @@ func _process(_delta: float) -> void:
 	_game.advance(elapsed)
 	_record(now)
 	var feedback := _seconds(now - _resolved_at) if _recorded else 0.0
+	if not _pending_contact.is_empty() and feedback + .000001 >= Field.CONTACT_DELAY:
+		_effect.show_contact(_pending_contact, %Field.contact_position(_pending_contact))
+		_pending_contact.clear()
 	_render(elapsed, feedback)
 	if _recorded and feedback >= 0.75:
 		set_process(false)
@@ -301,7 +303,13 @@ static func _label(value: String) -> String:
 
 
 func _show_contact(event: Dictionary) -> void:
-	_effect.show_contact(event, %Field.contact_position(event))
+	if event["kind"] not in ["ball_in_play", "foul"]:
+		return
+	if _preview_only:
+		_effect.show_contact(event, %Field.contact_position(event))
+	elif _recorded:
+		_pending_contact = event.duplicate()
+
 
 
 func show_effect_preview() -> void:
@@ -311,7 +319,7 @@ func show_effect_preview() -> void:
 	%Play.show()
 	%PresetRow.show()
 	%Players.hide()
-	%Count.hide()
+	%Dashboard.hide()
 	%Controls.hide()
 	%Swing.hide()
 	%Stats.hide()

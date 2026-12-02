@@ -9,3 +9,7 @@
 | Diamond Sans Korean | Noto Sans CJK KR Regular에서 한국어와 UI 문자 범위를 추출한 파생 글꼴이다. 파생 글꼴 이름을 변경했으며 SIL Open Font License 1.1에 따라 앱과 함께 재배포한다. |
 
 [Noto CJK 원본](https://github.com/notofonts/noto-cjk) · [보존한 저작권·라이선스 전문](../assets/fonts/OFL-NotoCJK.txt)
+
+## PB-017A SD 리그
+
+sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 그린 셀 셰이딩 원화다. 몸통, 장갑, 글러브, 배트, 유니폼과 신발은 sd_baseball_rig.gd가 관절 좌표로 생성한다. PB-017의 로비와 카드 아트 출처는 위 표를 따른다. [SD 제작 및 교체 규격](PB-017A_SD_ASSETS.md)

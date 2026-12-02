@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/play_match_screen.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/runner_field.gd" id="3"]
 
 [node name="PlayMatchScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -86,40 +87,12 @@ layout_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 18
 
-[node name="SecondBase" type="Label" parent="Layout/Body/Content/Live"]
-layout_mode = 2
+[node name="RunnerField" type="Control" parent="Layout/Body/Content/Live"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
-horizontal_alignment = 1
-
-[node name="Corners" type="HBoxContainer" parent="Layout/Body/Content/Live"]
+custom_minimum_size = Vector2(0, 222)
 layout_mode = 2
-unique_name_in_owner = true
-
-[node name="ThirdBase" type="Label" parent="Layout/Body/Content/Live/Corners"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
-horizontal_alignment = 1
-size_flags_horizontal = 3
-
-[node name="FirstBase" type="Label" parent="Layout/Body/Content/Live/Corners"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
-horizontal_alignment = 1
-size_flags_horizontal = 3
-
-[node name="Plate" type="Label" parent="Layout/Body/Content/Live"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
-text = "◇ HOME"
-horizontal_alignment = 1
+clip_contents = true
+script = ExtResource("3")
 
 [node name="Players" type="Label" parent="Layout/Body/Content/Live"]
 layout_mode = 2
@@ -149,6 +122,12 @@ layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
+
+[node name="Stranded" type="Label" parent="Layout/Body/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 18
 
 [node name="BoxScore" type="VBoxContainer" parent="Layout/Body/Content"]
 layout_mode = 2

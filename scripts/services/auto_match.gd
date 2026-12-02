@@ -178,6 +178,10 @@ func team_state(side: int) -> Dictionary:
 	return _match.team_state(side)
 
 
+func stranded(side: int) -> Dictionary:
+	return _match.stranded(side)
+
+
 func score(side: int) -> int:
 	return _match.score(side)
 
@@ -355,6 +359,11 @@ func begin_direct() -> Dictionary:
 	var tactic: String = _active_tactics[Match.TeamSide.HOME]
 	snapshot["home_score"] = score(Match.TeamSide.HOME)
 	snapshot["away_score"] = score(Match.TeamSide.AWAY)
+	var order: PackedStringArray = team_state(Match.TeamSide.HOME)["batting_order"]
+	snapshot["runner_labels"] = {}
+	for runner in snapshot["bases"]:
+		if not runner.is_empty():
+			snapshot["runner_labels"][runner] = str(order.find(runner) + 1)
 	return {"ticket": _batting.duplicate(), "match_state": snapshot,
 		"card_id": batter, "batter_skills": player_skills(batter), "pitcher_skills": player_skills(pitcher),
 		"tactic": tactic, "direct_tactic": _intervention["direct_tactics"][tactic].duplicate(),

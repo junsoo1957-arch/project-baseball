@@ -29,6 +29,7 @@ var _teams: Dictionary = {}
 var _inning: int = 1
 var _half: Half = Half.TOP
 var _outs: int = 0
+var _stranded: Dictionary = {}
 var _bases := PackedStringArray(EMPTY_BASES)
 
 
@@ -46,6 +47,7 @@ func start(match_id: String, away: Club, home: Club) -> bool:
 
 	_match_id = match_id
 	_teams = {TeamSide.AWAY: away_snapshot, TeamSide.HOME: home_snapshot}
+	_stranded = {TeamSide.AWAY: {}, TeamSide.HOME: {}}
 	_status = Status.IN_PROGRESS
 	_inning = 1
 	_half = Half.TOP
@@ -72,6 +74,10 @@ func state() -> Dictionary:
 func team_state(side: int) -> Dictionary:
 	var team: Dictionary = _teams.get(side, {})
 	return team.duplicate(true)
+
+
+func stranded(side: int) -> Dictionary:
+	return _stranded.get(side, {}).duplicate()
 
 
 func batting_side() -> TeamSide:
@@ -223,6 +229,7 @@ func apply_plate_appearance(outcome: String) -> Dictionary:
 	var motion := BaseRunning.resolve(_bases, batter, outcome)
 	var bases: PackedStringArray = motion["bases"]
 	var scoring: PackedStringArray = motion["scoring"]
+	var scoring_candidates := scoring.size()
 	var outs := _outs + int(outcome in ["strikeout", "out"])
 	var inning := _inning
 	var half := _half
@@ -267,7 +274,16 @@ func apply_plate_appearance(outcome: String) -> Dictionary:
 	if not _valid_scorebook(teams):
 		return {}
 
+	var half_ended := _inning != inning or _half != half or status == Status.FINISHED
+	if half_ended:
+		var left := scoring_candidates - scoring.size()
+		for runner in motion["bases"]:
+			left += int(not runner.is_empty())
+		_stranded[batting][_inning] = left
+
 	var event := {
+		"bases_before": _bases.duplicate(), "bases_after": bases.duplicate(),
+		"scorers": scoring.duplicate(), "half_ended": half_ended,
 		"outcome": outcome, "batter_id": batter, "pitcher_id": pitcher,
 		"inning": _inning, "half": _half, "runs": scoring.size(),
 	}

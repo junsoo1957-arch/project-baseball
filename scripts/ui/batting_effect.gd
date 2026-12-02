@@ -84,7 +84,7 @@ func _draw() -> void:
 	var reach := size.x * (0.44 if _home_run else (0.33 if impact else 0.15))
 	if vivid:
 		if impact or _grade in ["early", "late"]:
-			draw_rect(Rect2(Vector2.ZERO, size), Color(ink, pow(mix, 12.0) * (0.34 if impact else 0.14)))
+			draw_rect(Rect2(Vector2.ZERO, size), Color(ink, pow(mix, 12.0) * (0.16 if impact else 0.07)))
 		draw_arc(center, lerpf(8.0, reach, unit), 0.0, TAU, 48, color, 5.0 * mix + 1.0, true)
 		var count := int(_profile["particles"]) if impact or preset_id != "DEFAULT" else 5
 		for index in count:

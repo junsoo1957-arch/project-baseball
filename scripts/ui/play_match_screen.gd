@@ -121,6 +121,8 @@ func _change_tactic(index: int) -> void:
 
 func _set_speed(index: int) -> void:
 	if index >= 0 and index < SPEEDS.size() and _game.set_speed(SPEEDS[index]):
+		if _game.speed == 4:
+			%RunnerField.clear_motion()
 		_schedule()
 
 
@@ -171,6 +173,7 @@ func _process(_delta: float) -> void:
 func _stop_when_hidden() -> void:
 	if not is_visible_in_tree():
 		_timer.stop()
+		%RunnerField.clear_motion()
 		_game.pause()
 		_finishing = false
 		_game.stop_fast_finish()
@@ -198,6 +201,8 @@ func _refresh() -> void:
 		tr(away["name"]), _game.score(Match.TeamSide.AWAY), tr(home["name"]), _game.score(Match.TeamSide.HOME)
 	]
 	%Innings.text = _inning_scores(state)
+	%Stranded.text = _stranded_summary()
+	_refresh_runner_field(state)
 	var tactics := _game.team_tactics(Match.TeamSide.HOME)
 	var away_tactics := _game.team_tactics(Match.TeamSide.AWAY)
 	%TacticsStatus.text = tr("OFFENSE · HOME %s / AWAY %s") % [
@@ -225,11 +230,6 @@ func _refresh() -> void:
 	var half := tr("TOP") if state["half"] == Match.Half.TOP else tr("BOTTOM")
 	%Situation.text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
 	%AutoCount.text = tr("Auto count simulated")
-	var labels := [%FirstBase, %SecondBase, %ThirdBase]
-	for index in labels.size():
-		var runner: String = state["bases"][index]
-		labels[index].text = ("◇ %dB" % (index + 1)) if runner.is_empty() \
-			else ("◆ %dB\n%s" % [index + 1, tr(_game.player_name(runner))])
 	%Players.text = tr("BATTER   %s\nPITCHER   %s") % [
 		tr(_game.player_name(state["batter_id"])), tr(_game.player_name(state["pitcher_id"]))
 	]
@@ -245,6 +245,35 @@ func _refresh() -> void:
 			tr(event["outcome"].capitalize()) + (tr(" · BATTED") if event.get("source") == "direct" else ""), tr(" · %d R") % event["runs"] if event["runs"] > 0 else ""
 		])
 	%Log.text = "\n".join(lines)
+
+
+func _refresh_runner_field(state: Dictionary) -> void:
+	var event: Dictionary = {}
+	for item in _game.recent_events():
+		if item.has("outcome"):
+			event = item
+			break
+	var labels: Dictionary = {}
+	var side := Match.TeamSide.AWAY if state["half"] == Match.Half.TOP else Match.TeamSide.HOME
+	var order: PackedStringArray = _game.team_state(side)["batting_order"]
+	for index in order.size():
+		labels[order[index]] = str(index + 1)
+	var duration := 0.0
+	if not _finishing and _game.speed < 4 and Presentation.current().options["effects"] and is_visible_in_tree():
+		duration = minf(.39, _game.tick_seconds() * .85)
+	%RunnerField.show_snapshot(state["match_id"], _game.plate_appearances, state["bases"], labels, event, duration)
+
+
+func _stranded_summary() -> String:
+	var lines := PackedStringArray()
+	for side in SIDES:
+		var counts := _game.stranded(side)
+		var items := PackedStringArray()
+		for inning in counts:
+			items.append(tr("%d inning: %d") % [inning, counts[inning]])
+		lines.append((tr("AWAY") if side == Match.TeamSide.AWAY else tr("HOME")) + "  " +
+			("—" if items.is_empty() else " · ".join(items)))
+	return tr("Runners left on base") + "\n" + "\n".join(lines)
 
 
 func _update_controls() -> void:

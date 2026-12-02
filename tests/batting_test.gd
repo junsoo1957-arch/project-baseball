@@ -184,7 +184,12 @@ func _test_screen() -> void:
 		for name in ["%Swing", "%Next", "%Pause", "%Back"]:
 			var button: Button = screen.get_node(name)
 			_check(rect.encloses(button.get_global_rect()) and button.size.y >= 60.0, "Clipped control " + name)
-		_check(screen.get_node("%Field").size.y > 140.0, "Field collapsed on alternate screen size")
+		var field: Control = screen.get_node("%Field")
+		var swing: Control = screen.get_node("%Swing")
+		var count: Control = screen.get_node("%Count")
+		_check(field.size.y > 350.0 and count.size.x > 220.0
+			and field.get_global_rect().end.y <= swing.get_global_rect().position.y,
+			"Field collapsed, count column wrapped or field overlapped controls")
 	_tick += ceili(game.preparation() * 1000000) + 10000
 	screen._process(0.0)
 	_check(not screen.get_node("%Swing").disabled, "Flight did not enable SWING")

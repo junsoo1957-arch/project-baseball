@@ -3,9 +3,8 @@ extends Control
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 const Practice = preload("res://scripts/domain/batting_practice.gd")
-const BatterArt = preload("res://assets/characters/batter.webp")
-const PitcherArt = preload("res://assets/characters/pitcher.webp")
-const SKY := Color("#243e52")
+const Rig = preload("res://scripts/ui/sd_baseball_rig.gd")
+const CONTACT_DELAY := .045
 const TURF := Color("#286750")
 const INFIELD := Color("#b57958")
 const LINE := Color("#f7e5c1")
@@ -109,39 +108,33 @@ func _draw() -> void:
 
 func _draw_players() -> void:
 	var windup := 0.0
-	var follow := 0.0
+	var follow := -1.0
+	var readiness := 0.0
+	var target := CROSSING
+	var confirmed := false
+	if _game != null:
+		var preparation := _game.preparation()
+		var flight: float = _game.pitch.get("flight", 0.8)
+		if _game.phase == Practice.Phase.PREPARING:
+			windup = clampf(_elapsed / preparation, 0.0, 1.0)
+			readiness = windup * .60
+		else:
+			var flight_time := _elapsed - preparation
+			if _game.last.has("flight_time"):
+				flight_time = float(_game.last["flight_time"]) + _feedback
+			follow = clampf(flight_time / .38, 0.0, 1.0)
+			readiness = .6 + .4 * clampf(flight_time / flight, 0.0, 1.0)
+		confirmed = _game.last.get("kind") in ["ball_in_play", "foul"]
+		if confirmed:
+			target = contact_position(_game.last)
+	var p := Rig.pitcher_pose(RELEASE, windup, follow)
+	Rig.draw_pitcher(self, p)
 	if _game != null and _game.phase == Practice.Phase.PREPARING:
-		windup = sin(clampf(_elapsed / _game.preparation(), 0.0, 1.0) * PI)
-	elif _game != null and _game.phase == Practice.Phase.FLIGHT:
-		follow = maxf(0.0, 1.0 - (_elapsed - _game.preparation()) * 4.8)
-	var pitcher_feet := _point(Vector2(0.50 + windup * 0.012, 0.413 + follow * 0.013))
-	_shadow(pitcher_feet, size.x * 0.055)
-	_sprite(PitcherArt, pitcher_feet, size.y * (0.218 + windup * 0.027), -0.14 * windup + 0.26 * follow)
-	if follow > 0.15:
-		_line(Vector2(0.515, 0.32), RELEASE.lerp(Vector2(0.59, 0.38), 1.0 - follow), 0.013, Color("#f1d1ab"))
-	var sweep := clampf(_swing_time / 0.33, 0.0, 1.0) if _swing_time >= 0.0 else 0.0
-	var idle := sin(_elapsed * 5.0) * 0.008
-	var batter_feet := _point(Vector2(0.247 + 0.045 * sin(sweep * PI), 1.01))
-	_shadow(batter_feet - Vector2(0, 7), size.x * 0.113)
-	_sprite(BatterArt, batter_feet, size.y * (0.60 + idle), -0.045 + 0.32 * sin(sweep * PI) + 0.075 * sweep)
-	if sweep > 0.0 and sweep < 1.0:
-		var grip := Vector2(0.34, 0.67).lerp(Vector2(0.42, 0.72), sin(sweep * PI))
-		var angle := lerpf(-2.10, 0.91, smoothstep(0.0, 1.0, sweep))
-		draw_line(_point(grip), _point(grip) + Vector2.from_angle(angle) * size.x * 0.24,
-			Color("#f9cc84"), size.x * 0.014, true)
-
-
-func _sprite(art: Texture2D, feet: Vector2, height: float, angle: float) -> void:
-	var width := height * float(art.get_width()) / maxf(1.0, float(art.get_height()))
-	draw_set_transform(feet + visual_shake, angle)
-	draw_texture_rect(art, Rect2(Vector2(-width * 0.5, -height), Vector2(width, height)), false)
-	_decoration_transform()
-
-
-func _shadow(feet: Vector2, radius: float) -> void:
-	draw_set_transform(feet + visual_shake, 0.0, Vector2(1, 0.27))
-	draw_circle(Vector2.ZERO, radius, Color(0.025, 0.06, 0.10, 0.42), true, -1.0, true)
-	_decoration_transform()
+		_ball(p["hand"], .008)
+	var sweep := -1.0
+	if _swing_time >= 0.0:
+		sweep = (_swing_time - CONTACT_DELAY) / (CONTACT_DELAY if _swing_time < CONTACT_DELAY else .52)
+	Rig.draw_batter(self, Rig.batter_pose(readiness, sweep, target, confirmed))
 
 
 func contact_position(event: Dictionary) -> Vector2:
@@ -175,16 +168,13 @@ func _draw_zone_and_ball() -> void:
 		var kind: String = _game.last["kind"]
 		if kind in ["foul", "ball_in_play"]:
 			var position: Vector2 = _game.last.get("contact_at", _game.pitch["target"])
-			var time: float = _game.last["flight_time"]
-			var depth: float = _game.sample(time)["depth"]
-			var extension := maxf(0.0, time - float(_game.pitch["flight"]))
-			var origin := _zone_point(RELEASE.lerp(CROSSING, depth) + Vector2(0, extension * 0.62), position)
+			var origin := contact_position({"contact_at": position})
 			var home_run: bool = _game.last["outcome"] == "home_run"
 			var destination := Vector2(0.90, 0.54) if kind == "foul" else Vector2(0.63, 0.07 if home_run else 0.34)
-			var visual_time := _feedback
+			var visual_time := maxf(0.0, _feedback - CONTACT_DELAY)
 			var perfect: bool = _game.last["timing"] == "perfect"
 			if perfect and Presentation.current().options["effects"]:
-				visual_time = _feedback * 0.28 if _feedback < 0.16 else _feedback - 0.1152
+				visual_time = visual_time * 0.28 if visual_time < 0.16 else visual_time - 0.1152
 			var t := clampf(visual_time / (0.63 if perfect else 0.75), 0.0, 1.0)
 			if Presentation.current().options["effects"] and (_game.last["timing"] in ["early", "late", "perfect"] or home_run):
 				for index in range(1, 5):
