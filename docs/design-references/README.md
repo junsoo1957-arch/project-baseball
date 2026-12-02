@@ -1,0 +1,1 @@
+Design references only. 01: portrait lobby layout. 02: gameplay upper-left camera and HUD; lower sprite strip is NOT approved for animation. 03: SD art and UI styling only, not landscape layout. Preserve existing data, C/B/A rarity and functional menus. Do not use whole mockup as UI texture. No production sprites included.
