@@ -12,7 +12,10 @@ INFO = "data/ui/android_build.json"
 PACKAGE = "com.junsoo1957arch.projectbaseball"
 ART = [
     *(f"assets/characters/pb017b/swing_{number:02}.png" for number in range(1, 10)),
-    *(f"assets/stadiums/{name}.webp" for name in ("outdoor_sunset", "indoor_dome", "indoor_wide")),
+    *(f"assets/stadiums/{name}.webp" for name in ("outdoor_sunset", "indoor_dome", "indoor_wide", "lobby_r2")),
+    "assets/stadiums/auto_field_r2.svg",
+    *(f"assets/ui/arcade/{name}.svg" for name in ("bat", "blue", "cards", "field", "gold", "growth", "home",
+                                                 "navy", "pack", "settings", "tactics", "team", "violet")),
 ]
 
 
@@ -57,7 +60,7 @@ def verify(apk, aapt):
             target = match(r'^path="res://([^"]+\.ctex)"$', descriptor)
             if archive.open("assets/" + target).read(4) != b"GST2":
                 raise SystemExit(f"Invalid compiled texture: {resource}")
-        for script in ("batter_sprite", "batting_field", "stadium_art"):
+        for script in ("batter_sprite", "batting_field", "stadium_art", "arcade_ui", "runner_field"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
     print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(ART)} art resources")

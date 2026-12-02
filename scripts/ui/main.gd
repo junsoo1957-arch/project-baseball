@@ -1,5 +1,7 @@
 extends Control
 
+const Arcade = preload("res://scripts/ui/arcade_ui.gd")
+
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
@@ -50,6 +52,20 @@ var _player_index: int = 0
 
 
 func _ready() -> void:
+	Arcade.panel(%HeaderCard)
+	Arcade.panel(%Overview)
+	Arcade.button(%PlayMatch, "blue", preload("res://assets/ui/arcade/bat.svg"))
+	Arcade.button(%AutoMatch, "violet", preload("res://assets/ui/arcade/field.svg"))
+	Arcade.button(%OfflineRewards, "gold", preload("res://assets/ui/reward_chest.svg"))
+	Arcade.button(%Settings, "navy", preload("res://assets/ui/arcade/settings.svg"))
+	Arcade.button(%HomeTab, "gold", preload("res://assets/ui/arcade/home.svg"), true)
+	Arcade.button(%MatchTab, "navy", preload("res://assets/ui/arcade/bat.svg"), true)
+	Arcade.button(%MyTeam, "navy", preload("res://assets/ui/arcade/team.svg"), true)
+	Arcade.button(%RecruitPlayers, "navy", preload("res://assets/ui/arcade/pack.svg"), true)
+	Arcade.button(%PlayerGrowth, "navy", preload("res://assets/ui/arcade/growth.svg"), true)
+	Arcade.button(%PlayerCollection, "navy", preload("res://assets/ui/arcade/cards.svg"), true)
+	Arcade.button(%TeamTactics, "navy", preload("res://assets/ui/arcade/tactics.svg"), true)
+	Arcade.button(%BattingPractice, "navy", preload("res://assets/ui/arcade/field.svg"), true)
 	_show_build_info()
 	child_entered_tree.connect(_safe_screen)
 	resized.connect(_resize_safe_screens)
@@ -172,7 +188,11 @@ func _load_opponent() -> Club:
 	return away
 
 
-func _on_play_match_pressed() -> void:
+func _on_auto_match_pressed() -> void:
+	_on_play_match_pressed(true)
+
+
+func _on_play_match_pressed(prefer_auto := false) -> void:
 	if is_instance_valid(_play_screen) or not _ensure_club():
 		return
 	if _store.growth == null:
@@ -186,6 +206,8 @@ func _on_play_match_pressed() -> void:
 	_play_screen.back_requested.connect($Margins.show)
 	_play_screen.match_completed.connect(_on_match_completed)
 	_play_screen.setup(_club, away, _catalog, _store.growth, _store.tactics, _store.default_tactic())
+	if prefer_auto:
+		_play_screen.select_auto_mode()
 	$Margins.hide()
 
 

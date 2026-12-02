@@ -3,11 +3,15 @@ extends Control
 
 const BASE_POINTS := [Vector2(.83, .58), Vector2(.5, .13), Vector2(.17, .58), Vector2(.5, .91)]
 const EMPTY := ["", "", ""]
+const STADIUM := preload("res://assets/stadiums/auto_field_r2.svg")
+const RUNNER := preload("res://assets/characters/sd_batter_head.svg")
 const GRASS := Color("#175b49")
 const GRASS_LIGHT := Color("#237559")
 const DIRT := Color("#b98357")
 const CHALK := Color("#fcddae")
 const INK := Color("#132339")
+@export var stadium_view := false
+
 var _bases := PackedStringArray(EMPTY)
 var _labels: Dictionary = {}
 var _match_id := ""
@@ -78,18 +82,20 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), GRASS)
-	for stripe in 7:
-		if stripe % 2 == 0:
-			draw_rect(Rect2(0, size.y * stripe / 7.0, size.x, size.y / 7.0), GRASS_LIGHT)
 	var diamond := PackedVector2Array()
 	for base in BASE_POINTS:
 		diamond.append(base * size)
-	draw_colored_polygon(diamond, DIRT)
-	var middle := Vector2(.50, .58) * size
-	for i in diamond.size():
-		draw_line(diamond[i], diamond[(i + 1) % diamond.size()], CHALK, 2.0, true)
-	draw_circle(middle, minf(size.x, size.y) * .11, Color("#d19c68"), true, -1, true)
+	if stadium_view:
+		draw_texture_rect(STADIUM, Rect2(Vector2.ZERO, size), false)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), GRASS)
+		for stripe in 7:
+			if stripe % 2 == 0:
+				draw_rect(Rect2(0, size.y * stripe / 7.0, size.x, size.y / 7.0), GRASS_LIGHT)
+		draw_colored_polygon(diamond, DIRT)
+		for i in diamond.size():
+			draw_line(diamond[i], diamond[(i + 1) % diamond.size()], CHALK, 2.0, true)
+		draw_circle(Vector2(.50, .58) * size, minf(size.x, size.y) * .11, Color("#d19c68"), true, -1, true)
 	var font := get_theme_default_font()
 	for index in 4:
 		var at := diamond[index]
@@ -125,6 +131,9 @@ func _draw() -> void:
 
 func _runner(at: Vector2, id: String) -> void:
 	var radius := clampf(size.y * .061, 7.0, 15.0)
+	if stadium_view:
+		draw_texture_rect(RUNNER, Rect2(at - Vector2(18, 38), Vector2(36, 36)), false)
+		at += Vector2(0, 7)
 	at.y -= radius * 0.6
 	draw_circle(at + Vector2(0, 2), radius + 2.0, INK, true, -1, true)
 	draw_circle(at, radius, Color("#59ddb3"), true, -1, true)

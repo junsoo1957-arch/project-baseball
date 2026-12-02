@@ -45,8 +45,8 @@ func _run() -> void:
 
 	main.get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.18-dev")
-		and identity.text.contains("19"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.19-dev")
+		and identity.text.contains("20"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
 	for key in Presentation.current().options:
@@ -166,10 +166,19 @@ func _run() -> void:
 	batting.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%PlayMatch").pressed.emit()
+	main.get_node("%AutoMatch").pressed.emit()
 	var play := main.get_node("PlayMatchScreen")
-	play.get_node("%Mode").select(0)
+	_check(play.get_node("%Mode").selected == Auto.MODES.find("auto"), "Auto lobby shortcut opened the wrong mode")
 	play.get_node("%Start").pressed.emit()
+	_check(play.get_node("%Innings").get_child_count() == 33 and play.get_node("%RunnerField").stadium_view,
+		"Live scoreboard or stadium artwork missing")
+	if not _capture_dir.is_empty():
+		for turn in 80:
+			var bases: PackedStringArray = play._game.state()["bases"]
+			if bases != PackedStringArray(["", "", ""]):
+				break
+			play.get_node("%Next").pressed.emit()
+	await _capture("09-auto-match")
 	play.get_node("%Finish").pressed.emit()
 	for index in 150:
 		if not play.is_processing():
@@ -178,6 +187,28 @@ func _run() -> void:
 	_check(play._game.phase == Auto.Phase.FINAL and play.get_node("%MatchGold").text.contains("골드"),
 		"Full match or localized rewards did not complete")
 	await _capture("08-match-result")
+	play.get_node("%Back").pressed.emit()
+	await process_frame
+
+	main.get_node("%PlayMatch").pressed.emit()
+	play = main.get_node("PlayMatchScreen")
+	play.get_node("%Mode").select(Auto.MODES.find("manual"))
+	play.get_node("%Start").pressed.emit()
+	for turn in 80:
+		if not play._game.pending_offer().is_empty():
+			break
+		play.get_node("%Next").pressed.emit()
+	_check(play.get_node("%TakeControl").is_visible_in_tree(), "Manual match did not offer live batting")
+	play.get_node("%TakeControl").pressed.emit()
+	var direct: Control = play._batting_screen
+	_check(is_instance_valid(direct), "Live batting did not open from a real match")
+	if is_instance_valid(direct):
+		_check(direct.get_node("%MatchContext").is_visible_in_tree() and direct.get_node("%LiveRunners").visible,
+			"Direct scoreboard lost the live match snapshot")
+		await process_frame
+		_check_buttons(direct, ["%Swing", "%Next", "%Pause", "%AutoContinue", "%Back"])
+		await _capture("10-direct-match", 0.58)
+		direct.get_node("%Back").pressed.emit()
 	play.get_node("%Back").pressed.emit()
 	await process_frame
 
@@ -190,7 +221,7 @@ func _run() -> void:
 	if not _capture_dir.is_empty():
 		await create_timer(0.85).timeout
 	if _failures == 0:
-		print("PB-017 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
+		print("PB-017C-R2 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
 	quit(1 if _failures else 0)
 
 

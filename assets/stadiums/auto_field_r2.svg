@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#215eb0"/><stop offset="1" stop-color="#78d7ff"/></linearGradient>
+  <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#67ab36"/><stop offset="1" stop-color="#195d2a"/></linearGradient>
+  <linearGradient id="dirt" x2="0" y2="1"><stop stop-color="#e9ab59"/><stop offset="1" stop-color="#ba5b32"/></linearGradient>
+  <pattern id="crowd" width="19" height="8" patternUnits="userSpaceOnUse">
+   <rect width="19" height="8" fill="#193959"/><path d="M2 3h3m5 2h4m3-4h1" stroke="#7ba0bb"/><path d="M7 2h2m7 5h2" stroke="#e9b877"/>
+  </pattern>
+  <clipPath id="turf"><path d="M0 99Q360-45 720 99V390H0Z"/></clipPath>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h720v140H0Z"/>
+ <path fill="url(#crowd)" stroke="#16314e" stroke-width="7" d="M0 42Q360-69 720 42V119H0Z"/>
+ <path d="M0 79Q360-54 720 79" fill="none" stroke="#a8cce7" stroke-width="3"/>
+ <path fill="url(#grass)" d="M0 99Q360-45 720 99V390H0Z"/>
+ <g clip-path="url(#turf)" fill="#bdde7b" opacity=".24">
+  <path d="M360 390 40 0h80l240 390Zm0 0L217 0h75l68 390Zm0 0L377 0h66l-83 390Zm0 0L530 0h80L360 390Zm0 0L690 0h110L360 390Z"/>
+ </g>
+ <path d="M0 99Q360-45 720 99" fill="none" stroke="#264f61" stroke-width="10"/>
+ <path d="M0 95Q360-49 720 95" fill="none" stroke="#e9c875" stroke-width="3"/>
+ <path d="M360 355 122 226 360 51 598 226Z" fill="none" stroke="#123b29" stroke-width="46" stroke-opacity=".34" stroke-linejoin="round"/>
+ <path d="M360 355 122 226 360 51 598 226Z" fill="none" stroke="url(#dirt)" stroke-width="38" stroke-linejoin="round"/>
+ <path d="M360 355 0 160M360 355l360-195" fill="none" stroke="#fff0cc" stroke-width="2.5"/>
+ <ellipse cx="360" cy="226" rx="54" ry="32" fill="url(#dirt)" stroke="#e8a665" stroke-width="2"/>
+ <path d="M348 223h24v5h-24z" fill="#fff1ce"/>
+ <ellipse cx="360" cy="355" rx="34" ry="24" fill="url(#dirt)"/>
+ <path d="M328 342h22v29h-22zm42 0h22v29h-22z" fill="none" stroke="#fff0cc" stroke-width="2"/>
+</svg>

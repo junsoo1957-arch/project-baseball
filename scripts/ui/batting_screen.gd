@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
@@ -37,6 +38,13 @@ var _focus_lost := false
 
 
 func _ready() -> void:
+	Arcade.panel(%Dashboard)
+	Arcade.button(%Swing, "blue", preload("res://assets/ui/arcade/bat.svg"))
+	Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
+	Arcade.button(%Next, "navy")
+	Arcade.button(%Pause, "navy")
+	Arcade.button(%Back, "navy")
+	Arcade.button(%AutoContinue, "violet", preload("res://assets/ui/arcade/field.svg"))
 	for duration in [0, 45]:
 		%HitstopChoice.add_item(tr("Hitstop %d ms") % duration)
 		%HitstopChoice.set_item_metadata(%HitstopChoice.item_count - 1, duration)
@@ -90,7 +98,7 @@ func setup_match(request: Dictionary) -> bool:
 		return false
 	var snapshot: Dictionary = request["match_state"]
 	%Title.text = tr("LIVE BATTING")
-	%MatchContext.text = tr("Inning scoreboard") % [
+	%MatchContext.text = tr("INNING %d %s · %d OUT\nAWAY %d : HOME %d · %s") % [
 		snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
 		snapshot["outs"], snapshot["away_score"], snapshot["home_score"], tr(str(request["tactic"]).to_upper())]
 	%LiveRunners.show_snapshot(snapshot["match_id"], 0, snapshot["bases"], snapshot.get("runner_labels", {}))
@@ -210,7 +218,10 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Next.visible = _ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE
 	%Next.disabled = not _recorded or _paused_at >= 0
 	%Next.text = tr("NEXT AT BAT") if _game.phase == Practice.Phase.COMPLETE else tr("NEXT PITCH")
-	%Count.text = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
+	%Count.text = "B  %s%s    S  %s%s" % [
+		"●".repeat(_game.balls), "○".repeat(maxi(0, 4 - _game.balls)),
+		"●".repeat(_game.strikes), "○".repeat(maxi(0, 3 - _game.strikes))]
+	%Count.accessibility_name = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
 	if flying:
 		%Message.text = tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
 	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()

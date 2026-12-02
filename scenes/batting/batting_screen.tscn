@@ -27,13 +27,6 @@ theme_override_font_sizes/font_size = 30
 text = "BATTING PRACTICE"
 autowrap_mode = 3
 
-[node name="MatchContext" type="Label" parent="Layout"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-autowrap_mode = 3
-
 [node name="Setup" type="ScrollContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -148,7 +141,19 @@ theme_type_variation = &"ScorePanel"
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Count" type="Label" parent="Layout/Play/Dashboard/Row"]
+[node name="GameInfo" type="VBoxContainer" parent="Layout/Play/Dashboard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MatchContext" type="Label" parent="Layout/Play/Dashboard/Row/GameInfo"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.86, 0.5, 1)
+autowrap_mode = 3
+
+[node name="Count" type="Label" parent="Layout/Play/Dashboard/Row/GameInfo"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -169,6 +174,7 @@ script = ExtResource("3")
 [node name="FieldFrame" type="MarginContainer" parent="Layout/Play"]
 layout_mode = 2
 size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 140)
 mouse_filter = 2
 
 [node name="Field" type="Control" parent="Layout/Play/FieldFrame"]
@@ -195,7 +201,6 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 32
 theme_type_variation = &"Primary"
 text = "SWING"
-theme_override_colors/font_color = Color(0.62, 1, 0.83, 1)
 
 [node name="Controls" type="HBoxContainer" parent="Layout/Play"]
 unique_name_in_owner = true

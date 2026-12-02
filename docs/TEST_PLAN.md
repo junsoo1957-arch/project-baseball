@@ -344,3 +344,13 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 구속과 입력 | 구속별 조건당 360회, 고정 시드. 0ms·45ms 각 270회 입력 콜백 계측 및 확정 결과 일치 확인. [측정 세부사항](PB-017C-R1_MOTION_REPORT.md) |
 | 그래픽 실행 | Linux Godot Compatibility에서 구속별 168프레임, 타구별 195프레임, 히트스톱 비교 78프레임을 30FPS 영상으로 내보내 디코딩까지 검사했다. |
 | Android 실기기 및 GitHub Actions | 미실행. 신규 원화와 모바일 체감 및 실제 지연은 승인 대기다. |
+
+## PB-017C-R2 실행 기록
+
+| 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, Godot 4.7.2 import 및 메인 씬 로드 | 통과 |
+| `godot --headless --path . --script res://tests/<suite>.gd` | 17개 테스트 통과. 자동 경기 바로가기, 이닝 점수판, 실전 직접 타격 HUD, 한글·영어 로캘 및 터치 버튼 배치를 확인했다. |
+| Godot Compatibility 720×1280 | 로비·자동 경기·실전 직접 타격을 렌더링했다. |
+| `actionlint .github/workflows/android-build.yml`, `git diff --check` | 통과 |
+| 고정 서명 GitHub Actions·Android 설치 및 터치 | NOT RUN. GitHub 빌드 및 실기기 검수 대상이다. |

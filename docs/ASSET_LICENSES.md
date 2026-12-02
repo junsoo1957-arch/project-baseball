@@ -19,3 +19,9 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 - 출처는 사용자가 첨부한 PB-017B-art-pack-lite.zip의 assets 디렉터리다. 팩 안내에 따르면 2026-12-02 PROJECT BASEBALL 대화에서 생성한 ChatGPT 이미지 시안이다.
 - 타자 RGBA 원본 9장과 좌표·시간 메타데이터는 assets/characters/pb017b에, 야외 노을·실내 돔·실내 광각 원본 WebP 3장은 assets/stadiums에 보존한다.
 - 출시 전 유사성 및 권리는 별도 확인이 필요하다.
+
+## PB-017C-R2
+
+- `assets/stadiums/lobby_r2.webp`는 이 프로젝트의 로비용으로 이미지 생성 도구에서 제작한 독립 일러스트다.
+- `assets/stadiums/auto_field_r2.svg`와 `assets/ui/arcade/`의 프레임·아이콘은 이 프로젝트용으로 작성했다.
+- GitHub 참고 이미지 3장은 검토용으로 사용했다. 설치 파일에는 신규 독립 리소스만 포함한다.

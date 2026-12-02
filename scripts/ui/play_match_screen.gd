@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
@@ -61,7 +62,28 @@ func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
 	_update_controls()
 
 
+func select_auto_mode() -> void:
+	%Mode.select(AutoMatch.MODES.find("auto"))
+
+
 func _ready() -> void:
+	Arcade.panel(%ScoreBoard)
+	Arcade.button(%Auto, "blue", preload("res://assets/ui/arcade/field.svg"))
+	Arcade.button(%TakeControl, "blue", preload("res://assets/ui/arcade/bat.svg"))
+	Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
+	Arcade.button(%Finish, "gold")
+	Arcade.button(%OfferFinish, "gold")
+	for control in [%Next, %PauseResume, %AutoContinue, %Back]:
+		Arcade.button(control, "navy")
+	for index in 33:
+		var cell := Label.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_theme_font_size_override("font_size", 18)
+		if index < 11 or index % 11 == 10:
+			cell.add_theme_color_override("font_color", Color("#ffdc81"))
+		%Innings.add_child(cell)
+	%Innings.hide()
 	for label in MODE_LABELS:
 		%Mode.add_item(tr(label))
 	for speed in SPEEDS:
@@ -200,7 +222,7 @@ func _refresh() -> void:
 	%Score.text = tr("AWAY  %s   %d\nHOME  %s   %d") % [
 		tr(away["name"]), _game.score(Match.TeamSide.AWAY), tr(home["name"]), _game.score(Match.TeamSide.HOME)
 	]
-	%Innings.text = _inning_scores(state)
+	_show_innings(state)
 	%Stranded.text = _stranded_summary()
 	_refresh_runner_field(state)
 	var tactics := _game.team_tactics(Match.TeamSide.HOME)
@@ -229,7 +251,6 @@ func _refresh() -> void:
 	_refresh_match_cards(state)
 	var half := tr("TOP") if state["half"] == Match.Half.TOP else tr("BOTTOM")
 	%Situation.text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
-	%AutoCount.text = tr("Auto count simulated")
 	%Players.text = tr("BATTER   %s\nPITCHER   %s") % [
 		tr(_game.player_name(state["batter_id"])), tr(_game.player_name(state["pitcher_id"]))
 	]
@@ -412,18 +433,32 @@ func _release_offer_action() -> void:
 	_offer_action = false
 
 
-func _inning_scores(state: Dictionary) -> String:
-	var rows := PackedStringArray()
+func _show_innings(state: Dictionary) -> void:
+	%Innings.show()
+	var first := maxi(1, int(state["inning"]) - 8)
+	var values := PackedStringArray([""])
+	for inning in range(first, first + 9):
+		values.append(str(inning))
+	values.append(tr("R"))
+	var earlier := PackedStringArray()
 	for side in SIDES:
 		var team := _game.team_state(side)
-		var scores := PackedStringArray()
-		for inning in range(1, state["inning"] + 1):
-			var pending: bool = side == Match.TeamSide.HOME and inning == state["inning"] \
-				and state["half"] == Match.Half.TOP
-			var value := "—" if pending else str(team["inning_runs"].get(inning, 0))
-			scores.append("%d:%s" % [inning, value])
-		rows.append((tr("AWAY") if side == Match.TeamSide.AWAY else tr("HOME")) + "   " + "  ".join(scores))
-	return "\n".join(rows)
+		var name := tr("AWAY") if side == Match.TeamSide.AWAY else tr("HOME")
+		values.append(name)
+		if first > 1:
+			var scores := PackedStringArray()
+			for inning in range(1, first):
+				scores.append("%d:%d" % [inning, team["inning_runs"].get(inning, 0)])
+			earlier.append(name + "  " + "  ".join(scores))
+		for inning in range(first, first + 9):
+			var unplayed: bool = inning > state["inning"] or (side == Match.TeamSide.HOME
+				and inning == state["inning"] and state["half"] == Match.Half.TOP)
+			values.append("–" if unplayed else str(team["inning_runs"].get(inning, 0)))
+		values.append(str(_game.score(side)))
+	for index in values.size():
+		%Innings.get_child(index).text = values[index]
+	%EarlierInnings.visible = first > 1
+	%EarlierInnings.text = tr("Earlier innings") + "\n" + "\n".join(earlier)
 
 
 func _team_records(team: Dictionary) -> String:

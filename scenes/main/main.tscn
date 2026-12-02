@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/stadiums/lobby_hero.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/stadiums/lobby_r2.webp" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="3"]
 
 [node name="Main" type="Control"]
@@ -28,6 +28,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="HeaderCard" type="PanelContainer" parent="Margins/Shell"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Header" type="HBoxContainer" parent="Margins/Shell/HeaderCard"]
@@ -83,47 +84,8 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Hero" type="Control" parent="Margins/Shell/Center/Content/LobbyContent"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 425)
-clip_contents = true
-
-[node name="Cover" type="TextureRect" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="Overlay" type="VBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
-layout_mode = 1
-anchor_right = 0.53
-offset_left = 24
-offset_top = 46
-mouse_filter = 2
-theme_override_constants/separation = 9
-
-[node name="HeroTitle" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "PROJECT\nBASEBALL"
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 42
-
-[node name="PlayMatch" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "PLAY MATCH"
-custom_minimum_size = Vector2(0, 72)
-theme_override_font_sizes/font_size = 24
-text_overrun_behavior = 3
-theme_type_variation = &"Primary"
-
 [node name="Overview" type="PanelContainer" parent="Margins/Shell/Center/Content/LobbyContent"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Stats" type="HBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Overview"]
@@ -168,6 +130,61 @@ text = "—"
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 29
 
+[node name="Hero" type="Control" parent="Margins/Shell/Center/Content/LobbyContent"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 425)
+clip_contents = true
+
+[node name="Cover" type="TextureRect" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Overlay" type="VBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+layout_mode = 1
+anchor_right = 1.0
+offset_top = 14
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="HeroTitle" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PROJECT BASEBALL"
+horizontal_alignment = 1
+theme_override_colors/font_outline_color = Color(0.035, 0.09, 0.22, 1)
+theme_override_constants/outline_size = 13
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 38
+
+[node name="MatchActions" type="HBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayMatch" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/MatchActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 86)
+theme_override_font_sizes/font_size = 25
+text_overrun_behavior = 3
+text = "PLAY MATCH"
+
+[node name="AutoMatch" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/MatchActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 86)
+theme_override_font_sizes/font_size = 25
+text_overrun_behavior = 3
+text = "AUTO MATCH"
+
 [node name="OfflineRewards" type="Button" parent="Margins/Shell/Center/Content/LobbyContent"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -179,7 +196,7 @@ theme_type_variation = &"Gold"
 
 [node name="Shortcuts" type="GridContainer" parent="Margins/Shell/Center/Content/LobbyContent"]
 layout_mode = 2
-columns = 2
+columns = 3
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 
@@ -346,7 +363,7 @@ theme_override_constants/separation = 7
 unique_name_in_owner = true
 layout_mode = 2
 text = "Home"
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 76)
 theme_override_font_sizes/font_size = 19
 text_overrun_behavior = 3
 theme_type_variation = &"Primary"
@@ -356,7 +373,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 layout_mode = 2
 text = "Match"
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 76)
 theme_override_font_sizes/font_size = 19
 text_overrun_behavior = 3
 size_flags_horizontal = 3
@@ -365,7 +382,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 layout_mode = 2
 text = "MY TEAM"
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 76)
 theme_override_font_sizes/font_size = 19
 text_overrun_behavior = 3
 size_flags_horizontal = 3
@@ -374,7 +391,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 layout_mode = 2
 text = "RECRUIT PLAYERS"
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 76)
 theme_override_font_sizes/font_size = 19
 text_overrun_behavior = 3
 size_flags_horizontal = 3
@@ -383,14 +400,14 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 layout_mode = 2
 text = "PLAYER GROWTH"
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 76)
 theme_override_font_sizes/font_size = 19
 text_overrun_behavior = 3
 size_flags_horizontal = 3
 
 [connection signal="pressed" from="Margins/Shell/HeaderCard/Header/Settings" to="." method="_toggle_settings"]
 
-[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay/PlayMatch" to="." method="_on_play_match_pressed"]
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/MatchActions/PlayMatch" to="." method="_on_play_match_pressed"]
 
 [connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/OfflineRewards" to="." method="_on_offline_rewards_pressed"]
 
@@ -423,3 +440,5 @@ size_flags_horizontal = 3
 [connection signal="pressed" from="Margins/Shell/Navigation/RecruitPlayers" to="." method="_on_recruit_pressed"]
 
 [connection signal="pressed" from="Margins/Shell/Navigation/PlayerGrowth" to="." method="_on_growth_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/MatchActions/AutoMatch" to="." method="_on_auto_match_pressed"]

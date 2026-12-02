@@ -1,6 +1,6 @@
 # PROJECT BASEBALL
 
-Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.18-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
+Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.19-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
 
 ## 실행
 
@@ -108,3 +108,5 @@ apksigner verify --verbose build/project-baseball-PB-017C.apk
 공개 저장소의 표준 GitHub 호스팅 러너 `ubuntu-24.04`를 사용합니다. 저장소가 비공개로 바뀌면 빌드 작업을 건너뜁니다. APK와 체크섬만 업로드하며 GitHub의 Artifact 저장 한도는 계정 정책을 따릅니다. [GitHub Actions 요금](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
 GitHub Actions APK는 등록된 테스트 키로 서명합니다. APK ZIP에는 서명 인증서 SHA-256을 담은 `.cert-sha256` 파일도 포함됩니다. [Termux 키 생성·Secrets 등록 및 업데이트 테스트 절차](docs/ANDROID_SIGNING.md)
+
+0.0.19에서는 새 로비의 **경기 시작**으로 경기 모드를 선택할 수 있고, **자동 경기**로 자동 모드를 미리 선택할 수 있습니다. 실전 직접 타격과 자동 경기 모두 새 전광판을 사용합니다. [디자인 반영 범위와 후속 원화 규격](docs/PB-017C-R2_UI.md)
