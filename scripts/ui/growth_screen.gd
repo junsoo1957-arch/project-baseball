@@ -1,8 +1,11 @@
 extends MarginContainer
 
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
 signal back_requested
 signal save_status_changed
 
+const CardView = preload("res://scripts/ui/player_card_view.gd")
 const Store = preload("res://scripts/infrastructure/profile_store.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
@@ -35,11 +38,12 @@ func _refresh() -> void:
 		var card := _store.club.find_card(id)
 		var player := _catalog.find_player(card.player_id)
 		var progress := _store.growth.progress(card.level, card.experience)
-		var label := "%s · %s %s · Lv%d · %d XP · %d to next · %.0f%% · %s" % [
-			player["name"], player["position"], player["grade"], card.level, card.experience,
+		var label := tr("%s · %s %s · Lv%d · %d XP · %d to next · %.0f%% · %s") % [
+			tr(str(player["name"])), player["position"], player["grade"], card.level, card.experience,
 			progress["remaining"], progress["fraction"] * 100.0, id.right(6),
 		]
-		list.add_item(label)
+		list.add_item(label, CardView.portrait(player))
+		list.set_item_custom_fg_color(list.item_count - 1, CardView.COLORS[player["grade"]])
 	if _selected >= 0:
 		list.select(_selected)
 		_refresh_details()
@@ -50,21 +54,22 @@ func _refresh_details() -> void:
 	var player := _catalog.find_player(card.player_id)
 	var progress := _store.growth.progress(card.level, card.experience)
 	%Progress.value = progress["fraction"] * 100.0
-	var level_text := "MAX LEVEL" if card.level >= _store.growth.max_level \
-		else ("%d XP to next level" % progress["remaining"])
-	var lines := PackedStringArray(["%s · %s · Grade %s · %s" % [player["name"], player["position"], player["grade"], card.card_instance_id.right(6)],
-		"Level %d · %d XP · %s" % [card.level, card.experience, level_text], "BASE + BONUS = APPLIED"])
+	var level_text := tr("MAX LEVEL") if card.level >= _store.growth.max_level \
+		else (tr("%d XP to next level") % progress["remaining"])
+	var lines := PackedStringArray(["%s · %s · Grade %s · %s" % [tr(str(player["name"])), player["position"], player["grade"], card.card_instance_id.right(6)],
+		tr("Level %d · %d XP · %s") % [card.level, card.experience, level_text], tr("BASE + BONUS = APPLIED")])
 	var effective := _store.growth.effective_skills(player, card.level)
+	%Highlight.show_player(player, card.level, card.experience, progress["fraction"], "", effective)
 	for skill in effective:
 		var base: int = player["skills"][skill]
-		lines.append("%s   %d + %d = %d" % [skill.capitalize(), base, effective[skill] - base, effective[skill]])
+		lines.append("%s   %d + %d = %d" % [tr(skill.capitalize()), base, effective[skill] - base, effective[skill]])
 	%Details.text = "\n".join(lines)
 	var cost := _store.economy.training_cost
 	%Details.text += "\nBalance: %d GOLD" % _store.gold()
-	%Train.text = "TRAIN  (%d GOLD / +%d XP)" % [cost, _store.growth.training_xp]
+	%Train.text = tr("TRAIN  (%d GOLD / +%d XP)") % [cost, _store.growth.training_xp]
 	%Train.disabled = _training or card.level >= _store.growth.max_level or _store.gold() < cost
 	if _store.gold() < cost and %Status.text.is_empty():
-		%Status.text = "Not enough GOLD for training."
+		%Status.text = tr("Not enough GOLD for training.")
 
 
 func _train() -> void:
@@ -74,11 +79,15 @@ func _train() -> void:
 	%Train.disabled = true
 	if _store.train_card(_ids[_selected]):
 		var award := _store.last_training
-		%Status.text = "+%d XP · Saved" % award["xp"]
+		%Status.text = tr("+%d XP · Saved") % award["xp"]
 		if award["level"] > award["old_level"]:
-			%Status.text += " · LEVEL UP %d → %d" % [award["old_level"], award["level"]]
+			Presentation.current().play("level")
+			if Presentation.current().options["effects"]:
+				%Highlight.modulate = Color("#ffe298")
+				create_tween().tween_property(%Highlight, "modulate", Color.WHITE, 0.62)
+			%Status.text += tr(" · LEVEL UP %d → %d") % [award["old_level"], award["level"]]
 	else:
-		%Status.text = _store.status
+		%Status.text = Presentation.status(_store.status)
 	save_status_changed.emit()
 	_refresh()
 	_release_training.call_deferred()

@@ -1,5 +1,7 @@
 extends MarginContainer
 
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
 signal back_requested
 signal save_status_changed
 
@@ -15,7 +17,7 @@ var _example: Dictionary = {}
 func setup(store: Store) -> void:
 	_store = store
 	for profile in Tactics.PROFILES:
-		%Profile.add_item(profile.to_upper())
+		%Profile.add_item(tr(profile.to_upper()))
 	%Profile.select(Tactics.PROFILES.find(store.default_tactic()))
 	var engine := EngineModel.new()
 	if engine.configure(_json("res://data/config/plate_appearance_config.json"), _json(Catalog.TEST_SCHEMA)):
@@ -26,23 +28,23 @@ func setup(store: Store) -> void:
 
 func _render(_index: int = 0) -> void:
 	var id: String = Tactics.PROFILES[%Profile.selected]
-	%Current.text = "CURRENT · " + _store.default_tactic().to_upper()
-	%Description.text = Tactics.DESCRIPTIONS[id]
+	%Current.text = tr("CURRENT · ") + tr(_store.default_tactic().to_upper())
+	%Description.text = tr(Tactics.DESCRIPTIONS[id])
 	var distribution := _store.tactics.apply(_example, id)
 	%Apply.disabled = distribution.is_empty()
 	if distribution.is_empty():
-		%Example.text = "Invalid tactic or probability configuration."
+		%Example.text = tr("Invalid tactic or probability configuration.")
 		return
-	var rows := PackedStringArray(["EXAMPLE · ALL SKILLS 50 · BASES EMPTY · 0 OUT"])
+	var rows := PackedStringArray([tr("EXAMPLE · ALL SKILLS 50 · BASES EMPTY · 0 OUT")])
 	for outcome in EngineModel.OUTCOMES:
-		rows.append("%s   %.2f%%   (%+.2f pp)" % [outcome.capitalize(), 100.0 * distribution[outcome],
+		rows.append("%s   %.2f%%   (%+.2f pp)" % [tr(outcome.capitalize()), 100.0 * distribution[outcome],
 			100.0 * (distribution[outcome] - _example[outcome])])
 	%Example.text = "\n".join(rows)
 
 
 func _apply() -> void:
 	_store.set_default_tactic(Tactics.PROFILES[%Profile.selected])
-	%Status.text = _store.status
+	%Status.text = Presentation.status(_store.status)
 	_render()
 	save_status_changed.emit()
 

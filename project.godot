@@ -2,9 +2,17 @@ config_version=5
 
 [application]
 config/name="PROJECT BASEBALL"
-config/version="0.0.14-dev"
+config/version="0.0.15-dev"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+Presentation="*res://scripts/ui/presentation.gd"
+
+[gui]
+
+theme/custom="res://assets/ui/diamond_theme.tres"
 
 [display]
 window/size/viewport_width=720

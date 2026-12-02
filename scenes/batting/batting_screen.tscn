@@ -173,6 +173,7 @@ text = "SWING"
 theme_override_colors/font_color = Color(0.62, 1, 0.83, 1)
 
 [node name="Controls" type="HBoxContainer" parent="Layout/Play"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -207,6 +208,28 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "AUTO CONTINUE"
 
+[node name="PresetRow" type="VBoxContainer" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Preset" type="OptionButton" parent="Layout/PresetRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+
+[node name="PreviewPerfect" type="Button" parent="Layout/PresetRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+text = "Preview perfect"
+
+[node name="PreviewHomeRun" type="Button" parent="Layout/PresetRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+text = "Preview home run"
+
 [node name="Back" type="Button" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -226,3 +249,6 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
 
 [connection signal="pressed" from="Layout/AutoContinue" to="." method="_auto_continue"]
+
+[connection signal="pressed" from="Layout/PresetRow/PreviewPerfect" to="." method="_preview_perfect"]
+[connection signal="pressed" from="Layout/PresetRow/PreviewHomeRun" to="." method="_preview_homer"]

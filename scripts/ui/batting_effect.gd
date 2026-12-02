@@ -1,0 +1,120 @@
+extends Control
+
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
+const PRESETS := "res://data/ui/batting_effects.json"
+const IDS := ["DEFAULT", "GOLDEN", "FIRE", "LIGHTNING", "ICE", "ENERGY"]
+var preset_id := "DEFAULT"
+var _presets: Dictionary
+var _profile: Dictionary = {}
+var _clock := 0.0
+var _duration := 0.0
+var _position := Vector2(0.52, 0.65)
+var _grade := ""
+var _home_run := false
+
+
+func _ready() -> void:
+	_presets = JSON.parse_string(FileAccess.get_file_as_string(PRESETS))
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(false)
+
+
+func show_contact(event: Dictionary, visual_position: Vector2) -> void:
+	if event["kind"] not in ["foul", "ball_in_play"]:
+		return
+	_grade = event["timing"]
+	_home_run = event["outcome"] == "home_run"
+	_position = visual_position
+	var selected := "GOLDEN" if preset_id == "DEFAULT" and (_grade == "perfect" or _home_run) else preset_id
+	_profile = _presets[selected]
+	_clock = 0.0
+	_duration = 1.05 if _home_run else (0.70 if _grade == "perfect" else 0.37)
+	var cue := "contact"
+	if _home_run:
+		cue = "home_run"
+	elif _grade == "perfect":
+		cue = "perfect"
+	elif _grade in ["early", "late"]:
+		cue = "good"
+	Presentation.current().play(cue)
+	Presentation.current().vibrate(38 if _home_run or _grade == "perfect" else 22)
+	set_process(true)
+	queue_redraw()
+
+
+func clear() -> void:
+	set_process(false)
+	_duration = 0.0
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _clock >= _duration:
+		clear()
+	else:
+		queue_redraw()
+
+
+func shake() -> Vector2:
+	if _duration <= 0.0 or not Presentation.current().options["shake"] or not Presentation.current().options["effects"] \
+			or (_grade != "perfect" and not _home_run):
+		return Vector2.ZERO
+	var strength := (9.0 if _home_run else 5.0) * maxf(0.0, 1.0 - _clock / 0.22)
+	return Vector2(sin(_clock * 170.0), cos(_clock * 135.0)) * strength
+
+
+func camera_scale() -> float:
+	if _duration <= 0.0 or not _home_run or not Presentation.current().options["effects"]:
+		return 1.0
+	return 1.0 + 0.045 * sin(clampf(_clock / 0.64, 0.0, 1.0) * PI)
+
+
+func _draw() -> void:
+	if _duration <= 0.0:
+		return
+	var unit := clampf(_clock / _duration, 0.0, 1.0)
+	var mix := 1.0 - unit
+	var center := _position * size
+	var vivid: bool = Presentation.current().options["effects"]
+	var ink := Color.html(_profile["color"])
+	var color := Color(ink, mix)
+	var impact := _home_run or _grade == "perfect"
+	var reach := size.x * (0.44 if _home_run else (0.33 if impact else 0.15))
+	if vivid:
+		if impact or _grade in ["early", "late"]:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(ink, pow(mix, 12.0) * (0.34 if impact else 0.14)))
+		draw_arc(center, lerpf(8.0, reach, unit), 0.0, TAU, 48, color, 5.0 * mix + 1.0, true)
+		var count := int(_profile["particles"]) if impact or preset_id != "DEFAULT" else 5
+		for index in count:
+			var ray := Vector2.from_angle(TAU * float(index) / count + 0.21)
+			var point := center + ray * size.x * float(_profile["spread"]) * unit * (0.5 + 0.12 * (index % 5))
+			_draw_particle(point, ray, color, mix)
+	if impact:
+		var text := tr("HOME RUN") if _home_run else tr("PERFECT")
+		if _home_run and _grade == "perfect":
+			text += "  ·  " + tr("PERFECT")
+		var font := get_theme_default_font()
+		var font_size := 39 if _home_run else 34
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var text_position := Vector2((size.x - width) * 0.5, size.y * 0.24 - unit * 13.0)
+		draw_string_outline(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 8, Color("#112135"))
+		draw_string(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(ink, maxf(0.55, mix)))
+
+
+func _draw_particle(point: Vector2, ray: Vector2, color: Color, mix: float) -> void:
+	var length := 7.0 + 12.0 * mix
+	match _profile["shape"]:
+		"flame":
+			draw_circle(point, 5.0 * mix, color)
+			draw_line(point, point - Vector2(2, -length), color, 3.0, true)
+		"bolt":
+			var elbow := point + ray * length * 0.5 + ray.orthogonal() * 5.0
+			draw_polyline(PackedVector2Array([point, elbow, point + ray * length]), color, 2.5, true)
+		"shard":
+			draw_colored_polygon(PackedVector2Array([point, point + ray * length, point + ray.orthogonal() * 6.0]), color)
+		"orb":
+			draw_arc(point, 6.0 + 4.0 * mix, 0.0, TAU, 12, color, 2.0, true)
+		_:
+			draw_line(point, point + ray * length, color, 2.0 + 2.0 * mix, true)

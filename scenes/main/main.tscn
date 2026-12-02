@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/stadiums/lobby_hero.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="3"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -16,171 +18,408 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_top = 36
-theme_override_constants/margin_bottom = 36
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_bottom = 14
 
-[node name="Center" type="ScrollContainer" parent="Margins"]
+[node name="Shell" type="VBoxContainer" parent="Margins"]
 layout_mode = 2
-horizontal_scroll_mode = 0
+theme_override_constants/separation = 12
 
-[node name="Content" type="VBoxContainer" parent="Margins/Center"]
+[node name="HeaderCard" type="PanelContainer" parent="Margins/Shell"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Margins/Shell/HeaderCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Crest" type="TextureRect" parent="Margins/Shell/HeaderCard/Header"]
+layout_mode = 2
+texture = ExtResource("3")
+custom_minimum_size = Vector2(62, 62)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Identity" type="VBoxContainer" parent="Margins/Shell/HeaderCard/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 22
 
-[node name="Title" type="Label" parent="Margins/Center/Content"]
+[node name="ClubName" type="Label" parent="Margins/Shell/HeaderCard/Header/Identity"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.96, 0.74, 1)
-theme_override_font_sizes/font_size = 44
 text = "PROJECT BASEBALL"
-horizontal_alignment = 1
-
-[node name="Version" type="Label" parent="Margins/Center/Content"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "Development Build 0.0.14"
-horizontal_alignment = 1
-
-[node name="Environment" type="Label" parent="Margins/Center/Content"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 23
-text = "Environment Test"
-horizontal_alignment = 1
-
-[node name="SystemCheck" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "SYSTEM CHECK"
-
-[node name="Status" type="Label" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-theme_override_font_sizes/font_size = 23
-horizontal_alignment = 1
-
-[node name="TestPlayers" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "TEST PLAYERS"
-
-[node name="PlayerDetails" type="Label" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 25
-horizontal_alignment = 1
-
-[node name="MyTeam" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "MY TEAM"
-
-[node name="MatchTest" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "MATCH TEST"
-
-[node name="PlayMatch" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "PLAY MATCH"
-
-[node name="BattingPractice" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "BATTING PRACTICE"
-
-[node name="BalanceTest" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "BALANCE TEST"
-
-[node name="SaveData" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "SAVE DATA"
-
-[node name="PlayerGrowth" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "PLAYER GROWTH"
-
-[node name="RecruitPlayers" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "RECRUIT PLAYERS"
-
-[node name="PlayerCollection" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "PLAYER COLLECTION"
-
-[node name="TeamTactics" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "TEAM TACTICS"
-
-[node name="Wallet" type="Label" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "GOLD  —"
-horizontal_alignment = 1
-
-[node name="OfflineRewards" type="Button" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "OFFLINE REWARDS"
-
-[node name="SaveStatus" type="Label" parent="Margins/Center/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
 autowrap_mode = 3
+theme_override_font_sizes/font_size = 27
 
-[connection signal="pressed" from="Margins/Center/Content/SystemCheck" to="." method="_on_system_check_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/TestPlayers" to="." method="_on_test_players_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/MyTeam" to="." method="_on_my_team_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/MatchTest" to="." method="_on_match_test_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/PlayMatch" to="." method="_on_play_match_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/BalanceTest" to="." method="_on_balance_test_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/SaveData" to="." method="_on_save_data_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/PlayerGrowth" to="." method="_on_growth_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/RecruitPlayers" to="." method="_on_recruit_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/PlayerCollection" to="." method="_on_collection_pressed"]
-[connection signal="pressed" from="Margins/Center/Content/TeamTactics" to="." method="_on_tactics_pressed"]
+[node name="Wallet" type="Label" parent="Margins/Shell/HeaderCard/Header/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "GOLD —"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1, 0.84, 0.53, 1)
 
-[connection signal="pressed" from="Margins/Center/Content/OfflineRewards" to="." method="_on_offline_rewards_pressed"]
+[node name="Settings" type="Button" parent="Margins/Shell/HeaderCard/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Settings"
+custom_minimum_size = Vector2(109, 64)
+theme_override_font_sizes/font_size = 20
+text_overrun_behavior = 3
 
-[connection signal="pressed" from="Margins/Center/Content/BattingPractice" to="." method="_on_batting_practice_pressed"]
+[node name="Center" type="ScrollContainer" parent="Margins/Shell"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Margins/Shell/Center"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="LobbyContent" type="VBoxContainer" parent="Margins/Shell/Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Hero" type="Control" parent="Margins/Shell/Center/Content/LobbyContent"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 425)
+clip_contents = true
+
+[node name="Cover" type="TextureRect" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Overlay" type="VBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+layout_mode = 1
+anchor_right = 0.53
+offset_left = 24
+offset_top = 46
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="HeroTitle" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PROJECT\nBASEBALL"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 42
+
+[node name="PlayMatch" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PLAY MATCH"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 24
+text_overrun_behavior = 3
+theme_type_variation = &"Primary"
+
+[node name="Overview" type="PanelContainer" parent="Margins/Shell/Center/Content/LobbyContent"]
+layout_mode = 2
+
+[node name="Stats" type="HBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Overview"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ClubRecordBlock" type="VBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Overview/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ClubRecordCaption" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Overview/Stats/ClubRecordBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Club record"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.64, 0.76, 0.91, 1)
+
+[node name="ClubRecord" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Overview/Stats/ClubRecordBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 29
+
+[node name="ClubPowerBlock" type="VBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Overview/Stats"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ClubPowerCaption" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Overview/Stats/ClubPowerBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Lineup rating"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.64, 0.76, 0.91, 1)
+
+[node name="ClubPower" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Overview/Stats/ClubPowerBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 29
+
+[node name="OfflineRewards" type="Button" parent="Margins/Shell/Center/Content/LobbyContent"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "OFFLINE REWARDS"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 24
+text_overrun_behavior = 3
+theme_type_variation = &"Gold"
+
+[node name="Shortcuts" type="GridContainer" parent="Margins/Shell/Center/Content/LobbyContent"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="PlayerCollection" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/Shortcuts"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PLAYER COLLECTION"
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 21
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[node name="TeamTactics" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/Shortcuts"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TEAM TACTICS"
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 21
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[node name="BattingPractice" type="Button" parent="Margins/Shell/Center/Content/LobbyContent/Shortcuts"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BATTING PRACTICE"
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 21
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[node name="SettingsPanel" type="VBoxContainer" parent="Margins/Shell/Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 10
+
+[node name="SettingsTitle" type="Label" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Settings"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 37
+
+[node name="Sound" type="CheckButton" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound effects"
+custom_minimum_size = Vector2(0, 64)
+
+[node name="Vibration" type="CheckButton" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Vibration"
+custom_minimum_size = Vector2(0, 64)
+
+[node name="Shake" type="CheckButton" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Camera shake"
+custom_minimum_size = Vector2(0, 64)
+
+[node name="Effects" type="CheckButton" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Enhanced visual effects"
+custom_minimum_size = Vector2(0, 64)
+
+[node name="SaveData" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SAVE DATA"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="Developer" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Developer tools"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="DeveloperPanel" type="VBoxContainer" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 10
+
+[node name="Version" type="Label" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Development Build 0.0.15"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 21
+
+[node name="SystemCheck" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SYSTEM CHECK"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 24
+
+[node name="TestPlayers" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TEST PLAYERS"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="PlayerDetails" type="Label" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 24
+
+[node name="MatchTest" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "MATCH TEST"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="BalanceTest" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BALANCE TEST"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="EffectPreview" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Effect presets"
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="SaveStatus" type="Label" parent="Margins/Shell/Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.59, 0.72, 0.85, 1)
+
+[node name="Navigation" type="HBoxContainer" parent="Margins/Shell"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="HomeTab" type="Button" parent="Margins/Shell/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Home"
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+theme_type_variation = &"Primary"
+size_flags_horizontal = 3
+
+[node name="MatchTab" type="Button" parent="Margins/Shell/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Match"
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[node name="MyTeam" type="Button" parent="Margins/Shell/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "MY TEAM"
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[node name="RecruitPlayers" type="Button" parent="Margins/Shell/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "RECRUIT PLAYERS"
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[node name="PlayerGrowth" type="Button" parent="Margins/Shell/Navigation"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PLAYER GROWTH"
+custom_minimum_size = Vector2(0, 68)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+size_flags_horizontal = 3
+
+[connection signal="pressed" from="Margins/Shell/HeaderCard/Header/Settings" to="." method="_toggle_settings"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay/PlayMatch" to="." method="_on_play_match_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/OfflineRewards" to="." method="_on_offline_rewards_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/Shortcuts/PlayerCollection" to="." method="_on_collection_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/Shortcuts/TeamTactics" to="." method="_on_tactics_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/Shortcuts/BattingPractice" to="." method="_on_batting_practice_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/SaveData" to="." method="_on_save_data_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/Developer" to="." method="_toggle_developer"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel/SystemCheck" to="." method="_on_system_check_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel/TestPlayers" to="." method="_on_test_players_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel/MatchTest" to="." method="_on_match_test_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel/BalanceTest" to="." method="_on_balance_test_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel/EffectPreview" to="." method="_on_effect_preview_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Navigation/HomeTab" to="." method="_show_home"]
+
+[connection signal="pressed" from="Margins/Shell/Navigation/MatchTab" to="." method="_on_play_match_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Navigation/MyTeam" to="." method="_on_my_team_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Navigation/RecruitPlayers" to="." method="_on_recruit_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Navigation/PlayerGrowth" to="." method="_on_growth_pressed"]

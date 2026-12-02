@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/growth_screen.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
 
 [node name="GrowthScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -23,11 +24,17 @@ theme_override_font_sizes/font_size = 38
 text = "PLAYER GROWTH"
 
 [node name="Cards" type="ItemList" parent="Layout"]
+fixed_icon_size = Vector2i(52, 56)
 layout_mode = 2
 unique_name_in_owner = true
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 21
 theme_override_constants/line_separation = 17
+
+[node name="Highlight" type="PanelContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
 
 [node name="Details" type="Label" parent="Layout"]
 layout_mode = 2

@@ -1,5 +1,7 @@
 extends Control
 
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
 const TestClubLoader = preload("res://scripts/infrastructure/test_club_loader.gd")
@@ -48,8 +50,15 @@ var _player_index: int = 0
 
 
 func _ready() -> void:
+	child_entered_tree.connect(_safe_screen)
+	resized.connect(_resize_safe_screens)
+	_resize_safe_screens.call_deferred()
+	for id in Presentation.current().options:
+		var button := get_node("%" + str(id).capitalize()) as CheckButton
+		button.set_pressed_no_signal(Presentation.current().options[id])
+		button.toggled.connect(_set_option.bind(id, button))
 	if not _catalog.load_files():
-		%SaveStatus.text = _catalog.last_error
+		%SaveStatus.text = Presentation.status(_catalog.last_error)
 		return
 	_store = ProfileStore.new(_catalog, save_directory)
 	if _store.open_profile():
@@ -91,7 +100,7 @@ func _checkpoint() -> void:
 
 
 func _on_system_check_pressed() -> void:
-	status_label.text = "System check passed."
+	status_label.text = tr("System check passed.")
 
 
 func _on_test_players_pressed() -> void:
@@ -101,25 +110,25 @@ func _on_test_players_pressed() -> void:
 			return
 		_player_ids = _catalog.player_ids()
 		if _player_ids.is_empty():
-			%PlayerDetails.text = "No test players found."
+			%PlayerDetails.text = tr("No test players found.")
 			return
 
 	var player := _catalog.find_player(_player_ids[_player_index])
 	_player_index = (_player_index + 1) % _player_ids.size()
 	var lines := PackedStringArray([
-		player["name"],
+		tr(str(player["name"])),
 		"%s · %s · Grade %s" % [player["role"].capitalize(), player["position"], player["grade"]]
 	])
 	for skill in player["skills"]:
-		lines.append("%s  %d" % [skill.capitalize(), player["skills"][skill]])
+		lines.append("%s  %d" % [tr(skill.capitalize()), player["skills"][skill]])
 	%PlayerDetails.text = "\n".join(lines)
-	%TestPlayers.text = "NEXT PLAYER"
+	%TestPlayers.text = tr("NEXT PLAYER")
 
 
 func _ensure_club() -> bool:
 	if _club != null:
 		return true
-	%SaveStatus.text = "Open SAVE DATA to check the local profile."
+	%SaveStatus.text = tr("Open SAVE DATA to check the local profile.")
 	return false
 
 
@@ -132,7 +141,7 @@ func _on_my_team_pressed() -> void:
 		add_child(_team_screen)
 		_team_screen.back_requested.connect($Margins.show)
 		_team_screen.club_changed.connect(_on_club_changed)
-	_team_screen.show_club(_club, _catalog)
+	_team_screen.show_club(_club, _catalog, _store.growth)
 	$Margins.hide()
 
 
@@ -155,7 +164,7 @@ func _on_match_test_pressed() -> void:
 func _load_opponent() -> Club:
 	var away := TestClubLoader.load_club(_catalog)
 	if away == null:
-		status_label.text = "Could not load the away club."
+		status_label.text = tr("Could not load the away club.")
 		return null
 	away.club_id = "test-silver-ridge"
 	away.club_name = "Silver Ridge Owls"
@@ -166,7 +175,7 @@ func _on_play_match_pressed() -> void:
 	if is_instance_valid(_play_screen) or not _ensure_club():
 		return
 	if _store.growth == null:
-		%SaveStatus.text = "Invalid growth settings. Match cannot start."
+		%SaveStatus.text = tr("Invalid growth settings. Match cannot start.")
 		return
 	var away := _load_opponent()
 	if away == null:
@@ -194,7 +203,8 @@ func _on_balance_test_pressed() -> void:
 
 func _on_club_changed() -> void:
 	_store.club_changed()
-	%SaveStatus.text = _store.status
+	_show_club_overview()
+	%SaveStatus.text = Presentation.status(_store.status)
 	_team_screen.show_save_status(_store.status)
 
 
@@ -242,7 +252,7 @@ func _on_growth_pressed() -> void:
 	if is_instance_valid(_growth_screen) or not _ensure_club():
 		return
 	if _store.growth == null or _store.economy == null:
-		%SaveStatus.text = "Growth or economy settings are invalid."
+		%SaveStatus.text = tr("Growth or economy settings are invalid.")
 		return
 	_growth_screen = GrowthScreen.instantiate()
 	add_child(_growth_screen)
@@ -253,10 +263,11 @@ func _on_growth_pressed() -> void:
 
 
 func _update_save_status() -> void:
-	%SaveStatus.text = _store.status
-	%Wallet.text = "GOLD  %d" % _store.gold() if _store.club != null else "GOLD  —"
+	%SaveStatus.text = Presentation.status(_store.status)
+	_show_club_overview()
+	%Wallet.text = tr("GOLD  %d") % _store.gold() if _store.club != null else "GOLD  —"
 	var pending: int = _store.offline_status()["gold"]
-	%OfflineRewards.text = "OFFLINE REWARDS  (+%d GOLD)" % pending if pending > 0 else "OFFLINE REWARDS"
+	%OfflineRewards.text = tr("OFFLINE REWARDS  (+%d GOLD)") % pending if pending > 0 else tr("OFFLINE REWARDS")
 
 
 func _on_offline_rewards_pressed() -> void:
@@ -312,3 +323,71 @@ func _on_batting_practice_pressed() -> void:
 	_batting_screen.setup(_club, _catalog, _store.growth)
 	_batting_screen.back_requested.connect($Margins.show)
 	$Margins.hide()
+
+
+func _toggle_settings() -> void:
+	if %SettingsPanel.visible:
+		_show_home()
+	else:
+		%LobbyContent.hide()
+		%SettingsPanel.show()
+		$Margins/Shell/Center.scroll_vertical = 0
+
+
+func _show_home() -> void:
+	%SettingsPanel.hide()
+	%LobbyContent.show()
+	$Margins/Shell/Center.scroll_vertical = 0
+
+
+func _toggle_developer() -> void:
+	%DeveloperPanel.visible = not %DeveloperPanel.visible
+
+
+func _set_option(value: bool, id: String, button: CheckButton) -> void:
+	if not Presentation.current().save_option(id, value):
+		button.set_pressed_no_signal(Presentation.current().options[id])
+		%SaveStatus.text = tr("Settings could not be saved.")
+
+
+func _safe_screen(child: Node) -> void:
+	if child is not Control:
+		return
+	var safe := Presentation.safe_insets(get_viewport())
+	child.offset_left = safe.x
+	child.offset_top = safe.y
+	child.offset_right = -safe.z
+	child.offset_bottom = -safe.w
+
+
+func _resize_safe_screens() -> void:
+	for child in get_children():
+		_safe_screen(child)
+	%Hero.custom_minimum_size.y = clampf(size.y * 0.36, 275, 470)
+
+
+func _show_club_overview() -> void:
+	if _club == null:
+		return
+	var record: Dictionary = _store.snapshot()["matches"]
+	%ClubName.text = tr(_club.club_name)
+	%ClubRecord.text = tr("%d W  /  %d L  /  %d D") % [record["wins"], record["losses"], record["draws"]]
+	if _store.growth == null:
+		return
+	var total := 0.0
+	var count := 0
+	for position in _club.batting_order() + PackedStringArray([_club.pitcher_position]):
+		var card := _club.find_card(_club.starter_id(position))
+		if card == null:
+			continue
+		var skills := _store.growth.effective_skills(_catalog.find_player(card.player_id), card.level)
+		for skill in skills:
+			total += float(skills[skill])
+			count += 1
+	%ClubPower.text = "%.1f" % (total / maxi(1, count))
+
+
+func _on_effect_preview_pressed() -> void:
+	_on_batting_practice_pressed()
+	if is_instance_valid(_batting_screen):
+		_batting_screen.show_effect_preview()

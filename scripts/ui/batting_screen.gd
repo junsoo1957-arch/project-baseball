@@ -1,5 +1,7 @@
 extends MarginContainer
 
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
 signal back_requested
 signal appearance_completed(ticket: Dictionary, result_data: Dictionary)
 signal auto_continue_requested(ticket: Dictionary)
@@ -8,7 +10,7 @@ signal batting_effect(event: Dictionary)
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
-const CONTACT_SOUND = preload("res://assets/audio/bat_contact.wav")
+const Effect = preload("res://scripts/ui/batting_effect.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 
 var clock: Callable = Time.get_ticks_usec
@@ -22,7 +24,8 @@ var _stats := {"pitches": 0, "swings": 0, "misses": 0, "contacts": 0,
 	"perfect": 0, "hits": 0, "home_runs": 0, "appearances": 0}
 var _pitch_start := 0
 var _resolved_at := 0
-var _contact_audio: AudioStreamPlayer
+var _effect: Effect
+var _preview_only := false
 var _paused_at := -1
 var _recorded := false
 var _leaving := false
@@ -32,20 +35,20 @@ var _focus_lost := false
 
 func _ready() -> void:
 	for type in ["random"] + Practice.PITCH_TYPES:
-		%Pitch.add_item("RANDOM PITCH" if type == "random" else type.to_upper())
+		%Pitch.add_item(tr("RANDOM PITCH") if type == "random" else tr(type.to_upper()))
 		%Pitch.set_item_metadata(%Pitch.item_count - 1, type)
 	for level in Practice.DIFFICULTIES:
-		%Difficulty.add_item(level.capitalize())
+		%Difficulty.add_item(tr(level.capitalize()))
 		%Difficulty.set_item_metadata(%Difficulty.item_count - 1, level)
 	%Difficulty.select(1)
 	%Swing.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-	_contact_audio = AudioStreamPlayer.new()
-	_contact_audio.stream = CONTACT_SOUND
-	_contact_audio.volume_db = -9.0
-	add_child(_contact_audio)
+	_effect = Effect.new()
+	_effect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	%Field.add_child(_effect)
+	batting_effect.connect(_show_contact)
+	for id in Effect.IDS:
+		%Preset.add_item(tr(id))
 	set_process(false)
-	resized.connect(_safe_area)
-	_safe_area.call_deferred()
 
 
 func setup(club: Club, catalog: Catalog, growth: Growth) -> void:
@@ -54,17 +57,17 @@ func setup(club: Club, catalog: Catalog, growth: Growth) -> void:
 		var card := club.find_card(id)
 		var player := catalog.find_player(card.player_id)
 		if player["role"] == "batter":
-			_batters.append({"name": player["name"], "card_id": id,
+			_batters.append({"name": tr(str(player["name"])), "card_id": id,
 				"skills": growth.effective_skills(player, card.level)})
-			%Batter.add_item("%s · Lv %d · %s" % [player["name"], card.level, id.right(6)])
+			%Batter.add_item(tr("%s · Lv %d · %s") % [tr(str(player["name"])), card.level, id.right(6)])
 	for id in catalog.player_ids():
 		var player := catalog.find_player(id)
 		if player["role"] == "pitcher":
-			_pitchers.append({"name": player["name"], "skills": player["skills"]})
-			%Pitcher.add_item(player["name"])
+			_pitchers.append({"name": tr(str(player["name"])), "skills": player["skills"]})
+			%Pitcher.add_item(tr(str(player["name"])))
 	%Start.disabled = _batters.is_empty() or _pitchers.is_empty() or not Practice.valid_config(_config)
 	if %Start.disabled:
-		%SetupStatus.text = "Practice settings or players are unavailable."
+		%SetupStatus.text = tr("Practice settings or players are unavailable.")
 
 
 func setup_match(request: Dictionary) -> bool:
@@ -76,20 +79,20 @@ func setup_match(request: Dictionary) -> bool:
 	if not _new_appearance():
 		return false
 	var snapshot: Dictionary = request["match_state"]
-	%Title.text = "LIVE BATTING"
+	%Title.text = tr("LIVE BATTING")
 	var occupied := PackedStringArray()
 	for index in 3:
 		if not snapshot["bases"][index].is_empty():
 			occupied.append("%dB" % (index + 1))
-	var context := "AWAY %d · HOME %d  /  %s %d  /  %d OUT\n%s  /  %s" % [
-		snapshot["away_score"], snapshot["home_score"], "TOP" if snapshot["half"] == 0 else "BOTTOM",
-		snapshot["inning"], snapshot["outs"], "Bases empty" if occupied.is_empty() else "Runners " + ", ".join(occupied),
-		str(request["tactic"]).to_upper()]
+	var context := tr("AWAY %d · HOME %d  /  %s %d  /  %d OUT\n%s  /  %s") % [
+		snapshot["away_score"], snapshot["home_score"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
+		snapshot["inning"], snapshot["outs"], tr("Bases empty") if occupied.is_empty() else tr("Runners ") + ", ".join(occupied),
+		tr(str(request["tactic"]).to_upper())]
 	%MatchContext.text = context
 	%MatchContext.show()
-	%Players.text = "%s  vs  %s" % [request["batter_name"], request["pitcher_name"]]
+	%Players.text = "%s  vs  %s" % [tr(request["batter_name"]), tr(request["pitcher_name"])]
 	%Stats.hide()
-	%Back.text = "CANCEL BATTING"
+	%Back.text = tr("CANCEL BATTING")
 	%AutoContinue.show()
 	%Setup.hide()
 	%Play.show()
@@ -105,9 +108,9 @@ func _start() -> void:
 	_request = {"card_id": batter["card_id"], "batter_skills": batter["skills"],
 		"pitcher_skills": pitcher["skills"], "pitch_type": %Pitch.get_selected_metadata(),
 		"difficulty": %Difficulty.get_selected_metadata()}
-	%Players.text = "%s  vs  %s" % [batter["name"], pitcher["name"]]
+	%Players.text = "%s  vs  %s" % [tr(str(batter["name"])), tr(str(pitcher["name"]))]
 	if not _new_appearance():
-		%SetupStatus.text = "Unable to start this practice session."
+		%SetupStatus.text = tr("Unable to start this practice session.")
 		return
 	%Setup.hide()
 	%Play.show()
@@ -132,8 +135,9 @@ func _next() -> void:
 	if not _game.next_pitch():
 		return
 	_recorded = false
+	_effect.clear()
 	_pitch_start = int(clock.call())
-	%Message.text = "%s · Pitcher preparing" % _game.pitch["type"].to_upper()
+	%Message.text = tr("%s · Pitcher preparing") % tr(_game.pitch["type"].to_upper())
 	_render(0.0, 0.0)
 	set_process(true)
 
@@ -154,7 +158,8 @@ func _swing() -> void:
 		return
 	var now := int(clock.call())
 	var elapsed := _seconds(now - _pitch_start)
-	_game.swing(elapsed)
+	if _game.swing(elapsed):
+		Presentation.current().play("swing")
 	_record(now)
 	_render(elapsed, 0.0)
 
@@ -173,10 +178,6 @@ func _record(now: int) -> void:
 	_stats["misses"] += int(kind == "swinging_strike")
 	var made_contact := kind in ["foul", "ball_in_play"]
 	_stats["contacts"] += int(made_contact)
-	if made_contact and DisplayServer.get_name() != "headless":
-		_contact_audio.play()
-		if OS.has_feature("android"):
-			Input.vibrate_handheld(25, 0.35)
 	_stats["perfect"] += int(timing == "perfect" and kind != "swinging_strike")
 	_stats["hits"] += int(outcome in ["single", "double", "triple", "home_run"])
 	_stats["home_runs"] += int(outcome == "home_run")
@@ -192,7 +193,7 @@ func _record(now: int) -> void:
 		"contact_at": pitch_result.get("contact_at", Vector2.ZERO), "ticket": _ticket.duplicate()})
 	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
 		%AutoContinue.hide()
-		%Back.text = "RETURN TO MATCH"
+		%Back.text = tr("RETURN TO MATCH")
 		appearance_completed.emit(_ticket.duplicate(), _game.result())
 
 
@@ -201,17 +202,19 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Swing.disabled = not flying or _paused_at >= 0
 	%Next.visible = _ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE
 	%Next.disabled = not _recorded or _paused_at >= 0
-	%Next.text = "NEXT AT BAT" if _game.phase == Practice.Phase.COMPLETE else "NEXT PITCH"
-	%Count.text = "%d BALL  ·  %d STRIKE" % [_game.balls, _game.strikes]
+	%Next.text = tr("NEXT AT BAT") if _game.phase == Practice.Phase.COMPLETE else tr("NEXT PITCH")
+	%Count.text = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
 	if flying:
-		%Message.text = "%s · In flight" % _game.pitch["type"].to_upper()
+		%Message.text = tr("%s · In flight") % tr(_game.pitch["type"].to_upper())
 	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()
+	%Field.visual_shake = _effect.shake()
+	%Field.visual_zoom = _effect.camera_scale()
 	%Field.render(_game, elapsed, feedback, feedback if animate_swing else -1.0)
 
 
 func _update_stats() -> void:
 	var success := 100.0 * float(_stats["contacts"]) / maxi(_stats["swings"], 1)
-	%Stats.text = "%d Pitches  ·  %d Swings  ·  %d Misses\n%d Contacts  ·  %d Perfect  ·  %.1f%% Contact\n%d Hits  ·  %d HR  ·  %d At bats finished" % [
+	%Stats.text = tr("%d Pitches  ·  %d Swings  ·  %d Misses\n%d Contacts  ·  %d Perfect  ·  %.1f%% Contact\n%d Hits  ·  %d HR  ·  %d At bats finished") % [
 		_stats["pitches"], _stats["swings"], _stats["misses"], _stats["contacts"],
 		_stats["perfect"], success, _stats["hits"], _stats["home_runs"], _stats["appearances"]]
 
@@ -227,7 +230,8 @@ func _toggle_pause() -> void:
 		_resolved_at += gap
 		_paused_at = -1
 		_game.set_paused(false)
-		%Pause.text = "PAUSE"
+		_effect.set_process(_effect._duration > 0.0)
+		%Pause.text = tr("PAUSE")
 		set_process(true)
 
 
@@ -236,8 +240,8 @@ func _pause() -> void:
 		return
 	_paused_at = int(clock.call())
 	_game.set_paused(true)
-	_contact_audio.stop()
-	%Pause.text = "RESUME"
+	_effect.set_process(false)
+	%Pause.text = tr("RESUME")
 	%Swing.disabled = true
 	%Next.disabled = true
 	set_process(false)
@@ -255,22 +259,6 @@ func _notification(what: int) -> void:
 			_pause()
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			_focus_lost = false
-
-
-func _safe_area() -> void:
-	var margins := Vector4(22, 22, 22, 22)
-	if OS.has_feature("android"):
-		var viewport := get_viewport()
-		var logical := viewport.get_visible_rect()
-		var pixels := Rect2(DisplayServer.get_display_safe_area())
-		if pixels.has_area():
-			var safe := logical.intersection(viewport.get_screen_transform().affine_inverse() * pixels)
-			if safe.has_area():
-				margins += Vector4(safe.position.x - logical.position.x, safe.position.y - logical.position.y,
-					logical.end.x - safe.end.x, logical.end.y - safe.end.y)
-	for index in 4:
-		var edge: String = ["left", "top", "right", "bottom"][index]
-		add_theme_constant_override("margin_" + edge, ceili(margins[index]))
 
 
 func _auto_continue() -> void:
@@ -308,4 +296,40 @@ static func _seconds(usec: int) -> float:
 
 
 static func _label(value: String) -> String:
-	return value.replace("_", " ").to_upper()
+	return Presentation.phrase(value.replace("_", " ").to_upper())
+
+
+
+func _show_contact(event: Dictionary) -> void:
+	_effect.show_contact(event, %Field.contact_position(event))
+
+
+func show_effect_preview() -> void:
+	_preview_only = true
+	%Title.text = tr("Effect presets")
+	%Setup.hide()
+	%Play.show()
+	%PresetRow.show()
+	%Players.hide()
+	%Count.hide()
+	%Controls.hide()
+	%Swing.hide()
+	%Stats.hide()
+	%Message.hide()
+
+
+func _preview_effect(home_run: bool) -> void:
+	if not _preview_only:
+		return
+	_effect.preset_id = Effect.IDS[%Preset.selected]
+	_show_contact({"kind": "ball_in_play", "timing": "perfect",
+		"outcome": "home_run" if home_run else "single", "contact_at": Vector2.ZERO})
+
+
+
+func _preview_perfect() -> void:
+	_preview_effect(false)
+
+
+func _preview_homer() -> void:
+	_preview_effect(true)

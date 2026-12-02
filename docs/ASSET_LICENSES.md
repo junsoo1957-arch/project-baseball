@@ -1,0 +1,11 @@
+# PB-017 리소스 출처 및 라이선스
+
+| 리소스 | 출처 및 사용 방식 |
+| --- | --- |
+| 로비 구장·대표 타자, 타자·투수 스프라이트, 선수 카드 초상 6종 | PROJECT BASEBALL 작업을 위해 생성한 가상 야구 아트. 실제 선수·구단과 기존 게임 화면을 참조 이미지로 사용하지 않았다. 그림을 잘라 WebP로 최적화했다. |
+| 구단 문장, 카드팩, 보상 상자 SVG | PROJECT BASEBALL에서 직접 그린 벡터 그래픽. 실제 팀 로고와 무관하다. |
+| 경기장 원근 그래픽, 캐릭터 포즈 및 타격 파티클 | 리포지터리의 Godot 그리기 코드와 효과 설정에서 직접 제작했다. |
+| 접촉 WAV와 기타 효과음 | 기존 자체 합성 WAV 및 이번 작업에서 코드로 생성하는 파형. 별도 외부 샘플을 사용하지 않았다. |
+| Diamond Sans Korean | Noto Sans CJK KR Regular에서 한국어와 UI 문자 범위를 추출한 파생 글꼴이다. 파생 글꼴 이름을 변경했으며 SIL Open Font License 1.1에 따라 앱과 함께 재배포한다. |
+
+[Noto CJK 원본](https://github.com/notofonts/noto-cjk) · [보존한 저작권·라이선스 전문](../assets/fonts/OFL-NotoCJK.txt)

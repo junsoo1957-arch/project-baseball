@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/collection_screen.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
 
 [node name="CollectionScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -58,6 +59,7 @@ theme_override_font_sizes/font_size = 23
 text = "DUPLICATES ONLY"
 
 [node name="Cards" type="ItemList" parent="Layout"]
+fixed_icon_size = Vector2i(52, 56)
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -92,6 +94,11 @@ custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 text = "NEXT"
+
+[node name="Highlight" type="PanelContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
 
 [node name="Details" type="Label" parent="Layout"]
 unique_name_in_owner = true

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/recruit_screen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/player_pack.svg" id="2"]
 
 [node name="RecruitScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -23,6 +24,14 @@ layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 38
 text = "PLAYER PACK"
+
+[node name="PackArt" type="TextureRect" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 150)
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Odds" type="Label" parent="Layout"]
 unique_name_in_owner = true
@@ -75,6 +84,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
+[node name="Skip" type="Button" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 60)
+visible = false
+text = "Skip reveal"
+
 [node name="Again" type="Button" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -104,3 +120,5 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/Collection" to="." method="_collection"]
 
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
+
+[connection signal="pressed" from="Layout/Skip" to="." method="_skip_reveal"]

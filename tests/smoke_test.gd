@@ -11,6 +11,8 @@ func _run() -> void:
 	main.save_directory = "user://test-smoke-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(main)
 	current_scene = main
+	main.get_node("%Settings").pressed.emit()
+	main.get_node("%Developer").pressed.emit()
 	var button := current_scene.get_node_or_null("%SystemCheck") as Button
 	var status := current_scene.get_node_or_null("%Status") as Label
 	if button == null or status == null or button.text != "SYSTEM CHECK" or not status.text.is_empty():
@@ -53,6 +55,7 @@ func _run() -> void:
 		quit(1)
 		return
 
+	main.get_node("%HomeTab").pressed.emit()
 	var my_team := current_scene.get_node_or_null("%MyTeam") as Button
 	if my_team == null:
 		printerr("MY TEAM is missing.")
@@ -104,6 +107,7 @@ func _run() -> void:
 		return
 
 	team.get_node("%Back").pressed.emit()
+	main.get_node("%Settings").pressed.emit()
 	var match_button := current_scene.get_node_or_null("%MatchTest") as Button
 	if match_button == null:
 		printerr("MATCH TEST is missing.")
@@ -182,6 +186,7 @@ func _run() -> void:
 		quit(1)
 		return
 
+	main.get_node("%HomeTab").pressed.emit()
 	var tactics_button := current_scene.get_node_or_null("%TeamTactics") as Button
 	tactics_button.pressed.emit()
 	var tactics_screen := current_scene.get_node_or_null("TacticsScreen") as Control
@@ -292,6 +297,7 @@ func _run() -> void:
 		quit(1)
 		return
 
+	main.get_node("%Settings").pressed.emit()
 	var balance := current_scene.get_node_or_null("%BalanceTest") as Button
 	if balance == null:
 		printerr("BALANCE TEST is missing.")
@@ -336,6 +342,7 @@ func _run() -> void:
 		quit(1)
 		return
 
+	main.get_node("%HomeTab").pressed.emit()
 	var growth_button := current_scene.get_node_or_null("%PlayerGrowth") as Button
 	growth_button.pressed.emit()
 	var growth_screen := current_scene.get_node_or_null("GrowthScreen") as Control
@@ -358,6 +365,7 @@ func _run() -> void:
 		quit(1)
 		return
 	growth_screen.get_node("%Back").pressed.emit()
+	main.get_node("%Settings").pressed.emit()
 	var save_button := current_scene.get_node_or_null("%SaveData") as Button
 	save_button.pressed.emit()
 	var save_screen := current_scene.get_node_or_null("SaveScreen") as Control
@@ -388,6 +396,7 @@ func _run() -> void:
 		printerr("Save screen did not restore the main screen.")
 		quit(1)
 		return
+	main.get_node("%HomeTab").pressed.emit()
 	var recruit_button := current_scene.get_node_or_null("%RecruitPlayers") as Button
 	recruit_button.pressed.emit()
 	var recruit := current_scene.get_node_or_null("RecruitScreen") as Control

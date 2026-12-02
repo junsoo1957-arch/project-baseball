@@ -1,20 +1,26 @@
 extends MarginContainer
 
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
 signal back_requested
 signal club_changed
 
+const CardView = preload("res://scripts/ui/player_card_view.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const PlayerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 
+const Growth = preload("res://scripts/domain/player_growth.gd")
+var _growth: Growth
 var _club: Club
 var _catalog: PlayerCatalog
 var _selected_position: String = ""
 
 
-func show_club(club: Club, catalog: PlayerCatalog) -> void:
+func show_club(club: Club, catalog: PlayerCatalog, growth: Growth = null) -> void:
+	_growth = growth
 	_club = club
 	_catalog = catalog
-	%ClubName.text = club.club_name
+	%ClubName.text = tr(club.club_name)
 	_refresh()
 	show()
 
@@ -37,8 +43,9 @@ func _refresh() -> void:
 
 	var reserves := _club.reserve_ids()
 	for id in _club.card_ids():
-		var marker := "Bench" if id in reserves else "Starter"
+		var marker := tr("Bench") if id in reserves else tr("Starter")
 		var button := _add_button(%CardRows, "%s · %s · %s" % [_describe(id), marker, id.right(6)])
+		_decorate(button, id)
 		button.pressed.connect(_choose_card.bind(id))
 
 	var index := order.find(_selected_position)
@@ -51,6 +58,7 @@ func _add_starter(position: String, order_label: String) -> void:
 	if position == _selected_position:
 		text = "▶ " + text
 	var button := _add_button(%LineupRows, text)
+	_decorate(button, _club.starter_id(position))
 	button.pressed.connect(_select_position.bind(position))
 
 
@@ -65,26 +73,52 @@ func _add_button(parent: VBoxContainer, text: String) -> Button:
 	return button
 
 
+func _decorate(button: Button, card_id: String) -> void:
+	var player := _catalog.find_player(_club.find_card(card_id).player_id)
+	button.icon = CardView.portrait(player)
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 56)
+	button.add_theme_color_override("font_color", CardView.COLORS[player["grade"]])
+
+
 func _describe(card_id: String) -> String:
 	var player := _catalog.find_player(_club.find_card(card_id).player_id)
-	return "%s · %s · Grade %s · Lv %d" % [player["name"], player["position"], player["grade"], _club.find_card(card_id).level]
+	return tr("%s · %s · Grade %s · Lv %d") % [tr(str(player["name"])), player["position"], player["grade"], _club.find_card(card_id).level]
+
+
+func _compare(previous: String, current: String) -> String:
+	var left := _skills(previous)
+	var right := _skills(current)
+	var changes := PackedStringArray()
+	for key in right:
+		changes.append("%s %d→%d" % [tr(str(key).capitalize()), left.get(key, 0), right[key]])
+	return "  ·  ".join(changes)
+
+
+func _skills(card_id: String) -> Dictionary:
+	var card := _club.find_card(card_id)
+	if card == null:
+		return {}
+	var player := _catalog.find_player(card.player_id)
+	return player["skills"] if _growth == null else _growth.effective_skills(player, card.level)
 
 
 func _select_position(position: String) -> void:
 	_selected_position = position
-	%TeamStatus.text = "%s selected. Choose a card below or move the batting order." % position
+	%TeamStatus.text = tr("%s selected. Choose a card below or move the batting order.") % position
 	_refresh()
 
 
 func _choose_card(card_id: String) -> void:
 	if _selected_position.is_empty():
-		%TeamStatus.text = "Select a lineup position first."
+		%TeamStatus.text = tr("Select a lineup position first.")
 		return
+	var previous := _club.starter_id(_selected_position)
 	var error := _club.assign_starter(_selected_position, card_id)
 	if not error.is_empty():
-		%TeamStatus.text = error
+		%TeamStatus.text = tr(error)
 		return
-	%TeamStatus.text = "%s updated." % _selected_position
+	%TeamStatus.text = tr("%s replaced. %s") % [_selected_position, _compare(previous, card_id)]
 	_refresh()
 	club_changed.emit()
 
@@ -92,7 +126,7 @@ func _choose_card(card_id: String) -> void:
 func _move_order(offset: int) -> void:
 	var index := _club.batting_order().find(_selected_position)
 	if _club.move_batter(index, index + offset):
-		%TeamStatus.text = "Batting order updated."
+		%TeamStatus.text = tr("Batting order updated.")
 		_refresh()
 		club_changed.emit()
 
@@ -103,4 +137,4 @@ func _on_back_pressed() -> void:
 
 
 func show_save_status(message: String) -> void:
-	%TeamStatus.text += "\n" + message
+	%TeamStatus.text += "\n" + Presentation.status(message)

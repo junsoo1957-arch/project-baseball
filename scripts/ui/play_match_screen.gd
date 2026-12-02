@@ -1,8 +1,11 @@
 extends MarginContainer
 
+const Presentation = preload("res://scripts/ui/presentation.gd")
+
 signal back_requested
 signal match_completed(result: Dictionary, participants: PackedStringArray)
 
+const CardView = preload("res://scripts/ui/player_card_view.gd")
 const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
 const MODE_LABELS := ["AUTO", "SEMI AUTO", "MANUAL BATTING"]
 const Tactics = preload("res://scripts/domain/offense_tactics.gd")
@@ -26,6 +29,7 @@ var _finishing := false
 var _reported_match_id := ""
 var _save_status := ""
 var _game := AutoMatch.new()
+var _growth: Growth
 var _home: Club
 var _away: Club
 var _catalog: Catalog
@@ -39,9 +43,10 @@ var _schema: Variant
 func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
 		tactics: Tactics = null, home_tactic: String = Tactics.DEFAULT) -> void:
 	_game = AutoMatch.new(growth, tactics, home_tactic)
+	_growth = growth
 	var popup: PopupMenu = %ChangeTactics.get_popup()
 	for index in Tactics.PROFILES.size():
-		popup.add_item(Tactics.PROFILES[index].to_upper(), index)
+		popup.add_item(tr(Tactics.PROFILES[index].to_upper()), index)
 	popup.id_pressed.connect(_change_tactic)
 	_home = home
 	_away = away
@@ -52,17 +57,33 @@ func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
 	if AutoMatch.valid_intervention(_intervention):
 		%Mode.select(AutoMatch.MODES.find(_intervention["test_defaults"]["default_mode"]))
 	_schema = _read_json(Catalog.TEST_SCHEMA)
-	%Score.text = "%s  ·  %s" % [_away.club_name, _home.club_name]
+	%Score.text = "%s  ·  %s" % [tr(_away.club_name), tr(_home.club_name)]
 	_update_controls()
 
 
 func _ready() -> void:
 	for label in MODE_LABELS:
-		%Mode.add_item(label)
+		%Mode.add_item(tr(label))
 	for speed in SPEEDS:
-		%Speed.add_item("%d× speed" % speed)
+		%Speed.add_item(tr("%d× speed") % speed)
 	visibility_changed.connect(_stop_when_hidden)
 	set_process(false)
+
+
+func _refresh_match_cards(state: Dictionary) -> void:
+	for pair in [["batter_id", %BatterCard], ["pitcher_id", %PitcherCard]]:
+		var id: String = state[pair[0]]
+		var display: Control = pair[1]
+		if id.is_empty() or display.get_meta("card_id", "") == id:
+			continue
+		var side := Match.TeamSide.HOME if state["half"] == Match.Half.BOTTOM else Match.TeamSide.AWAY
+		if pair[0] == "pitcher_id":
+			side = Match.TeamSide.HOME if side == Match.TeamSide.AWAY else Match.TeamSide.AWAY
+		var card: Dictionary = _game.team_state(side)["participants"][id]
+		var player := _catalog.find_player(card["player_id"])
+		var progress: float = _growth.progress(card["level"], card["experience"])["fraction"] if _growth != null else 0.0
+		display.show_player(player, card["level"], card["experience"], progress, "", _game.player_skills(id))
+		display.set_meta("card_id", id)
 
 
 func _read_json(path: String) -> Variant:
@@ -74,6 +95,8 @@ func _start() -> void:
 		return
 	_timer.stop()
 	_save_status = ""
+	%BatterCard.remove_meta("card_id")
+	%PitcherCard.remove_meta("card_id")
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, null,
 		AutoMatch.MODES[%Mode.selected], _intervention)
 	%Body.scroll_vertical = 0
@@ -171,14 +194,14 @@ func _refresh() -> void:
 		return
 	var away := _game.team_state(Match.TeamSide.AWAY)
 	var home := _game.team_state(Match.TeamSide.HOME)
-	%Score.text = "AWAY  %s   %d\nHOME  %s   %d" % [
-		away["name"], _game.score(Match.TeamSide.AWAY), home["name"], _game.score(Match.TeamSide.HOME)
+	%Score.text = tr("AWAY  %s   %d\nHOME  %s   %d") % [
+		tr(away["name"]), _game.score(Match.TeamSide.AWAY), tr(home["name"]), _game.score(Match.TeamSide.HOME)
 	]
 	%Innings.text = _inning_scores(state)
 	var tactics := _game.team_tactics(Match.TeamSide.HOME)
 	var away_tactics := _game.team_tactics(Match.TeamSide.AWAY)
-	%TacticsStatus.text = "OFFENSE · HOME %s / AWAY %s" % [
-		tactics["active"].to_upper(), away_tactics["active"].to_upper()]
+	%TacticsStatus.text = tr("OFFENSE · HOME %s / AWAY %s") % [
+		tr(tactics["active"].to_upper()), tr(away_tactics["active"].to_upper())]
 	var final := _game.phase == AutoMatch.Phase.FINAL
 	%Live.visible = not final
 	%BoxScore.visible = final
@@ -189,34 +212,37 @@ func _refresh() -> void:
 			match_completed.emit({"match_id": id, "opponent": away["name"], "result": _game.result(),
 				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)},
 				_game.completed_home_participants())
-		%Result.text = _game.result()
-		%TacticsStatus.text = "HOME TACTICS · %s → %s · %d changes\nAWAY TACTICS · %s → %s · %d changes" % [
-			tactics["start"].to_upper(), tactics["active"].to_upper(), tactics["changes"],
-			away_tactics["start"].to_upper(), away_tactics["active"].to_upper(), away_tactics["changes"]]
+		%Result.text = tr(_game.result())
+		%Result.add_theme_color_override("font_color", Color("#55d7af") if _game.result() == "WIN" else (Color("#ff8990") if _game.result() == "LOSS" else Color("#ffcb78")))
+		%TacticsStatus.text = tr("HOME TACTICS · %s → %s · %d changes\nAWAY TACTICS · %s → %s · %d changes") % [
+			tr(tactics["start"].to_upper()), tr(tactics["active"].to_upper()), tactics["changes"],
+			tr(away_tactics["start"].to_upper()), tr(away_tactics["active"].to_upper()), away_tactics["changes"]]
 		%Records.text = _team_records(away) + "\n\n" + _team_records(home)
 		%Body.scroll_vertical = 0
 		return
 
-	var half := "TOP" if state["half"] == Match.Half.TOP else "BOTTOM"
-	%Situation.text = "INNING %d   /   %s   /   %d OUT" % [state["inning"], half, state["outs"]]
+	_refresh_match_cards(state)
+	var half := tr("TOP") if state["half"] == Match.Half.TOP else tr("BOTTOM")
+	%Situation.text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
+	%AutoCount.text = tr("Auto count simulated")
 	var labels := [%FirstBase, %SecondBase, %ThirdBase]
 	for index in labels.size():
 		var runner: String = state["bases"][index]
 		labels[index].text = ("◇ %dB" % (index + 1)) if runner.is_empty() \
-			else ("◆ %dB\n%s" % [index + 1, _game.player_name(runner)])
-	%Players.text = "BATTER   %s\nPITCHER   %s" % [
-		_game.player_name(state["batter_id"]), _game.player_name(state["pitcher_id"])
+			else ("◆ %dB\n%s" % [index + 1, tr(_game.player_name(runner))])
+	%Players.text = tr("BATTER   %s\nPITCHER   %s") % [
+		tr(_game.player_name(state["batter_id"])), tr(_game.player_name(state["pitcher_id"]))
 	]
 	var lines := PackedStringArray()
 	for event in _game.recent_events():
 		if event.get("kind") == "tactics":
-			var team := "HOME" if event["side"] == Match.TeamSide.HOME else "AWAY"
-			lines.append("%s TACTICS · %s → %s" % [team, event["from"].to_upper(), event["to"].to_upper()])
+			var team := tr("HOME") if event["side"] == Match.TeamSide.HOME else tr("AWAY")
+			lines.append(tr("%s TACTICS · %s → %s") % [team, tr(event["from"].to_upper()), tr(event["to"].to_upper())])
 			continue
-		var short_half := "T" if event["half"] == Match.Half.TOP else "B"
+		var short_half := tr("T") if event["half"] == Match.Half.TOP else tr("B")
 		lines.append("%d%s   %s · %s%s" % [
-			event["inning"], short_half, _game.player_name(event["batter_id"]),
-			event["outcome"].capitalize() + (" · BATTED" if event.get("source") == "direct" else ""), " · %d R" % event["runs"] if event["runs"] > 0 else ""
+			event["inning"], short_half, tr(_game.player_name(event["batter_id"])),
+			tr(event["outcome"].capitalize()) + (tr(" · BATTED") if event.get("source") == "direct" else ""), tr(" · %d R") % event["runs"] if event["runs"] > 0 else ""
 		])
 	%Log.text = "\n".join(lines)
 
@@ -228,21 +254,21 @@ func _update_controls() -> void:
 	%Mode.visible = not active
 	%Start.disabled = active
 	%Start.visible = not active
-	%Start.text = "PLAY AGAIN" if _game.phase == AutoMatch.Phase.FINAL else "START MATCH"
+	%Start.text = tr("PLAY AGAIN") if _game.phase == AutoMatch.Phase.FINAL else tr("START MATCH")
 	%LiveControls.visible = active and not has_offer
 	%Auto.disabled = _finishing or _game.phase != AutoMatch.Phase.READY
 	%PauseResume.disabled = _finishing or _game.phase not in [AutoMatch.Phase.AUTO, AutoMatch.Phase.PAUSED]
-	%PauseResume.text = "RESUME" if _game.phase == AutoMatch.Phase.PAUSED else "PAUSE"
+	%PauseResume.text = tr("RESUME") if _game.phase == AutoMatch.Phase.PAUSED else tr("PAUSE")
 	%Next.disabled = _finishing or not active or autoplay
 	%Finish.disabled = _finishing or not active
 	%ChangeTactics.disabled = _finishing or _game.phase != AutoMatch.Phase.PAUSED
-	%Phase.text = _game.error_text if _game.phase == AutoMatch.Phase.ERROR else PHASE_LABELS[_game.phase]
+	%Phase.text = Presentation.status(_game.error_text) if _game.phase == AutoMatch.Phase.ERROR else tr(PHASE_LABELS[_game.phase])
 	if _finishing:
-		%Phase.text = "Finishing… (%d PA)" % _game.plate_appearances
+		%Phase.text = tr("Finishing… (%d PA)") % _game.plate_appearances
 	elif has_offer:
-		%Phase.text = "Choose how to play this at bat"
+		%Phase.text = tr("Choose how to play this at bat")
 	elif _game.phase == AutoMatch.Phase.FINAL and not _save_status.is_empty():
-		%Phase.text = "Final · " + _save_status
+		%Phase.text = tr("Final · ") + _save_status
 
 
 func _blocked() -> bool:
@@ -286,9 +312,9 @@ func _render_offer() -> void:
 	for index in 3:
 		if not before["bases"][index].is_empty():
 			bases.append("%dB" % (index + 1))
-	%OfferDetails.text = "BOTTOM %d · %d OUT · %s\nBATTER  %s\n%s" % [
-		before["inning"], before["outs"], "Bases empty" if bases.is_empty() else "Runners " + ", ".join(bases),
-		_game.player_name(before["batter_id"]), " / ".join(offer["reasons"])]
+	%OfferDetails.text = tr("BOTTOM %d · %d OUT · %s\nBATTER  %s\n%s") % [
+		before["inning"], before["outs"], tr("Bases empty") if bases.is_empty() else tr("Runners ") + ", ".join(bases),
+		tr(_game.player_name(before["batter_id"])), " / ".join(offer["reasons"].map(func(reason: String) -> String: return tr(reason)))]
 
 
 func _take_control() -> void:
@@ -319,7 +345,7 @@ func _complete_batting(ticket: Dictionary, result_data: Dictionary) -> void:
 		_batting_ticket.clear()
 		_refresh()
 	else:
-		_batting_screen.show_result_error("Could not apply this at bat. Return to the match.")
+		_batting_screen.show_result_error(tr("Could not apply this at bat. Return to the match."))
 
 
 func _close_batting() -> void:
@@ -367,26 +393,27 @@ func _inning_scores(state: Dictionary) -> String:
 				and state["half"] == Match.Half.TOP
 			var value := "—" if pending else str(team["inning_runs"].get(inning, 0))
 			scores.append("%d:%s" % [inning, value])
-		rows.append(("AWAY" if side == Match.TeamSide.AWAY else "HOME") + "   " + "  ".join(scores))
+		rows.append((tr("AWAY") if side == Match.TeamSide.AWAY else tr("HOME")) + "   " + "  ".join(scores))
 	return "\n".join(rows)
 
 
 func _team_records(team: Dictionary) -> String:
-	var lines := PackedStringArray([team["name"]])
+	var lines := PackedStringArray([tr(team["name"])])
 	var hits := 0
 	var homers := 0
 	for card_id in team["batting_order"]:
 		var batter: Dictionary = team["records"][card_id]
 		hits += batter["hits"]
 		homers += batter["home_runs"]
-		lines.append("%s\nPA %d · AB %d · H %d · HR %d · RBI %d · R %d · BB %d · K %d" % [
-			_game.player_name(card_id), batter["plate_appearances"], batter["at_bats"], batter["hits"],
+		lines.append("%s\n%s" % [tr(_game.player_name(card_id)),
+			tr("PA %d · AB %d · H %d · HR %d · RBI %d · R %d · BB %d · K %d") % [
+			batter["plate_appearances"], batter["at_bats"], batter["hits"],
 			batter["home_runs"], batter["runs_batted_in"], batter["runs"], batter["walks"], batter["strikeouts"]
-		])
-	lines.insert(1, "HITS %d   ·   HOME RUNS %d\nBATTERS" % [hits, homers])
+		]])
+	lines.insert(1, tr("HITS %d   ·   HOME RUNS %d\nBATTERS") % [hits, homers])
 	var pitcher: Dictionary = team["records"][team["pitcher_id"]]
-	lines.append("PITCHER · " + _game.player_name(team["pitcher_id"]))
-	lines.append("BF %d · OUT %d · H %d · HR %d · R %d · K %d" % [
+	lines.append(tr("PITCHER · ") + tr(_game.player_name(team["pitcher_id"])))
+	lines.append(tr("BF %d · OUT %d · H %d · HR %d · R %d · K %d") % [
 		pitcher["batters_faced"], pitcher["outs_recorded"], pitcher["hits_allowed"],
 		pitcher["home_runs_allowed"], pitcher["runs_allowed"], pitcher["strikeouts"]
 	])
@@ -394,23 +421,23 @@ func _team_records(team: Dictionary) -> String:
 
 
 func show_save_status(message: String) -> void:
-	_save_status = message
+	_save_status = Presentation.status(message)
 	_update_controls()
 
 
 func show_match_growth(awards: Array) -> void:
 	var lines := PackedStringArray()
 	for award in awards:
-		var line := "%s · +%d XP" % [award["name"], award["xp"]]
+		var line := "%s · +%d XP" % [tr(award["name"]), award["xp"]]
 		if award["level"] > award["old_level"]:
-			line += " · LEVEL UP %d → %d" % [award["old_level"], award["level"]]
+			line += tr(" · LEVEL UP %d → %d") % [award["old_level"], award["level"]]
 		lines.append(line)
-	%MatchGrowth.text = "EXPERIENCE\n" + "\n".join(lines) if not lines.is_empty() \
-		else "Experience will appear after a successful save."
+	%MatchGrowth.text = tr("EXPERIENCE\n") + "\n".join(lines) if not lines.is_empty() \
+		else tr("Experience will appear after a successful save.")
 
 
 func show_match_gold(amount: int) -> void:
-	%MatchGold.text = "GOLD  +%d · Saved" % amount if amount > 0 else "GOLD will appear after a successful save."
+	%MatchGold.text = tr("GOLD  +%d · Saved") % amount if amount > 0 else tr("GOLD will appear after a successful save.")
 
 
 func displayed_match_id() -> String:

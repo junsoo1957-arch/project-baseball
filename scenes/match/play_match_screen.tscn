@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/play_match_screen.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
 
 [node name="PlayMatchScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -23,7 +24,12 @@ layout_mode = 2
 unique_name_in_owner = true
 theme_override_constants/separation = 10
 
-[node name="Score" type="Label" parent="Layout"]
+[node name="ScoreBoard" type="PanelContainer" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"ScorePanel"
+
+[node name="Score" type="Label" parent="Layout/ScoreBoard"]
+theme_override_colors/font_color = Color(0.85, 1, 0.73, 1)
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 32
@@ -74,6 +80,12 @@ theme_override_font_sizes/font_size = 29
 autowrap_mode = 3
 horizontal_alignment = 1
 
+[node name="AutoCount" type="Label" parent="Layout/Body/Content/Live"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
 [node name="SecondBase" type="Label" parent="Layout/Body/Content/Live"]
 layout_mode = 2
 unique_name_in_owner = true
@@ -114,6 +126,16 @@ layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
+
+[node name="BatterCard" type="PanelContainer" parent="Layout/Body/Content/Live"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="PitcherCard" type="PanelContainer" parent="Layout/Body/Content/Live"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
 
 [node name="LogHeading" type="Label" parent="Layout/Body/Content/Live"]
 layout_mode = 2

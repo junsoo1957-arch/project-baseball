@@ -1,0 +1,8 @@
+{
+  "DEFAULT": {"color":"#dff7ff", "particles":8, "spread":0.22, "shape":"spark"},
+  "GOLDEN": {"color":"#ffd679", "particles":16, "spread":0.29, "shape":"spark"},
+  "FIRE": {"color":"#ff713f", "particles":18, "spread":0.34, "shape":"flame"},
+  "LIGHTNING": {"color":"#fff08a", "particles":11, "spread":0.45, "shape":"bolt"},
+  "ICE": {"color":"#8ff1ff", "particles":16, "spread":0.31, "shape":"shard"},
+  "ENERGY": {"color":"#a59bff", "particles":15, "spread":0.37, "shape":"orb"}
+}

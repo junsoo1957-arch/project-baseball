@@ -1,0 +1,75 @@
+extends PanelContainer
+
+const COLORS := {"C": Color("#b7c7da"), "B": Color("#72b5ff"), "A": Color("#ffce77")}
+const PORTRAITS := [
+	preload("res://assets/cards/portrait_0.webp"), preload("res://assets/cards/portrait_1.webp"),
+	preload("res://assets/cards/portrait_2.webp"), preload("res://assets/cards/portrait_3.webp"),
+	preload("res://assets/cards/portrait_4.webp"), preload("res://assets/cards/portrait_5.webp"),
+]
+
+
+static func portrait(player: Dictionary) -> Texture2D:
+	var index := posmod(str(player.get("player_id", "")).hash(), 3)
+	return PORTRAITS[index + (3 if player.get("role") == "pitcher" else 0)]
+
+
+static func card_style(accent: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#142842").lerp(accent, 0.095)
+	style.border_color = accent
+	style.set_border_width_all(2)
+	style.border_width_top = 5
+	style.set_corner_radius_all(15)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 8
+	style.content_margin_bottom = 9
+	return style
+
+
+func show_player(player: Dictionary, level: int, xp: int, fraction: float, note: String = "",
+		effective: Dictionary = {}) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	var grade: String = player.get("grade", "C")
+	var accent: Color = COLORS[grade]
+	add_theme_stylebox_override("panel", card_style(accent))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	var artwork := TextureRect.new()
+	artwork.texture = portrait(player)
+	artwork.custom_minimum_size = Vector2(94, 98)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(artwork)
+	var detail := VBoxContainer.new()
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(detail)
+	var title := _label("%s   %s" % [tr(str(player["name"])), grade], 25, accent)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	detail.add_child(title)
+	detail.add_child(_label(tr("%s · Lv %d · %d XP") % [player["position"], level, xp], 19, Color("#d4e3f6")))
+	var skills := PackedStringArray()
+	var values: Dictionary = player["skills"] if effective.is_empty() else effective
+	for key in values:
+		skills.append("%s %d" % [tr(str(key).capitalize()), values[key]])
+	detail.add_child(_label("  ·  ".join(skills), 17, Color("#c1d5ea")))
+	var progress := ProgressBar.new()
+	progress.show_percentage = false
+	progress.custom_minimum_size.y = 9
+	progress.value = clampf(fraction, 0.0, 1.0) * 100.0
+	detail.add_child(progress)
+	if not note.is_empty():
+		detail.add_child(_label(note, 17, accent))
+
+
+func _label(value: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label

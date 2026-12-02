@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/offline_screen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/reward_chest.svg" id="2"]
 
 [node name="OfflineScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -24,11 +25,24 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 38
 text = "OFFLINE REWARDS"
 
+[node name="ChestArt" type="TextureRect" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 193)
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Current" type="Label" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 24
+
+[node name="RewardProgress" type="ProgressBar" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 26)
 
 [node name="Scroll" type="ScrollContainer" parent="Layout"]
 unique_name_in_owner = true
