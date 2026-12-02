@@ -98,7 +98,13 @@ func _draw() -> void:
 			at + Vector2(0, tile), at + Vector2(-tile * 1.25, 0)])
 		draw_colored_polygon(marker, Color("#fff1c9"))
 		var label := "H" if index == 3 else "%dB" % (index + 1)
-		draw_string(font, at + Vector2(tile + 3, tile * .85), label, HORIZONTAL_ALIGNMENT_LEFT, -1, clampi(ceili(tile * 2.1), 9, 17), Color.WHITE)
+		var font_size := clampi(ceili(tile * 2.1), 9, 17)
+		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var x := clampf(at.x + tile + 3.0, 2.0, maxf(2.0, size.x - width - 2.0))
+		draw_string_outline(font, Vector2(x, at.y + tile * .85), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, INK)
+		draw_string(font, Vector2(x, at.y + tile * .85), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 	var animated: Array[String] = []
 	for route in _motion:

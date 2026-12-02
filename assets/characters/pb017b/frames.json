@@ -1,0 +1,82 @@
+{
+  "size": [
+    512,
+    512
+  ],
+  "frames": [
+    {
+      "frame": 1,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 140
+    },
+    {
+      "frame": 2,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 90
+    },
+    {
+      "frame": 3,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 90
+    },
+    {
+      "frame": 4,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 70
+    },
+    {
+      "frame": 5,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 50
+    },
+    {
+      "frame": 6,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 65
+    },
+    {
+      "frame": 7,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 80
+    },
+    {
+      "frame": 8,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 100
+    },
+    {
+      "frame": 9,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "duration_ms": 140
+    }
+  ],
+  "contact_frame_candidate": 5,
+  "notes": "Visual prototype only; timing and contact anchor must be verified in engine."
+}

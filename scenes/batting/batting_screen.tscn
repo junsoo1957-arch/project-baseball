@@ -235,6 +235,11 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
+[node name="StadiumChoice" type="OptionButton" parent="Layout/PresetRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+
 [node name="Preset" type="OptionButton" parent="Layout/PresetRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)

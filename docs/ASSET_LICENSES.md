@@ -13,3 +13,9 @@
 ## PB-017A SD 리그
 
 sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 그린 셀 셰이딩 원화다. 몸통, 장갑, 글러브, 배트, 유니폼과 신발은 sd_baseball_rig.gd가 관절 좌표로 생성한다. PB-017의 로비와 카드 아트 출처는 위 표를 따른다. [SD 제작 및 교체 규격](PB-017A_SD_ASSETS.md)
+
+## PB-017B 제공 아트 팩
+
+- 출처는 사용자가 첨부한 PB-017B-art-pack-lite.zip의 assets 디렉터리다. 팩 안내에 따르면 2026-12-02 PROJECT BASEBALL 대화에서 생성한 ChatGPT 이미지 시안이다.
+- 타자 RGBA 원본 9장과 좌표·시간 메타데이터는 assets/characters/pb017b에, 야외 노을·실내 돔·실내 광각 원본 WebP 3장은 assets/stadiums에 보존한다.
+- 출시 전 유사성 및 권리는 별도 확인이 필요하다.

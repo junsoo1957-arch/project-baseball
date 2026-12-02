@@ -71,13 +71,25 @@ func _capture() -> void:
 		if not await _frame(frame):
 			quit(1)
 			return
+	play.get_node("%Back").pressed.emit()
+	await process_frame
+	main._on_effect_preview_pressed()
+	screen = main.get_node("BattingScreen")
+	screen._select_stadium(1)
+	if not await _frame(112):
+		quit(1)
+		return
+	screen._select_stadium(2)
+	if not await _frame(113):
+		quit(1)
+		return
 	var storage := ProjectSettings.globalize_path(main.save_directory)
 	main.queue_free()
 	await process_frame
 	for filename in DirAccess.get_files_at(storage):
 		DirAccess.remove_absolute(storage.path_join(filename))
 	DirAccess.remove_absolute(storage)
-	print("Captured 112 frames.")
+	print("Captured 112 motion frames and 2 stadium previews.")
 	quit()
 
 

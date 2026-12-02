@@ -10,6 +10,7 @@ signal batting_effect(event: Dictionary)
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Effect = preload("res://scripts/ui/batting_effect.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
@@ -48,6 +49,9 @@ func _ready() -> void:
 	_effect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	%Field.add_child(_effect)
 	batting_effect.connect(_show_contact)
+	for label in Stadium.LABELS:
+		%StadiumChoice.add_item(tr(label))
+	%StadiumChoice.item_selected.connect(_select_stadium)
 	for id in Effect.IDS:
 		%Preset.add_item(tr(id))
 	set_process(false)
@@ -147,7 +151,7 @@ func _process(_delta: float) -> void:
 	_game.advance(elapsed)
 	_record(now)
 	var feedback := _seconds(now - _resolved_at) if _recorded else 0.0
-	if not _pending_contact.is_empty() and feedback + .000001 >= Field.CONTACT_DELAY:
+	if not _pending_contact.is_empty() and feedback >= Field.CONTACT_DELAY:
 		_effect.show_contact(_pending_contact, %Field.contact_position(_pending_contact))
 		_pending_contact.clear()
 	_render(elapsed, feedback)
@@ -324,6 +328,12 @@ func show_effect_preview() -> void:
 	%Swing.hide()
 	%Stats.hide()
 	%Message.hide()
+
+
+func _select_stadium(index: int) -> void:
+	%Field.stadium_index = index
+	_effect.clear()
+	%Field.queue_redraw()
 
 
 func _preview_effect(home_run: bool) -> void:

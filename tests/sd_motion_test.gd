@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Rig = preload("res://scripts/ui/sd_baseball_rig.gd")
+const Batter = preload("res://scripts/ui/batter_sprite.gd")
+const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const RunnerField = preload("res://scripts/ui/runner_field.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
@@ -18,7 +20,7 @@ func _run() -> void:
 	_test_rig()
 	_test_scorebook()
 	if _failures == 0:
-		print("PB-017A continuous SD joints, coincident contact/release, eight base states, scoring routes and LOB passed.")
+		print("PB-017B pitcher joints, nine sprite frames, stadium anchors, coincident contact/release, eight base states, scoring routes and LOB passed.")
 	quit(1 if _failures else 0)
 
 
@@ -37,24 +39,37 @@ func _test_rig() -> void:
 		var pose := Rig.pitcher_pose(release, 1.0, float(index) / 120.0)
 		_check(last["hand"].distance_to(pose["hand"]) <= .015, "Follow-through teleported the hand")
 		last = pose
-	var position := Vector2(.58, .69)
+	var metadata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://assets/characters/pb017b/frames.json"))
+	_check(metadata["frames"].size() == Batter.FRAMES.size() and metadata["contact_frame_candidate"] == 5,
+		"Original sheet metadata does not match nine frames")
+	for frame in metadata["frames"]:
+		var texture: Texture2D = Batter.FRAMES[int(frame["frame"]) - 1]
+		_check(texture.get_size() == Batter.SHEET and Vector2(frame["ground_anchor"][0], frame["ground_anchor"][1]) == Batter.FOOT,
+			"Source frame dimensions or ground pivot changed")
+	var impact: Color = Batter.FRAMES[Batter.CONTACT_FRAME].get_image().get_pixelv(Vector2i(Batter.BARREL))
+	_check(impact.a > .95 and impact.r > impact.b, "Frame 5 barrel anchor is outside gold artwork")
 	for fps in [30, 60, 120]:
-		var previous := Rig.batter_pose(1.0, -1.0, position, true)
-		for frame in range(1, ceili(float(fps) * .56)):
-			var elapsed := float(frame) / float(fps)
-			var progress := (elapsed - Field.CONTACT_DELAY) / (Field.CONTACT_DELAY if elapsed < Field.CONTACT_DELAY else .52)
-			var pose := Rig.batter_pose(1.0, progress, position, true)
-			var grip: Vector2 = pose["grip"]
-			var second: Vector2 = pose["second_grip"]
-			var knob: Vector2 = pose["knob"]
-			var barrel: Vector2 = pose["barrel"]
-			_check(grip.distance_to(previous["grip"]) <= .19 and grip.distance_to(knob) < .039
-				and absf((barrel - grip).normalized().cross(second - grip)) < .00001, "Bat left the hands")
-			previous = pose
-	var contact := Rig.batter_pose(1.0, 0.0, position, true)
-	var miss := Rig.batter_pose(1.0, 0.0, position, false)
-	_check(contact["sweet_spot"].distance_to(position) < .00001
-		and miss["sweet_spot"].distance_to(position) > .02, "Contact or miss pose is incorrect")
+		var frames := {Batter.frame_index(-1.0): true}
+		for tick in range(ceili(float(fps) * .60)):
+			frames[Batter.frame_index(float(tick) / float(fps))] = true
+		_check(frames.size() == 9 and Batter.frame_index(.60) == 0, "Dropped swing frame or missed recovery")
+	var crossing := Vector2(325, 515)
+	var contact := crossing + Vector2(17, -9)
+	var rect := Batter.sprite_rect(crossing, contact, .71, Field.CONTACT_DELAY)
+	_check(Batter.frame_index(Field.CONTACT_DELAY) == Batter.CONTACT_FRAME
+		and (rect.position + Batter.BARREL * .71).distance_to(contact) < .001,
+		"Effects and frame 5 were not aligned at contact")
+	_check(Batter.sprite_rect(crossing, contact, .71, -1.0) ==
+		Batter.sprite_rect(crossing, contact, .71, .60), "Idle pivot differs after recovery")
+	for index in Stadium.TEXTURES.size():
+		for area in [Vector2(390, 620), Vector2(720, 720), Vector2(890, 370)]:
+			var art := Stadium.cover(area, index)
+			var plate := Stadium.point(art, Stadium.PLATES[index])
+			var mound := Stadium.point(art, Stadium.MOUNDS[index])
+			_check(is_equal_approx(art.size.aspect(), Stadium.TEXTURES[index].get_size().aspect())
+				and Rect2(Vector2.ZERO, area).has_point(plate) and mound.y < plate.y,
+				"Image stretched or field anchor left the viewport")
 
 
 func _test_scorebook() -> void:
