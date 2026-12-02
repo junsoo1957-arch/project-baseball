@@ -1,6 +1,6 @@
 # PROJECT BASEBALL
 
-Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.17.1-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
+Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.18-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
 
 ## 실행
 
@@ -34,6 +34,8 @@ git diff --cached --check
 [개발 순서](docs/TASKS.md) · [게임 기획](docs/GDD.md) · [기술 설계](docs/TECH_SPEC.md) · [밸런스](docs/BALANCE.md) · [검증 기록](docs/TEST_PLAN.md) · [변경 이력](docs/CHANGELOG.md)
 
 ## Android에서 확인하기
+
+0.0.18에서는 **타격 연습**에서 개선된 투구·스윙과 정타 효과를 확인할 수 있습니다. [동작 검수 및 추가 원화 요구사항](docs/PB-017C_MOTION_REVIEW.md)
 
 **설정** 상단에서 개발 버전, Android 빌드 번호, GitHub 실행 및 커밋을 확인하세요. Actions의 Artifact ZIP은 일반 파일 앱에서 압축을 풀고 내부의 단일 APK를 Android 기본 패키지 설치 프로그램으로 엽니다. 기존 앱 위에 업데이트해 저장 데이터를 유지하세요. [PB-017B 설치 조사](docs/PB-017B_ANDROID_DIAGNOSIS.md)
 
@@ -87,8 +89,8 @@ PB-002의 ARM64 테스트 APK는 Android 7.0(API 24) 이상을 대상으로 합�
 
 ```sh
 mkdir -p build
-godot --headless --path . --export-debug "Android Debug" build/project-baseball-PB-017B.apk
-apksigner verify --verbose build/project-baseball-PB-017B.apk
+godot --headless --path . --export-debug "Android Debug" build/project-baseball-PB-017C.apk
+apksigner verify --verbose build/project-baseball-PB-017C.apk
 ```
 
 위 로컬 내보내기 명령은 개발 환경의 디버그 키를 사용합니다. 저장 데이터를 유지하려면 아래 GitHub Actions에서 고정 테스트 키로 서명한 APK로 업데이트하세요. [Godot Android 내보내기 안내](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)

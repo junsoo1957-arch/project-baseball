@@ -10,9 +10,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 22
+theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 22
+theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 22
 script = ExtResource("1")
 
@@ -161,11 +161,9 @@ size_flags_horizontal = 8
 clip_contents = true
 script = ExtResource("3")
 
-[node name="FieldFrame" type="AspectRatioContainer" parent="Layout/Play"]
+[node name="FieldFrame" type="MarginContainer" parent="Layout/Play"]
 layout_mode = 2
 size_flags_vertical = 3
-ratio = 0.90
-stretch_mode = 2
 mouse_filter = 2
 
 [node name="Field" type="Control" parent="Layout/Play/FieldFrame"]

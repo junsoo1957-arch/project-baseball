@@ -19,6 +19,7 @@ var _game: Practice
 var _elapsed := 0.0
 var _feedback := 0.0
 var _swing_time := -1.0
+var _idle_clock := 0.0
 
 
 func render(game: Practice, elapsed: float, feedback: float, swing_time: float) -> void:
@@ -49,22 +50,39 @@ func _zone_unit() -> Vector2:
 	return Vector2(.102, .077) * size.y
 
 
+func _rig_unit() -> float:
+	return size.y * .81
+
+
 func _release() -> Vector2:
-	return _mound() + (RELEASE - RIG_MOUND) * size
+	return _mound() + (RELEASE - RIG_MOUND) * _rig_unit()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or (_game != null and _game.paused):
+		return
+	_idle_clock += delta
+	if _swing_time < 0.0 or _swing_time > .60:
+		queue_redraw()
+
+
+func _perfect_contact() -> bool:
+	return _game != null and _game.last.get("timing") == "perfect" 		and _game.last.get("kind") in ["foul", "ball_in_play"] and Presentation.current().options["effects"]
+
+
+func _world_transform() -> Transform2D:
+	if _feedback < CONTACT_DELAY + Batter.HITSTOP or not _perfect_contact() and _feedback < CONTACT_DELAY + .05:
+		return Transform2D.IDENTITY
+	return Transform2D(Vector2(visual_zoom, 0), Vector2(0, visual_zoom),
+		visual_shake + size * (1.0 - visual_zoom) * .5)
 
 
 func _draw() -> void:
-	var art := _art()
-	if _feedback >= CONTACT_DELAY and _game != null and _game.last.get("kind") in ["foul", "ball_in_play"]:
-		# Camera motion is a post-contact background accent only.
-		art.position += visual_shake + art.size * (1.0 - visual_zoom) * .5
-		art.size *= visual_zoom
-	draw_texture_rect(Stadium.TEXTURES[stadium_index], art, false)
+	draw_set_transform_matrix(_world_transform())
+	draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
 	_draw_players()
 	if _game != null:
 		_draw_zone_and_ball()
-
-
 func _draw_players() -> void:
 	var windup := 0.0
 	var follow := -1.0
@@ -81,14 +99,26 @@ func _draw_players() -> void:
 		if _game.last.get("kind") in ["foul", "ball_in_play"]:
 			target = contact_position(_game.last) * size
 	var pose := Rig.pitcher_pose(RELEASE, windup, follow)
-	var offset := _mound() - RIG_MOUND * size
-	draw_set_transform(offset)
+	var rig_unit := _rig_unit()
+	var offset := _mound() - RIG_MOUND * rig_unit
+	var pixels := Vector2.ONE * rig_unit / size
+	var rig_transform := Transform2D(Vector2(pixels.x, 0), Vector2(0, pixels.y), offset)
+	draw_set_transform_matrix(_world_transform() * rig_transform)
 	Rig.draw_pitcher(self, pose)
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform_matrix(_world_transform())
 	if _game != null and _game.phase == Practice.Phase.PREPARING:
-		_ball(pose["hand"] * size + offset, size.y * .007)
-	var region := Batter.sprite_rect(_crossing(), target, size.y * .00110, _swing_time)
-	draw_texture_rect(Batter.FRAMES[Batter.frame_index(_swing_time)], region, false)
+		_ball(pose["hand"] * rig_unit + offset, size.y * .007)
+	var animation := Batter.playback_time(_swing_time, _perfect_contact())
+	var index := Batter.frame_index(animation)
+	var scale := size.y * .00110
+	var region := Batter.sprite_rect(_crossing(), target, scale, animation)
+	var heel := region.position + Vector2(Batter.REAR_SHOE_X[index], Batter.SOLE_Y[index]) * scale
+	var front := region.position.x + 345.0 * scale
+	_shadow(Vector2(lerpf(heel.x, front, .50), heel.y), Vector2(97, 12) * scale, .24)
+	if index == 0:
+		draw_set_transform_matrix(_world_transform() * Batter.idle_transform(heel, _idle_clock))
+	draw_texture_rect(Batter.FRAMES[index], region, false, Color("#fff5df"))
+	draw_set_transform_matrix(_world_transform())
 
 
 func contact_position(event: Dictionary) -> Vector2:
@@ -109,8 +139,9 @@ func project_ball(time: float, offset: Vector2) -> Vector2:
 func _draw_zone_and_ball() -> void:
 	var half := _game.zone_half() * _zone_unit()
 	var zone := Rect2(_crossing() - half, half * 2.0)
-	draw_rect(zone, Color(1.0, .95, .82, .10))
-	draw_rect(zone, LINE, false, 2.0)
+	if _game.last.is_empty():
+		draw_rect(zone, Color(1.0, .95, .82, .08))
+		draw_rect(zone, LINE, false, 2.0)
 	if _game.phase == Practice.Phase.FLIGHT:
 		var time := _elapsed - _game.preparation()
 		if _game.strike_hint() and time > float(_game.pitch["flight"]) * .55:
@@ -129,19 +160,20 @@ func _draw_zone_and_ball() -> void:
 func _draw_flight(time: float) -> void:
 	var sample := _game.sample(time)
 	var depth: float = sample["depth"]
-	_ball(project_ball(time, sample["offset"]), size.y * lerpf(.007, .020, depth))
+	var center := project_ball(time, sample["offset"])
+	var radius := size.y * lerpf(.007, .020, depth * depth)
+	var ground := _mound().lerp(_plate(), depth)
+	_shadow(Vector2(center.x, ground.y), Vector2(radius * 1.28, radius * .34), .29)
+	_ball(center, radius)
 
 
 func _draw_hit(kind: String) -> void:
 	var origin := contact_position(_game.last) * size
 	var home_run: bool = _game.last["outcome"] == "home_run"
 	var destination := size * (Vector2(.90, .61) if kind == "foul" else Vector2(.63, .12 if home_run else .46))
-	var visual_time := maxf(0.0, _feedback - CONTACT_DELAY)
-	var perfect: bool = _game.last["timing"] == "perfect"
+	var visual_time := maxf(0.0, Batter.playback_time(_feedback, _perfect_contact()) - CONTACT_DELAY)
 	var effects: bool = Presentation.current().options["effects"]
-	if perfect and effects:
-		visual_time = visual_time * .28 if visual_time < .16 else visual_time - .1152
-	var t := clampf(visual_time / (.59 if perfect else .64), 0.0, 1.0)
+	var t := clampf(visual_time / .52, 0.0, 1.0)
 	if effects and t > .035 and (_game.last["timing"] in ["early", "late", "perfect"] or home_run):
 		for index in range(1, 5):
 			var trail := maxf(0.0, t - index * .033)
@@ -155,6 +187,14 @@ func _draw_hit(kind: String) -> void:
 
 func _hit_point(origin: Vector2, destination: Vector2, t: float) -> Vector2:
 	return origin.lerp(destination, t) - Vector2(0, sin(t * PI) * .13 * size.y)
+
+
+func _shadow(center: Vector2, radius: Vector2, opacity: float) -> void:
+	for band in range(3, 0, -1):
+		var points := PackedVector2Array()
+		for index in 16:
+			points.append(center + Vector2.from_angle(TAU * index / 16.0) * radius * (band / 3.0))
+		draw_colored_polygon(points, Color(.12, .11, .09, opacity * .35))
 
 
 func _ball(position: Vector2, radius: float) -> void:

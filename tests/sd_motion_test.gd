@@ -20,7 +20,7 @@ func _run() -> void:
 	_test_rig()
 	_test_scorebook()
 	if _failures == 0:
-		print("PB-017B pitcher joints, nine sprite frames, stadium anchors, coincident contact/release, eight base states, scoring routes and LOB passed.")
+		print("PB-017C pitcher joints, nine sprite frames, stadium anchors, coincident contact/release, eight base states, scoring routes and LOB passed.")
 	quit(1 if _failures else 0)
 
 
@@ -39,6 +39,16 @@ func _test_rig() -> void:
 		var pose := Rig.pitcher_pose(release, 1.0, float(index) / 120.0)
 		_check(last["hand"].distance_to(pose["hand"]) <= .015, "Follow-through teleported the hand")
 		last = pose
+	var mound_field := Field.new()
+	mound_field.size = Vector2(680, 740)
+	for park in Stadium.TEXTURES.size():
+		mound_field.stadium_index = park
+		var hand_world: Vector2 = end["hand"] * mound_field._rig_unit() 			+ mound_field._mound() - Field.RIG_MOUND * mound_field._rig_unit()
+		_check(hand_world.distance_to(mound_field._release()) < .001, "Mound transform detached wrist and ball")
+	mound_field.free()
+	var right_angle := Rig.joint(Vector2.ZERO, Vector2(1, 1), 1.0, 1.0, -1.0)
+	_check(is_equal_approx(right_angle.length(), 1.0) and is_equal_approx(right_angle.distance_to(Vector2.ONE), 1.0),
+		"Two-bone solver changed a reachable limb's segment lengths")
 	var metadata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 		"res://assets/characters/pb017b/frames.json"))
 	_check(metadata["frames"].size() == Batter.FRAMES.size() and metadata["contact_frame_candidate"] == 5,
@@ -54,6 +64,14 @@ func _test_rig() -> void:
 		for tick in range(ceili(float(fps) * .60)):
 			frames[Batter.frame_index(float(tick) / float(fps))] = true
 		_check(frames.size() == 9 and Batter.frame_index(.60) == 0, "Dropped swing frame or missed recovery")
+	_check(Batter.playback_time(Batter.CONTACT_DELAY + .03, true) == Batter.CONTACT_DELAY
+		and Batter.playback_time(Batter.CONTACT_DELAY + .03, false) > Batter.CONTACT_DELAY,
+		"Visual hit-stop did not isolate perfect contact")
+	var heel := Vector2(210, 410)
+	_check((Batter.idle_transform(heel, .54) * heel).is_equal_approx(heel), "Idle shear slid the grounded heel")
+	for index in Batter.FRAMES.size():
+		_check(is_equal_approx(Batter.SOLE_Y[index] + Batter.frame_shift(index).y, Batter.FOOT.y),
+			"Ground compensation drifted vertically")
 	var crossing := Vector2(325, 515)
 	var contact := crossing + Vector2(17, -9)
 	var rect := Batter.sprite_rect(crossing, contact, .71, Field.CONTACT_DELAY)

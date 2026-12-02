@@ -10,22 +10,26 @@ const BOOT := Color("#253655")
 const MINT := Color("#55d7b5")
 const WINE := Color("#a8425b")
 const CREAM := Color("#ffcc82")
-# Progress, hip dx/dy, lifted knee, hand x/y, glove x/y.
+# Progress, hips, lead-foot lift, wrist, glove. The release key is shared
+# by the wind-up and finish. The stride lands before the wrist accelerates.
+const AUTHOR_RELEASE := Vector2(.530, .280)
 const WINDUP := [
-	[0.0, 0.0, 0.0, 0.0, .491, .365, .470, .359],
-	[.20, -.008, -.005, .30, .476, .347, .473, .346],
-	[.42, -.015, -.013, 1.0, .480, .347, .478, .345],
-	[.61, -.011, -.009, .75, .431, .341, .517, .337],
-	[.76, .002, -.005, .39, .438, .284, .526, .354],
-	[.90, .019, .002, .12, .477, .255, .505, .370],
-	[1.0, .032, .012, 0.0, .530, .280, .490, .374]
+	[0.0, .000, .000, .00, .491, .365, .470, .359],
+	[.16, -.005, -.004, .16, .476, .348, .474, .347],
+	[.40, -.017, -.018, 1.0, .481, .345, .480, .345],
+	[.60, -.013, -.009, .72, .441, .329, .516, .334],
+	[.76, .002, .000, .10, .435, .280, .532, .353],
+	[.86, .020, .006, .00, .453, .250, .520, .370],
+	[.94, .029, .009, .00, .490, .247, .500, .374],
+	[1.0, .032, .012, .00, .530, .280, .490, .374]
 ]
 const FOLLOW := [
-	[0.0, .032, .012, 0.0, .530, .280, .490, .374],
-	[.23, .043, .021, -.35, .570, .323, .486, .380],
-	[.46, .037, .020, -.50, .552, .374, .497, .380],
-	[.73, .020, .012, -.22, .510, .385, .484, .366],
-	[1.0, 0.0, 0.0, 0.0, .491, .365, .470, .359]
+	[0.0, .032, .012, .00, .530, .280, .490, .374],
+	[.17, .040, .018, -.25, .572, .316, .490, .379],
+	[.38, .046, .022, -.56, .564, .363, .494, .382],
+	[.57, .033, .015, -.49, .530, .391, .494, .379],
+	[.77, .015, .007, -.19, .507, .378, .484, .367],
+	[1.0, .000, .000, .00, .491, .365, .470, .359]
 ]
 
 
@@ -35,27 +39,50 @@ static func _sample(keys: Array, time: float) -> PackedFloat32Array:
 		to += 1
 	var left: Array = keys[to - 1]
 	var right: Array = keys[to]
-	var blend := smoothstep(float(left[0]), float(right[0]), time)
+	var start := float(left[0])
+	var end := float(right[0])
+	var u := clampf(inverse_lerp(start, end, time), 0.0, 1.0)
+	var earlier: Array = keys[maxi(0, to - 2)]
+	var later: Array = keys[mini(keys.size() - 1, to + 1)]
 	var values := PackedFloat32Array()
-	for index in range(1, left.size()):
-		values.append(lerpf(float(left[index]), float(right[index]), blend))
+	for i in range(1, left.size()):
+		var a := float(left[i])
+		var b := float(right[i])
+		var m0 := (b - float(earlier[i])) * (end - start) / (end - float(earlier[0]))
+		var m1 := (float(later[i]) - a) * (end - start) / (float(later[0]) - start)
+		var result := a * (2*u*u*u - 3*u*u + 1) + m0 * (u*u*u - 2*u*u + u) 			+ b * (-2*u*u*u + 3*u*u) + m1 * (u*u*u - u*u)
+		values.append(clampf(result, minf(a, b), maxf(a, b)))
 	return values
+
+
+static func joint(root: Vector2, tip: Vector2, first: float, second: float, side: float) -> Vector2:
+	var axis := tip - root
+	var distance := maxf(axis.length(), .00001)
+	var direction := axis / distance
+	var reach := clampf(distance, absf(first - second) + .00001, first + second)
+	var along := (first * first - second * second + reach * reach) / (2.0 * reach)
+	var rise := sqrt(maxf(0.0, first * first - along * along))
+	# Beyond authored reach, the joint straightens along the same limb axis.
+	return root + direction * along * distance / reach + direction.orthogonal() * rise * side
 
 
 static func pitcher_pose(release: Vector2, windup: float, follow: float = -1.0) -> Dictionary:
 	var p := _sample(WINDUP if follow < 0 else FOLLOW, windup if follow < 0 else follow)
-	# Release key is authored against the same anchor that starts the pitch.
-	var hand := Vector2(p[3], p[4]) + release - Vector2(0.530, 0.280)
+	var hand := Vector2(p[3], p[4]) + release - AUTHOR_RELEASE
 	var hip := Vector2(.494 + p[0], .373 + p[1])
-	var shoulder := hip + Vector2(.006 + p[0] * .35, -.039)
-	var front_foot := Vector2(.524 + p[0] * .84, .432 - maxf(p[2], 0.0) * .045)
-	var rear_foot := Vector2(.464 - p[0] * .25, .416 + minf(p[2], 0.0) * .029)
+	var torso_turn := clampf((p[0] + .015) * 1.2, -.017, .055)
+	var shoulder := hip + Vector2(.003 + torso_turn * .48, -.044)
+	var lead_hip := hip + Vector2(.013, 0)
+	var rear_hip := hip - Vector2(.014, 0)
+	var planted := smoothstep(.51, .76, windup) if follow < 0 else 1.0 - smoothstep(.63, 1.0, follow)
+	var front_foot := Vector2(.523 + .032 * planted, .432 - maxf(p[2], 0.0) * .050)
+	var rear_foot := Vector2(.464 + maxf(0.0, -p[2]) * .072, .417 + minf(p[2], 0.0) * .046)
+	var arm_root := shoulder - Vector2(.016 - torso_turn * .34, .001)
 	return {"hip": hip, "shoulder": shoulder, "hand": hand, "glove": Vector2(p[5], p[6]),
-		"front_foot": front_foot, "rear_foot": rear_foot,
-		"front_knee": hip.lerp(front_foot, .48) + Vector2(.015, -maxf(p[2], 0.0) * .029),
-		"rear_knee": hip.lerp(rear_foot, .47) + Vector2(-.009, -.008)}
-
-
+		"front_foot": front_foot, "rear_foot": rear_foot, "arm_root": arm_root,
+		"elbow": joint(arm_root, hand, .046, .046, -1.0),
+		"front_knee": joint(lead_hip, front_foot, .038, .042, -1.0),
+		"rear_knee": joint(rear_hip, rear_foot, .034, .039, 1.0)}
 static func draw_pitcher(canvas: Control, p: Dictionary) -> void:
 	var hip: Vector2 = p["hip"]
 	var shoulder: Vector2 = p["shoulder"]
@@ -66,9 +93,7 @@ static func draw_pitcher(canvas: Control, p: Dictionary) -> void:
 	_leg(canvas, hip + Vector2(.012, 0), p["front_knee"], p["front_foot"], .016)
 	_body(canvas, hip, shoulder, .039, WINE, CREAM)
 	_head(canvas, PITCHER_HEAD, shoulder + Vector2(-.048, -.103), Vector2(.097, .102))
-	var hand_offset := hand - shoulder
-	var elbow := shoulder.lerp(hand, .52) + Vector2(-.014, .008 if hand_offset.y < 0 else -.008)
-	_arm(canvas, shoulder - Vector2(.017, .001), elbow, hand, .016, WINE, SKIN)
+	_arm(canvas, p["arm_root"], p["elbow"], hand, .016, WINE, SKIN)
 	_arm(canvas, shoulder + Vector2(.016, .005), shoulder.lerp(glove, .59) + Vector2(.018, .009), glove, .013, WINE, Color("#b97647"))
 	_disc(canvas, glove, .021, Color("#a46139"))
 	_stroke(canvas, glove - Vector2(.009, .008), glove + Vector2(.008, .008), .003, CREAM)
