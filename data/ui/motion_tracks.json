@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "batter": [
+    {
+      "texture": "res://assets/characters/pb017b/swing_01.png",
+      "duration_ms": 180,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        184,
+        448
+      ],
+      "event": "idle"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_02.png",
+      "duration_ms": 49,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        195,
+        447
+      ],
+      "event": "load"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_03.png",
+      "duration_ms": 34,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        223,
+        447
+      ],
+      "event": "load"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_04.png",
+      "duration_ms": 35,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        191,
+        447
+      ],
+      "event": "load"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_05.png",
+      "duration_ms": 49,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        184,
+        448
+      ],
+      "event": "contact",
+      "bat_contact": [
+        441,
+        322
+      ]
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_06.png",
+      "duration_ms": 50,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        184,
+        448
+      ],
+      "event": "recover"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_07.png",
+      "duration_ms": 67,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        189,
+        448
+      ],
+      "event": "recover"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_08.png",
+      "duration_ms": 107,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        184,
+        448
+      ],
+      "event": "recover"
+    },
+    {
+      "texture": "res://assets/characters/pb017b/swing_09.png",
+      "duration_ms": 142,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "rear_shoe": [
+        183,
+        448
+      ],
+      "event": "recover"
+    }
+  ],
+  "pitcher": []
+}

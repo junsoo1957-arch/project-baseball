@@ -28,7 +28,7 @@ var _pitch_start := 0
 var _resolved_at := 0
 var _effect: Effect
 var _preview_only := false
-var _pending_contact: Dictionary = {}
+
 var _paused_at := -1
 var _recorded := false
 var _leaving := false
@@ -37,6 +37,10 @@ var _focus_lost := false
 
 
 func _ready() -> void:
+	for duration in [0, 45]:
+		%HitstopChoice.add_item(tr("Hitstop %d ms") % duration)
+		%HitstopChoice.set_item_metadata(%HitstopChoice.item_count - 1, duration)
+	%HitstopChoice.select(0)
 	for type in ["random"] + Practice.PITCH_TYPES:
 		%Pitch.add_item(tr("RANDOM PITCH") if type == "random" else tr(type.to_upper()))
 		%Pitch.set_item_metadata(%Pitch.item_count - 1, type)
@@ -105,6 +109,7 @@ func setup_match(request: Dictionary) -> bool:
 func _start() -> void:
 	if %Start.disabled or _game != null or _app_suspended or _focus_lost:
 		return
+	%Field.hitstop_ms = int(%HitstopChoice.get_selected_metadata())
 	var batter: Dictionary = _batters[%Batter.selected]
 	var pitcher: Dictionary = _pitchers[%Pitcher.selected]
 	_request = {"card_id": batter["card_id"], "batter_skills": batter["skills"],
@@ -138,7 +143,6 @@ func _next() -> void:
 		return
 	_recorded = false
 	_effect.clear()
-	_pending_contact.clear()
 	_pitch_start = int(clock.call())
 	%Message.text = tr("%s · Pitcher preparing") % tr(_game.pitch["type"].to_upper())
 	_render(0.0, 0.0)
@@ -151,9 +155,6 @@ func _process(_delta: float) -> void:
 	_game.advance(elapsed)
 	_record(now)
 	var feedback := _seconds(now - _resolved_at) if _recorded else 0.0
-	if not _pending_contact.is_empty() and feedback >= Field.CONTACT_DELAY:
-		_effect.show_contact(_pending_contact, %Field.contact_position(_pending_contact))
-		_pending_contact.clear()
 	_render(elapsed, feedback)
 	if _recorded and feedback >= 0.75:
 		set_process(false)
@@ -164,7 +165,7 @@ func _swing() -> void:
 		return
 	var now := int(clock.call())
 	var elapsed := _seconds(now - _pitch_start)
-	if _game.swing(elapsed):
+	if _game.swing(elapsed) and _game.last["kind"] == "swinging_strike":
 		Presentation.current().play("swing")
 	_record(now)
 	_render(elapsed, 0.0)
@@ -211,7 +212,7 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Next.text = tr("NEXT AT BAT") if _game.phase == Practice.Phase.COMPLETE else tr("NEXT PITCH")
 	%Count.text = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
 	if flying:
-		%Message.text = tr("%s · In flight") % tr(_game.pitch["type"].to_upper())
+		%Message.text = tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
 	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()
 	%Field.visual_shake = _effect.shake()
 	%Field.visual_zoom = _effect.camera_scale()
@@ -309,10 +310,8 @@ static func _label(value: String) -> String:
 func _show_contact(event: Dictionary) -> void:
 	if event["kind"] not in ["ball_in_play", "foul"]:
 		return
-	if _preview_only:
+	if _preview_only or _recorded:
 		_effect.show_contact(event, %Field.contact_position(event))
-	elif _recorded:
-		_pending_contact = event.duplicate()
 
 
 

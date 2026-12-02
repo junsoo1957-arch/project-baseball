@@ -1,17 +1,31 @@
 {
   "schema_version": 1,
-  "requirements": {"pitch_types": ["fastball"], "input": "one_touch"},
+  "requirements": {
+    "pitch_types": [
+      "fastball"
+    ],
+    "input": "one_touch"
+  },
   "test_defaults": {
     "preparation": 0.65,
-    "timing_ms": [50, 110, 180],
-    "zone_half": [0.76, 0.72],
-    "bat_reach": [1.13, 1.10],
+    "timing_ms": [
+      50,
+      110,
+      180
+    ],
+    "zone_half": [
+      0.76,
+      0.72
+    ],
+    "bat_reach": [
+      1.13,
+      1.1
+    ],
     "contact_window_bonus": 0.36,
     "contact_skill_weight": 0.24,
-    "contact_base": 0.90,
+    "contact_base": 0.9,
     "spatial_penalty": 0.24,
     "weak_contact_penalty": 0.26,
-    "velocity_factor": 0.24,
     "control_factor": 0.26,
     "foul_base": 0.17,
     "power_weight": 0.28,
@@ -19,21 +33,110 @@
     "hit_power_weight": 0.14,
     "timing_hit_bonus": 0.12,
     "good_timing_quality": 0.55,
-    "off_center_quality_loss": 0.40,
-    "extra_base": 0.20,
+    "off_center_quality_loss": 0.4,
+    "extra_base": 0.2,
     "timing_extra_bonus": 0.12,
     "home_run_share": 0.27,
     "home_run_power_floor": 0.55,
-    "home_run_quality_floor": 0.50,
+    "home_run_quality_floor": 0.5,
     "triple_share": 0.08,
     "discipline_cue_min": 75,
-    "difficulty": {"relaxed": [1.20, 1.25], "standard": [1.0, 1.0], "challenge": [0.87, 0.83]},
     "pitches": {
-      "fastball":  {"flight": 0.80, "break": [0.02, 0.10], "target": [0.10, -0.18], "spread": [1.25, 1.08], "pace": 1.0},
-      "curveball": {"flight": 1.04, "break": [-0.21, -1.15], "target": [-0.10, 0.20], "spread": [1.32, 1.16], "pace": 1.0},
-      "slider":   {"flight": 0.91, "break": [-1.04, -0.21], "target": [0.27, 0.12], "spread": [1.32, 1.12], "pace": 1.0},
-      "changeup": {"flight": 1.14, "break": [0.05, 0.28], "target": [-0.06, 0.16], "spread": [1.22, 1.10], "pace": 1.20}
+      "fastball": {
+        "break": [
+          0.02,
+          0.1
+        ],
+        "target": [
+          0.1,
+          -0.18
+        ],
+        "spread": [
+          1.25,
+          1.08
+        ],
+        "kmh": [
+          110,
+          160
+        ]
+      },
+      "curveball": {
+        "break": [
+          -0.21,
+          -1.15
+        ],
+        "target": [
+          -0.1,
+          0.2
+        ],
+        "spread": [
+          1.32,
+          1.16
+        ],
+        "kmh": [
+          101,
+          140
+        ]
+      },
+      "slider": {
+        "break": [
+          -1.04,
+          -0.21
+        ],
+        "target": [
+          0.27,
+          0.12
+        ],
+        "spread": [
+          1.32,
+          1.12
+        ],
+        "kmh": [
+          105,
+          150
+        ]
+      },
+      "changeup": {
+        "break": [
+          0.05,
+          0.28
+        ],
+        "target": [
+          -0.06,
+          0.16
+        ],
+        "spread": [
+          1.22,
+          1.1
+        ],
+        "kmh": [
+          100,
+          135
+        ]
+      }
+    },
+    "speed_model": {
+      "kmh": [
+        100,
+        160
+      ],
+      "flight_seconds": [
+        0.8,
+        0.45
+      ],
+      "difficulty_delta_kmh": {
+        "relaxed": -7,
+        "standard": 0,
+        "challenge": 5
+      }
+    },
+    "difficulty_window_scale": {
+      "relaxed": 1.25,
+      "standard": 1.0,
+      "challenge": 0.83
     }
   },
-  "undecided": ["final_mobile_timing_and_outcome_balance"]
+  "undecided": [
+    "final_mobile_timing_and_outcome_balance"
+  ]
 }

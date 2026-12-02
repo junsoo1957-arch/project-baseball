@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rig = preload("res://scripts/ui/sd_baseball_rig.gd")
+const Motion = preload("res://scripts/ui/motion_track.gd")
 const Batter = preload("res://scripts/ui/batter_sprite.gd")
 const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
@@ -49,37 +50,38 @@ func _test_rig() -> void:
 	var right_angle := Rig.joint(Vector2.ZERO, Vector2(1, 1), 1.0, 1.0, -1.0)
 	_check(is_equal_approx(right_angle.length(), 1.0) and is_equal_approx(right_angle.distance_to(Vector2.ONE), 1.0),
 		"Two-bone solver changed a reachable limb's segment lengths")
-	var metadata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://assets/characters/pb017b/frames.json"))
-	_check(metadata["frames"].size() == Batter.FRAMES.size() and metadata["contact_frame_candidate"] == 5,
-		"Original sheet metadata does not match nine frames")
-	for frame in metadata["frames"]:
-		var texture: Texture2D = Batter.FRAMES[int(frame["frame"]) - 1]
-		_check(texture.get_size() == Batter.SHEET and Vector2(frame["ground_anchor"][0], frame["ground_anchor"][1]) == Batter.FOOT,
-			"Source frame dimensions or ground pivot changed")
-	var impact: Color = Batter.FRAMES[Batter.CONTACT_FRAME].get_image().get_pixelv(Vector2i(Batter.BARREL))
-	_check(impact.a > .95 and impact.r > impact.b, "Frame 5 barrel anchor is outside gold artwork")
+	var track := Motion.get_track("batter")
+	var pinned := Motion.event_index(track, "contact")
+	_check(track.size() == 9 and pinned == 4, "Source frame sequence or event marker changed")
+	var contact_frame: Dictionary = track[pinned]
+	var image: Texture2D = contact_frame["image"]
+	var socket: Vector2 = contact_frame["socket"]
+	var pixel := image.get_image().get_pixelv(Vector2i(socket))
+	_check(image.get_size() == Vector2(512, 512) and contact_frame["origin"] == Vector2(256, 448)
+		and pixel.a > .95 and pixel.r > pixel.b, "Invalid ground pivot or contact pixel")
 	for fps in [30, 60, 120]:
-		var frames := {Batter.frame_index(-1.0): true}
-		for tick in range(ceili(float(fps) * .60)):
-			frames[Batter.frame_index(float(tick) / float(fps))] = true
-		_check(frames.size() == 9 and Batter.frame_index(.60) == 0, "Dropped swing frame or missed recovery")
-	_check(Batter.playback_time(Batter.CONTACT_DELAY + .03, true) == Batter.CONTACT_DELAY
-		and Batter.playback_time(Batter.CONTACT_DELAY + .03, false) > Batter.CONTACT_DELAY,
-		"Visual hit-stop did not isolate perfect contact")
+		var frames := {0: true}
+		for tick in range(-ceili(float(fps) * .15), ceili(float(fps) * .60)):
+			var time := float(tick) / float(fps)
+			frames[Batter.frame_index(track, pinned, time, -time)] = true
+		_check(frames.size() == 9 and Batter.frame_index(track, pinned, .60, INF) == 0,
+			"Dropped swing frame or missed recovery")
+	_check(Batter.playback_time(.03, 45) == 0.0 and Batter.playback_time(.03, 0) == .03,
+		"Visual hitstop did not isolate perfect contact")
 	var heel := Vector2(210, 410)
 	_check((Batter.idle_transform(heel, .54) * heel).is_equal_approx(heel), "Idle shear slid the grounded heel")
-	for index in Batter.FRAMES.size():
-		_check(is_equal_approx(Batter.SOLE_Y[index] + Batter.frame_shift(index).y, Batter.FOOT.y),
-			"Ground compensation drifted vertically")
 	var crossing := Vector2(325, 515)
-	var contact := crossing + Vector2(17, -9)
-	var rect := Batter.sprite_rect(crossing, contact, .71, Field.CONTACT_DELAY)
-	_check(Batter.frame_index(Field.CONTACT_DELAY) == Batter.CONTACT_FRAME
-		and (rect.position + Batter.BARREL * .71).distance_to(contact) < .001,
+	var contact := crossing + Vector2(90, -49)
+	var rect := Batter.sprite_rect(track, pinned, pinned, crossing, contact, .71, 0.0)
+	_check((rect.position + socket * .71).distance_to(contact) < .001,
 		"Effects and frame 5 were not aligned at contact")
-	_check(Batter.sprite_rect(crossing, contact, .71, -1.0) ==
-		Batter.sprite_rect(crossing, contact, .71, .60), "Idle pivot differs after recovery")
+	var invalid: Array = [{"texture": "res://missing.png", "event": "release", "duration_ms": 40}]
+	_check(Motion.validate_track(invalid, "release").is_empty(), "Malformed art track was accepted")
+	var pitcher_fixture := [{"texture": contact_frame["texture"], "event": "release", "duration_ms": 40,
+		"ground_anchor": [120, 420], "pitch_hand": [340, 200]}]
+	var pitcher_track := Motion.validate_track(pitcher_fixture, "release")
+	_check(pitcher_track.size() == 1 and pitcher_track[0]["socket"] == Vector2(340, 200),
+		"Pitcher release metadata was not resolved")
 	for index in Stadium.TEXTURES.size():
 		for area in [Vector2(390, 620), Vector2(720, 720), Vector2(890, 370)]:
 			var art := Stadium.cover(area, index)

@@ -112,6 +112,11 @@ theme_override_font_sizes/font_size = 24
 text = "Watch the ball approach the plate, then tap SWING."
 autowrap_mode = 3
 
+[node name="HitstopChoice" type="OptionButton" parent="Layout/Setup/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+
 [node name="Start" type="Button" parent="Layout/Setup/Options"]
 unique_name_in_owner = true
 layout_mode = 2

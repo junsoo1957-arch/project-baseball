@@ -74,16 +74,19 @@ func next_pitch() -> bool:
 	var type: String = _selection if _selection != "random" else PITCH_TYPES[_rng.randi_range(0, PITCH_TYPES.size() - 1)]
 	var profile: Dictionary = _settings["pitches"][type]
 	var control := _skill(_pitcher, "control") - 0.5
-	var velocity := _skill(_pitcher, "velocity") - 0.5
-	var difficulty: Array = _settings["difficulty"][_difficulty]
+	var model: Dictionary = _settings["speed_model"]
+	var range_kmh: Array = model["kmh"]
+	var band: Array = profile["kmh"]
+	var speed := roundi(lerpf(band[0], band[1], _skill(_pitcher, "velocity")) +
+		float(model["difficulty_delta_kmh"][_difficulty]))
+	speed = clampi(speed, int(range_kmh[0]), int(range_kmh[1]))
 	var accuracy: float = 1.0 - control * float(_settings["control_factor"])
 	var spread := _vector(profile["spread"]) * accuracy
 	pitch = {
 		"type": type,
-		"flight": float(profile["flight"]) * float(difficulty[0]) * (1.0 - velocity * float(_settings["velocity_factor"])),
+		"flight": flight_seconds(model, speed), "speed_kmh": speed,
 		"break": _vector(profile["break"]),
-		"target": _vector(profile["target"]) + spread * Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)),
-		"pace": float(profile["pace"])
+		"target": _vector(profile["target"]) + spread * Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1))
 	}
 	last = {}
 	phase = Phase.PREPARING
@@ -140,8 +143,8 @@ func swing(elapsed: float) -> bool:
 
 
 func windows() -> Array[float]:
-	var difficulty: Array = _settings["difficulty"][_difficulty]
-	var factor: float = float(difficulty[1]) * (1.0 + (_skill(_batter, "contact") - 0.5) * float(_settings["contact_window_bonus"]))
+	var window_scale: float = _settings["difficulty_window_scale"][_difficulty]
+	var factor: float = window_scale * (1.0 + (_skill(_batter, "contact") - 0.5) * float(_settings["contact_window_bonus"]))
 	var bounds: Array = _settings["timing_ms"]
 	return [float(bounds[0]) / 1000.0, float(bounds[1]) / 1000.0 * factor, float(bounds[2]) / 1000.0 * factor]
 
@@ -157,10 +160,15 @@ func timing_at(flight_time: float) -> String:
 
 
 func sample(flight_time: float) -> Dictionary:
-	var t := clampf(flight_time / float(pitch["flight"]), 0.0, 1.0)
-	var depth := 1.0 - pow(1.0 - t, float(pitch["pace"]))
+	var depth := clampf(flight_time / float(pitch["flight"]), 0.0, 1.0)
 	var offset: Vector2 = pitch["target"] * depth + pitch["break"] * depth * (1.0 - depth) * 3.0
 	return {"depth": depth, "offset": offset}
+
+
+static func flight_seconds(model: Dictionary, speed_kmh: int) -> float:
+	var kmh: Array = model["kmh"]
+	var seconds: Array = model["flight_seconds"]
+	return lerpf(seconds[0], seconds[1], clampf(inverse_lerp(kmh[0], kmh[1], speed_kmh), 0.0, 1.0))
 
 
 func in_zone(point: Vector2) -> bool:
@@ -232,7 +240,7 @@ static func valid_config(config: Variant) -> bool:
 	if not _number(cfg.get("preparation"), 0.1, 3.0) or not _number(cfg.get("discipline_cue_min"), 1, 100):
 		return false
 	for key in ["contact_window_bonus", "contact_skill_weight", "contact_base", "spatial_penalty",
-			"weak_contact_penalty", "velocity_factor", "control_factor", "foul_base", "power_weight",
+			"weak_contact_penalty", "control_factor", "foul_base", "power_weight",
 			"hit_base", "hit_power_weight", "timing_hit_bonus", "good_timing_quality",
 			"off_center_quality_loss", "extra_base", "timing_extra_bonus", "home_run_share",
 			"home_run_power_floor", "home_run_quality_floor", "triple_share"]:
@@ -248,19 +256,27 @@ static func valid_config(config: Variant) -> bool:
 		return false
 	if not _pair(cfg.get("zone_half"), 0.1, 2.0) or not _pair(cfg.get("bat_reach"), 0.1, 2.0):
 		return false
-	if cfg.get("difficulty") is not Dictionary or cfg.get("pitches") is not Dictionary:
+	if cfg.get("difficulty_window_scale") is not Dictionary or cfg.get("pitches") is not Dictionary:
+		return false
+	var model: Variant = cfg.get("speed_model")
+	if model is not Dictionary or not _pair(model.get("kmh"), 80, 200) \
+			or not _pair(model.get("flight_seconds"), .30, 1.0) or model.get("difficulty_delta_kmh") is not Dictionary:
+		return false
+	if model["kmh"][0] >= model["kmh"][1] or model["flight_seconds"][0] <= model["flight_seconds"][1]:
 		return false
 	for key in DIFFICULTIES:
-		var value: Variant = cfg["difficulty"].get(key)
-		if not _pair(value, 0.5, 1.5):
+		if not _number(model["difficulty_delta_kmh"].get(key), -20, 20):
 			return false
-		var min_factor: float = float(value[1]) * (1.0 - 0.5 * float(cfg["contact_window_bonus"]))
+		var value: Variant = cfg["difficulty_window_scale"].get(key)
+		if not _number(value, 0.5, 1.5):
+			return false
+		var min_factor: float = float(value) * (1.0 - 0.5 * float(cfg["contact_window_bonus"]))
 		if float(timing[1]) * min_factor <= float(timing[0]):
 			return false
 	for key in PITCH_TYPES:
 		var value: Variant = cfg["pitches"].get(key)
-		if value is not Dictionary or not _number(value.get("flight"), 0.35, 3.0) \
-				or not _number(value.get("pace"), 0.8, 1.5) or not _pair(value.get("break"), -2.0, 2.0) \
+		if value is not Dictionary or not _pair(value.get("kmh"), model["kmh"][0], model["kmh"][1]) \
+				or value["kmh"][0] > value["kmh"][1] or not _pair(value.get("break"), -2.0, 2.0) \
 				or not _pair(value.get("target"), -1.5, 1.5) or not _pair(value.get("spread"), 0.0, 2.0):
 			return false
 	return true
