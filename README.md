@@ -1,6 +1,6 @@
 # PROJECT BASEBALL
 
-Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.17-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
+Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.17.1-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
 
 ## 실행
 
@@ -34,6 +34,9 @@ git diff --cached --check
 [개발 순서](docs/TASKS.md) · [게임 기획](docs/GDD.md) · [기술 설계](docs/TECH_SPEC.md) · [밸런스](docs/BALANCE.md) · [검증 기록](docs/TEST_PLAN.md) · [변경 이력](docs/CHANGELOG.md)
 
 ## Android에서 확인하기
+
+**설정** 상단에서 개발 버전, Android 빌드 번호, GitHub 실행 및 커밋을 확인하세요. Actions의 Artifact ZIP은 일반 파일 앱에서 압축을 풀고 내부의 단일 APK를 Android 기본 패키지 설치 프로그램으로 엽니다. 기존 앱 위에 업데이트해 저장 데이터를 유지하세요. [PB-017B 설치 조사](docs/PB-017B_ANDROID_DIAGNOSIS.md)
+
 
 0.0.17에서는 **타격 연습**에서 야외 구장과 9프레임 스윙을 확인할 수 있습니다. 실내 구장은 **설정 → 개발 도구 → 타격 효과 미리보기**에서 선택하세요. **경기**에서 주자가 타순 번호가 붙은 아이콘으로 표시되며 각 이닝의 잔루도 확인할 수 있습니다.
 

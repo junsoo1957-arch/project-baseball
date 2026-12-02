@@ -11,3 +11,5 @@ build/
 export_presets.local.cfg
 export_credentials.cfg
 __pycache__/
+
+/data/ui/android_build.json

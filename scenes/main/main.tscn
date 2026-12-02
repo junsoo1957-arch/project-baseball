@@ -223,6 +223,13 @@ text = "Settings"
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 37
 
+[node name="BuildInfo" type="Label" parent="Margins/Shell/Center/Content/SettingsPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.64, 0.79, 1.0, 1)
+
 [node name="Sound" type="CheckButton" parent="Margins/Shell/Center/Content/SettingsPanel"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -268,13 +275,6 @@ unique_name_in_owner = true
 layout_mode = 2
 visible = false
 theme_override_constants/separation = 10
-
-[node name="Version" type="Label" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Development Build 0.0.17"
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 21
 
 [node name="SystemCheck" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
 unique_name_in_owner = true

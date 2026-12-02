@@ -107,6 +107,7 @@
   "DUPLICATES ONLY": "중복 선수만",
   "Developer tools": "개발 도구",
   "Development Build 0.0.17": "개발 빌드 0.0.17",
+  "Development version %s · Android build %s\nGitHub run %s · Commit %s": "개발 버전 %s  ·  Android 빌드 번호 %s\nGitHub 실행 %s  ·  커밋 %s",
   "Device time moved backward. Previously earned rewards are preserved.": "기기 시간이 되돌아갔습니다. 기존 미수령 보상은 보존됩니다.",
   "Deylor Cloudbarrow": "데일러 클라우드배로",
   "Deylor Copperfern": "데일러 코퍼펀",

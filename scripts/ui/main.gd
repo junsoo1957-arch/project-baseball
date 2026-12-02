@@ -50,6 +50,7 @@ var _player_index: int = 0
 
 
 func _ready() -> void:
+	_show_build_info()
 	child_entered_tree.connect(_safe_screen)
 	resized.connect(_resize_safe_screens)
 	_resize_safe_screens.call_deferred()
@@ -391,3 +392,26 @@ func _on_effect_preview_pressed() -> void:
 	_on_batting_practice_pressed()
 	if is_instance_valid(_batting_screen):
 		_batting_screen.show_effect_preview()
+
+
+
+func _show_build_info() -> void:
+	var version: String = ProjectSettings.get_setting("application/config/version", "—")
+	var source: Variant = null
+	const BuildPath := "res://data/ui/android_build.json"
+	if FileAccess.file_exists(BuildPath):
+		source = JSON.parse_string(FileAccess.get_file_as_string(BuildPath))
+	var version_code := "—"
+	var run := "—"
+	var commit := "—"
+	if source is Dictionary and source.get("version") == version:
+		version_code = str(source.get("version_code", "—"))
+		var number := str(source.get("run_number", ""))
+		if not number.is_empty():
+			run = "#" + number + " / " + str(source.get("run_attempt", "—"))
+		commit = str(source.get("commit", "—")).left(12)
+	elif OS.has_feature("editor"):
+		var preset := ConfigFile.new()
+		if preset.load("res://export_presets.cfg") == OK:
+			version_code = str(preset.get_value("preset.0.options", "version/code", "—"))
+	%BuildInfo.text = tr("Development version %s · Android build %s\nGitHub run %s · Commit %s") % [version, version_code, run, commit]
