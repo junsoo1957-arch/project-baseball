@@ -22,12 +22,13 @@ func setup(store: Store, catalog: Catalog) -> void:
 	_catalog = catalog
 	var config: Variant = JSON.parse_string(FileAccess.get_file_as_string(Pack.CONFIG))
 	_ready_to_draw = _pack.configure(config, catalog)
-	if _ready_to_draw:
+	if _ready_to_draw and _store.economy != null:
 		var odds := _pack.grade_probabilities()
 		%Odds.text = "TEST ODDS   C %.1f%%   B %.1f%%   A %.1f%%" % [
 			odds["C"] * 100.0, odds["B"] * 100.0, odds["A"] * 100.0]
 	else:
-		%Status.text = "Invalid pack configuration."
+		_ready_to_draw = false
+		%Status.text = "Invalid pack or economy configuration."
 	%OpenOne.pressed.connect(_open.bind(1))
 	%OpenFive.pressed.connect(_open.bind(5))
 	_last_count = store.last_recruitment.size()
@@ -74,7 +75,7 @@ func _release() -> void:
 
 
 func _render() -> void:
-	%Owned.text = "Owned cards: %d" % _store.club.card_ids().size()
+	%Owned.text = "GOLD: %d  ·  Owned cards: %d" % [_store.gold(), _store.club.card_ids().size()]
 	_buttons()
 	for child in %Results.get_children():
 		%Results.remove_child(child)
@@ -112,10 +113,18 @@ func _render() -> void:
 
 func _buttons() -> void:
 	var pending := _store.has_pending_recruitment()
-	%OpenOne.disabled = _busy or pending or not _ready_to_draw
-	%OpenFive.disabled = %OpenOne.disabled
+	var unavailable := _busy or pending or not _ready_to_draw
+	var one := _store.economy.recruit_cost(1) if _ready_to_draw else 0
+	var five := _store.economy.recruit_cost(5) if _ready_to_draw else 0
+	%OpenOne.text = "OPEN 1 PACK\n%d GOLD" % one
+	%OpenFive.text = "OPEN 5 PACKS\n%d GOLD" % five
+	%OpenOne.disabled = unavailable or _store.gold() < one
+	%OpenFive.disabled = unavailable or _store.gold() < five
 	%Again.text = "RETRY SAVE" if pending else "OPEN AGAIN"
-	%Again.disabled = _busy or (not pending and (_last_count == 0 or not _ready_to_draw))
+	var repeat_cost := _store.economy.recruit_cost(_last_count) if _ready_to_draw else 0
+	%Again.disabled = _busy or (not pending and (_last_count == 0 or not _ready_to_draw or _store.gold() < repeat_cost))
+	if not unavailable and _store.gold() < five and %Status.text.is_empty():
+		%Status.text = "Not enough GOLD for %s." % ("a single pack" if _store.gold() < one else "five packs")
 
 
 func _collection() -> void:

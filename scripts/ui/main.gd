@@ -22,6 +22,9 @@ const CollectionScreen = preload("res://scenes/roster/collection_screen.tscn")
 
 const TacticsScreen = preload("res://scenes/home/tactics_screen.tscn")
 
+const OfflineScreen = preload("res://scenes/home/offline_screen.tscn")
+
+var _offline_screen: Control
 var _tactics_screen: Control
 var _recruit_screen: Control
 var _collection_screen: Control
@@ -47,21 +50,37 @@ func _ready() -> void:
 		return
 	_store = ProfileStore.new(_catalog, save_directory)
 	if _store.open_profile():
-		_store.visit()
+		_store.resume_offline()
 		_club = _store.club
-	%SaveStatus.text = _store.status
+	_update_save_status()
+	if _store.economy != null:
+		var heartbeat := Timer.new()
+		add_child(heartbeat)
+		heartbeat.timeout.connect(_checkpoint)
+		heartbeat.start(_store.economy.heartbeat_seconds)
 
 
 func _notification(what: int) -> void:
 	if _store == null:
 		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_store.flush_if_needed()
+		_store.pause_offline()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		_store.visit()
+		_store.resume_offline()
 	else:
 		return
-	%SaveStatus.text = _store.status
+	_update_save_status()
+	if is_instance_valid(_offline_screen):
+		_offline_screen.refresh()
+	if is_instance_valid(_play_screen):
+		var match_id: String = _play_screen.displayed_match_id()
+		if not match_id.is_empty():
+			_show_match_save(match_id)
+
+
+func _checkpoint() -> void:
+	_store.checkpoint_foreground()
+	_update_save_status()
 	if is_instance_valid(_play_screen):
 		var match_id: String = _play_screen.displayed_match_id()
 		if not match_id.is_empty():
@@ -178,13 +197,14 @@ func _on_club_changed() -> void:
 
 func _on_match_completed(result: Dictionary, participants: PackedStringArray) -> void:
 	_store.record_result(result, participants)
-	%SaveStatus.text = _store.status
+	_update_save_status()
 	_show_match_save(result["match_id"])
 
 
 func _show_match_save(match_id: String) -> void:
 	_play_screen.show_save_status(_store.status)
 	_play_screen.show_match_growth(_store.match_awards(match_id))
+	_play_screen.show_match_gold(_store.match_gold_award(match_id))
 
 
 func _on_save_data_pressed() -> void:
@@ -199,12 +219,14 @@ func _on_save_data_pressed() -> void:
 
 
 func _close_save_screen() -> void:
-	%SaveStatus.text = _store.status
+	_update_save_status()
 	$Margins.show()
 
 
 func _on_profile_replaced() -> void:
 	_club = _store.club
+	_store.resume_offline()
+	_update_save_status()
 	for screen in [_team_screen, _match_screen]:
 		if is_instance_valid(screen):
 			remove_child(screen)
@@ -216,8 +238,8 @@ func _on_profile_replaced() -> void:
 func _on_growth_pressed() -> void:
 	if is_instance_valid(_growth_screen) or not _ensure_club():
 		return
-	if _store.growth == null:
-		%SaveStatus.text = "Growth settings are invalid."
+	if _store.growth == null or _store.economy == null:
+		%SaveStatus.text = "Growth or economy settings are invalid."
 		return
 	_growth_screen = GrowthScreen.instantiate()
 	add_child(_growth_screen)
@@ -229,6 +251,20 @@ func _on_growth_pressed() -> void:
 
 func _update_save_status() -> void:
 	%SaveStatus.text = _store.status
+	%Wallet.text = "GOLD  %d" % _store.gold() if _store.club != null else "GOLD  —"
+	var pending: int = _store.offline_status()["gold"]
+	%OfflineRewards.text = "OFFLINE REWARDS  (+%d GOLD)" % pending if pending > 0 else "OFFLINE REWARDS"
+
+
+func _on_offline_rewards_pressed() -> void:
+	if is_instance_valid(_offline_screen) or not _ensure_club() or _store.economy == null:
+		return
+	_offline_screen = OfflineScreen.instantiate()
+	add_child(_offline_screen)
+	_offline_screen.setup(_store)
+	_offline_screen.wallet_changed.connect(_update_save_status)
+	_offline_screen.back_requested.connect($Margins.show)
+	$Margins.hide()
 
 
 func _on_recruit_pressed() -> void:

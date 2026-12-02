@@ -107,17 +107,17 @@ func _test_saves() -> void:
 	var baseline := store.snapshot()
 	_check(baseline["extensions"]["recruitment"].is_empty() and club.card_ids().size() == 13,
 		"Legacy starter or v1 extension changed.")
-	_check(store.recruit("one", PackedStringArray(["draft-ss-01"])) and club.card_ids().size() == 14
+	_check(store.recruit("one", PackedStringArray(["draft-ss-01"]), true) and club.card_ids().size() == 14
 		and not store.last_recruitment[0]["duplicate"]
 		and club.starter_id("SS") == starter.card_instance_id, "One recruit failed or displaced the starter.")
 	var recruits := PackedStringArray(["test-cinder-01", "draft-ss-02", "draft-ss-02", "draft-sp-01", "draft-c-01"])
 	var path := directory.path_join("profile.json")
 	var previous_data := FileAccess.get_file_as_string(path)
 	store.block = true
-	_check(not store.recruit("five", recruits) and store.has_pending_recruitment()
+	_check(not store.recruit("five", recruits, true) and store.has_pending_recruitment()
 		and club.card_ids().size() == 14 and FileAccess.get_file_as_string(path) == previous_data,
 		"Failed pack was partially saved.")
-	_check(not store.recruit("other", PackedStringArray(["draft-ss-03"])), "A new draw replaced the pending pack.")
+	_check(not store.recruit("other", PackedStringArray(["draft-ss-03"]), true), "A new draw replaced the pending pack.")
 	var output: Array = []
 	var exit_code := OS.execute(OS.get_executable_path(), ["--headless", "--path",
 		ProjectSettings.globalize_path("res://"), "--script", "res://tests/recruit_test.gd",
@@ -127,13 +127,13 @@ func _test_saves() -> void:
 	if not reopened.open_profile():
 		_check(false, "Could not reopen the committed pack.")
 		return
-	_check(reopened.recruit("five", recruits) and reopened.club.card_ids().size() == 19
+	_check(reopened.recruit("five", recruits, true) and reopened.club.card_ids().size() == 19
 		and reopened.last_recruitment[0]["duplicate"] and not reopened.last_recruitment[1]["duplicate"]
 		and reopened.last_recruitment[2]["duplicate"], "Operation dedup or duplicate labels failed.")
 	var journal_path := directory.path_join("recruitment.pending.json")
 	var journal := FileAccess.open(journal_path, FileAccess.WRITE)
 	journal.store_string(JSON.stringify({"user_id": baseline["user_id"], "operation_id": "five",
-		"players": Array(recruits)}))
+		"players": Array(recruits), "cost": 0}))
 	journal.close()
 	_check(reopened.open_profile() and reopened.club.card_ids().size() == 19
 		and not FileAccess.file_exists(journal_path), "Already committed journal awarded the pack twice.")

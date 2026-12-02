@@ -1,6 +1,7 @@
 extends RefCounted
 ## Owns the live profile and the only write path for a user's save files.
 
+const Economy = preload("res://scripts/domain/gold_economy.gd")
 const Codec = preload("res://scripts/infrastructure/profile_codec.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
@@ -11,6 +12,11 @@ const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
 const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
+var economy: Economy
+var last_claim_gold := 0
+var _clock: Callable
+var _offline_pending: Dictionary = {}
+var _foreground := false
 var growth: Growth
 var tactics := Tactics.new()
 var last_recruitment: Array = []
@@ -23,14 +29,20 @@ var _catalog: Catalog
 var _directory: String
 var _data: Dictionary = {}
 var _pending: Dictionary = {}
+var _match_journal_invalid := false
 var _dirty := false
 var _last_access_pending := 0
 var _backup_refresh_failed := false
 
 
-func _init(catalog: Catalog, directory: String = DEFAULT_DIRECTORY) -> void:
+func _init(catalog: Catalog, directory: String = DEFAULT_DIRECTORY, clock: Callable = Callable()) -> void:
 	_catalog = catalog
 	_directory = directory
+	_clock = clock
+	var model_economy := Economy.new()
+	if model_economy.configure(JSON.parse_string(FileAccess.get_file_as_string(Economy.CONFIG)),
+			JSON.parse_string(FileAccess.get_file_as_string(Economy.IDLE_CONFIG))):
+		economy = model_economy
 	tactics.configure(JSON.parse_string(FileAccess.get_file_as_string(Tactics.CONFIG)))
 	var model := Growth.new()
 	if model.configure(JSON.parse_string(FileAccess.get_file_as_string(Growth.CONFIG)),
@@ -50,6 +62,8 @@ func open_profile() -> bool:
 	if primary["state"] == "valid":
 		_adopt(primary)
 		status = "Save loaded."
+		_migrate_economy()
+		_resume_matches()
 		_resume_recruitment()
 		return true
 	if backup["state"] == "valid":
@@ -58,11 +72,14 @@ func open_profile() -> bool:
 			status = "Backup loaded. Could not restore the main save."
 		else:
 			status = "Recovered from the last valid backup."
+		_migrate_economy()
+		_resume_matches()
 		_resume_recruitment()
 		return true
 	if primary["state"] == "missing" and backup["state"] == "missing" \
 			and not _exists(_path(false) + ".tmp") and not _exists(_path(true) + ".tmp") \
-			and not _exists(_journal_path()):
+			and not _exists(_journal_path()) and not _exists(_match_journal_path()) \
+			and not _exists(_journal_path() + ".tmp") and not _exists(_match_journal_path() + ".tmp"):
 		return reset_profile()
 	return _fail("No valid save or backup. Files were preserved.")
 
@@ -102,11 +119,12 @@ func save_now() -> bool:
 	return _save_transaction("")
 
 
-func train_card(card_id: String) -> bool:
+func train_card(card_id: String, development: bool = false) -> bool:
 	last_training = {}
-	if club == null or growth == null or card_id.is_empty():
+	if club == null or growth == null or economy == null or card_id.is_empty() \
+			or (development and not OS.has_feature("editor")):
 		return _fail("Training is unavailable.")
-	return _save_transaction(card_id)
+	return _save_transaction(card_id, "", 0 if development else economy.training_cost)
 
 
 func default_tactic() -> String:
@@ -120,14 +138,26 @@ func set_default_tactic(id: String) -> bool:
 
 
 func match_awards(id: String) -> Array:
-	var awards: Array = _committed_awards.get(id, [])
-	return awards.duplicate(true)
+	var award: Dictionary = _committed_awards.get(id, {})
+	return award.get("players", []).duplicate(true)
 
 
-func _save_transaction(training_id: String, new_tactic: String = "") -> bool:
+func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
+		claim: bool = false) -> bool:
 	if club == null:
 		return false
+	if economy == null:
+		return _fail("Invalid economy settings.")
+	if not _pending.is_empty() and not _stage_matches():
+		return false
 	var candidate := _data.duplicate(true)
+	var extensions: Dictionary = candidate["extensions"]
+	if extensions.get("currency", {}).is_empty():
+		economy.seed_extensions(extensions, _now())
+	if not _offline_pending.is_empty():
+		extensions["offline"] = _offline_pending.duplicate()
+	var wallet: Dictionary = extensions["currency"]
+	var claimed := 0
 	if not new_tactic.is_empty():
 		var extension: Dictionary = candidate["extensions"].get("tactics", {})
 		extension["offense"] = new_tactic
@@ -151,7 +181,10 @@ func _save_transaction(training_id: String, new_tactic: String = "") -> bool:
 			if not cards.has(card_id) or growth == null:
 				return _fail("Could not resolve the match experience recipients.")
 			match_rewards.append(_grant_card(cards[card_id], growth.match_xp))
-		awards[id] = match_rewards
+		var gold_award := economy.match_gold(result["result"])
+		if not Economy.post(wallet, gold_award, "match", id):
+			return _fail("Match GOLD could not be saved.")
+		awards[id] = {"players": match_rewards, "gold": gold_award}
 		stats["applied_ids"][id] = true
 		stats["completed"] += 1
 		stats[Codec.RESULT_KEYS[result["result"]]] += 1
@@ -165,16 +198,38 @@ func _save_transaction(training_id: String, new_tactic: String = "") -> bool:
 			return _fail("Training requires an owned card.")
 		if cards[training_id]["level"] >= growth.max_level:
 			return _fail("This card is already at maximum level.")
+		if int(wallet["gold"]) < training_cost:
+			return _fail("Not enough GOLD for training.")
 		training = _grant_card(cards[training_id], growth.training_xp)
+		if training_cost > 0 and not Economy.post(wallet, -training_cost, "training", training_id):
+			return _fail("Training GOLD could not be saved.")
 	var recruited: Array = []
 	if has_pending_recruitment():
 		if not _stage_recruitment_journal():
 			return false
 		if not _apply_recruitment(candidate, recruited):
 			return _fail("Recruitment could not be validated. No cards were added.")
+		if not recruited.is_empty():
+			var cost := int(_recruit_pending.get("cost", 0))
+			if int(wallet["gold"]) < cost:
+				return _fail("Not enough GOLD for this pack.")
+			if cost > 0 and not Economy.post(wallet, -cost, "recruit", _recruit_pending["operation_id"]):
+				return _fail("Recruitment GOLD could not be saved.")
+	if claim:
+		var idle: Dictionary = extensions["offline"]
+		claimed = economy.reward(idle)
+		if claimed <= 0:
+			return _fail("No offline GOLD is ready.")
+		idle["pending"] = mini(economy.max_elapsed, int(idle["pending"])) - economy.eligible_seconds(idle)
+		idle["claims"] += 1
+		if not Economy.post(wallet, claimed, "offline", str(idle["claims"])):
+			return _fail("Offline GOLD could not be saved.")
 	if not _persist(candidate, false):
 		return false
 	_data = candidate
+	_offline_pending.clear()
+	if claim:
+		last_claim_gold = claimed
 	for id in cards:
 		var live := club.find_card(id)
 		live.level = int(cards[id]["level"])
@@ -190,7 +245,9 @@ func _save_transaction(training_id: String, new_tactic: String = "") -> bool:
 		_committed_awards = awards
 	if not training.is_empty():
 		last_training = training
-	_pending.clear()
+	if not _pending.is_empty():
+		_pending.clear()
+		_remove_match_journal()
 	_dirty = false
 	_last_access_pending = 0
 	status = "Save successful."
@@ -207,7 +264,7 @@ func _grant_card(row: Dictionary, amount: int) -> Dictionary:
 
 
 func record_result(result: Dictionary, participants: PackedStringArray = []) -> bool:
-	if club == null or not Codec.valid_result(result):
+	if club == null or _match_journal_invalid or not Codec.valid_result(result):
 		return _fail("Invalid completed match.")
 	var id: String = result["match_id"]
 	if _data["matches"]["applied_ids"].has(id):
@@ -219,7 +276,7 @@ func record_result(result: Dictionary, participants: PackedStringArray = []) -> 
 		if seen.has(card_id) or club.find_card(card_id) == null:
 			return _fail("Invalid match experience recipient.")
 		seen[card_id] = true
-	var packet := {"result": result.duplicate(true), "participants": participants.duplicate()}
+	var packet := {"result": result.duplicate(true), "participants": Array(participants)}
 	if _pending.has(id) and _pending[id] != packet:
 		return _fail("Conflicting result for the same match.")
 	_pending[id] = packet
@@ -238,11 +295,18 @@ func reset_profile() -> bool:
 		"matches": {"completed": 0, "wins": 0, "losses": 0, "draws": 0, "runs_for": 0,
 			"runs_against": 0, "recent": [], "applied_ids": {}},
 		"extensions": {"currency": {}, "training": {}, "recruitment": {}, "tactics": {}, "offline": {}}}
+	if economy == null:
+		return _fail("Invalid economy settings.")
+	economy.seed_extensions(data["extensions"], now)
 	if not _persist(data, true):
 		return false
 	club = starter
 	_data = data
+	_offline_pending.clear()
+	_foreground = false
 	_pending.clear()
+	_match_journal_invalid = false
+	_remove_match_journal()
 	_committed_awards.clear()
 	last_recruitment.clear()
 	_recruit_pending.clear()
@@ -352,7 +416,7 @@ func _exists(path: String) -> bool:
 
 
 func _now() -> int:
-	return int(Time.get_unix_time_from_system())
+	return int(_clock.call()) if _clock.is_valid() else int(Time.get_unix_time_from_system())
 
 
 func _fail(message: String) -> bool:
@@ -364,15 +428,19 @@ func has_pending_recruitment() -> bool:
 	return not _recruit_pending.is_empty()
 
 
-func recruit(operation_id: String, player_ids: PackedStringArray) -> bool:
-	if club == null or _recruit_journal_invalid:
+func recruit(operation_id: String, player_ids: PackedStringArray, development: bool = false) -> bool:
+	if club == null or economy == null or _recruit_journal_invalid or (development and not OS.has_feature("editor")):
 		return _fail("Recruitment is unavailable until the save issue is resolved.")
 	var applied: Dictionary = _data["extensions"].get("recruitment", {}).get("operations", {})
 	if applied.has(operation_id):
 		last_recruitment = applied[operation_id].duplicate(true)
 		status = "Recruitment was already saved."
 		return true
-	var packet := {"user_id": _data["user_id"], "operation_id": operation_id, "players": Array(player_ids)}
+	var cost := 0 if development else economy.recruit_cost(player_ids.size())
+	if gold() < cost:
+		return _fail("Not enough GOLD for this pack.")
+	var packet := {"user_id": _data["user_id"], "operation_id": operation_id, "players": Array(player_ids),
+		"cost": cost}
 	if not _valid_recruitment(packet):
 		return _fail("Invalid recruitment request.")
 	if has_pending_recruitment() and _recruit_pending != packet:
@@ -411,7 +479,8 @@ func _valid_recruitment(packet: Variant) -> bool:
 			or packet.get("operation_id") is not String or packet["operation_id"].strip_edges().is_empty() \
 			or packet["operation_id"] != packet["operation_id"].strip_edges() \
 			or packet["operation_id"].length() > 128 or packet.get("players") is not Array \
-			or packet["players"].size() not in [1, 5]:
+			or packet["players"].size() not in [1, 5] \
+			or not Economy.whole(packet.get("cost", 0), 0, Economy.MAX_GOLD):
 		return false
 	for id in packet["players"]:
 		if id is not String or _catalog.find_player(id).is_empty():
@@ -426,19 +495,21 @@ func _stage_recruitment_journal() -> bool:
 		if stored == _recruit_pending:
 			return true
 		return _fail("Recruitment journal conflict. Existing files were preserved.")
+	return _write_journal(path, _recruit_pending) or _fail("Could not save the recruitment journal.")
+
+
+func _write_journal(path: String, packet: Dictionary) -> bool:
 	var temporary := path + ".tmp"
-	var encoded := JSON.stringify(_recruit_pending)
+	var encoded := JSON.stringify(packet)
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
-		return _fail("Could not write the recruitment journal.")
+		return false
 	var written := file.store_string(encoded)
 	file.flush()
 	var error := file.get_error()
 	file.close()
-	if not written or error != OK or FileAccess.get_file_as_string(temporary) != encoded \
-			or _rename(temporary, path) != OK:
-		return _fail("Could not verify the recruitment journal.")
-	return true
+	return written and error == OK and FileAccess.get_file_as_string(temporary) == encoded \
+		and _rename(temporary, path) == OK
 
 
 func _resume_recruitment() -> void:
@@ -467,3 +538,117 @@ func _journal_path() -> String:
 func _remove_journal() -> void:
 	if _exists(_journal_path()):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_journal_path()))
+
+
+func gold() -> int:
+	return int(_data.get("extensions", {}).get("currency", {}).get("gold", 0))
+
+
+func match_gold_award(id: String) -> int:
+	return int(_committed_awards.get(id, {}).get("gold", 0))
+
+
+func offline_status() -> Dictionary:
+	var state: Dictionary = _data.get("extensions", {}).get("offline", {})
+	var value := state.duplicate()
+	value["gold"] = economy.reward(state) if economy != null else 0
+	value["eligible"] = economy.eligible_seconds(state) if economy != null else 0
+	return value
+
+
+func claim_offline() -> bool:
+	last_claim_gold = 0
+	return _save_transaction("", "", 0, true)
+
+
+func resume_offline() -> bool:
+	if club == null or economy == null:
+		return false
+	if _foreground:
+		return true
+	_foreground = true
+	_last_access_pending = maxi(_last_access_pending, _now())
+	var previous_status := status
+	var saved := _observe_offline(false, true)
+	if saved and previous_status.begins_with("Recovered"):
+		status = previous_status
+	return saved
+
+
+func pause_offline() -> bool:
+	if not _foreground:
+		return true
+	_foreground = false
+	return _observe_offline(true, false)
+
+
+func checkpoint_foreground() -> bool:
+	return _observe_offline(false, false) if _foreground else true
+
+
+func _observe_offline(background: bool, accrue: bool) -> bool:
+	var previous: Dictionary = _offline_pending if not _offline_pending.is_empty() \
+		else _data.get("extensions", {}).get("offline", {})
+	if previous.is_empty():
+		return _fail("Offline data is unavailable until migration is saved.")
+	_offline_pending = economy.observe(previous, _now(), background, accrue)
+	_dirty = true
+	return save_now()
+
+
+func _migrate_economy() -> void:
+	if economy != null and _data["extensions"].get("currency", {}).is_empty():
+		if save_now():
+			status = "Economy initialized for this profile."
+
+
+
+func _match_journal_path() -> String:
+	return _directory.path_join("matches.pending.json")
+
+
+func _stage_matches() -> bool:
+	if _match_journal_invalid:
+		return _fail("The match journal needs recovery.")
+	var packet := {"user_id": _data["user_id"], "matches": _pending}
+	return _write_journal(_match_journal_path(), packet) or _fail("Could not save the match journal.")
+
+
+func _resume_matches() -> void:
+	_match_journal_invalid = false
+	var path := _match_journal_path()
+	if not _exists(path):
+		return
+	var packet: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not _valid_match_journal(packet):
+		_match_journal_invalid = true
+		status = "Match journal is invalid. Existing profile was preserved."
+		return
+	_pending = packet["matches"]
+	if not _pending.is_empty():
+		save_now()
+
+
+func _valid_match_journal(packet: Variant) -> bool:
+	if packet is not Dictionary or packet.get("user_id") != _data["user_id"] \
+			or packet.get("matches") is not Dictionary or packet["matches"].is_empty():
+		return false
+	for id in packet["matches"]:
+		var entry: Variant = packet["matches"][id]
+		if entry is not Dictionary or not Codec.valid_result(entry.get("result")) \
+				or entry["result"]["match_id"] != id:
+			return false
+		var participants: Variant = entry.get("participants")
+		if participants is not Array or participants.size() > 10:
+			return false
+		var seen := {}
+		for card_id in participants:
+			if card_id is not String or seen.has(card_id) or club.find_card(card_id) == null:
+				return false
+			seen[card_id] = true
+	return true
+
+
+func _remove_match_journal() -> void:
+	if _exists(_match_journal_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_match_journal_path()))

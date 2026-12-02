@@ -27,4 +27,11 @@ for name in ("match", "recruit", "growth", "idle", "tactics", "batting"):
     ):
         raise SystemExit(f"Invalid initial config structure: {path.name}")
 
-print("Required files and six JSON configs passed.")
+with (root / "data/config/economy_config.json").open(encoding="utf-8") as source:
+    economy = json.load(source)
+if economy.get("schema_version") != 1 or not {
+    "initial_gold", "match_gold", "recruit_cost", "training_cost"
+} <= economy.keys():
+    raise SystemExit("Invalid economy config structure")
+
+print("Required files and seven JSON configs passed.")

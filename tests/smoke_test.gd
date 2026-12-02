@@ -24,6 +24,15 @@ func _run() -> void:
 		quit(1)
 		return
 
+	current_scene.get_node("%OfflineRewards").pressed.emit()
+	var offline := current_scene.get_node_or_null("OfflineScreen")
+	if offline == null or not offline.get_node("%Claim").disabled \
+			or "Ready to claim: 0 GOLD" not in offline.get_node("%Example").text:
+		printerr("Fresh profile did not display the empty offline reward.")
+		quit(1)
+		return
+	offline.get_node("%Back").pressed.emit()
+
 	var players := current_scene.get_node_or_null("%TestPlayers") as Button
 	var details := current_scene.get_node_or_null("%PlayerDetails") as Label
 	if players == null or details == null or players.text != "TEST PLAYERS":
@@ -257,6 +266,7 @@ func _run() -> void:
 	if not timer.is_stopped() or not phase.text.begins_with("Final · Save successful") or result not in ["WIN", "LOSS", "DRAW"] \
 			or "Thorn Lark" not in records or "PITCHER" not in records or "HOME RUNS" not in records \
 			or "+20 XP" not in screen.get_node("%MatchGrowth").text \
+			or "GOLD  +" not in screen.get_node("%MatchGold").text \
 			or "CONTACT → POWER · 1 changes" not in screen.get_node("%TacticsStatus").text:
 		printerr("The final screen or edited lineup is incorrect.")
 		quit(1)
@@ -385,16 +395,20 @@ func _run() -> void:
 		printerr("Recruit screen or published odds were missing.")
 		quit(1)
 		return
-	recruit.get_node("%OpenFive").pressed.emit()
-	recruit.get_node("%OpenFive").pressed.emit()
-	if recruit.get_node("%Results").get_child_count() != 5 \
-			or recruit.get_node("%Owned").text != "Owned cards: 18":
+	if not recruit.get_node("%OpenFive").disabled:
+		printerr("Starter GOLD must not afford five packs.")
+		quit(1)
+		return
+	recruit.get_node("%OpenOne").pressed.emit()
+	recruit.get_node("%OpenOne").pressed.emit()
+	if recruit.get_node("%Results").get_child_count() != 1 \
+			or recruit.get_node("%Owned").text != "GOLD: 700  ·  Owned cards: 14":
 		printerr("Pack cards were not displayed atomically or the same-frame guard failed.")
 		quit(1)
 		return
 	recruit.get_node("%Collection").pressed.emit()
 	var collection := current_scene.get_node_or_null("CollectionScreen") as Control
-	if collection == null or "18 cards" not in collection.get_node("%Summary").text \
+	if collection == null or "14 cards" not in collection.get_node("%Summary").text \
 			or "62 players" not in collection.get_node("%Summary").text:
 		printerr("Collection is missing newly acquired cards.")
 		quit(1)

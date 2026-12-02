@@ -274,5 +274,9 @@ func show_match_growth(awards: Array) -> void:
 		else "Experience will appear after a successful save."
 
 
+func show_match_gold(amount: int) -> void:
+	%MatchGold.text = "GOLD  +%d · Saved" % amount if amount > 0 else "GOLD will appear after a successful save."
+
+
 func displayed_match_id() -> String:
 	return _reported_match_id if _game.phase == AutoMatch.Phase.FINAL else ""

@@ -42,7 +42,7 @@ horizontal_alignment = 1
 [node name="Version" type="Label" parent="Margins/Center/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
-text = "Development Build 0.0.11"
+text = "Development Build 0.0.12"
 horizontal_alignment = 1
 
 [node name="Environment" type="Label" parent="Margins/Center/Content"]
@@ -141,6 +141,20 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "TEAM TACTICS"
 
+[node name="Wallet" type="Label" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "GOLD  —"
+horizontal_alignment = 1
+
+[node name="OfflineRewards" type="Button" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "OFFLINE REWARDS"
+
 [node name="SaveStatus" type="Label" parent="Margins/Center/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -159,3 +173,5 @@ autowrap_mode = 3
 [connection signal="pressed" from="Margins/Center/Content/RecruitPlayers" to="." method="_on_recruit_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/PlayerCollection" to="." method="_on_collection_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/TeamTactics" to="." method="_on_tactics_pressed"]
+
+[connection signal="pressed" from="Margins/Center/Content/OfflineRewards" to="." method="_on_offline_rewards_pressed"]

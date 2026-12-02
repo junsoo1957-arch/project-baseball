@@ -59,12 +59,16 @@ func _refresh_details() -> void:
 		var base: int = player["skills"][skill]
 		lines.append("%s   %d + %d = %d" % [skill.capitalize(), base, effective[skill] - base, effective[skill]])
 	%Details.text = "\n".join(lines)
-	%Train.text = "TRAIN TEST  (+%d XP)" % _store.growth.training_xp
-	%Train.disabled = _training or card.level >= _store.growth.max_level
+	var cost := _store.economy.training_cost
+	%Details.text += "\nBalance: %d GOLD" % _store.gold()
+	%Train.text = "TRAIN  (%d GOLD / +%d XP)" % [cost, _store.growth.training_xp]
+	%Train.disabled = _training or card.level >= _store.growth.max_level or _store.gold() < cost
+	if _store.gold() < cost and %Status.text.is_empty():
+		%Status.text = "Not enough GOLD for training."
 
 
 func _train() -> void:
-	if _training or _selected < 0 or _selected >= _ids.size():
+	if %Train.disabled or _training or _selected < 0 or _selected >= _ids.size():
 		return
 	_training = true
 	%Train.disabled = true

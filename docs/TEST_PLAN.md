@@ -250,3 +250,16 @@ GitHub main의 `ebad48b4079f99bc0864b776cebdb1ec01350faf`를 기준으로 Godot 
 | `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. |
 | 로컬 Android 디버그 내보내기 | PASS. 기존 패키지 ID·ARM64·버전 코드 11·버전명 0.0.11-dev, 전술 화면과 설정 포함, ZIP 검사. |
 | 실제 GitHub Actions 및 스마트폰 실행 | NOT RUN. 고정 서명 설정 유지. |
+
+## PB-014 실행 기록
+
+| 항목 | 결과 |
+| --- | --- |
+| Godot 4.7.2 headless import, 메인 화면 및 UI 스모크 | 통과. 초기 GOLD 및 빈 방치 수령, 경기 GOLD·XP, 무료 일반 영입 차단 및 1장 비용, 훈련 UI, 기존 메뉴를 검증했다. Cloud의 편집기 디버그 소켓은 열리지 않았으나 import와 스크립트 실행은 완료했다. |
+| 경제 테스트 economy_test.gd | 통과. 주입한 UTC 시계로 금액과 분 단위 경계, 최초 실행 및 활성 시간 제외, 미수령 보존, 8시간 상한, 시간 역행, 중복 수령 차단을 검증했다. 프로필 파일 교체 실패를 주입하여 경기·XP·GOLD, 5장 영입과 비용, 훈련, 방치 수령의 부분 반영 차단과 재실행 복구를 확인했다. PB-013 형식에서 초기 GOLD, 카드 ID·XP, 전적과 전술을 보존했다. |
+| PB-003~013 headless 회귀 및 축소 통계 | 통과. 기존 선수, 라인업, 경기, 성장, 영입, 전술 스크립트 테스트와 밸런스 및 전술 보고서 스크립트를 실행했다. |
+| 프로젝트 정적 검사 | JSON 7종, Git 공백 검사 및 actionlint 통과. |
+| 로컬 Android debug 내보내기 | 통과. ZIP 무결성, 정렬, ARM64, 디버그 APK, 기존 패키지 ID와 버전 코드 12를 확인했다. |
+| GitHub Actions 실행, 고정 서명 업데이트, Android 실기기 | 미실행. 기존 워크플로에 경제 테스트를 등록했다. APK 설치 후 앱 전환과 재부팅, 기존 프로필 보존을 기기에서 확인해야 한다. |
+
+[1·7·30일 경제 분석](PB-014_ECONOMY_REPORT.md)
