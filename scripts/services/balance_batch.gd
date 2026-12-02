@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Growth = preload("res://scripts/domain/player_growth.gd")
 const Auto = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const HOME = Match.TeamSide.HOME
@@ -8,7 +9,8 @@ const AWAY = Match.TeamSide.AWAY
 var completed := 0
 var target: int
 var errors: Array[Dictionary] = []
-var _game := Auto.new()
+var _growth: Growth
+var _game: Auto
 var _inputs: Array
 var _first_seed: int
 var _start_usec := Time.get_ticks_usec()
@@ -22,7 +24,9 @@ var _totals := {HOME: {}, AWAY: {}}
 var _regulation: int
 
 
-func _init(inputs: Array, count: int, first_seed: int) -> void:
+func _init(inputs: Array, count: int, first_seed: int, growth: Growth = null) -> void:
+	_growth = growth
+	_game = Auto.new(growth)
 	_inputs = inputs
 	target = count
 	_first_seed = first_seed
@@ -61,7 +65,7 @@ func step() -> void:
 	if not problem.is_empty():
 		errors.append({"seed": seed_value, "reason": problem, "state": _game.state(),
 			"home": _game.score(HOME), "away": _game.score(AWAY), "recent": _game.recent_events()})
-		_game = Auto.new()
+		_game = Auto.new(_growth)
 	else:
 		for side in [HOME, AWAY]:
 			for metric in rows[side]:

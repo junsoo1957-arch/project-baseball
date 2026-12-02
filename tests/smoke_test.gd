@@ -220,7 +220,8 @@ func _run() -> void:
 	var result: String = screen.get_node("%Result").text
 	var records: String = screen.get_node("%Records").text
 	if not timer.is_stopped() or not phase.text.begins_with("Final · Save successful") or result not in ["WIN", "LOSS", "DRAW"] \
-			or "Thorn Lark" not in records or "PITCHER" not in records or "HOME RUNS" not in records:
+			or "Thorn Lark" not in records or "PITCHER" not in records or "HOME RUNS" not in records \
+			or "+20 XP" not in screen.get_node("%MatchGrowth").text:
 		printerr("The final screen or edited lineup is incorrect.")
 		quit(1)
 		return
@@ -285,6 +286,28 @@ func _run() -> void:
 		quit(1)
 		return
 
+	var growth_button := current_scene.get_node_or_null("%PlayerGrowth") as Button
+	growth_button.pressed.emit()
+	var growth_screen := current_scene.get_node_or_null("GrowthScreen") as Control
+	if growth_screen == null:
+		printerr("PLAYER GROWTH did not open.")
+		quit(1)
+		return
+	var card_list: ItemList = growth_screen.get_node("%Cards")
+	for index in card_list.item_count:
+		if card_list.get_item_text(index).begins_with("Thorn Lark"):
+			card_list.select(index)
+			card_list.item_selected.emit(index)
+			break
+	var train: Button = growth_screen.get_node("%Train")
+	train.pressed.emit()
+	train.pressed.emit()
+	if "Level 2 · 50 XP" not in growth_screen.get_node("%Details").text \
+			or "LEVEL UP" not in growth_screen.get_node("%Status").text:
+		printerr("Training result, level-up or duplicate tap guard was incorrect.")
+		quit(1)
+		return
+	growth_screen.get_node("%Back").pressed.emit()
 	var save_button := current_scene.get_node_or_null("%SaveData") as Button
 	save_button.pressed.emit()
 	var save_screen := current_scene.get_node_or_null("SaveScreen") as Control

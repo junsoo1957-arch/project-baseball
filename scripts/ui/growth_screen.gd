@@ -1,0 +1,93 @@
+extends MarginContainer
+
+signal back_requested
+signal save_status_changed
+
+const Store = preload("res://scripts/infrastructure/profile_store.gd")
+const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+
+var _store: Store
+var _catalog: Catalog
+var _ids := PackedStringArray()
+var _selected := -1
+var _training := false
+
+
+func setup(store: Store, catalog: Catalog) -> void:
+	_store = store
+	_catalog = catalog
+	_ids = store.club.card_ids()
+	if not _ids.is_empty():
+		_selected = 0
+	_refresh()
+
+
+func _select(index: int) -> void:
+	_selected = index
+	%Status.text = ""
+	_refresh_details()
+
+
+func _refresh() -> void:
+	var list: ItemList = %Cards
+	list.clear()
+	for id in _ids:
+		var card := _store.club.find_card(id)
+		var player := _catalog.find_player(card.player_id)
+		var progress := _store.growth.progress(card.level, card.experience)
+		var label := "%s · %s %s · Lv%d · %d XP · %d to next · %.0f%% · %s" % [
+			player["name"], player["position"], player["grade"], card.level, card.experience,
+			progress["remaining"], progress["fraction"] * 100.0, id.right(6),
+		]
+		list.add_item(label)
+	if _selected >= 0:
+		list.select(_selected)
+		_refresh_details()
+
+
+func _refresh_details() -> void:
+	var card := _store.club.find_card(_ids[_selected])
+	var player := _catalog.find_player(card.player_id)
+	var progress := _store.growth.progress(card.level, card.experience)
+	%Progress.value = progress["fraction"] * 100.0
+	var level_text := "MAX LEVEL" if card.level >= _store.growth.max_level \
+		else ("%d XP to next level" % progress["remaining"])
+	var lines := PackedStringArray(["%s · %s · Grade %s · %s" % [player["name"], player["position"], player["grade"], card.card_instance_id.right(6)],
+		"Level %d · %d XP · %s" % [card.level, card.experience, level_text], "BASE + BONUS = APPLIED"])
+	var effective := _store.growth.effective_skills(player, card.level)
+	for skill in effective:
+		var base: int = player["skills"][skill]
+		lines.append("%s   %d + %d = %d" % [skill.capitalize(), base, effective[skill] - base, effective[skill]])
+	%Details.text = "\n".join(lines)
+	%Train.text = "TRAIN TEST  (+%d XP)" % _store.growth.training_xp
+	%Train.disabled = _training or card.level >= _store.growth.max_level
+
+
+func _train() -> void:
+	if _training or _selected < 0 or _selected >= _ids.size():
+		return
+	_training = true
+	%Train.disabled = true
+	if _store.train_card(_ids[_selected]):
+		var award := _store.last_training
+		%Status.text = "+%d XP · Saved" % award["xp"]
+		if award["level"] > award["old_level"]:
+			%Status.text += " · LEVEL UP %d → %d" % [award["old_level"], award["level"]]
+	else:
+		%Status.text = _store.status
+	save_status_changed.emit()
+	_refresh()
+	_release_training.call_deferred()
+
+
+func _release_training() -> void:
+	if is_queued_for_deletion():
+		return
+	_training = false
+	_refresh_details()
+
+
+func _back() -> void:
+	hide()
+	back_requested.emit()
+	queue_free()

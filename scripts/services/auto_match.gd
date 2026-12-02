@@ -2,6 +2,7 @@ extends RefCounted
 ## Orchestrates draws and rules. The caller owns scheduling and presentation.
 
 const Match = preload("res://scripts/domain/match_state.gd")
+const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const EngineModel = preload("res://scripts/domain/plate_appearance_engine.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
@@ -16,6 +17,7 @@ var error_text := ""
 var plate_appearances := 0
 var match_seed: int
 var speed := 1
+var _growth: Growth
 var _limit := 0
 var _engine := EngineModel.new()
 var _match := Match.new()
@@ -23,6 +25,10 @@ var _rng := RandomNumberGenerator.new()
 var _players: Dictionary = {}
 var _outcomes: Dictionary = {}
 var _events: Array[Dictionary] = []
+
+
+func _init(growth: Growth = null) -> void:
+	_growth = growth
 
 
 func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
@@ -57,6 +63,8 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 			var player := catalog.find_player(participants[card_id]["player_id"])
 			if player.is_empty():
 				return _fail("A lineup player is missing from the catalog.")
+			if _growth != null:
+				player["skills"] = _growth.effective_skills(player, participants[card_id]["level"])
 			_players[card_id] = player
 
 	_limit = int(limit)
@@ -135,6 +143,25 @@ func score(side: int) -> int:
 func player_name(card_id: String) -> String:
 	var player: Dictionary = _players.get(card_id, {})
 	return player.get("name", "—")
+
+
+func completed_home_participants() -> PackedStringArray:
+	var ids := PackedStringArray()
+	if phase != Phase.FINAL:
+		return ids
+	var home := team_state(Match.TeamSide.HOME)
+	for id in home["batting_order"]:
+		if home["records"][id]["plate_appearances"] > 0:
+			ids.append(id)
+	var pitcher: String = home["pitcher_id"]
+	if home["records"][pitcher]["batters_faced"] > 0:
+		ids.append(pitcher)
+	return ids
+
+
+func player_skills(card_id: String) -> Dictionary:
+	var player: Dictionary = _players.get(card_id, {})
+	return player.get("skills", {}).duplicate()
 
 
 func outcome_counts(side: int) -> Dictionary:

@@ -1,0 +1,65 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/growth_screen.gd" id="1"]
+
+[node name="GrowthScreen" type="MarginContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_bottom = 24
+script = ExtResource("1")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 38
+text = "PLAYER GROWTH"
+
+[node name="Cards" type="ItemList" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_separation = 17
+
+[node name="Details" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 24
+
+[node name="Progress" type="ProgressBar" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+
+[node name="Status" type="Label" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 23
+
+[node name="Train" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 24
+text = "TRAIN TEST"
+
+[node name="Back" type="Button" parent="Layout"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+theme_override_font_sizes/font_size = 24
+text = "BACK TO MAIN"
+
+[connection signal="item_selected" from="Layout/Cards" to="." method="_select"]
+[connection signal="pressed" from="Layout/Train" to="." method="_train"]
+[connection signal="pressed" from="Layout/Back" to="." method="_back"]

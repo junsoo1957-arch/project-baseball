@@ -3,11 +3,15 @@ extends RefCounted
 
 const Codec = preload("res://scripts/infrastructure/profile_codec.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
 const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
+var growth: Growth
+var last_training: Dictionary = {}
+var _committed_awards: Dictionary = {}
 var status := "Save data not loaded."
 var _catalog: Catalog
 var _directory: String
@@ -21,6 +25,10 @@ var _backup_refresh_failed := false
 func _init(catalog: Catalog, directory: String = DEFAULT_DIRECTORY) -> void:
 	_catalog = catalog
 	_directory = directory
+	var model := Growth.new()
+	if model.configure(JSON.parse_string(FileAccess.get_file_as_string(Growth.CONFIG)),
+			JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_SCHEMA))):
+		growth = model
 
 
 func snapshot() -> Dictionary:
@@ -81,6 +89,22 @@ func flush_if_needed() -> bool:
 
 
 func save_now() -> bool:
+	return _save_transaction("")
+
+
+func train_card(card_id: String) -> bool:
+	last_training = {}
+	if club == null or growth == null or card_id.is_empty():
+		return _fail("Training is unavailable.")
+	return _save_transaction(card_id)
+
+
+func match_awards(id: String) -> Array:
+	var awards: Array = _committed_awards.get(id, [])
+	return awards.duplicate(true)
+
+
+func _save_transaction(training_id: String) -> bool:
 	if club == null:
 		return false
 	var candidate := _data.duplicate(true)
@@ -88,10 +112,22 @@ func save_now() -> bool:
 	candidate["last_access_at"] = maxi(int(candidate["last_access_at"]), _last_access_pending)
 	candidate["saved_at"] = maxi(_now(), maxi(int(candidate["last_access_at"]), int(candidate["saved_at"])))
 	var stats: Dictionary = candidate["matches"]
+	var cards: Dictionary = {}
+	for row in candidate["club"]["cards"]:
+		cards[row["card_instance_id"]] = row
+	var awards: Dictionary = {}
+	var training: Dictionary = {}
 	for id in _pending:
 		if stats["applied_ids"].has(id):
 			continue
-		var result: Dictionary = _pending[id]
+		var packet: Dictionary = _pending[id]
+		var result: Dictionary = packet["result"]
+		var match_rewards: Array = []
+		for card_id in packet["participants"]:
+			if not cards.has(card_id) or growth == null:
+				return _fail("Could not resolve the match experience recipients.")
+			match_rewards.append(_grant_card(cards[card_id], growth.match_xp))
+		awards[id] = match_rewards
 		stats["applied_ids"][id] = true
 		stats["completed"] += 1
 		stats[Codec.RESULT_KEYS[result["result"]]] += 1
@@ -100,9 +136,23 @@ func save_now() -> bool:
 		stats["recent"].push_front(result.duplicate(true))
 		if stats["recent"].size() > Codec.HISTORY_LIMIT:
 			stats["recent"].pop_back()
+	if not training_id.is_empty():
+		if not cards.has(training_id):
+			return _fail("Training requires an owned card.")
+		if cards[training_id]["level"] >= growth.max_level:
+			return _fail("This card is already at maximum level.")
+		training = _grant_card(cards[training_id], growth.training_xp)
 	if not _persist(candidate, false):
 		return false
 	_data = candidate
+	for id in cards:
+		var live := club.find_card(id)
+		live.level = int(cards[id]["level"])
+		live.experience = int(cards[id]["experience"])
+	if not awards.is_empty():
+		_committed_awards = awards
+	if not training.is_empty():
+		last_training = training
 	_pending.clear()
 	_dirty = false
 	_last_access_pending = 0
@@ -110,15 +160,32 @@ func save_now() -> bool:
 	return true
 
 
-func record_result(result: Dictionary) -> bool:
+func _grant_card(row: Dictionary, amount: int) -> Dictionary:
+	var award := growth.grant(int(row["level"]), int(row["experience"]), amount)
+	row["level"] = award["level"]
+	row["experience"] = award["experience"]
+	award["card_instance_id"] = row["card_instance_id"]
+	award["name"] = _catalog.find_player(row["player_id"])["name"]
+	return award
+
+
+func record_result(result: Dictionary, participants: PackedStringArray = []) -> bool:
 	if club == null or not Codec.valid_result(result):
 		return _fail("Invalid completed match.")
 	var id: String = result["match_id"]
 	if _data["matches"]["applied_ids"].has(id):
 		return true
-	if _pending.has(id) and _pending[id] != result:
+	if participants.size() > 10 or (not participants.is_empty() and growth == null):
+		return _fail("Invalid match experience recipients or growth settings.")
+	var seen: Dictionary = {}
+	for card_id in participants:
+		if seen.has(card_id) or club.find_card(card_id) == null:
+			return _fail("Invalid match experience recipient.")
+		seen[card_id] = true
+	var packet := {"result": result.duplicate(true), "participants": participants.duplicate()}
+	if _pending.has(id) and _pending[id] != packet:
 		return _fail("Conflicting result for the same match.")
-	_pending[id] = result.duplicate(true)
+	_pending[id] = packet
 	return save_now()
 
 
@@ -139,6 +206,8 @@ func reset_profile() -> bool:
 	club = starter
 	_data = data
 	_pending.clear()
+	_committed_awards.clear()
+	last_training = {}
 	_dirty = false
 	_last_access_pending = 0
 	status = "New save created."

@@ -2,18 +2,21 @@ extends MarginContainer
 
 signal back_requested
 
+const Growth = preload("res://scripts/domain/player_growth.gd")
 const Batch = preload("res://scripts/services/balance_batch.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const FRAME_BUDGET_USEC := 4000
 const FIRST_SEED := 91000
 
+var _growth: Growth
 var _inputs: Array
 var _batch: Batch
 var _last_rendered := 0
 
 
-func setup(home: Club, away: Club, catalog: Catalog) -> void:
+func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null) -> void:
+	_growth = growth
 	_inputs = [home, away, catalog, _json("res://data/config/match_config.json"),
 		_json("res://data/config/plate_appearance_config.json"), _json(Catalog.TEST_SCHEMA)]
 
@@ -32,7 +35,7 @@ func _run(count: int) -> void:
 			or not rules["requirements"].has("regulation_innings"):
 		%Status.text = "Invalid match configuration."
 		return
-	_batch = Batch.new(_inputs, count, FIRST_SEED)
+	_batch = Batch.new(_inputs, count, FIRST_SEED, _growth)
 	%Progress.max_value = count
 	%Results.text = ""
 	_set_running(true)

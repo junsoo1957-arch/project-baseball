@@ -1,8 +1,9 @@
 extends MarginContainer
 
 signal back_requested
-signal match_completed(result: Dictionary)
+signal match_completed(result: Dictionary, participants: PackedStringArray)
 
+const Growth = preload("res://scripts/domain/player_growth.gd")
 const AutoMatch = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const Club = preload("res://scripts/domain/club.gd")
@@ -26,7 +27,8 @@ var _schema: Variant
 @onready var _timer: Timer = %PlayTimer
 
 
-func setup(home: Club, away: Club, catalog: Catalog) -> void:
+func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null) -> void:
+	_game = AutoMatch.new(growth)
 	_home = home
 	_away = away
 	_catalog = catalog
@@ -150,7 +152,8 @@ func _refresh() -> void:
 		if id != _reported_match_id:
 			_reported_match_id = id
 			match_completed.emit({"match_id": id, "opponent": away["name"], "result": _game.result(),
-				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)})
+				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)},
+				_game.completed_home_participants())
 		%Result.text = _game.result()
 		%Records.text = _team_records(away) + "\n\n" + _team_records(home)
 		%Body.scroll_vertical = 0
@@ -234,3 +237,18 @@ func _team_records(team: Dictionary) -> String:
 func show_save_status(message: String) -> void:
 	_save_status = message
 	_update_controls()
+
+
+func show_match_growth(awards: Array) -> void:
+	var lines := PackedStringArray()
+	for award in awards:
+		var line := "%s · +%d XP" % [award["name"], award["xp"]]
+		if award["level"] > award["old_level"]:
+			line += " · LEVEL UP %d → %d" % [award["old_level"], award["level"]]
+		lines.append(line)
+	%MatchGrowth.text = "EXPERIENCE\n" + "\n".join(lines) if not lines.is_empty() \
+		else "Experience will appear after a successful save."
+
+
+func displayed_match_id() -> String:
+	return _reported_match_id if _game.phase == AutoMatch.Phase.FINAL else ""

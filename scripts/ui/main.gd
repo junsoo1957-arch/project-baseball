@@ -15,6 +15,9 @@ const BalanceScreen = preload("res://scenes/match/balance_screen.tscn")
 const ProfileStore = preload("res://scripts/infrastructure/profile_store.gd")
 const SaveScreen = preload("res://scenes/home/save_screen.tscn")
 
+const GrowthScreen = preload("res://scenes/training/growth_screen.tscn")
+
+var _growth_screen: Control
 var save_directory := ProfileStore.DEFAULT_DIRECTORY
 var _store: ProfileStore
 var _save_screen: Control
@@ -51,6 +54,10 @@ func _notification(what: int) -> void:
 	else:
 		return
 	%SaveStatus.text = _store.status
+	if is_instance_valid(_play_screen):
+		var match_id: String = _play_screen.displayed_match_id()
+		if not match_id.is_empty():
+			_show_match_save(match_id)
 
 
 func _on_system_check_pressed() -> void:
@@ -95,9 +102,8 @@ func _on_my_team_pressed() -> void:
 		add_child(_team_screen)
 		_team_screen.back_requested.connect($Margins.show)
 		_team_screen.club_changed.connect(_on_club_changed)
-		_team_screen.show_club(_club, _catalog)
+	_team_screen.show_club(_club, _catalog)
 	$Margins.hide()
-	_team_screen.show()
 
 
 func _on_match_test_pressed() -> void:
@@ -129,6 +135,9 @@ func _load_opponent() -> Club:
 func _on_play_match_pressed() -> void:
 	if is_instance_valid(_play_screen) or not _ensure_club():
 		return
+	if _store.growth == null:
+		%SaveStatus.text = "Invalid growth settings. Match cannot start."
+		return
 	var away := _load_opponent()
 	if away == null:
 		return
@@ -136,7 +145,7 @@ func _on_play_match_pressed() -> void:
 	add_child(_play_screen)
 	_play_screen.back_requested.connect($Margins.show)
 	_play_screen.match_completed.connect(_on_match_completed)
-	_play_screen.setup(_club, away, _catalog)
+	_play_screen.setup(_club, away, _catalog, _store.growth)
 	$Margins.hide()
 
 
@@ -149,7 +158,7 @@ func _on_balance_test_pressed() -> void:
 	_balance_screen = BalanceScreen.instantiate()
 	add_child(_balance_screen)
 	_balance_screen.back_requested.connect($Margins.show)
-	_balance_screen.setup(_club, away, _catalog)
+	_balance_screen.setup(_club, away, _catalog, _store.growth)
 	$Margins.hide()
 
 
@@ -159,10 +168,15 @@ func _on_club_changed() -> void:
 	_team_screen.show_save_status(_store.status)
 
 
-func _on_match_completed(result: Dictionary) -> void:
-	_store.record_result(result)
+func _on_match_completed(result: Dictionary, participants: PackedStringArray) -> void:
+	_store.record_result(result, participants)
 	%SaveStatus.text = _store.status
+	_show_match_save(result["match_id"])
+
+
+func _show_match_save(match_id: String) -> void:
 	_play_screen.show_save_status(_store.status)
+	_play_screen.show_match_growth(_store.match_awards(match_id))
 
 
 func _on_save_data_pressed() -> void:
@@ -189,3 +203,21 @@ func _on_profile_replaced() -> void:
 			screen.queue_free()
 	_team_screen = null
 	_match_screen = null
+
+
+func _on_growth_pressed() -> void:
+	if is_instance_valid(_growth_screen) or not _ensure_club():
+		return
+	if _store.growth == null:
+		%SaveStatus.text = "Growth settings are invalid."
+		return
+	_growth_screen = GrowthScreen.instantiate()
+	add_child(_growth_screen)
+	_growth_screen.back_requested.connect($Margins.show)
+	_growth_screen.save_status_changed.connect(_update_save_status)
+	_growth_screen.setup(_store, _catalog)
+	$Margins.hide()
+
+
+func _update_save_status() -> void:
+	%SaveStatus.text = _store.status

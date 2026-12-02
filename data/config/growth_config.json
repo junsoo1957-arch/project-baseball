@@ -1,7 +1,26 @@
 {
   "schema_version": 1,
   "requirements": {},
-  "test_defaults": {},
+  "test_defaults": {
+    "max_level": 10,
+    "first_level_cost": 40,
+    "cost_increment": 20,
+    "match_xp": 20,
+    "training_xp": 30,
+    "max_skill_bonus": 4,
+    "levels_per_skill_point": {
+      "batter": {
+        "contact": 2,
+        "power": 3,
+        "discipline": 3
+      },
+      "pitcher": {
+        "velocity": 3,
+        "control": 2,
+        "stamina": 2
+      }
+    }
+  },
   "undecided": [
     "ability_ranges",
     "experience_curve",

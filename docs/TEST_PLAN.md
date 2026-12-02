@@ -208,3 +208,17 @@ GitHub main의 `c0264029def49f93ce843541ef3b06b01b4e579c`에서 분기했다. Go
 | 실제 GitHub Actions 및 스마트폰 재부팅·같은 서명 업데이트 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |
 
 테스트는 `user://test-profile-*`과 `user://test-smoke-*`를 사용했으며 전체 테스트 실행에는 별도 XDG 데이터 디렉터리를 사용했다.
+
+## PB-011 실행 기록
+
+GitHub main의 `7be534c6318bba5628c69bab600efe2370d64795`를 기준으로 Godot 4.7.2에서 검증했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/player_growth_test.gd` | PASS. 경기 종료 후 출전 스냅샷 기준 지급, 미완료·후보 제외, 독립 카드 성장, 파일 교체 실패 시 전적·XP 부분 반영 방지, 재시도와 중복 방지, 훈련 저장 및 별도 프로세스 복원 확인. |
+| 성장 모델 및 적용 능력치 | PASS. 다중 레벨업, 상한, 이전 레벨 보존, 타자·투수 계수, 기본 능력치 불변, 현재 경기의 스냅샷 및 다음 경기의 확률 반영. |
+| `godot --headless --path . --script res://tests/player_growth_test.gd -- --full` | PASS. 레벨 1→4 비교 총 2,000경기에서 정상 종료. [성장 실측](BALANCE.md#육성-전후-비교). |
+| PB-003~010 headless 회귀 및 `smoke_test.gd` | PASS. PB-010 저장과 기존 전적 검증, 실제 경기 XP만 지급, 훈련 버튼 중복 입력 차단 및 레벨업 표시. |
+| `python3 tests/check_project.py`, `actionlint .github/workflows/android-build.yml`, `git diff --check` | PASS. CI에는 축소 비교를 포함하는 성장 테스트를 추가했다. |
+| 로컬 Android 디버그 내보내기 | PASS. ARM64, 기존 패키지 ID, 버전 코드 9, 버전명 0.0.9-dev, APK 무결성과 성장 설정 및 화면 포함 확인. |
+| 실제 GitHub Actions 및 스마트폰 검증 | NOT RUN. 기존 고정 서명 워크플로를 유지했다. |

@@ -40,7 +40,7 @@ horizontal_alignment = 1
 [node name="Version" type="Label" parent="Margins/Center/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
-text = "Development Build 0.0.8"
+text = "Development Build 0.0.9"
 horizontal_alignment = 1
 
 [node name="Environment" type="Label" parent="Margins/Center/Content"]
@@ -111,6 +111,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "SAVE DATA"
 
+[node name="PlayerGrowth" type="Button" parent="Margins/Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "PLAYER GROWTH"
+
 [node name="SaveStatus" type="Label" parent="Margins/Center/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -125,3 +132,4 @@ autowrap_mode = 3
 [connection signal="pressed" from="Margins/Center/Content/PlayMatch" to="." method="_on_play_match_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/BalanceTest" to="." method="_on_balance_test_pressed"]
 [connection signal="pressed" from="Margins/Center/Content/SaveData" to="." method="_on_save_data_pressed"]
+[connection signal="pressed" from="Margins/Center/Content/PlayerGrowth" to="." method="_on_growth_pressed"]

@@ -67,7 +67,7 @@ func _add_button(parent: VBoxContainer, text: String) -> Button:
 
 func _describe(card_id: String) -> String:
 	var player := _catalog.find_player(_club.find_card(card_id).player_id)
-	return "%s · %s · Grade %s" % [player["name"], player["position"], player["grade"]]
+	return "%s · %s · Grade %s · Lv %d" % [player["name"], player["position"], player["grade"], _club.find_card(card_id).level]
 
 
 func _select_position(position: String) -> void:
