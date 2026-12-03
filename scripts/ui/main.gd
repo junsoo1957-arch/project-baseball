@@ -75,6 +75,10 @@ func _ready() -> void:
 		%SaveStatus.text = Presentation.status(_catalog.last_error)
 		%Lobby.notice(%SaveStatus.text)
 		return
+	if not _catalog.enable_signatures():
+		%SaveStatus.text = Presentation.status(_catalog.last_error)
+		%Lobby.notice(%SaveStatus.text)
+		return
 	_store = ProfileStore.new(_catalog, save_directory)
 	if _store.open_profile():
 		_store.resume_offline()

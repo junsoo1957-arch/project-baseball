@@ -40,6 +40,8 @@ func setup(store: Store, catalog: Catalog) -> void:
 		var odds := _pack.grade_probabilities()
 		%Odds.text = tr("TEST ODDS   C %.1f%%   B %.1f%%   A %.1f%%") % [
 			odds["C"] * 100.0, odds["B"] * 100.0, odds["A"] * 100.0]
+		if odds.has("SIGNATURE"):
+			%Odds.text += "\n시그니처 %.2f%%" % (float(odds["SIGNATURE"]) * 100.0)
 	else:
 		_ready_to_draw = false
 		%Status.text = tr("Invalid pack or economy configuration.")
@@ -107,6 +109,8 @@ func _render() -> void:
 		tile.showcase = true
 		%Results.add_child(tile)
 		var note := tr("DUPLICATE") if item["duplicate"] else tr("NEW PLAYER")
+		if player.has("signature"):
+			note = "시그니처 · " + str(player["signature"]["name"]) + " · " + note
 		var fraction: float = _store.growth.progress(card.level, card.experience)["fraction"]
 		tile.show_player(player, card.level, card.experience, fraction, note)
 		if featured:

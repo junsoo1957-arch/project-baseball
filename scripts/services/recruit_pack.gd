@@ -7,6 +7,8 @@ const CONFIG := "res://data/config/recruit_config.json"
 
 var _weights: Dictionary = {}
 var _pools: Dictionary = {}
+var _signature_pool := PackedStringArray()
+const SIGNATURE_RATE := 0.01
 
 
 func configure(config: Variant, catalog: Catalog) -> bool:
@@ -40,11 +42,18 @@ func configure(config: Variant, catalog: Catalog) -> bool:
 		pools[grade].sort()
 	_weights = weights.duplicate()
 	_pools = pools
+	_signature_pool = catalog.signature_ids()
+	_signature_pool.sort()
 	return true
 
 
 func grade_probabilities() -> Dictionary:
-	return _weights.duplicate()
+	var odds := _weights.duplicate()
+	if not _signature_pool.is_empty():
+		for grade in GRADES:
+			odds[grade] = float(odds[grade]) * (1.0 - SIGNATURE_RATE)
+		odds["SIGNATURE"] = SIGNATURE_RATE
+	return odds
 
 
 func draw(count: int, rng: RandomNumberGenerator) -> PackedStringArray:
@@ -52,6 +61,9 @@ func draw(count: int, rng: RandomNumberGenerator) -> PackedStringArray:
 	if count not in [1, 5] or _weights.is_empty() or rng == null:
 		return result
 	for draw_index in count:
+		if not _signature_pool.is_empty() and rng.randf() < SIGNATURE_RATE:
+			result.append(_signature_pool[rng.randi_range(0, _signature_pool.size() - 1)])
+			continue
 		var target := rng.randf()
 		var cumulative := 0.0
 		var selected := ""

@@ -7,6 +7,7 @@ const TEST_SCHEMA = "res://data/config/player_schema.json"
 
 var last_error: String = ""
 var _players: Dictionary = {}
+var _signature_players: Dictionary = {}
 
 
 func load_files(players_path: String = TEST_PLAYERS, schema_path: String = TEST_SCHEMA) -> bool:
@@ -39,11 +40,12 @@ func load_data(data: Variant, schema: Variant) -> bool:
 		validated[player_id] = player.duplicate(true)
 
 	_players = validated
+	_signature_players.clear()
 	return true
 
 
 func find_player(player_id: String) -> Dictionary:
-	var player: Dictionary = _players.get(player_id, {})
+	var player: Dictionary = _players.get(player_id, _signature_players.get(player_id, {}))
 	return player.duplicate(true)
 
 
@@ -52,12 +54,38 @@ func player_ids() -> PackedStringArray:
 
 
 func create_card(player_id: String) -> PlayerCard:
-	if not _players.has(player_id):
+	if not _players.has(player_id) and not _signature_players.has(player_id):
 		return null
 	var random_bytes := Crypto.new().generate_random_bytes(16)
 	if random_bytes.size() != 16:
 		return null
 	return PlayerCard.new(random_bytes.hex_encode(), player_id)
+
+
+# Explicit opt-in; ordinary player_ids() remains unchanged.
+func enable_signatures() -> bool:
+	var data: Variant = _read_json("res://data/players/signature_players.json")
+	var schema: Variant = _read_json(TEST_SCHEMA)
+	if not _valid_schema(schema) or data is not Dictionary or data.get("schema_version") != 1 or data.get("players") is not Array or data["players"].size() != 6:
+		return _fail("Invalid signature catalog.")
+	var validated: Dictionary = {}
+	for player in data["players"]:
+		if not _validate_player(player, schema).is_empty():
+			return _fail("Invalid signature player.")
+		var id: String = player["player_id"]
+		var ability: Variant = player.get("signature")
+		if not id.begins_with("signature-") or _players.has(id) or validated.has(id) or player["grade"] != "A" or ability is not Dictionary:
+			return _fail("Invalid signature identity.")
+		var bonus: Variant = ability.get("bonus")
+		if ability.size() != 4 or ability.get("name") is not String or str(ability["name"]).strip_edges().is_empty() or not player["skills"].has(ability.get("skill")) or ability.get("theme") not in ["fire", "gold", "wind", "ice", "lightning", "shadow"] or not _is_integer(bonus) or bonus < 1 or bonus > 15:
+			return _fail("Invalid signature ability.")
+		validated[id] = player.duplicate(true)
+	_signature_players = validated
+	return true
+
+
+func signature_ids() -> PackedStringArray:
+	return PackedStringArray(_signature_players.keys())
 
 
 func _read_json(path: String) -> Variant:
