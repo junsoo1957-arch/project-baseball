@@ -4,7 +4,6 @@ extends RefCounted
 const RELEASE := .96
 const CONTACT := 1.49
 const DURATION := 2.60
-const BALL_HOLD := .31
 
 # time, hips, yaw, lean, lead shoe, rear shoe, glove, throwing wrist
 # World-facing pitcher advances along +Z.
@@ -18,7 +17,7 @@ const PITCH := [
 	[1.07, Vector3(.07,.46,.44), .52, .39, Vector3(.23,0,.64),Vector3(-.20,.13,.04),Vector3(.27,.75,.39),Vector3(.22,.93,.92)],
 	[1.24, Vector3(.08,.48,.48), .48, .29, Vector3(.23,0,.64),Vector3(-.16,.18,.41),Vector3(.28,.71,.54),Vector3(.32,.62,.65)],
 	[1.57, Vector3(.05,.54,.50), .08, .04, Vector3(.23,0,.64),Vector3(-.17,0,.40),Vector3(.23,.83,.70),Vector3(-.16,.76,.67)],
-	[2.60, Vector3(.05,.54,.50), .08, .04, Vector3(.23,0,.64),Vector3(-.17,0,.40),Vector3(.23,.83,.70),Vector3(-.16,.76,.67)]
+	[2.60, Vector3(0,.55,0), -.12, .00, Vector3(.22,0,.12),Vector3(-.22,0,-.12),Vector3(.11,.95,.25),Vector3(-.08,.96,.22)]
 ]
 
 # Time, hips, yaw, lean, planted shoe, stride shoe, handle grip, bat direction.
@@ -33,7 +32,7 @@ const BAT := [
 	[CONTACT, Vector3(.105,.56,-.105), 3.12, .12,Vector3(-.23,0,.10),Vector3(.32,0,-.26),Vector3(.14,.98,.04),Vector3(.97,.115,-.20)],
 	[1.58, Vector3(.106,.57,-.128), 2.65, .03,Vector3(-.23,0,.10),Vector3(.32,0,-.26),Vector3(.26,1.14,-.23),Vector3(.38,.50,-.77)],
 	[1.74, Vector3(.085,.564,-.12), 2.40, -.08,Vector3(-.23,0,.10),Vector3(.32,0,-.26),Vector3(.17,1.24,-.24),Vector3(-.47,.60,-.61)],
-	[2.60, Vector3(.085,.564,-.12), 2.40, -.08,Vector3(-.23,0,.10),Vector3(.32,0,-.26),Vector3(.17,1.24,-.24),Vector3(-.47,.60,-.61)]
+	[2.60, Vector3(0,.56,0), 3.62, .02,Vector3(-.23,0,.10),Vector3(.23,0,-.13),Vector3(.22,1.13,.13),Vector3(-.53,.85,.14)]
 ]
 
 

@@ -3,12 +3,14 @@ extends Node3D
 
 const DIRECTION_EPSILON := 0.0001
 
+var _throwing := false
 var _parts: Dictionary
 var _ball_socket: Marker3D
 var _bat_socket: Marker3D
 
 
 func mount(model: PackedScene, pitcher: bool) -> void:
+	_throwing = pitcher
 	var kit := model.instantiate() as Node3D
 	add_child(kit)
 	for part in kit.get_children():
@@ -40,7 +42,7 @@ func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
 	var torso := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean)
 	var facing := Basis(Vector3.UP, turn)
 	_place(&"Torso", hips, torso)
-	_place(&"Head", hips + torso * Vector3(0, .45, .035), facing * Basis(Vector3.RIGHT, lean * .36))
+	_place(&"Head", hips + torso * Vector3(0, .45, .035), Basis(Vector3.UP, lerpf(0.0 if _throwing else 3.85, turn, .36)) * Basis(Vector3.RIGHT, lean * .36))
 	if bat_axis.length_squared() > DIRECTION_EPSILON:
 		var axis := bat_axis.normalized()
 		_place(&"Bat", left_hand - axis * .16, _limb_basis(axis, facing.z))

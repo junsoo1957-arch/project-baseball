@@ -3,7 +3,6 @@ from math import cos, pi, sin
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "assets/characters/motion_lab"
@@ -79,6 +78,7 @@ def join(name, pieces):
     obj.name = name
     bpy.context.scene.cursor.location = (0, 0, 0)
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     return obj
 
 
@@ -105,6 +105,26 @@ def make_helmet(pitcher, jersey, trim, skin, ink, white):
         parts.append(piping("Brow", [(side * .06, -.359, .333), (side * .13, -.349, .360),
                                     (side * .21, -.325, .343)], .019, ink))
     parts.append(piping("Smile", [(-.068, -.313, .133), (0, -.338, .119), (.07, -.309, .141)], .012, ink))
+    # A fitted nape and directional locks remain visible from the catcher camera.
+    hair = material("Espresso hair", (.054, .024, .031))
+    parts.append(oval("Nape", (0, .115, .28), (.356, .238, .20), hair))
+    for i in range(-3, 4):
+        x = i * .082
+        lock = profile("Feathered lock", [(0, .007, .009, 0), (.075, .058, .038, 0),
+                       (.17, .076, .048, 0), (.25, .049, .038, 0)], hair, 12)
+        lock.location = (x, .294 - .10 * abs(i) / 3, .095 + .022 * abs(i))
+        lock.rotation_euler.y = -.25 + .055 * i
+        parts.append(lock)
+    for side in (-1, 1):
+        parts.append(oval("Temple", (side*.314, -.133, .30), (.046, .108, .095), hair))
+    # Stitched wing badge, custom cap mark and rear helmet vents.
+    parts.append(piping("Crown badge", [(-.087,-.349,.56),(-.058,-.361,.68),
+                        (.042,-.370,.65),(.063,-.365,.61),(-.036,-.371,.59)], .019, trim))
+    for side in (-1, 1):
+        parts.append(piping("Shell panel", [(side*.11,.082,.965),(side*.18,.221,.879),
+                            (side*.24,.306,.73),(side*.256,.318,.57)], .009, trim))
+        if not pitcher:
+            parts.append(oval("Rear air vent",(side*.158,.366,.529),(.054,.020,.024), ink))
     if not pitcher:
         parts.append(oval("Ear guard", (-.391, -.081, .241), (.086, .197, .218), jersey))
         parts.append(oval("Guard fastener", (-.467, -.075, .255), (.012, .043, .043), ink))
@@ -143,6 +163,11 @@ def build(pitcher):
                                              (side * .226, .111, .035)], .015, trim))
     for z, y in [(.37, -.200), (.29, -.205), (.20, -.201), (.10, -.189)]:
         pieces.append(oval("Button", (-.025, y, z), (.012, .009, .014), white))
+    # Angular sewn numerals on the back, readable during the turn.
+    for points in [[(-.132,.31),(-.077,.36),(-.077,.116)],[(.012,.35),(.148,.35),(.047,.116)]]:
+        seam = [(x, .192 if z > .2 else .181, z) for x,z in points]
+        pieces.append(piping("Number border", seam, .026, ink))
+        pieces.append(piping("Number face", [(x,y+.013,z) for x,y,z in seam], .018, trim))
     join("Torso", pieces)
 
     for side in ("L", "R"):

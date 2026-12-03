@@ -72,14 +72,14 @@ light_energy = 1.25
 [node name="Fill" type="DirectionalLight3D" parent="Field/Characters/Render/World"]
 rotation_degrees = Vector3(-35, 136, 0)
 light_color = Color(0.55, 0.73, 1, 1)
-light_energy = .55
+light_energy = 0.55
 
 [node name="Event" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(1, .82, .54, 1)
+theme_override_colors/font_color = Color(1, 0.82, 0.54, 1)
 
 [node name="Controls" type="HBoxContainer" parent="."]
 layout_mode = 2
