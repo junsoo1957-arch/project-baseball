@@ -2,6 +2,7 @@ extends RefCounted
 ## Owns the live profile and the only write path for a user's save files.
 
 const Facilities = preload("res://scripts/domain/club_facilities.gd")
+const Tutorial = preload("res://scripts/domain/tutorial.gd")
 const Missions = preload("res://scripts/domain/missions.gd")
 const EquipmentDrop = preload("res://scripts/domain/equipment_drop.gd")
 const Economy = preload("res://scripts/domain/gold_economy.gd")
@@ -357,7 +358,7 @@ func upgrade_facility(key: String, expected_level: int) -> bool:
 	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", data, cost, key)
 
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "", mission_id: String = "", mission_period: int = -1) -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "", mission_id: String = "", mission_period: int = -1, tutorial_action: String = "", tutorial_key: String = "") -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -381,6 +382,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		extensions["offline"] = _offline_pending.duplicate()
 	var wallet: Dictionary = extensions["currency"]
 	var mission_state := Missions.current(extensions.get("missions", {}), _now())
+	var tutorial := Tutorial.current(extensions.get("tutorial", {}))
 	if not facilities.is_empty():
 		if not Facilities.valid(facilities) or not Economy.post(wallet, -facility_gold, "facility_upgrade", facility_id):
 			return _fail("Facility upgrade payment failed.")
@@ -392,6 +394,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		if int(wallet["gold"]) < upgrade_gold or not Economy.post(wallet, -upgrade_gold, "equipment_upgrade", upgrade_id):
 			return _fail("Equipment upgrade payment failed.")
 		Missions.advance(mission_state, "upgrade")
+		Tutorial.advance(tutorial, "upgrade")
 		var upgrade_receipt: Dictionary = equipment.get("upgrade_operations", {}).get(upgrade_id, {})
 		if upgrade_receipt.get("success", false) and int(upgrade_receipt.get("target", 0)) == 15:
 			Missions.advance(mission_state, "max_item")
@@ -439,6 +442,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		stats["applied_ids"][id] = true
 		stats["completed"] += 1
 		Missions.advance(mission_state, "match")
+		Tutorial.advance(tutorial, "match")
 		stats[Codec.RESULT_KEYS[result["result"]]] += 1
 		stats["runs_for"] += result["runs_for"]
 		stats["runs_against"] += result["runs_against"]
@@ -454,6 +458,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 			return _fail("Not enough GOLD for training.")
 		training = _grant_card(cards[training_id], facility_training_xp(training_id))
 		Missions.advance(mission_state, "train")
+		Tutorial.advance(tutorial, "train")
 		if training_cost > 0 and not Economy.post(wallet, -training_cost, "training", training_id):
 			return _fail("Training GOLD could not be saved.")
 	var recruited: Array = []
@@ -464,6 +469,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 			return _fail("Recruitment could not be validated. No cards were added.")
 		if not recruited.is_empty():
 			Missions.advance(mission_state, "recruit", recruited.size())
+			Tutorial.advance(tutorial, "recruit")
 			var cost := int(_recruit_pending.get("cost", 0))
 			if int(wallet["gold"]) < cost:
 				return _fail("Not enough GOLD for this pack.")
@@ -479,6 +485,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		if not Economy.post(wallet, claimed, "offline", str(idle["claims"])):
 			return _fail("Offline GOLD could not be saved.")
 		Missions.advance(mission_state, "idle")
+		Tutorial.advance(tutorial, "idle")
 	if not mission_id.is_empty():
 		if not Missions.ready(mission_state, mission_id):
 			return _fail("Mission is not ready or already claimed.")
@@ -495,6 +502,19 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 				return _fail("Mission materials limit reached.")
 			extensions["equipment"] = inv
 		mission_state["claimed"][mission_id] = true
+	if tutorial_action == "team" or tutorial_action == "equip":
+		Tutorial.advance(tutorial, tutorial_action)
+	elif tutorial_action == "skip":
+		tutorial["skipped"] = true
+	elif tutorial_action == "resume":
+		tutorial["skipped"] = false
+	elif tutorial_action == "claim":
+		if not Tutorial.ready(tutorial, tutorial_key):
+			return _fail("Tutorial reward unavailable.")
+		if not Economy.post(wallet, Tutorial.GOLD[Tutorial.STEPS.find(tutorial_key)], "tutorial", tutorial_key):
+			return _fail("Tutorial reward payment failed.")
+		tutorial["claimed"][tutorial_key] = true
+	extensions["tutorial"] = tutorial
 	extensions["missions"] = mission_state
 	if not _persist(candidate, false):
 		return false
@@ -954,7 +974,7 @@ func equip_item(item_id: String, card_id: String) -> bool:
 	inventory["equipped"] = equipped
 	if not Equipment.assignments_valid(inventory, club, _catalog):
 		return _fail("Incompatible equipment.")
-	return _save_transaction("", "", 0, false, {}, [], inventory)
+	return _save_transaction("", "", 0, false, {}, [], inventory, 0, "", {}, 0, "", "", -1, "equip")
 
 func unequip_item(item_id: String) -> bool:
 	var inventory := equipment_snapshot()
@@ -978,3 +998,11 @@ func claim_mission(id: String, period: int) -> bool:
 	if not Missions.TASKS.has(id):
 		return _fail("Unknown mission.")
 	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", {}, 0, "", id, period)
+
+func tutorial_snapshot() -> Dictionary:
+	return Tutorial.current(_data.get("extensions", {}).get("tutorial", {}))
+
+func tutorial_command(action: String, key: String = "") -> bool:
+	if action not in ["team", "skip", "resume", "claim"]:
+		return false
+	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", {}, 0, "", "", -1, action, key)

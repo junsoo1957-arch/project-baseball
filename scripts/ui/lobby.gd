@@ -56,6 +56,13 @@ func _ready() -> void:
 	content.add_child(missions)
 	content.move_child(missions, facilities.get_index() + 1)
 	missions.pressed.connect(route_requested.emit.bind(&"missions"))
+	var tutorial := Button.new()
+	tutorial.text = "신인 구단 가이드"
+	tutorial.custom_minimum_size.y = Tokens.TARGET
+	Clubhouse.button(tutorial, "Primary")
+	content.add_child(tutorial)
+	content.move_child(tutorial, missions.get_index() + 1)
+	tutorial.pressed.connect(route_requested.emit.bind(&"tutorial"))
 	resized.connect(_layout)
 	_layout()
 

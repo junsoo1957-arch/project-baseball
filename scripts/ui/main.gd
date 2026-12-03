@@ -158,6 +158,8 @@ func _on_my_team_pressed() -> void:
 		_team_screen.back_requested.connect($Margins.show)
 		_team_screen.club_changed.connect(_on_club_changed)
 	_team_screen.show_club(_club, _catalog, _store.growth)
+	if not _store.tutorial_snapshot()["done"].has("team"):
+		_store.tutorial_command("team")
 	$Margins.hide()
 
 
@@ -192,6 +194,7 @@ func _on_lobby_route(route: StringName) -> void:
 		&"equipment": _on_equipment_pressed()
 		&"facilities": _on_facilities_pressed()
 		&"missions": _on_missions_pressed()
+		&"tutorial": _on_tutorial_pressed()
 		&"league": _on_league_pressed()
 		&"manual": _on_play_match_pressed("manual")
 		&"auto": _on_play_match_pressed("auto")
@@ -546,3 +549,26 @@ func _close_missions_screen() -> void:
 	_missions_screen = null
 	_update_save_status()
 	$Margins.show()
+
+var _tutorial_screen: Control
+func _on_tutorial_pressed() -> void:
+	if is_instance_valid(_tutorial_screen) or not _ensure_club():
+		return
+	var screen = preload("res://scripts/ui/tutorial_screen.gd").new()
+	_tutorial_screen = screen
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.setup(_store)
+	screen.back_requested.connect(_close_tutorial_screen)
+	screen.route_requested.connect(_tutorial_route)
+	add_child(screen)
+	$Margins.hide()
+func _close_tutorial_screen() -> void:
+	if is_instance_valid(_tutorial_screen):
+		remove_child(_tutorial_screen)
+		_tutorial_screen.queue_free()
+	_tutorial_screen = null
+	_update_save_status()
+	$Margins.show()
+func _tutorial_route(route: StringName) -> void:
+	_close_tutorial_screen()
+	_on_lobby_route(route)

@@ -8,6 +8,7 @@ const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Season = preload("res://scripts/domain/league_season.gd")
 const SeasonReward = preload("res://scripts/domain/season_reward.gd")
+const Tutorial = preload("res://scripts/domain/tutorial.gd")
 const Missions = preload("res://scripts/domain/missions.gd")
 const Facilities = preload("res://scripts/domain/club_facilities.gd")
 const Equipment = preload("res://scripts/domain/equipment_inventory.gd")
@@ -115,6 +116,8 @@ static func valid_profile(data: Variant) -> bool:
 	if data["extensions"].has("equipment") and not Equipment.valid(data["extensions"]["equipment"]):
 		return false
 	if data["extensions"].has("facilities") and not Facilities.valid(data["extensions"]["facilities"]):
+		return false
+	if data["extensions"].has("tutorial") and not Tutorial.valid(data["extensions"]["tutorial"]):
 		return false
 	if data["extensions"].has("missions") and not Missions.valid(data["extensions"]["missions"]):
 		return false
