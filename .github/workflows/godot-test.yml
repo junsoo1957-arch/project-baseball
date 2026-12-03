@@ -1,0 +1,49 @@
+name: Godot System Test
+
+on:
+  push:
+    branches: [pb-018-league]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    env:
+      GODOT_VERSION: '4.7.2'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          curl -fL --retry 3 \
+            -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip" | sha256sum -c -
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          rm godot.zip
+          sudo install -m 755 \
+            "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" \
+            /usr/local/bin/godot
+          godot --version
+
+      - name: Import project
+        run: |
+          timeout 120s godot --headless --path . --editor --import
+
+      - name: Run system tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/check_project.py
+          for test in tests/*_test.gd; do
+            echo "::group::$test"
+            timeout 45s godot --headless --path . --script "res://$test" --check-only
+            timeout 120s godot --headless --path . --script "res://$test"
+            echo "::endgroup::"
+          done
