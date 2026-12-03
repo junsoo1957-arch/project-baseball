@@ -164,6 +164,17 @@ func setup_match(request: Dictionary) -> bool:
 	return true
 
 
+func batter_card_id() -> String:
+	return _request.get("card_id", "")
+
+
+func show_settled_charge(charge: int) -> void:
+	if live_only and %Signature.visible:
+		%Charge.value = charge
+		if _ability_armed:
+			%AbilityAction.text = "발동 완료"
+
+
 func _set_ability_art(ability: Dictionary) -> void:
 	var themes := {"fire": "FIRE", "lightning": "LIGHTNING", "gold": "GOLDEN",
 		"shadow": "ENERGY", "ice": "ICE", "wind": "ENERGY"}

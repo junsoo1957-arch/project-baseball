@@ -552,10 +552,7 @@ func _complete_batting(ticket: Dictionary, result_data: Dictionary) -> void:
 		return
 	if _game.submit_direct(ticket, result_data):
 		_batting_screen.set_meta("ux007_result_accepted", true)
-		if _batting_screen.get_node("%Signature").visible:
-			_batting_screen.get_node("%Charge").value = _game.signature_charge(_batting_screen._request["card_id"])
-			if _batting_screen._ability_armed:
-				_batting_screen.get_node("%AbilityAction").text = "발동 완료"
+		_batting_screen.show_settled_charge(_game.signature_charge(_batting_screen.batter_card_id()))
 		_batting_ticket.clear()
 		_refresh()
 	else:

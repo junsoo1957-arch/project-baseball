@@ -71,6 +71,10 @@ func _update_actors() -> void:
 		var follow := sin(PI * clampf(playback / .85, 0, 1))
 		match _game.last.get("kind"):
 			"swinging_strike":
+				var time_at_input := float(_game.last["flight_time"])
+				var load_at_input := clampf(1.0 + (time_at_input - flight) / .28, 0, 1)
+				var start_pose := lerpf(.79, 1.42, load_at_input)
+				bat_pose = lerpf(start_pose, Timeline.CONTACT, smoothstep(0, .095, playback)) + maxf(0, playback - .095)
 				follow_lift = -.16 * follow
 			"ball_in_play", "foul":
 				reach = (contact_position(_game.last) * size - _crossing()) * (1.0 - smoothstep(.01, .38, playback))
