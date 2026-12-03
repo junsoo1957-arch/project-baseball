@@ -11,13 +11,15 @@ const BUTTON_ROUTES := {
 	"OfflineRewards": &"rewards", "PlayerCollection": &"collection",
 	"TeamTactics": &"tactics", "BattingPractice": &"practice", "HomeTab": &"home",
 	"MatchTab": &"match", "MyTeam": &"team", "RecruitPlayers": &"recruit",
-	"PlayerGrowth": &"growth",
+	"PlayerGrowth": &"growth", "RosterTile": &"team",
+	"RecruitTile": &"recruit", "GrowthTile": &"growth",
 }
 
 
 func _ready() -> void:
 	%ClubPanel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER))
 	%WalletPanel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.PANEL, Color("#526344")))
+	%RecordPanel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.PANEL, Color("#4d80b3"), 10))
 	%Navigation.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER))
 	Clubhouse.button(%Settings, "Neutral", preload("res://art/r5/icons/settings.png"))
 	%Settings.accessibility_name = tr("Settings")
@@ -45,10 +47,11 @@ func _layout() -> void:
 	var inset := maxi(Tokens.EDGE, ceili((size.x - Tokens.MAX_WIDTH) * .5))
 	$Insets.add_theme_constant_override("margin_left", inset)
 	$Insets.add_theme_constant_override("margin_right", inset)
-	%Hero.custom_minimum_size.y = clampf(size.y * Tokens.HERO_FRACTION, 290, 570)
+	%Hero.custom_minimum_size.y = clampf(size.y * Tokens.HERO_FRACTION, 290, 630)
 	%PlayMatch.custom_minimum_size.y = Tokens.ACTION_HEIGHT
 	%AutoMatch.custom_minimum_size.y = Tokens.ACTION_HEIGHT
 	%Navigation.custom_minimum_size.y = Tokens.NAV_HEIGHT
 	%Settings.custom_minimum_size = Vector2.ONE * Tokens.TARGET
-	for tile in [%PlayerCollection, %TeamTactics, %BattingPractice, %OfflineRewards]:
+	for tile in [%RosterTile, %RecruitTile, %GrowthTile, %PlayerCollection, %TeamTactics]:
 		tile.custom_minimum_size.y = Tokens.TILE_HEIGHT
+	%OfflineRewards.custom_minimum_size.y = Tokens.REWARD_HEIGHT

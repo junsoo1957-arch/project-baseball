@@ -1,25 +1,28 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/lobby.gd" id="lobby"]
 [ext_resource type="Script" path="res://scripts/ui/lobby_action.gd" id="action"]
-[ext_resource type="Texture2D" path="res://assets/stadiums/outdoor_sunset.webp" id="stadium"]
-[ext_resource type="Texture2D" path="res://art/r5/lobby_hero.png" id="hero"]
+[ext_resource type="Texture2D" path="res://assets/stadiums/lobby_ux_r1.webp" id="stadium"]
+[ext_resource type="Texture2D" path="res://assets/characters/lobby_batter_ux_r1.webp" id="hero"]
+[ext_resource type="Texture2D" path="res://art/r5/lobby_hero.png" id="direct_art"]
+[ext_resource type="Texture2D" path="res://assets/stadiums/indoor_wide.webp" id="auto_art"]
 [ext_resource type="Texture2D" path="res://art/r5/logo.png" id="logo"]
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="crest"]
+[ext_resource type="Texture2D" path="res://assets/ui/reward_chest.svg" id="chest"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/coin.png" id="coin"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/match.png" id="match"]
-[ext_resource type="Texture2D" path="res://art/r5/icons/auto.png" id="auto"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/roster.png" id="roster"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/tactics.png" id="tactics"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/practice.png" id="practice"]
-[ext_resource type="Texture2D" path="res://art/r5/icons/reward.png" id="reward"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/home.png" id="home"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/recruit.png" id="recruit"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/growth.png" id="growth"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/lobby_collection.svg" id="collection"]
+
 [sub_resource type="Gradient" id="gradient"]
-offsets = PackedFloat32Array(0, 0.38, 0.8, 1)
-colors = PackedColorArray(0.03, 0.08, 0.18, 0.84, 0.04, 0.08, 0.15, 0.1, 0.05, 0.1, 0.18, 0.05, 0.02, 0.06, 0.13, 0.83)
+offsets = PackedFloat32Array(0, 0.29, 0.48, 1)
+colors = PackedColorArray(0.02, 0.06, 0.14, 0.91, 0.04, 0.10, 0.22, 0.22, 0.04, 0.08, 0.2, 0.25, 0.02, 0.06, 0.14, 0.98)
 
 [sub_resource type="GradientTexture2D" id="shade"]
 gradient = SubResource("gradient")
@@ -31,23 +34,31 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("lobby")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="AmbientStadium" type="TextureRect" parent="."]
+texture = ExtResource("stadium")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.025, 0.055, 0.115, 1)
+
+[node name="AmbientShade" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = SubResource("shade")
+expand_mode = 1
 mouse_filter = 2
 
 [node name="Insets" type="MarginContainer" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_bottom = 10
 
 [node name="Layout" type="VBoxContainer" parent="Insets"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 0
 
 [node name="Scroll" type="ScrollContainer" parent="Insets/Layout"]
 layout_mode = 2
@@ -58,80 +69,104 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 5
 
-[node name="ClubPanel" type="PanelContainer" parent="Insets/Layout/Scroll/Content"]
-unique_name_in_owner = true
+[node name="Top" type="HBoxContainer" parent="Insets/Layout/Scroll/Content"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 115)
+custom_minimum_size = Vector2(0, 62)
+theme_override_constants/separation = 9
 
-[node name="Head" type="HBoxContainer" parent="Insets/Layout/Scroll/Content/ClubPanel"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Crest" type="TextureRect" parent="Insets/Layout/Scroll/Content/ClubPanel/Head"]
-texture = ExtResource("crest")
+[node name="Brand" type="TextureRect" parent="Insets/Layout/Scroll/Content/Top"]
+texture = ExtResource("logo")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 layout_mode = 2
-custom_minimum_size = Vector2(70, 67)
+custom_minimum_size = Vector2(153,61)
 
-[node name="Club" type="VBoxContainer" parent="Insets/Layout/Scroll/Content/ClubPanel/Head"]
+[node name="Space" type="Control" parent="Insets/Layout/Scroll/Content/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
+mouse_filter = 2
 
-[node name="ClubName" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Head/Club"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "PROJECT BASEBALL"
-theme_override_font_sizes/font_size = 28
-text_overrun_behavior = 3
-
-[node name="ClubRecord" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Head/Club"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "—"
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.66,0.79,0.91,1)
-
-[node name="ClubPower" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Head/Club"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "—"
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.9,0.79,0.53,1)
-
-[node name="WalletPanel" type="PanelContainer" parent="Insets/Layout/Scroll/Content/ClubPanel/Head"]
+[node name="WalletPanel" type="PanelContainer" parent="Insets/Layout/Scroll/Content/Top"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="Currency" type="HBoxContainer" parent="Insets/Layout/Scroll/Content/ClubPanel/Head/WalletPanel"]
+[node name="Currency" type="HBoxContainer" parent="Insets/Layout/Scroll/Content/Top/WalletPanel"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 6
 
-[node name="Coin" type="TextureRect" parent="Insets/Layout/Scroll/Content/ClubPanel/Head/WalletPanel/Currency"]
+[node name="Coin" type="TextureRect" parent="Insets/Layout/Scroll/Content/Top/WalletPanel/Currency"]
 texture = ExtResource("coin")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 layout_mode = 2
-custom_minimum_size = Vector2(27,27)
+custom_minimum_size = Vector2(29,29)
 
-[node name="Wallet" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Head/WalletPanel/Currency"]
+[node name="Wallet" type="Label" parent="Insets/Layout/Scroll/Content/Top/WalletPanel/Currency"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "GOLD —"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(1,0.87,0.58,1)
 
-[node name="Settings" type="Button" parent="Insets/Layout/Scroll/Content/ClubPanel/Head"]
+[node name="Settings" type="Button" parent="Insets/Layout/Scroll/Content/Top"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 custom_minimum_size = Vector2(64,64)
+
+[node name="ClubPanel" type="PanelContainer" parent="Insets/Layout/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 78)
+
+[node name="Band" type="HBoxContainer" parent="Insets/Layout/Scroll/Content/ClubPanel"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Crest" type="TextureRect" parent="Insets/Layout/Scroll/Content/ClubPanel/Band"]
+texture = ExtResource("crest")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+layout_mode = 2
+custom_minimum_size = Vector2(55,55)
+
+[node name="Identity" type="VBoxContainer" parent="Insets/Layout/Scroll/Content/ClubPanel/Band"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ClubName" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Band/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PROJECT BASEBALL"
+theme_override_font_sizes/font_size = 25
+text_overrun_behavior = 3
+
+[node name="ClubPower" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Band/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1,0.86,0.55,1)
+
+[node name="RecordPanel" type="PanelContainer" parent="Insets/Layout/Scroll/Content/ClubPanel/Band"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="ClubRecord" type="Label" parent="Insets/Layout/Scroll/Content/ClubPanel/Band/RecordPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.8,0.92,1,1)
+horizontal_alignment = 1
 
 [node name="Hero" type="Control" parent="Insets/Layout/Scroll/Content"]
 unique_name_in_owner = true
@@ -141,45 +176,59 @@ clip_contents = true
 mouse_filter = 2
 
 [node name="Stadium" type="TextureRect" parent="Insets/Layout/Scroll/Content/Hero"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 texture = ExtResource("stadium")
 expand_mode = 1
 stretch_mode = 6
 mouse_filter = 2
-
-[node name="Shade" type="TextureRect" parent="Insets/Layout/Scroll/Content/Hero"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-texture = SubResource("shade")
+
+[node name="ScoreboardLogo" type="TextureRect" parent="Insets/Layout/Scroll/Content/Hero"]
+texture = ExtResource("logo")
 expand_mode = 1
+stretch_mode = 5
 mouse_filter = 2
+anchor_left = 0.385
+anchor_right = 0.615
+anchor_top = 0.304
+anchor_bottom = 0.405
 
 [node name="Mascot" type="TextureRect" parent="Insets/Layout/Scroll/Content/Hero"]
 texture = ExtResource("hero")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
-anchor_left = -0.025
-anchor_right = 0.77
-anchor_top = 0.20
-anchor_bottom = 1.02
+anchor_left = 0.022
+anchor_right = 0.74
+anchor_top = 0.25
+anchor_bottom = 1.0
 
-[node name="Logo" type="TextureRect" parent="Insets/Layout/Scroll/Content/Hero"]
-texture = ExtResource("logo")
-expand_mode = 1
-stretch_mode = 5
+[node name="PracticeDock" type="MarginContainer" parent="Insets/Layout/Scroll/Content/Hero"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -133.0
+offset_right = -8.0
+offset_top = 13.0
+offset_bottom = 110.0
 mouse_filter = 2
-anchor_left = 0.39
-anchor_right = 0.96
-anchor_top = 0.025
-anchor_bottom = 0.39
+
+[node name="BattingPractice" type="Button" parent="Insets/Layout/Scroll/Content/Hero/PracticeDock"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 64)
+script = ExtResource("action")
+artwork = ExtResource("practice")
+title = "BATTING PRACTICE"
+tone = "Neutral"
+layout = "tile"
+subtitle = ""
+
 
 [node name="Match" type="HBoxContainer" parent="Insets/Layout/Scroll/Content"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 9
 
 [node name="PlayMatch" type="Button" parent="Insets/Layout/Scroll/Content/Match"]
 unique_name_in_owner = true
@@ -187,11 +236,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 64)
 script = ExtResource("action")
-artwork = ExtResource("match")
+artwork = ExtResource("direct_art")
 title = "Direct match"
 tone = "Primary"
 layout = "feature"
 subtitle = "Control the swing"
+
 
 [node name="AutoMatch" type="Button" parent="Insets/Layout/Scroll/Content/Match"]
 unique_name_in_owner = true
@@ -199,27 +249,55 @@ layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 64)
 script = ExtResource("action")
-artwork = ExtResource("auto")
+artwork = ExtResource("auto_art")
 title = "AUTO MATCH"
 tone = "Secondary"
 layout = "feature"
 subtitle = "Watch the match"
 
+
 [node name="Tools" type="HBoxContainer" parent="Insets/Layout/Scroll/Content"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
-[node name="PlayerCollection" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
+[node name="RosterTile" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 64)
 script = ExtResource("action")
 artwork = ExtResource("roster")
-title = "PLAYER COLLECTION"
+title = "MY TEAM"
 tone = "Neutral"
 layout = "tile"
 subtitle = ""
+
+
+[node name="RecruitTile" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 64)
+script = ExtResource("action")
+artwork = ExtResource("recruit")
+title = "RECRUIT PLAYERS"
+tone = "Neutral"
+layout = "tile"
+subtitle = ""
+
+
+[node name="GrowthTile" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 64)
+script = ExtResource("action")
+artwork = ExtResource("growth")
+title = "PLAYER GROWTH"
+tone = "Neutral"
+layout = "tile"
+subtitle = ""
+
 
 [node name="TeamTactics" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
 unique_name_in_owner = true
@@ -233,17 +311,19 @@ tone = "Neutral"
 layout = "tile"
 subtitle = ""
 
-[node name="BattingPractice" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
+
+[node name="PlayerCollection" type="Button" parent="Insets/Layout/Scroll/Content/Tools"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 64)
 script = ExtResource("action")
-artwork = ExtResource("practice")
-title = "BATTING PRACTICE"
+artwork = ExtResource("collection")
+title = "PLAYER COLLECTION"
 tone = "Neutral"
 layout = "tile"
 subtitle = ""
+
 
 [node name="OfflineRewards" type="Button" parent="Insets/Layout/Scroll/Content"]
 unique_name_in_owner = true
@@ -251,11 +331,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 64)
 script = ExtResource("action")
-artwork = ExtResource("reward")
+artwork = ExtResource("chest")
 title = "OFFLINE REWARDS"
-tone = "Reward"
-layout = "feature"
+tone = "Secondary"
+layout = "reward"
 subtitle = "No reward ready"
+
 
 [node name="Notice" type="Label" parent="Insets/Layout/Scroll/Content"]
 unique_name_in_owner = true
@@ -285,6 +366,7 @@ tone = "Reward"
 layout = "navigation"
 subtitle = ""
 
+
 [node name="MatchTab" type="Button" parent="Insets/Layout/Navigation/Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -296,6 +378,7 @@ title = "Match"
 tone = "Neutral"
 layout = "navigation"
 subtitle = ""
+
 
 [node name="MyTeam" type="Button" parent="Insets/Layout/Navigation/Tabs"]
 unique_name_in_owner = true
@@ -309,6 +392,7 @@ tone = "Neutral"
 layout = "navigation"
 subtitle = ""
 
+
 [node name="RecruitPlayers" type="Button" parent="Insets/Layout/Navigation/Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -320,6 +404,7 @@ title = "RECRUIT PLAYERS"
 tone = "Neutral"
 layout = "navigation"
 subtitle = ""
+
 
 [node name="PlayerGrowth" type="Button" parent="Insets/Layout/Navigation/Tabs"]
 unique_name_in_owner = true
