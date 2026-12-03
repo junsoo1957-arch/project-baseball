@@ -49,6 +49,13 @@ func _ready() -> void:
 	content.add_child(facilities)
 	content.move_child(facilities, equipment.get_index() + 1)
 	facilities.pressed.connect(route_requested.emit.bind(&"facilities"))
+	var missions := Button.new()
+	missions.text = "미션 · 업적"
+	missions.custom_minimum_size.y = Tokens.TARGET
+	Clubhouse.button(missions, "Primary")
+	content.add_child(missions)
+	content.move_child(missions, facilities.get_index() + 1)
+	missions.pressed.connect(route_requested.emit.bind(&"missions"))
 	resized.connect(_layout)
 	_layout()
 
