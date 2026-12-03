@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "players": [
+    {
+      "player_id": "signature-crimson-blade",
+      "name": "크림슨 블레이드",
+      "role": "batter",
+      "position": "1B",
+      "grade": "A",
+      "skills": {
+        "contact": 65,
+        "power": 85,
+        "discipline": 62
+      },
+      "signature": {
+        "name": "화염 스윙",
+        "skill": "power",
+        "bonus": 8,
+        "theme": "fire"
+      }
+    },
+    {
+      "player_id": "signature-golden-leon",
+      "name": "골든 레온",
+      "role": "batter",
+      "position": "CF",
+      "grade": "A",
+      "skills": {
+        "contact": 73,
+        "power": 80,
+        "discipline": 64
+      },
+      "signature": {
+        "name": "황금 강타",
+        "skill": "power",
+        "bonus": 8,
+        "theme": "gold"
+      }
+    },
+    {
+      "player_id": "signature-phantom-runner",
+      "name": "팬텀 러너",
+      "role": "batter",
+      "position": "SS",
+      "grade": "A",
+      "skills": {
+        "contact": 85,
+        "power": 62,
+        "discipline": 70
+      },
+      "signature": {
+        "name": "질풍 타격",
+        "skill": "contact",
+        "bonus": 8,
+        "theme": "wind"
+      }
+    },
+    {
+      "player_id": "signature-frost-ace",
+      "name": "프로스트 에이스",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "A",
+      "skills": {
+        "velocity": 69,
+        "control": 85,
+        "stamina": 68
+      },
+      "signature": {
+        "name": "빙결 커브",
+        "skill": "control",
+        "bonus": 8,
+        "theme": "ice"
+      }
+    },
+    {
+      "player_id": "signature-thunder-volt",
+      "name": "썬더 볼트",
+      "role": "pitcher",
+      "position": "SP",
+      "grade": "A",
+      "skills": {
+        "velocity": 85,
+        "control": 65,
+        "stamina": 70
+      },
+      "signature": {
+        "name": "뇌전 직구",
+        "skill": "velocity",
+        "bonus": 8,
+        "theme": "lightning"
+      }
+    },
+    {
+      "player_id": "signature-dark-raven",
+      "name": "다크 레이븐",
+      "role": "pitcher",
+      "position": "RP",
+      "grade": "A",
+      "skills": {
+        "velocity": 74,
+        "control": 82,
+        "stamina": 64
+      },
+      "signature": {
+        "name": "암흑 슬라이더",
+        "skill": "control",
+        "bonus": 8,
+        "theme": "shadow"
+      }
+    }
+  ]
+}
