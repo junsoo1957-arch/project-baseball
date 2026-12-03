@@ -208,10 +208,7 @@ func _schedule() -> void:
 		if _game.pending_offer().is_empty():
 			_timer.start(_game.tick_seconds())
 		elif _fixed_mode == "manual" and not _finishing:
-			var batter_id: String = str(_game.state().get("batter_id", ""))
-			# Keep a deliberate choice when a special ability is ready.
-			if _game.signature_charge(batter_id) < 100 or _game.signature_armed(batter_id):
-				_timer.start(0.35 if _game.signature_info(batter_id).is_empty() else 1.2)
+			_timer.start(0.35)
 	_update_controls()
 
 
@@ -219,9 +216,6 @@ func _on_timeout() -> void:
 	if _finishing or _blocked() or not is_visible_in_tree():
 		return
 	if _fixed_mode == "manual" and not _game.pending_offer().is_empty():
-		var batter_id: String = str(_game.state().get("batter_id", ""))
-		if _game.signature_charge(batter_id) >= 100 and not _game.signature_armed(batter_id):
-			return
 		_take_control()
 		return
 	_game.tick()
@@ -539,6 +533,7 @@ func _take_control() -> void:
 	var screen := DirectMatch.instantiate()
 	_batting_screen = screen
 	add_child(screen)
+	screen.arm_live_signature = _game.arm_direct_signature
 	screen.back_requested.connect(_close_batting)
 	screen.auto_continue_requested.connect(_batting_auto_continue)
 	screen.appearance_completed.connect(_complete_batting)
@@ -557,6 +552,10 @@ func _complete_batting(ticket: Dictionary, result_data: Dictionary) -> void:
 		return
 	if _game.submit_direct(ticket, result_data):
 		_batting_screen.set_meta("ux007_result_accepted", true)
+		if _batting_screen.get_node("%Signature").visible:
+			_batting_screen.get_node("%Charge").value = _game.signature_charge(_batting_screen._request["card_id"])
+			if _batting_screen._ability_armed:
+				_batting_screen.get_node("%AbilityAction").text = "발동 완료"
 		_batting_ticket.clear()
 		_refresh()
 	else:

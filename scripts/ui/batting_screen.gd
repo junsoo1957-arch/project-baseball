@@ -20,6 +20,8 @@ const Growth = preload("res://scripts/domain/player_growth.gd")
 
 @export var live_only := false
 
+var arm_live_signature: Callable
+var _ability_armed := false
 var clock: Callable = Time.get_ticks_usec
 var _ticket: Dictionary = {}
 var _config: Variant
@@ -134,17 +136,68 @@ func setup_match(request: Dictionary) -> bool:
 	%Back.text = tr("CANCEL BATTING")
 	%AutoContinue.show()
 	%Play.show()
+	if live_only and not request.get("batter_ability", {}).is_empty():
+		var ability: Dictionary = request["batter_ability"]
+		%Signature.show()
+		_ability_armed = request.get("armed", false)
+		%Charge.value = request.get("charge", 0)
+		%AbilityAction.text = str(ability["name"])
+		Clubhouse.button(%AbilityAction, "Reward")
+		if %Charge.value >= 100 and not _ability_armed:
+			var glow := StyleBoxFlat.new()
+			glow.bg_color = Color("#67431d")
+			glow.border_color = Color("#ffe58e")
+			glow.set_border_width_all(2)
+			glow.set_corner_radius_all(15)
+			glow.shadow_color = Color("#ffc95baa")
+			glow.shadow_size = 5
+			for style in ["normal", "hover"]:
+				%AbilityAction.add_theme_stylebox_override(style, glow)
+		%AbilityAction.pressed.connect(_activate_signature)
+	if live_only and _ability_armed:
+		_set_ability_art(request["batter_ability"])
+		%AbilityAction.text = "발동 중"
 	var abilities: Array = request.get("signature_abilities", [])
 	if not abilities.is_empty():
-		var banner := preload("res://scripts/ui/signature_banner.gd").new()
-		%Field.add_child(banner)
-		banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		banner.offset_top = 48
-		banner.offset_bottom = 112
-		banner.z_index = 10
-		banner.show_abilities(abilities, Presentation.current().options["effects"], "필살기 준비")
+		_ability_banner(abilities)
 	_next()
 	return true
+
+
+func _set_ability_art(ability: Dictionary) -> void:
+	var themes := {"fire": "FIRE", "lightning": "LIGHTNING", "gold": "GOLDEN",
+		"shadow": "ENERGY", "ice": "ICE", "wind": "ENERGY"}
+	_effect.preset_id = themes.get(ability.get("theme"), "DEFAULT")
+
+
+func _ability_banner(abilities: Array) -> void:
+	var banner := preload("res://scripts/ui/signature_banner.gd").new()
+	%Field.add_child(banner)
+	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	banner.offset_top = 48
+	banner.offset_bottom = 112
+	banner.z_index = 10
+	banner.show_abilities(abilities, Presentation.current().options["effects"])
+	banner.visibility_changed.connect(func():
+		if not banner.visible:
+			banner.queue_free())
+
+
+func _activate_signature() -> void:
+	if not live_only or _ability_armed or _leaving or _paused_at >= 0 or _app_suspended or _focus_lost or not arm_live_signature.is_valid():
+		return
+	# Refresh the pitch clock at tap time, including an expired pitch between render frames.
+	_game.advance(_seconds(int(clock.call()) - _pitch_start))
+	if _game.phase not in [Practice.Phase.PREPARING, Practice.Phase.FLIGHT]:
+		return
+	var activation: Dictionary = arm_live_signature.call(_ticket)
+	if activation.is_empty() or not _game.apply_signature_skills(activation["skills"]):
+		return
+	_ability_armed = true
+	%AbilityAction.disabled = true
+	%AbilityAction.text = "발동 중"
+	_set_ability_art(activation["ability"])
+	_ability_banner([activation["ability"]])
 
 
 func _start() -> void:
@@ -282,6 +335,8 @@ func _record(now: int) -> void:
 
 func _render(elapsed: float, feedback: float) -> void:
 	var flying := _game.phase == Practice.Phase.FLIGHT
+	if live_only and %Signature.visible:
+		%AbilityAction.disabled = _ability_armed or %Charge.value < 100 or _paused_at >= 0 or _game.phase not in [Practice.Phase.PREPARING, Practice.Phase.FLIGHT]
 	%Swing.disabled = not flying or _paused_at >= 0
 	%Next.visible = not bool(_request.get("continuous_batting", false)) and (_ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE)
 	%Next.disabled = not _recorded or _paused_at >= 0
@@ -351,6 +406,8 @@ func _pause() -> void:
 		return
 	_paused_at = int(clock.call())
 	_game.set_paused(true)
+	if live_only:
+		%AbilityAction.disabled = true
 	_effect.set_process(false)
 	%Pause.text = tr("RESUME")
 	%Swing.disabled = true

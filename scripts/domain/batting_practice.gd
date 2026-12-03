@@ -68,6 +68,13 @@ func begin(config: Variant, request: Dictionary) -> bool:
 	return true
 
 
+func apply_signature_skills(skills: Dictionary) -> bool:
+	if phase not in [Phase.PREPARING, Phase.FLIGHT] or paused or not _valid_skills(skills, ["contact", "power", "discipline"]):
+		return false
+	_batter = skills.duplicate()
+	return true
+
+
 func next_pitch() -> bool:
 	if _rng == null or paused or phase not in [Phase.READY, Phase.RESOLVED]:
 		return false

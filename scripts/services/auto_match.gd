@@ -248,6 +248,16 @@ func arm_signature(card_id: String) -> bool:
 	_signature_armed = card_id
 	return true
 
+func arm_direct_signature(ticket: Dictionary) -> Dictionary:
+	if not _valid_ticket(ticket):
+		return {}
+	var id: String = state()["batter_id"]
+	if not _signature_manual(id) or signature_armed(id) or not _signature_gauge.ready(id):
+		return {}
+	_signature_armed = id
+	return {"skills": signature_skills(id), "ability": signature_preview(id)}
+
+
 func debug_fill_signature(card_id: String) -> bool:
 	if not OS.is_debug_build() or not is_active() or _offer.is_empty() or not _offer.get("can_take", false) or not _batting.is_empty():
 		return false
@@ -443,7 +453,8 @@ func begin_direct() -> Dictionary:
 		var ability := signature_preview(id)
 		if not ability.is_empty():
 			abilities.append(ability)
-	return {"ticket": _batting.duplicate(), "match_state": snapshot, "signature_abilities": abilities,
+	return {"ticket": _batting.duplicate(), "match_state": snapshot,
+		"batter_ability": signature_info(batter), "charge": signature_charge(batter), "armed": signature_armed(batter), "signature_abilities": abilities,
 		"card_id": batter, "batter_skills": signature_skills(batter), "pitcher_skills": signature_skills(pitcher),
 		"tactic": tactic, "direct_tactic": _intervention["direct_tactics"][tactic].duplicate(),
 		"batter_name": player_name(batter), "pitcher_name": player_name(pitcher),
