@@ -59,7 +59,9 @@ func _initialize() -> void:
 	check(resumed.season.player_records() == session.season.player_records(), "player records restored")
 	check(resumed.advance(false).size() == 1 and resumed.season.export_data()["results"].size() == 4, "continue after reopen")
 	var current := reopened.snapshot()
-	check(current["matches"] == original["matches"] and reopened.gold() == int(original["extensions"]["currency"]["gold"]), "no duplicate or unintended rewards")
+check(JSON.stringify(current["matches"]) == JSON.stringify(original["matches"]), "match history unchanged")
+check(reopened.gold() == int(original["extensions"]["currency"]["gold"]), "gold unchanged")
+check(JSON.stringify(current["extensions"]["currency"]) == JSON.stringify(original["extensions"]["currency"]), "reward ledger unchanged")
 	check(JSON.stringify(current["club"]) == JSON.stringify(original["club"]), "existing roster unchanged")
 	var absolute := ProjectSettings.globalize_path(directory)
 	for name in DirAccess.get_files_at(absolute):
