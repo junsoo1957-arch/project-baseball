@@ -21,7 +21,7 @@ static func whole(value: Variant, low: int, high: int) -> bool:
 	return (value is int or value is float) and is_finite(float(value)) and value >= low and value <= high and value == floor(value)
 
 static func valid(data: Variant) -> bool:
-	if data is not Dictionary or data.size() < 2 or data.size() > 5 or not whole(data.get("version"), 1, 1):
+	if data is not Dictionary or data.size() < 2 or data.size() > 6 or not whole(data.get("version"), 1, 1):
 		return false
 	var items: Variant = data.get("items")
 	if items is not Array or items.size() > MAX_ITEMS:
@@ -37,8 +37,10 @@ static func valid(data: Variant) -> bool:
 			return false
 		ids[id] = true
 	for key in data:
-		if key not in ["version", "items", "equipped", "pity", "upgrade_operations"]:
+		if key not in ["version", "items", "equipped", "pity", "upgrade_operations", "materials"]:
 			return false
+	if not whole(data.get("materials", 0), 0, 1000000000):
+		return false
 	var pity: Variant = data.get("pity", {})
 	var operations: Variant = data.get("upgrade_operations", {})
 	if pity is not Dictionary or operations is not Dictionary or operations.size() > 10000:
@@ -99,6 +101,13 @@ static func bonuses(data: Dictionary, card_id: String, role: String) -> Dictiona
 			result[slot["skill"]] = base_bonus(item["grade"]) + upgrade_bonus(int(item["upgrade"]))
 	return result
 
+
+static func material_cost(target: int) -> int:
+	return 0 if target <= 3 else target - 3
+
+static func salvage_value(item: Dictionary) -> int:
+	var values := [5, 10, 25, 60, 150, 400]
+	return int(values[GRADES.find(item["grade"])]) + int(item["upgrade"]) * 2
 
 static func upgrade_bonus(level: int) -> int:
 	@warning_ignore("integer_division")

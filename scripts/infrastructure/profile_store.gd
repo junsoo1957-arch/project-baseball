@@ -80,6 +80,11 @@ func upgrade_item(item_id: String, operation_id: String) -> bool:
 		var cost := Equipment.upgrade_cost(item["grade"], target)
 		if gold() < cost:
 			return _fail("Not enough GOLD.")
+		var material_fee := Equipment.material_cost(target)
+		if int(inventory.get("materials", 0)) < material_fee:
+			return _fail("Not enough upgrade materials.")
+		if material_fee > 0:
+			inventory["materials"] = int(inventory.get("materials", 0)) - material_fee
 		var failures := int(pity.get(item_id, 0))
 		var success := Equipment.upgrade_result(target, failures, _upgrade_roll())
 		if success:
@@ -99,6 +104,61 @@ func upgrade_item(item_id: String, operation_id: String) -> bool:
 
 func _upgrade_roll() -> int:
 	return randi_range(0, 99)
+
+func set_equipment_lock(item_id: String, locked: bool) -> bool:
+	var inventory := equipment_snapshot()
+	for item in inventory.get("items", []):
+		if item["id"] == item_id:
+			item["locked"] = locked
+			return _save_transaction("", "", 0, false, {}, [], inventory)
+	return _fail("Equipment not owned.")
+
+func salvage_item(item_id: String) -> bool:
+	var inventory := equipment_snapshot()
+	var equipped: Dictionary = inventory.get("equipped", {})
+	var items: Array = inventory.get("items", [])
+	for index in range(items.size()):
+		var item: Dictionary = items[index]
+		if item["id"] != item_id:
+			continue
+		if item["locked"] or equipped.has(item_id):
+			return _fail("Equipment is protected.")
+		inventory["materials"] = int(inventory.get("materials", 0)) + Equipment.salvage_value(item)
+		items.remove_at(index)
+		var pity: Dictionary = inventory.get("pity", {})
+		pity.erase(item_id)
+		return _save_transaction("", "", 0, false, {}, [], inventory)
+	return _fail("Equipment not owned.")
+
+func fuse_items(ids: PackedStringArray) -> bool:
+	if ids.size() != 3 or ids[0] == ids[1] or ids[0] == ids[2] or ids[1] == ids[2]:
+		return _fail("Choose three distinct items.")
+	var inventory := equipment_snapshot()
+	var items: Array = inventory.get("items", [])
+	var equipped: Dictionary = inventory.get("equipped", {})
+	var selected: Array[Dictionary] = []
+	for item in items:
+		if item["id"] in ids:
+			if item["locked"] or equipped.has(item["id"]) or int(item["upgrade"]) != 0:
+				return _fail("Only unprotected +0 items can be fused.")
+			selected.append(item)
+	if selected.size() != 3:
+		return _fail("Equipment not owned.")
+	var grade: String = selected[0]["grade"]
+	var slot: String = selected[0]["slot"]
+	var tier := Equipment.GRADES.find(grade)
+	if tier < 0 or tier >= 4:
+		return _fail("Fusion grade limit reached.")
+	for item in selected:
+		if item["grade"] != grade or item["slot"] != slot:
+			return _fail("Choose matching equipment.")
+	var new_id := "fusion-" + Crypto.new().generate_random_bytes(16).hex_encode()
+	var pity: Dictionary = inventory.get("pity", {})
+	for item in selected:
+		items.erase(item)
+		pity.erase(item["id"])
+	items.append({"id": new_id, "slot": slot, "grade": Equipment.GRADES[tier + 1], "upgrade": 0, "locked": false})
+	return _save_transaction("", "", 0, false, {}, [], inventory)
 
 func equipment_snapshot() -> Dictionary:
 	var inventory: Dictionary = _data.get("extensions", {}).get("equipment", {})

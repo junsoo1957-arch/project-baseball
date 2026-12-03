@@ -25,6 +25,8 @@ func _initialize() -> void:
 	if not store.open_profile() or not store.initialize_equipment():
 		quit(1)
 		return
+	# Fund the material requirement using an actual salvage operation.
+	check(store.salvage_item("starter-helmet"), "material funding")
 	var gold := store.gold()
 	var id := "starter-bat"
 	check(not store.upgrade_item("unknown", "missing"), "unknown item rejected")
@@ -40,6 +42,7 @@ func _initialize() -> void:
 	check(store.upgrade_item(id, "fail1") and not store.last_upgrade.get("success", true), "failure retained")
 	gold -= Equipment.upgrade_cost("common", 4)
 	check(store.equipment_snapshot()["pity"].get(id, 0) == 1, "pity recorded")
+	check(store.equipment_snapshot().get("materials", 0) == 4, "material debited")
 	var resumed := FixedStore.new(catalog, directory)
 	if not resumed.open_profile():
 		quit(1)
