@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
@@ -14,6 +15,12 @@ var _catalog: Catalog
 var _ids := PackedStringArray()
 var _selected := -1
 var _training := false
+
+
+func _ready() -> void:
+	Clubhouse.panel(%Metrics)
+	Clubhouse.button(%Train, "Primary", preload("res://art/r5/icons/growth.png"))
+	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
 
 
 func setup(store: Store, catalog: Catalog) -> void:
@@ -37,11 +44,8 @@ func _refresh() -> void:
 	for id in _ids:
 		var card := _store.club.find_card(id)
 		var player := _catalog.find_player(card.player_id)
-		var progress := _store.growth.progress(card.level, card.experience)
-		var label := tr("%s · %s %s · Lv%d · %d XP · %d to next · %.0f%% · %s") % [
-			tr(str(player["name"])), player["position"], player["grade"], card.level, card.experience,
-			progress["remaining"], progress["fraction"] * 100.0, id.right(6),
-		]
+		var label := tr("%s · %s · Lv %d") % [tr(str(player["name"])), player["grade"], card.level]
+		label += "  ·  %s  ·  %s" % [player["position"], id.right(6)]
 		list.add_item(label, CardView.portrait(player))
 		list.set_item_custom_fg_color(list.item_count - 1, CardView.COLORS[player["grade"]])
 	if _selected >= 0:
@@ -56,8 +60,7 @@ func _refresh_details() -> void:
 	%Progress.value = progress["fraction"] * 100.0
 	var level_text := tr("MAX LEVEL") if card.level >= _store.growth.max_level \
 		else (tr("%d XP to next level") % progress["remaining"])
-	var lines := PackedStringArray(["%s · %s · Grade %s · %s" % [tr(str(player["name"])), player["position"], player["grade"], card.card_instance_id.right(6)],
-		tr("Level %d · %d XP · %s") % [card.level, card.experience, level_text], tr("BASE + BONUS = APPLIED")])
+	var lines := PackedStringArray([tr("Level %d · %d XP · %s") % [card.level, card.experience, level_text], "", tr("BASE + BONUS = APPLIED")])
 	var effective := _store.growth.effective_skills(player, card.level)
 	%Highlight.show_player(player, card.level, card.experience, progress["fraction"], "", effective)
 	for skill in effective:

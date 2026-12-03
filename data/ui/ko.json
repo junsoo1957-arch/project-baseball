@@ -1,4 +1,7 @@
 {
+  "XP progress": "경험치 진행률",
+  "%s · %s · Lv %d": "%s · %s · 레벨 %d",
+  "Retry to save the same draw.": "같은 영입 결과를 저장하려면 다시 시도하세요.",
   "R3 motion comparison": "R3 동작 비교",
   "R3 prototype note": "개발자 미리보기 · 타자 후보의 기준점은 임시입니다. 투수는 릴리스가 없는 자세 후보입니다.",
   "Current batter": "현재 타자",

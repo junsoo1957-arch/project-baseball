@@ -36,3 +36,9 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 
 - `assets/characters/sd_diamond_runner.svg`와 `assets/ui/club_crest_away.svg`는 프로젝트용 원본 벡터 리소스다.
 - 타격과 헛스윙 효과음은 게임 코드에 정의한 합성음이다. R3 후보 원화의 출처와 범위는 위와 같다.
+
+## PB-017C-R5
+
+- `art/r5/`의 버튼, 아이콘, 카드, 로고와 경기 결과 리본은 프로젝트용 원본이다. 로비 SD 캐릭터는 기존 AI 콘셉트 아트에서 분리한 리소스다.
+- 출처는 GitHub의 `art-assets-r5` 리비전 `b74b47d9eb11dbfb8d5612c657d2b2ed9c5417e2`이며, 원본 PNG는 Git blob 기준으로 대조했다. 외부 글꼴·오디오 추가는 없다.
+- AI 기반 아트의 상용 권리는 별도 검토 대상이다.

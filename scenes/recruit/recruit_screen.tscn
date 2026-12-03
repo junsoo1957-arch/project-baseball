@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/recruit_screen.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/ui/player_pack.svg" id="2"]
+[ext_resource type="Texture2D" path="res://art/r5/icons/recruit.png" id="2"]
 
 [node name="RecruitScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -25,25 +25,38 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 38
 text = "PLAYER PACK"
 
-[node name="PackArt" type="TextureRect" parent="Layout"]
+[node name="Pack" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 150)
+
+[node name="PackRow" type="HBoxContainer" parent="Layout/Pack"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="PackArt" type="TextureRect" parent="Layout/Pack/PackRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(123, 123)
 texture = ExtResource("2")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Odds" type="Label" parent="Layout"]
-unique_name_in_owner = true
+[node name="PackData" type="VBoxContainer" parent="Layout/Pack/PackRow"]
 layout_mode = 2
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 24
+size_flags_horizontal = 3
+alignment = 1
 
-[node name="Owned" type="Label" parent="Layout"]
+[node name="Odds" type="Label" parent="Layout/Pack/PackRow/PackData"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
+
+[node name="Owned" type="Label" parent="Layout/Pack/PackRow/PackData"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 20
 
 [node name="Status" type="Label" parent="Layout"]
 unique_name_in_owner = true
@@ -59,17 +72,17 @@ theme_override_constants/separation = 10
 [node name="OpenOne" type="Button" parent="Layout/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 76)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 20
 text = "OPEN 1 PACK"
 
 [node name="OpenFive" type="Button" parent="Layout/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 76)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 20
 text = "OPEN 5 PACKS"
 
 [node name="Scroll" type="ScrollContainer" parent="Layout"]
@@ -78,11 +91,13 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Results" type="VBoxContainer" parent="Layout/Scroll"]
+[node name="Results" type="GridContainer" parent="Layout/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+columns = 2
+theme_override_constants/v_separation = 10
+theme_override_constants/h_separation = 10
 
 [node name="Skip" type="Button" parent="Layout"]
 unique_name_in_owner = true
@@ -99,7 +114,11 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 text = "OPEN AGAIN"
 
-[node name="Collection" type="Button" parent="Layout"]
+[node name="Footer" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Collection" type="Button" parent="Layout/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 64)
@@ -107,18 +126,19 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 text = "PLAYER COLLECTION"
 
-[node name="Back" type="Button" parent="Layout"]
+[node name="Back" type="Button" parent="Layout/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
+size_flags_horizontal = 3
 text = "BACK TO MAIN"
 
 [connection signal="pressed" from="Layout/Again" to="." method="_again"]
 
-[connection signal="pressed" from="Layout/Collection" to="." method="_collection"]
+[connection signal="pressed" from="Layout/Footer/Collection" to="." method="_collection"]
 
-[connection signal="pressed" from="Layout/Back" to="." method="_back"]
+[connection signal="pressed" from="Layout/Footer/Back" to="." method="_back"]
 
 [connection signal="pressed" from="Layout/Skip" to="." method="_skip_reveal"]

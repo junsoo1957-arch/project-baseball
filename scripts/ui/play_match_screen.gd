@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -68,6 +69,7 @@ func select_auto_mode() -> void:
 
 func _ready() -> void:
 	Arcade.panel(%ScoreBoard)
+	Clubhouse.panel(%RewardPanel)
 	Arcade.button(%Auto, "blue", preload("res://assets/ui/arcade/field.svg"))
 	Arcade.button(%TakeControl, "blue", preload("res://assets/ui/arcade/bat.svg"))
 	Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
@@ -233,13 +235,16 @@ func _refresh() -> void:
 	%Live.visible = not final
 	%BoxScore.visible = final
 	if final:
+		%Content.move_child(%BoxScore, 0)
 		var id: String = state["match_id"]
 		if id != _reported_match_id:
 			_reported_match_id = id
 			match_completed.emit({"match_id": id, "opponent": away["name"], "result": _game.result(),
 				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)},
 				_game.completed_home_participants())
+		%ResultRibbon.texture = Clubhouse.RIBBONS[_game.result()]
 		%Result.text = tr(_game.result())
+		%FinalScore.text = "%d  :  %d" % [_game.score(Match.TeamSide.AWAY), _game.score(Match.TeamSide.HOME)]
 		%Result.add_theme_color_override("font_color", Color("#55d7af") if _game.result() == "WIN" else (Color("#ff8990") if _game.result() == "LOSS" else Color("#ffcb78")))
 		%TacticsStatus.text = tr("HOME TACTICS · %s → %s · %d changes\nAWAY TACTICS · %s → %s · %d changes") % [
 			tr(tactics["start"].to_upper()), tr(tactics["active"].to_upper()), tactics["changes"],

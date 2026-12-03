@@ -1,6 +1,6 @@
 # PROJECT BASEBALL
 
-Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.21-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
+Android용 오프라인 세로형 야구 감독·구단 육성 게임입니다. 현재 버전은 `0.0.22-dev`이며 Godot 4.7.2와 GDScript를 사용합니다. PB-001 화면에서 **SYSTEM CHECK**를 누르면 **System check passed.**가 표시됩니다.
 
 ## 실행
 

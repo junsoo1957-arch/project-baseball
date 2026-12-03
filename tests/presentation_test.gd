@@ -45,8 +45,8 @@ func _run() -> void:
 
 	main.get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.21-dev")
-		and identity.text.contains("22"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.22-dev")
+		and identity.text.contains("23"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
 	var before_preview := _profile(main)
@@ -82,7 +82,9 @@ func _run() -> void:
 	var team := main.get_node("TeamScreen")
 	_check(team.get_node("%LineupRows").get_child_count() == 10 and team.get_node("%LineupRows").get_child(0).icon != null,
 		"Lineup portraits or slots are missing")
-	_check_buttons(team, ["%Back", "%MoveUp", "%MoveDown"])
+	_check(team.get_node("%LineupRows").columns == 2 and team.get_node("%Spotlight").get_child_count() == 1,
+		"Roster grid or actual player preview missing")
+	await _check_clubhouse_layout(team, ["%Back", "%MoveUp", "%MoveDown"])
 	await _capture("02-team")
 	team.get_node("%Back").pressed.emit()
 
@@ -97,6 +99,15 @@ func _run() -> void:
 	main.get_node("%PlayerGrowth").pressed.emit()
 	var growth := main.get_node("GrowthScreen")
 	_check(growth.get_node("%Train").text.contains("골드"), "Training cost not shown in Korean")
+	var trained_card_id: String = growth._ids[growth._selected]
+	var cost_before: int = main._store.gold()
+	var xp_before: int = main._store.club.find_card(trained_card_id).experience
+	growth.get_node("%Train").pressed.emit()
+	_check(main._store.gold() == cost_before - main._store.economy.training_cost
+		and main._store.club.find_card(trained_card_id).experience > xp_before,
+		"Growth UI action was not reflected in actual economy and XP")
+	await _check_clubhouse_layout(growth, ["%Train", "%Back"])
+	await _capture("12-growth")
 	growth.get_node("%Back").pressed.emit()
 	await process_frame
 
@@ -124,7 +135,7 @@ func _run() -> void:
 	_check(not recruit.get_node("%Skip").visible and recruit.get_node("%Results").get_child(0).scale == Vector2.ONE
 		and _profile(main) == before, "Pack skip mutated saved balances or cards")
 
-	for index in 6:
+	for index in 7:
 		_check(main._store.record_result({"match_id": "fixture-pack-%d" % index, "opponent": "Fixture",
 			"result": "WIN", "runs_for": 3, "runs_against": 0}), "Could not seed pack budget")
 	recruit._render()
@@ -143,6 +154,9 @@ func _run() -> void:
 	# Opening a fresh screen does not replay the previous completed draw.
 	_check(not recruit.get_node("%Skip").visible, "The finished draw restarted on reopen")
 	# Showcase the already-committed batch returned by the same resident profile.
+	_check(recruit.get_node("%Results").columns == 2
+		and recruit.get_node("%Results").get_child(0).showcase, "Recruit card frame or grid missing")
+	await _check_clubhouse_layout(recruit, ["%OpenOne", "%OpenFive", "%Collection", "%Back"])
 	await _capture("04-recruit-pack")
 	recruit.get_node("%Back").pressed.emit()
 	await process_frame
@@ -221,6 +235,12 @@ func _run() -> void:
 		await process_frame
 	_check(play._game.phase == Auto.Phase.FINAL and play.get_node("%MatchGold").text.contains("골드"),
 		"Full match or localized rewards did not complete")
+	_check(play.get_node("%ResultRibbon").texture != null and not play.get_node("%FinalScore").text.is_empty(),
+		"Actual result ribbon or score missing")
+	var settled_profile := _profile(main)
+	play._refresh()
+	_check(_profile(main) == settled_profile, "Refreshing the result duplicated saved rewards")
+	await _check_clubhouse_layout(play, ["%Start", "%Back"])
 	await _capture("08-match-result")
 	play.get_node("%Back").pressed.emit()
 	await process_frame
@@ -256,8 +276,24 @@ func _run() -> void:
 	if not _capture_dir.is_empty():
 		await create_timer(0.85).timeout
 	if _failures == 0:
-		print("PB-017C-R4 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
+		print("PB-017C-R5 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
 	quit(1 if _failures else 0)
+
+
+func _check_clubhouse_layout(screen: Control, names: Array[String]) -> void:
+	await process_frame
+	if not _capture_dir.is_empty():
+		_check_buttons(screen, names)
+		return
+	var previous := root.size
+	for resolution in [Vector2i(720, 1280), Vector2i(360, 800), Vector2i(540, 720), Vector2i(340, 400)]:
+		root.size = resolution
+		await process_frame
+		await process_frame
+		_check_buttons(screen, names)
+		_check(root.get_visible_rect().encloses(screen.get_global_rect()), "Screen overflowed the viewport")
+	root.size = previous
+	await process_frame
 
 
 func _check_buttons(screen: Control, names: Array[String]) -> void:

@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
@@ -18,6 +19,16 @@ var _ready_to_draw := false
 var _busy := false
 var _reveal: Tween
 var _last_count := 0
+
+
+func _ready() -> void:
+	Clubhouse.panel(%Pack)
+	Clubhouse.button(%OpenOne, "Primary")
+	Clubhouse.button(%OpenFive, "Secondary")
+	Clubhouse.button(%Again, "Reward")
+	Clubhouse.button(%Skip)
+	Clubhouse.button(%Collection, "Neutral", preload("res://art/r5/icons/roster.png"))
+	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
 
 
 func setup(store: Store, catalog: Catalog) -> void:
@@ -87,20 +98,27 @@ func _render() -> void:
 	if _store.has_pending_recruitment():
 		%Status.text = Presentation.status(_store.status) + "\nRetry to save the same draw."
 		return
+	var featured: bool = _store.last_recruitment.size() == 1
+	%Results.columns = 1 if featured else 2
 	for item in _store.last_recruitment:
 		var player := _catalog.find_player(item["player_id"])
 		var card := _store.club.find_card(item["card_instance_id"])
 		var tile := CardView.new()
+		tile.showcase = true
 		%Results.add_child(tile)
 		var note := tr("DUPLICATE") if item["duplicate"] else tr("NEW PLAYER")
 		var fraction: float = _store.growth.progress(card.level, card.experience)["fraction"]
 		tile.show_player(player, card.level, card.experience, fraction, note)
+		if featured:
+			tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			tile.custom_minimum_size.x = 270
 
 
 func _start_reveal() -> void:
 	Presentation.current().play("pack")
 	if not Presentation.current().options["effects"]:
 		return
+	%Scroll.scroll_vertical = 0
 	_reveal = create_tween()
 	%Skip.show()
 	%PackArt.modulate = Color("#ffe198")
@@ -111,6 +129,7 @@ func _start_reveal() -> void:
 		var item: Dictionary = _store.last_recruitment[index]
 		var high: bool = _catalog.find_player(item["player_id"])["grade"] == "A"
 		special = special or high
+		card.pivot_offset = Vector2(card.size.x * .5, 0)
 		card.modulate.a = 0.0
 		card.scale.x = 0.025
 		_reveal.tween_property(card, "modulate:a", 1.0, 0.13)

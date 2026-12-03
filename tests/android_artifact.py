@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INFO = "data/ui/android_build.json"
 PACKAGE = "com.junsoo1957arch.projectbaseball"
 ART = [
+    *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "art/r5").rglob("*.png"))),
     "assets/characters/sd_diamond_runner.svg",
     "assets/ui/club_crest_away.svg",
     *(f"assets/characters/r3/{role}/{pose}.png"
@@ -69,7 +70,7 @@ def verify(apk, aapt):
                 raise SystemExit(f"Invalid compiled texture: {resource}")
         for name in ("auto_dome_layout", "r3_batter_preview", "r3_pitcher_preview"):
             json.loads(archive.read(f"assets/data/ui/{name}.json"))
-        for script in ("batter_sprite", "batting_field", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview"):
+        for script in ("batter_sprite", "batting_field", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
     print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(ART)} art resources")

@@ -1,6 +1,6 @@
 extends Control
 
-const Arcade = preload("res://scripts/ui/arcade_ui.gd")
+const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -53,20 +53,20 @@ var _player_index: int = 0
 
 
 func _ready() -> void:
-	Arcade.panel(%HeaderCard)
-	Arcade.panel(%Overview)
-	Arcade.button(%PlayMatch, "blue", preload("res://assets/ui/arcade/bat.svg"))
-	Arcade.button(%AutoMatch, "violet", preload("res://assets/ui/arcade/field.svg"))
-	Arcade.button(%OfflineRewards, "gold", preload("res://assets/ui/reward_chest.svg"))
-	Arcade.button(%Settings, "navy", preload("res://assets/ui/arcade/settings.svg"))
-	Arcade.button(%HomeTab, "gold", preload("res://assets/ui/arcade/home.svg"), true)
-	Arcade.button(%MatchTab, "navy", preload("res://assets/ui/arcade/bat.svg"), true)
-	Arcade.button(%MyTeam, "navy", preload("res://assets/ui/arcade/team.svg"), true)
-	Arcade.button(%RecruitPlayers, "navy", preload("res://assets/ui/arcade/pack.svg"), true)
-	Arcade.button(%PlayerGrowth, "navy", preload("res://assets/ui/arcade/growth.svg"), true)
-	Arcade.button(%PlayerCollection, "navy", preload("res://assets/ui/arcade/cards.svg"), true)
-	Arcade.button(%TeamTactics, "navy", preload("res://assets/ui/arcade/tactics.svg"), true)
-	Arcade.button(%BattingPractice, "navy", preload("res://assets/ui/arcade/field.svg"), true)
+	Clubhouse.panel(%HeaderCard)
+	Clubhouse.panel(%Overview)
+	Clubhouse.button(%PlayMatch, "Primary", preload("res://art/r5/icons/match.png"))
+	Clubhouse.button(%AutoMatch, "Secondary", preload("res://art/r5/icons/auto.png"))
+	Clubhouse.button(%OfflineRewards, "Reward", preload("res://art/r5/icons/reward.png"))
+	Clubhouse.button(%Settings, "Neutral", preload("res://art/r5/icons/settings.png"))
+	Clubhouse.button(%HomeTab, "Reward", preload("res://art/r5/icons/home.png"), true)
+	Clubhouse.button(%MatchTab, "Neutral", preload("res://art/r5/icons/match.png"), true)
+	Clubhouse.button(%MyTeam, "Neutral", preload("res://art/r5/icons/roster.png"), true)
+	Clubhouse.button(%RecruitPlayers, "Neutral", preload("res://art/r5/icons/recruit.png"), true)
+	Clubhouse.button(%PlayerGrowth, "Neutral", preload("res://art/r5/icons/growth.png"), true)
+	Clubhouse.button(%PlayerCollection, "Neutral", preload("res://art/r5/icons/roster.png"), true)
+	Clubhouse.button(%TeamTactics, "Neutral", preload("res://art/r5/icons/tactics.png"), true)
+	Clubhouse.button(%BattingPractice, "Neutral", preload("res://art/r5/icons/practice.png"), true)
 	_show_build_info()
 	child_entered_tree.connect(_safe_screen)
 	resized.connect(_resize_safe_screens)
@@ -388,7 +388,7 @@ func _resize_safe_screens() -> void:
 	for child in get_children():
 		_safe_screen(child)
 	var available: float = $Margins.size.y
-	%Hero.custom_minimum_size.y = clampf(available * .42, 210, 560)
+	%Hero.custom_minimum_size.y = clampf(available * .40, 225, 515)
 
 
 func _show_club_overview() -> void:

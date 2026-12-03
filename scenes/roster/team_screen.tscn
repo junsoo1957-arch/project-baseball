@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/team_screen.gd" id="1"]
+
+[ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
 
 [node name="TeamScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -62,25 +64,34 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
+[node name="Spotlight" type="PanelContainer" parent="Layout/Scroll/Lists"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
 [node name="LineupHeading" type="Label" parent="Layout/Scroll/Lists"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Batting order and starting pitcher"
 
-[node name="LineupRows" type="VBoxContainer" parent="Layout/Scroll/Lists"]
+[node name="LineupRows" type="GridContainer" parent="Layout/Scroll/Lists"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
 [node name="CardsHeading" type="Label" parent="Layout/Scroll/Lists"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Owned cards"
 
-[node name="CardRows" type="VBoxContainer" parent="Layout/Scroll/Lists"]
+[node name="CardRows" type="GridContainer" parent="Layout/Scroll/Lists"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
 [node name="Back" type="Button" parent="Layout"]
 unique_name_in_owner = true

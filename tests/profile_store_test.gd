@@ -97,7 +97,7 @@ func _verify_relaunch(directory: String) -> void:
 		screen.get_node("%Back").pressed.emit()
 	main.get_node("%MyTeam").pressed.emit()
 	var team := main.get_node_or_null("TeamScreen")
-	_check(team != null and "9 · SS · Thorn Lark" in team.get_node("%LineupRows").get_child(8).text,
+	_check(team != null and "9 · SS · Thorn Lark" in team.get_node("%LineupRows").get_child(8).text.replace("\n", " · "),
 		"Restart could not restore the lineup into MY TEAM.")
 	quit(1 if _failures > 0 else 0)
 

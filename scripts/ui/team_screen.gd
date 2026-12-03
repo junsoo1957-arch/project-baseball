@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
@@ -26,6 +27,10 @@ func show_club(club: Club, catalog: PlayerCatalog, growth: Growth = null) -> voi
 
 
 func _ready() -> void:
+	Clubhouse.panel(%Spotlight)
+	Clubhouse.button(%MoveUp)
+	Clubhouse.button(%MoveDown)
+	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
 	%MoveUp.pressed.connect(_move_order.bind(-1))
 	%MoveDown.pressed.connect(_move_order.bind(1))
 
@@ -44,9 +49,17 @@ func _refresh() -> void:
 	var reserves := _club.reserve_ids()
 	for id in _club.card_ids():
 		var marker := tr("Bench") if id in reserves else tr("Starter")
-		var button := _add_button(%CardRows, "%s · %s · %s" % [_describe(id), marker, id.right(6)])
+		var card := _club.find_card(id)
+		var position: String = _catalog.find_player(card.player_id)["position"]
+		var button := _add_button(%CardRows, "%s\n%s · %s · %s" % [_describe(id), position, marker, id.right(6)])
 		_decorate(button, id)
 		button.pressed.connect(_choose_card.bind(id))
+
+	var display_position := order[0] if _selected_position.is_empty() else _selected_position
+	var card := _club.find_card(_club.starter_id(display_position))
+	var player := _catalog.find_player(card.player_id)
+	var fraction := 0.0 if _growth == null else float(_growth.progress(card.level, card.experience)["fraction"])
+	%Spotlight.show_player(player, card.level, card.experience, fraction, "", _skills(card.card_instance_id))
 
 	var index := order.find(_selected_position)
 	%MoveUp.disabled = index <= 0
@@ -54,19 +67,23 @@ func _refresh() -> void:
 
 
 func _add_starter(position: String, order_label: String) -> void:
-	var text := "%s · %s · %s" % [order_label, position, _describe(_club.starter_id(position))]
+	var text := "%s · %s\n%s" % [order_label, position, _describe(_club.starter_id(position))]
 	if position == _selected_position:
 		text = "▶ " + text
 	var button := _add_button(%LineupRows, text)
+	if position == _selected_position:
+		Clubhouse.button(button, "Primary")
 	_decorate(button, _club.starter_id(position))
 	button.pressed.connect(_select_position.bind(position))
 
 
-func _add_button(parent: VBoxContainer, text: String) -> Button:
+func _add_button(parent: Container, text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size.y = 64
-	button.add_theme_font_size_override("font_size", 23)
+	button.custom_minimum_size.y = 70
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Clubhouse.button(button)
+	button.add_theme_font_size_override("font_size", 18)
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	parent.add_child(button)
@@ -83,7 +100,7 @@ func _decorate(button: Button, card_id: String) -> void:
 
 func _describe(card_id: String) -> String:
 	var player := _catalog.find_player(_club.find_card(card_id).player_id)
-	return tr("%s · %s · Grade %s · Lv %d") % [tr(str(player["name"])), player["position"], player["grade"], _club.find_card(card_id).level]
+	return tr("%s · %s · Lv %d") % [tr(str(player["name"])), player["grade"], _club.find_card(card_id).level]
 
 
 func _compare(previous: String, current: String) -> String:

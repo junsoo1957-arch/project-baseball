@@ -1,8 +1,12 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/stadiums/lobby_r2.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/stadiums/outdoor_sunset.webp" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="3"]
+
+[ext_resource type="Texture2D" path="res://art/r5/lobby_hero.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/r5/logo.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/r5/icons/coin.png" id="6"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -53,11 +57,23 @@ text = "PROJECT BASEBALL"
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 27
 
-[node name="Wallet" type="Label" parent="Margins/Shell/HeaderCard/Header/Identity"]
+[node name="GoldRow" type="HBoxContainer" parent="Margins/Shell/HeaderCard/Header/Identity"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Coin" type="TextureRect" parent="Margins/Shell/HeaderCard/Header/Identity/GoldRow"]
+custom_minimum_size = Vector2(23, 23)
+layout_mode = 2
+texture = ExtResource("6")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Wallet" type="Label" parent="Margins/Shell/HeaderCard/Header/Identity/GoldRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "GOLD —"
-autowrap_mode = 3
+autowrap_mode = 0
 theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(1, 0.84, 0.53, 1)
 
@@ -146,22 +162,34 @@ texture = ExtResource("2")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Overlay" type="VBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+[node name="Shade" type="ColorRect" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
 layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
-offset_top = 14
+anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_constants/separation = 9
+color = Color(0.04, 0.09, 0.20, 0.27)
 
-[node name="HeroTitle" type="Label" parent="Margins/Shell/Center/Content/LobbyContent/Hero/Overlay"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "PROJECT BASEBALL"
-horizontal_alignment = 1
-theme_override_colors/font_outline_color = Color(0.035, 0.09, 0.22, 1)
-theme_override_constants/outline_size = 13
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 38
+[node name="HeroCharacter" type="TextureRect" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+layout_mode = 1
+anchor_right = 0.68
+anchor_top = 0.10
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Logo" type="TextureRect" parent="Margins/Shell/Center/Content/LobbyContent/Hero"]
+layout_mode = 1
+anchor_left = 0.53
+anchor_right = 0.97
+anchor_top = 0.06
+anchor_bottom = 0.48
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="MatchActions" type="HBoxContainer" parent="Margins/Shell/Center/Content/LobbyContent"]
 layout_mode = 2
