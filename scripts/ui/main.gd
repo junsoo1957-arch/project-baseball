@@ -32,7 +32,9 @@ const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
 
 const LeagueScreen = preload("res://scripts/ui/league_screen.gd")
 const LeagueSession = preload("res://scripts/services/league_session.gd")
+const FacilitiesScreen = preload("res://scripts/ui/facilities_screen.gd")
 const EquipmentScreen = preload("res://scripts/ui/equipment_screen.gd")
+var _facilities_screen: Control
 var _equipment_screen: Control
 var _league_screen: Control
 var _batting_screen: Control
@@ -186,6 +188,7 @@ func _load_opponent() -> Club:
 func _on_lobby_route(route: StringName) -> void:
 	match route:
 		&"equipment": _on_equipment_pressed()
+		&"facilities": _on_facilities_pressed()
 		&"league": _on_league_pressed()
 		&"manual": _on_play_match_pressed("manual")
 		&"auto": _on_play_match_pressed("auto")
@@ -200,6 +203,25 @@ func _on_lobby_route(route: StringName) -> void:
 		&"tactics": _on_tactics_pressed()
 		&"rewards": _on_offline_rewards_pressed()
 
+
+func _on_facilities_pressed() -> void:
+	if is_instance_valid(_facilities_screen) or not _ensure_club():
+		return
+	var screen := FacilitiesScreen.new()
+	_facilities_screen = screen
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.setup(_store)
+	screen.back_requested.connect(_close_facilities_screen)
+	add_child(screen)
+	$Margins.hide()
+
+func _close_facilities_screen() -> void:
+	if is_instance_valid(_facilities_screen):
+		remove_child(_facilities_screen)
+		_facilities_screen.queue_free()
+	_facilities_screen = null
+	_update_save_status()
+	$Margins.show()
 
 func _on_equipment_pressed() -> void:
 	if is_instance_valid(_equipment_screen) or not _ensure_club():

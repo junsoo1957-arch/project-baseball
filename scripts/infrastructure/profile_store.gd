@@ -1,6 +1,7 @@
 extends RefCounted
 ## Owns the live profile and the only write path for a user's save files.
 
+const Facilities = preload("res://scripts/domain/club_facilities.gd")
 const EquipmentDrop = preload("res://scripts/domain/equipment_drop.gd")
 const Economy = preload("res://scripts/domain/gold_economy.gd")
 const Codec = preload("res://scripts/infrastructure/profile_codec.gd")
@@ -78,7 +79,7 @@ func upgrade_item(item_id: String, operation_id: String) -> bool:
 		var target := int(item["upgrade"]) + 1
 		if target > Equipment.MAX_UPGRADE:
 			return _fail("Equipment is already at maximum upgrade.")
-		var cost := Equipment.upgrade_cost(item["grade"], target)
+		var cost := facility_upgrade_cost(item["grade"], target)
 		if gold() < cost:
 			return _fail("Not enough GOLD.")
 		var material_fee := Equipment.material_cost(target)
@@ -324,8 +325,38 @@ func save_league(season: Season) -> bool:
 	return _save_transaction("", "", 0, false, incoming)
 
 
+func facilities_snapshot() -> Dictionary:
+	var data: Dictionary = _data.get("extensions", {}).get("facilities", Facilities.defaults())
+	return data.duplicate(true)
+
+func facility_training_xp(card_id: String) -> int:
+	var card := club.find_card(card_id)
+	if card == null:
+		return growth.training_xp
+	var player := _catalog.find_player(card.player_id)
+	return Facilities.adjusted(growth.training_xp, facilities_snapshot(), "pitching" if player.get("role") == "pitcher" else "batting")
+
+func facility_recruit_cost(count: int) -> int:
+	return Facilities.adjusted(economy.recruit_cost(count), facilities_snapshot(), "scout")
+
+func facility_upgrade_cost(grade: String, target: int) -> int:
+	return Facilities.adjusted(Equipment.upgrade_cost(grade, target), facilities_snapshot(), "workshop")
+
+func upgrade_facility(key: String, expected_level: int) -> bool:
+	if club == null or not Facilities.NAMES.has(key):
+		return _fail("Invalid facility.")
+	var data := facilities_snapshot()
+	var level := int(data[key])
+	if level != expected_level or level >= Facilities.MAX_LEVEL:
+		return _fail("Facility level changed or maximum reached.")
+	var cost := Facilities.cost(level)
+	if gold() < cost:
+		return _fail("Not enough GOLD.")
+	data[key] = level + 1
+	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", data, cost, key)
+
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "") -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "") -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -348,6 +379,10 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	if not _offline_pending.is_empty():
 		extensions["offline"] = _offline_pending.duplicate()
 	var wallet: Dictionary = extensions["currency"]
+	if not facilities.is_empty():
+		if not Facilities.valid(facilities) or not Economy.post(wallet, -facility_gold, "facility_upgrade", facility_id):
+			return _fail("Facility upgrade payment failed.")
+		extensions["facilities"] = facilities.duplicate(true)
 	if upgrade_gold > 0:
 		if int(wallet["gold"]) < upgrade_gold or not Economy.post(wallet, -upgrade_gold, "equipment_upgrade", upgrade_id):
 			return _fail("Equipment upgrade payment failed.")
@@ -385,7 +420,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 			if not cards.has(card_id) or growth == null:
 				return _fail("Could not resolve the match experience recipients.")
 			match_rewards.append(_grant_card(cards[card_id], growth.match_xp))
-		var gold_award := economy.match_gold(result["result"])
+		var gold_award := Facilities.adjusted(economy.match_gold(result["result"]), facilities_snapshot(), "stadium")
 		if not Economy.post(wallet, gold_award, "match", id):
 			return _fail("Match GOLD could not be saved.")
 		awards[id] = {"players": match_rewards, "gold": gold_award}
@@ -405,7 +440,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 			return _fail("This card is already at maximum level.")
 		if int(wallet["gold"]) < training_cost:
 			return _fail("Not enough GOLD for training.")
-		training = _grant_card(cards[training_id], growth.training_xp)
+		training = _grant_card(cards[training_id], facility_training_xp(training_id))
 		if training_cost > 0 and not Economy.post(wallet, -training_cost, "training", training_id):
 			return _fail("Training GOLD could not be saved.")
 	var recruited: Array = []
@@ -422,7 +457,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 				return _fail("Recruitment GOLD could not be saved.")
 	if claim:
 		var idle: Dictionary = extensions["offline"]
-		claimed = economy.reward(idle)
+		claimed = Facilities.adjusted(economy.reward(idle), facilities_snapshot(), "office")
 		if claimed <= 0:
 			return _fail("No offline GOLD is ready.")
 		idle["pending"] = mini(economy.max_elapsed, int(idle["pending"])) - economy.eligible_seconds(idle)
@@ -646,7 +681,7 @@ func recruit(operation_id: String, player_ids: PackedStringArray, development: b
 		last_recruitment = applied[operation_id].duplicate(true)
 		status = "Recruitment was already saved."
 		return true
-	var cost := 0 if development else economy.recruit_cost(player_ids.size())
+	var cost := 0 if development else facility_recruit_cost(player_ids.size())
 	if gold() < cost:
 		return _fail("Not enough GOLD for this pack.")
 	var packet := {"user_id": _data["user_id"], "operation_id": operation_id, "players": Array(player_ids),
@@ -761,7 +796,7 @@ func match_gold_award(id: String) -> int:
 func offline_status() -> Dictionary:
 	var state: Dictionary = _data.get("extensions", {}).get("offline", {})
 	var value := state.duplicate()
-	value["gold"] = economy.reward(state) if economy != null else 0
+	value["gold"] = Facilities.adjusted(economy.reward(state), facilities_snapshot(), "office") if economy != null else 0
 	value["eligible"] = economy.eligible_seconds(state) if economy != null else 0
 	return value
 

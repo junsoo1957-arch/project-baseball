@@ -124,7 +124,7 @@ func _refresh() -> void:
 	if level < Equipment.MAX_UPGRADE:
 		var pity := int(inv.get("pity", {}).get(_selected, 0))
 		var chance := 100 if pity + 1 >= Equipment.pity_limit(target) else Equipment.chance(target)
-		_details.text += "\n강화: %d G / 재료 %d / 성공 %d%% / 누적 실패 %d" % [Equipment.upgrade_cost(item["grade"], target), Equipment.material_cost(target), chance, pity]
+		_details.text += "\n강화: %d G / 재료 %d / 성공 %d%% / 누적 실패 %d" % [_store.facility_upgrade_cost(item["grade"], target), Equipment.material_cost(target), chance, pity]
 	for id in _store.club.card_ids():
 		var card := _store.club.find_card(id)
 		var player := _catalog.find_player(card.player_id)

@@ -73,7 +73,7 @@ func _refresh_details() -> void:
 	%Details.text = "\n".join(lines)
 	var cost := _store.economy.training_cost
 	%Details.text += "\nBalance: %d GOLD" % _store.gold()
-	%Train.text = tr("TRAIN  (%d GOLD / +%d XP)") % [cost, _store.growth.training_xp]
+	%Train.text = tr("TRAIN  (%d GOLD / +%d XP)") % [cost, _store.facility_training_xp(card.card_instance_id)]
 	%Train.disabled = _training or card.level >= _store.growth.max_level or _store.gold() < cost
 	if _store.gold() < cost and %Status.text.is_empty():
 		%Status.text = tr("Not enough GOLD for training.")

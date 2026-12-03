@@ -164,14 +164,14 @@ func _skip_reveal() -> void:
 func _buttons() -> void:
 	var pending := _store.has_pending_recruitment()
 	var unavailable := _busy or pending or not _ready_to_draw
-	var one := _store.economy.recruit_cost(1) if _ready_to_draw else 0
-	var five := _store.economy.recruit_cost(5) if _ready_to_draw else 0
+	var one := _store.facility_recruit_cost(1) if _ready_to_draw else 0
+	var five := _store.facility_recruit_cost(5) if _ready_to_draw else 0
 	%OpenOne.text = tr("OPEN 1 PACK\n%d GOLD") % one
 	%OpenFive.text = tr("OPEN 5 PACKS\n%d GOLD") % five
 	%OpenOne.disabled = unavailable or _store.gold() < one
 	%OpenFive.disabled = unavailable or _store.gold() < five
 	%Again.text = tr("RETRY SAVE") if pending else tr("OPEN AGAIN")
-	var repeat_cost := _store.economy.recruit_cost(_last_count) if _ready_to_draw else 0
+	var repeat_cost := _store.facility_recruit_cost(_last_count) if _ready_to_draw else 0
 	%Again.disabled = _busy or (not pending and (_last_count == 0 or not _ready_to_draw or _store.gold() < repeat_cost))
 	if not unavailable and _store.gold() < five and %Status.text.is_empty():
 		%Status.text = tr("Not enough GOLD for %s.") % (tr("a single pack") if _store.gold() < one else tr("five packs"))
