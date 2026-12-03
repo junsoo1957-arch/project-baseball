@@ -203,7 +203,8 @@ func _test_screen() -> void:
 	_tick += ceili((float(game.pitch["flight"]) - 0.01) * 1000000)
 	screen.get_node("%Swing").pressed.emit()
 	var first: Dictionary = game.last.duplicate()
-	screen.get_node("%Swing").pressed.emit()
+	for spam in range(100):
+		screen.get_node("%Swing").pressed.emit()
 	_check(not first.is_empty() and first["timing"] == "perfect" and first == game.last
 		and screen._stats["swings"] == 1, "Touch did not remain consistent after suspension")
 	for index in 3:
@@ -214,7 +215,16 @@ func _test_screen() -> void:
 		_tick += ceili((_arrival(screen._game) + 1.0) * 1000000)
 		screen._process(0.0)
 	_check(screen._stats["appearances"] == 1, "Practice completed appearance was not recorded")
-	screen.get_node("%Next").pressed.emit()
+	var resolved: Practice = screen._game
+	_tick += 1300000
+	screen._process(0.0)
+	_check(screen._game != resolved and screen._game.phase == Practice.Phase.PREPARING and not screen._recorded,
+		"Practice did not automatically start the next appearance")
+	var previous_swings: int = screen._stats["swings"]
+	for spam in range(100):
+		screen.get_node("%Swing").pressed.emit()
+	_check(screen._stats["swings"] == previous_swings and screen._game.last.is_empty(),
+		"Windup spam registered a swing")
 	var unfinished: Practice = screen._game
 	screen.get_node("%Back").pressed.emit()
 	_check(unfinished.result()["cancelled"] and not screen.is_processing(), "Leaving did not cancel and stop processing")

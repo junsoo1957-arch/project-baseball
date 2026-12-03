@@ -40,6 +40,8 @@ var _recorded := false
 var _leaving := false
 var _app_suspended := false
 var _focus_lost := false
+var _swing_busy := false
+const PRACTICE_NEXT_DELAY := 1.25
 
 
 func _ready() -> void:
@@ -194,24 +196,39 @@ func _next() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _game == null or _leaving or _paused_at >= 0 or _app_suspended or _focus_lost:
+		set_process(false)
+		return
 	var now := int(clock.call())
 	var elapsed := _seconds(now - _pitch_start)
 	_game.advance(elapsed)
 	_record(now)
 	var feedback := _seconds(now - _resolved_at) if _recorded else 0.0
 	_render(elapsed, feedback)
-	if _recorded and feedback >= 0.75:
-		set_process(false)
+	if _recorded:
+		if _ticket.is_empty() and not _preview_only:
+			if feedback >= PRACTICE_NEXT_DELAY:
+				_next()
+				if _recorded:
+					set_process(false)
+		elif feedback >= 0.75:
+			set_process(false)
 
 
 func _swing() -> void:
-	if _game == null or _recorded or _paused_at >= 0 or _app_suspended or _focus_lost or _leaving:
+	if _game == null or _swing_busy or _recorded or _paused_at >= 0 or _app_suspended or _focus_lost or _leaving:
 		return
+	if _game.phase != Practice.Phase.FLIGHT:
+		return
+	_swing_busy = true
+	%Swing.disabled = true
 	var now := int(clock.call())
 	var elapsed := _seconds(now - _pitch_start)
 	_game.swing(elapsed)
 	_record(now)
-	_render(elapsed, 0.0)
+	if not _leaving and not is_queued_for_deletion():
+		_render(elapsed, 0.0)
+	_swing_busy = false
 
 
 func _record(now: int) -> void:
