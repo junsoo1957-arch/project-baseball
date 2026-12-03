@@ -41,6 +41,7 @@ func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
 		left_hand: Vector3, right_hand: Vector3, bat_axis: Vector3 = Vector3.ZERO) -> void:
 	var torso := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean)
 	var facing := Basis(Vector3.UP, turn)
+	var hips_facing := Basis(Vector3.UP, lerpf(0.0 if _throwing else PI, turn, .72))
 	_place(&"Torso", hips, torso)
 	_place(&"Head", hips + torso * Vector3(0, .45, .035), Basis(Vector3.UP, lerpf(0.0 if _throwing else 2.48, turn, .36)) * Basis(Vector3.RIGHT, lean * .36))
 	if bat_axis.length_squared() > DIRECTION_EPSILON:
@@ -52,7 +53,10 @@ func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
 		var side := 1.0 if index == 0 else -1.0
 		var shoulder := hips + torso * Vector3(.27 * side, .386, 0)
 		var wrist := left_hand if index == 0 else right_hand
-		var elbow := _joint(shoulder, wrist, .38, .39, facing.x * side - Vector3.UP * .26 - facing.z * .12)
+		var elbow_pole := facing.x * side - Vector3.UP * .26 - facing.z * .12
+		if not _throwing:
+			elbow_pole += Vector3.UP * (-.48 if index == 0 else .32)
+		var elbow := _joint(shoulder, wrist, .32, .31, elbow_pole)
 		_limb("UpperArm" + suffix, shoulder, elbow, facing.z)
 		_limb("Forearm" + suffix, elbow, wrist, facing.z)
 		var hand := _limb_basis((wrist - elbow).normalized(), facing.z)
@@ -60,12 +64,12 @@ func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
 		if index == 0:
 			_place(&"Glove", wrist, hand)
 
-		var hip := hips + facing * Vector3(.15 * side, -.029, 0)
+		var hip := hips + hips_facing * Vector3(.15 * side, -.029, 0)
 		var ankle := feet[index] + Vector3.UP * .11
 		var knee := _joint(hip, ankle, .32, .28, facing.z + facing.x * side * .23)
 		_limb("Thigh" + suffix, hip, knee, facing.z)
 		_limb("Shin" + suffix, knee, ankle, facing.z)
-		_place("Shoe" + suffix, feet[index], facing)
+		_place("Shoe" + suffix, feet[index], hips_facing)
 
 
 func _place(part: StringName, center: Vector3, orientation: Basis) -> void:
