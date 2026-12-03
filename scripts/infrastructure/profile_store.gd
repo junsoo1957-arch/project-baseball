@@ -53,6 +53,53 @@ func _init(catalog: Catalog, directory: String = DEFAULT_DIRECTORY, clock: Calla
 		growth = model
 
 
+var last_upgrade: Dictionary = {}
+
+func upgrade_item(item_id: String, operation_id: String) -> bool:
+	last_upgrade = {}
+	if club == null or operation_id.is_empty() or operation_id.length() > 128:
+		return _fail("Invalid upgrade request.")
+	var inventory := equipment_snapshot()
+	if inventory.is_empty():
+		return _fail("Initialize equipment first.")
+	var operations: Dictionary = inventory.get("upgrade_operations", {})
+	if operations.has(operation_id):
+		if operations[operation_id]["item_id"] != item_id:
+			return _fail("Upgrade operation ID already used.")
+		last_upgrade = operations[operation_id].duplicate(true)
+		return true
+	if operations.size() >= 10000:
+		return _fail("Upgrade history limit reached.")
+	var pity: Dictionary = inventory.get("pity", {})
+	for item in inventory["items"]:
+		if item["id"] != item_id:
+			continue
+		var target := int(item["upgrade"]) + 1
+		if target > Equipment.MAX_UPGRADE:
+			return _fail("Equipment is already at maximum upgrade.")
+		var cost := Equipment.upgrade_cost(item["grade"], target)
+		if gold() < cost:
+			return _fail("Not enough GOLD.")
+		var failures := int(pity.get(item_id, 0))
+		var success := Equipment.upgrade_result(target, failures, _upgrade_roll())
+		if success:
+			item["upgrade"] = target
+			pity.erase(item_id)
+		else:
+			pity[item_id] = failures + 1
+		var receipt := {"item_id": item_id, "target": target, "success": success, "gold": cost}
+		operations[operation_id] = receipt
+		inventory["pity"] = pity
+		inventory["upgrade_operations"] = operations
+		if not _save_transaction("", "", 0, false, {}, [], inventory, cost, operation_id):
+			return false
+		last_upgrade = receipt.duplicate(true)
+		return true
+	return _fail("Equipment not owned.")
+
+func _upgrade_roll() -> int:
+	return randi_range(0, 99)
+
 func equipment_snapshot() -> Dictionary:
 	var inventory: Dictionary = _data.get("extensions", {}).get("equipment", {})
 	return inventory.duplicate(true)
@@ -217,7 +264,7 @@ func save_league(season: Season) -> bool:
 
 
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}) -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "") -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -240,6 +287,9 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	if not _offline_pending.is_empty():
 		extensions["offline"] = _offline_pending.duplicate()
 	var wallet: Dictionary = extensions["currency"]
+	if upgrade_gold > 0:
+		if int(wallet["gold"]) < upgrade_gold or not Economy.post(wallet, -upgrade_gold, "equipment_upgrade", upgrade_id):
+			return _fail("Equipment upgrade payment failed.")
 	if not league.is_empty():
 		var completed_season := Season.new()
 		if not completed_season.restore(league):
