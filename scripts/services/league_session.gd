@@ -37,10 +37,13 @@ func open(store: Store, catalog: Catalog) -> bool:
 			return _fail("Could not restore season.")
 	if _runner(candidate) == null:
 		return false
-	if saved.is_empty() and not store.save_league(candidate):
+	if (saved.is_empty() or (candidate.is_complete() and store.league_reward().is_empty())) and not store.save_league(candidate):
 		return _fail(store.status)
 	season = candidate
 	return true
+
+func reward_receipt() -> Dictionary:
+	return _store.league_reward() if _store != null else {}
 
 func _runner(candidate: Season) -> Runner:
 	var runner := Runner.new()

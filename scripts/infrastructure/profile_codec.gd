@@ -7,6 +7,7 @@ const Club = preload("res://scripts/domain/club.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Season = preload("res://scripts/domain/league_season.gd")
+const SeasonReward = preload("res://scripts/domain/season_reward.gd")
 const VERSION := 1
 const HISTORY_LIMIT := 20
 const RESULT_KEYS := {"WIN": "wins", "LOSS": "losses", "DRAW": "draws"}
@@ -75,6 +76,21 @@ static func valid_profile(data: Variant) -> bool:
 		return false
 	if data["extensions"].has("league") and not valid_league(data["extensions"]["league"], data.get("club")):
 		return false
+	if data["extensions"].has("league_reward"):
+		var receipt: Variant = data["extensions"]["league_reward"]
+		var season := Season.new()
+		var league: Variant = data["extensions"].get("league")
+		if receipt is not Dictionary or league is not Dictionary or not season.restore(league):
+			return false
+		var expected := SeasonReward.receipt(season, data["club"]["club_id"])
+		if expected.is_empty() or receipt.size() != expected.size():
+			return false
+		for key in ["season_id", "club_id"]:
+			if receipt.get(key) != expected[key]:
+				return false
+		for key in ["rank", "gold"]:
+			if not whole(receipt.get(key), 1) or int(receipt[key]) != expected[key]:
+				return false
 	if not Economy.valid_extensions(data["extensions"]):
 		return false
 	var tactics: Variant = data["extensions"].get("tactics", {})

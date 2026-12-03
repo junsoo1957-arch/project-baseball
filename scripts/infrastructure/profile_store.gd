@@ -10,6 +10,7 @@ const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
 const Season = preload("res://scripts/domain/league_season.gd")
+const SeasonReward = preload("res://scripts/domain/season_reward.gd")
 const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
@@ -149,6 +150,11 @@ func league_snapshot() -> Dictionary:
 	return saved.duplicate(true)
 
 
+func league_reward() -> Dictionary:
+	var receipt: Dictionary = _data.get("extensions", {}).get("league_reward", {})
+	return receipt.duplicate(true)
+
+
 func save_league(season: Season) -> bool:
 	if club == null or season == null:
 		return _fail("League is unavailable.")
@@ -187,6 +193,15 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	if not _offline_pending.is_empty():
 		extensions["offline"] = _offline_pending.duplicate()
 	var wallet: Dictionary = extensions["currency"]
+	if not league.is_empty():
+		var completed_season := Season.new()
+		if not completed_season.restore(league):
+			return _fail("Invalid season reward source.")
+		var receipt := SeasonReward.receipt(completed_season, club.club_id)
+		if not receipt.is_empty() and not extensions.has("league_reward"):
+			if not Economy.post(wallet, int(receipt["gold"]), "season", receipt["season_id"]):
+				return _fail("Season GOLD could not be saved.")
+			extensions["league_reward"] = receipt
 	var claimed := 0
 	if not new_tactic.is_empty():
 		var extension: Dictionary = candidate["extensions"].get("tactics", {})

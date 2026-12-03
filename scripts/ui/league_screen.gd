@@ -138,6 +138,10 @@ func refresh() -> void:
 		_next.disabled = true
 		_day.disabled = true
 		_label("SEASON COMPLETE", _body, 22, Color("#f4d37d"))
+		if _session != null:
+			var receipt := _session.reward_receipt()
+			if not receipt.is_empty():
+				_line("CHAMPION" if receipt["rank"] == 1 else "FINAL RANK %d" % receipt["rank"], "SEASON REWARD  +%d GOLD (SAVED)" % receipt["gold"], true)
 	else:
 		_label("Next: %s vs %s" % [data["clubs"][next["home"]], data["clubs"][next["away"]]], _body, 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	match _tab:
