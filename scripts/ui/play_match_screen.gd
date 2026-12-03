@@ -453,7 +453,9 @@ func _render_offer() -> void:
 	_signature_meter.visible = not info.is_empty()
 	_signature_action.visible = not info.is_empty()
 	_signature_debug.visible = OS.is_debug_build() and not info.is_empty()
-	_signature_meter.value = _game.signature_charge(id)
+	var charge: int = int(_game.signature_charge(id))
+	if _signature_meter.value != charge:
+		_signature_meter.value = charge
 	var armed: bool = _game.signature_armed(id)
 	_signature_action.text = "%s · %s" % [str(info.get("name", "필살기")), "발동 예약 완료" if armed else "발동"]
 	_signature_action.disabled = armed or _signature_meter.value < 100 or not offer["can_take"] or _blocked()
@@ -477,6 +479,9 @@ func _arm_current_signature() -> void:
 func _fill_current_signature() -> void:
 	if not OS.is_debug_build() or _finishing or _blocked() or _offer_action:
 		return
+	if _signature_debug.disabled or _game.pending_offer().is_empty():
+		return
+	_signature_debug.disabled = true
 	_game.debug_fill_signature(str(_game.state().get("batter_id", "")))
 	_render_offer()
 

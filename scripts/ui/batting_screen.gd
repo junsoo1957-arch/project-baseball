@@ -275,6 +275,27 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Next.visible = _ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE
 	%Next.disabled = not _recorded or _paused_at >= 0
 	%Next.text = tr("NEXT AT BAT") if _game.phase == Practice.Phase.COMPLETE else tr("NEXT PITCH")
+	var count_key := "%d:%d:%d" % [_game.balls, _game.strikes, _match_outs]
+	if str(%Count.get_meta("qa006_count_key", "")) != count_key:
+		%Count.set_meta("qa006_count_key", count_key)
+		_refresh_count_lights()
+	if flying:
+		var pitch_text := "%s\n%d km/h" % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
+		if live_only:
+			if %PitchReadout.text != pitch_text:
+				%PitchReadout.text = pitch_text
+		else:
+			var message := tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
+			if %Message.text != message:
+				%Message.remove_theme_color_override("font_color")
+				%Message.text = message
+	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()
+	%Field.visual_shake = _effect.shake()
+	%Field.visual_zoom = _effect.camera_scale()
+	%Field.render(_game, elapsed, feedback, feedback if animate_swing else -1.0)
+
+
+func _refresh_count_lights() -> void:
 	var indicators := PackedStringArray([
 		_count_lights("B", _game.balls, 4, "#72efad"),
 		_count_lights("S", _game.strikes, 3, "#ffd56f")])
@@ -284,16 +305,6 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Count.accessibility_name = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
 	if _match_outs >= 0:
 		%Count.accessibility_name += " · " + tr("Outs: %d") % _match_outs
-	if flying:
-		if live_only:
-			%PitchReadout.text = "%s\n%d km/h" % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
-		else:
-			%Message.remove_theme_color_override("font_color")
-			%Message.text = tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
-	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()
-	%Field.visual_shake = _effect.shake()
-	%Field.visual_zoom = _effect.camera_scale()
-	%Field.render(_game, elapsed, feedback, feedback if animate_swing else -1.0)
 
 
 static func _count_lights(key: String, count: int, maximum: int, tint: String) -> String:
