@@ -57,6 +57,15 @@ func activate(card_id: String) -> Dictionary:
 	entry["charge"] = 0
 	return entry["ability"].duplicate(true)
 
+func ability_info(card_id: String) -> Dictionary:
+	return _entries.get(card_id, {}).get("ability", {}).duplicate(true)
+
+func debug_fill(card_id: String) -> bool:
+	if not OS.is_debug_build() or not _entries.has(card_id):
+		return false
+	_entries[card_id]["charge"] = MAX_CHARGE
+	return true
+
 func reset_match() -> void:
 	_entries.clear()
 	_seen.clear()

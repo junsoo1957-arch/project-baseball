@@ -24,6 +24,9 @@ const SIDES := [Match.TeamSide.AWAY, Match.TeamSide.HOME]
 const SignatureBanner = preload("res://scripts/ui/signature_banner.gd")
 var _signature_banner: SignatureBanner
 var _signature_seen := ""
+var _signature_meter: ProgressBar
+var _signature_action: Button
+var _signature_debug: Button
 
 var _offer_action := false
 var _intervention: Variant
@@ -93,6 +96,24 @@ func _ready() -> void:
 			cell.add_theme_color_override("font_color", Color("#ffdc81"))
 		%Innings.add_child(cell)
 	%Innings.hide()
+	_signature_meter = ProgressBar.new()
+	_signature_meter.max_value = 100
+	_signature_meter.custom_minimum_size.y = 28
+	%Offer.add_child(_signature_meter)
+	%Offer.move_child(_signature_meter, 1)
+	_signature_action = Button.new()
+	Clubhouse.button(_signature_action, "Reward")
+	%Offer.add_child(_signature_action)
+	%Offer.move_child(_signature_action, 2)
+	_signature_action.pressed.connect(_arm_current_signature)
+	_signature_debug = Button.new()
+	_signature_debug.text = "DEV · 필살기 즉시 충전"
+	Clubhouse.button(_signature_debug)
+	%Offer.add_child(_signature_debug)
+	%Offer.move_child(_signature_debug, 3)
+	_signature_debug.pressed.connect(_fill_current_signature)
+	for control in [_signature_meter, _signature_action, _signature_debug]:
+		control.hide()
 	for label in MODE_LABELS:
 		%Mode.add_item(tr(label))
 	for speed in SPEEDS:
@@ -427,6 +448,16 @@ func _render_offer() -> void:
 		return
 	%TakeControl.disabled = not offer["can_take"]
 	var before := _game.state()
+	var id: String = before["batter_id"]
+	var info: Dictionary = _game.signature_info(id)
+	_signature_meter.visible = not info.is_empty()
+	_signature_action.visible = not info.is_empty()
+	_signature_debug.visible = OS.is_debug_build() and not info.is_empty()
+	_signature_meter.value = _game.signature_charge(id)
+	var armed: bool = _game.signature_armed(id)
+	_signature_action.text = "%s · %s" % [str(info.get("name", "필살기")), "발동 예약 완료" if armed else "발동"]
+	_signature_action.disabled = armed or _signature_meter.value < 100 or not offer["can_take"] or _blocked()
+	_signature_debug.disabled = armed or _signature_meter.value >= 100 or not offer["can_take"] or _blocked()
 	var bases := PackedStringArray()
 	for index in 3:
 		if not before["bases"][index].is_empty():
@@ -434,6 +465,20 @@ func _render_offer() -> void:
 	%OfferDetails.text = tr("BOTTOM %d · %d OUT · %s\nBATTER  %s\n%s") % [
 		before["inning"], before["outs"], tr("Bases empty") if bases.is_empty() else tr("Runners ") + ", ".join(bases),
 		tr(_game.player_name(before["batter_id"])), " / ".join(offer["reasons"].map(func(reason: String) -> String: return tr(reason)))]
+
+
+func _arm_current_signature() -> void:
+	if _finishing or _blocked() or _offer_action:
+		return
+	_game.arm_signature(str(_game.state().get("batter_id", "")))
+	_render_offer()
+
+
+func _fill_current_signature() -> void:
+	if not OS.is_debug_build() or _finishing or _blocked() or _offer_action:
+		return
+	_game.debug_fill_signature(str(_game.state().get("batter_id", "")))
+	_render_offer()
 
 
 func _take_control() -> void:

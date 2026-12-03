@@ -11,6 +11,7 @@ const SignatureCatalog = preload("res://scripts/domain/signature_catalog.gd")
 const SignatureGauge = preload("res://scripts/domain/signature_gauge.gd")
 var _signature_gauge := SignatureGauge.new()
 var _signature_max := 100
+var _signature_armed := ""
 
 enum Phase { IDLE, READY, AUTO, PAUSED, FINAL, ERROR }
 
@@ -83,6 +84,7 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 	_outcomes = {Match.TeamSide.AWAY: {}, Match.TeamSide.HOME: {}}
 	_players.clear()
 	_signature_gauge.reset_match()
+	_signature_armed = ""
 	error_text = ""
 	_match = Match.new()
 	var defaults: Variant = rules.get("test_defaults") if rules is Dictionary else null
@@ -228,8 +230,33 @@ func signature_charge(card_id: String) -> int:
 	return _signature_gauge.charge(card_id)
 
 
+func signature_info(card_id: String) -> Dictionary:
+	return _signature_gauge.ability_info(card_id) if is_active() else {}
+
+func _signature_manual(card_id: String) -> bool:
+	return _mode != "auto" and not _fast_finishing and _last_offered == plate_appearances \
+		and _match.batting_side() == Match.TeamSide.HOME and state().get("batter_id", "") == card_id
+
+func signature_armed(card_id: String) -> bool:
+	return not card_id.is_empty() and _signature_armed == card_id
+
+func arm_signature(card_id: String) -> bool:
+	if not is_active() or _offer.is_empty() or not _offer.get("can_take", false) or not _batting.is_empty():
+		return false
+	if not _signature_manual(card_id) or not _signature_gauge.ready(card_id) or signature_armed(card_id):
+		return false
+	_signature_armed = card_id
+	return true
+
+func debug_fill_signature(card_id: String) -> bool:
+	if not OS.is_debug_build() or not is_active() or _offer.is_empty() or not _offer.get("can_take", false) or not _batting.is_empty():
+		return false
+	return _signature_manual(card_id) and _signature_gauge.debug_fill(card_id)
+
 func signature_preview(card_id: String) -> Dictionary:
-	return _signature_gauge.preview(card_id) if is_active() else {}
+	if not is_active() or (_signature_manual(card_id) and not signature_armed(card_id)):
+		return {}
+	return _signature_gauge.preview(card_id)
 
 
 func signature_skills(card_id: String) -> Dictionary:
@@ -318,19 +345,23 @@ func _apply(outcome: String, direct: bool) -> bool:
 		return _fail("Safety limit reached. Match ended without a result.")
 	var side := _match.batting_side()
 	var before := _match.state()
+	var eligible: Dictionary = {}
+	for id in [before["batter_id"], before["pitcher_id"]]:
+		eligible[id] = not signature_preview(id).is_empty()
 	var event := _match.apply_plate_appearance(outcome)
 	if event.is_empty():
 		return _fail("The rules engine rejected the plate appearance.")
 
 	var activated: Array[Dictionary] = []
 	for card_id in [before["batter_id"], before["pitcher_id"]]:
-		var ability := _signature_gauge.activate(card_id)
+		var ability := _signature_gauge.activate(card_id) if eligible.get(card_id, false) else {}
 		if not ability.is_empty():
 			ability["card_id"] = card_id
 			activated.append(ability)
 		_signature_gauge.record_event(card_id, _plate_id(before["match_id"]), outcome)
 	if not activated.is_empty():
 		event["signature_abilities"] = activated
+	_signature_armed = ""
 	plate_appearances += 1
 	_outcomes[side][outcome] = _outcomes[side].get(outcome, 0) + 1
 	if direct:

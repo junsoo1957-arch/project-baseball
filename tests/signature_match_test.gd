@@ -55,5 +55,46 @@ func _initialize() -> void:
 			check(game.recent_events()[0].has("signature_abilities"), "activation event")
 	check(fired, "pitcher must activate in seeded game")
 	check(game.phase == Auto.Phase.FINAL and game.signature_charge(id) == 0, "final reset")
+	_test_manual(home, away, catalog, special, rules, probabilities, schema)
 	print("Signature match failures: ", failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _test_manual(home, away, catalog, special, rules, probabilities, schema) -> void:
+	var player: Dictionary = special.find_player("signature-crimson-blade")
+	var card := Card.new("special-test-batter", player["player_id"])
+	check(home.register_card(card, player), "register manual batter")
+	check(home.assign_starter("1B", card.card_instance_id).is_empty(), "assign manual batter")
+	var game := Auto.new()
+	var intervention := read_json(Auto.INTERVENTION_CONFIG)
+	if not game.start_match(home, away, catalog, rules, probabilities, schema, 125, "manual", intervention):
+		check(false, "start manual match")
+		return
+	var id: String = card.card_instance_id
+	var found := false
+	for index in range(200):
+		if not game.is_active():
+			break
+		var offer: Dictionary = game.offer()
+		if not offer.is_empty():
+			if game.state()["batter_id"] == id:
+				found = true
+				check(not game.arm_signature(id), "reject uncharged manual ability")
+				if OS.is_debug_build():
+					check(game.debug_fill_signature(id), "debug fill")
+					check(game.signature_preview(id).is_empty(), "manual ability requires selection")
+					check(game.arm_signature(id), "arm manual ability")
+					check(not game.arm_signature(id), "reject duplicate arm")
+					var request: Dictionary = game.begin_direct()
+					check(not request.is_empty(), "direct request")
+					if not request.is_empty():
+						check(int(request["batter_skills"]["power"]) == 93, "direct request boosted")
+						check(game.submit_direct(request["ticket"], {"completed": true, "cancelled": false, "outcome": "single"}), "submit direct")
+						check(game.signature_charge(id) < 100, "manual charge consumed")
+						check(not game.signature_armed(id), "arm cleared")
+				break
+			if not game.continue_automatically():
+				break
+		elif not game.next_at_bat():
+			break
+	check(found, "manual signature batter reached")
