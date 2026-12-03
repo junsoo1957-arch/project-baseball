@@ -1,14 +1,14 @@
 extends MarginContainer
 
 const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
-const Arcade = preload("res://scripts/ui/arcade_ui.gd")
+const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
 signal match_completed(result: Dictionary, participants: PackedStringArray)
 
 const CardView = preload("res://scripts/ui/player_card_view.gd")
-const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
+const DirectMatch = preload("res://scenes/batting/direct_match.tscn")
 const MODE_LABELS := ["AUTO", "SEMI AUTO", "MANUAL BATTING"]
 const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
@@ -40,6 +40,7 @@ var _probabilities: Variant
 var _schema: Variant
 
 @onready var _timer: Timer = %PlayTimer
+@onready var _view: Control = %Spectator
 
 
 func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
@@ -60,6 +61,7 @@ func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
 		%Mode.select(AutoMatch.MODES.find(_intervention["test_defaults"]["default_mode"]))
 	_schema = _read_json(Catalog.TEST_SCHEMA)
 	%Score.text = "%s  ·  %s" % [tr(_away.club_name), tr(_home.club_name)]
+	%Body.hide()
 	_update_controls()
 
 
@@ -70,15 +72,14 @@ func select_mode(mode: String) -> void:
 
 
 func _ready() -> void:
-	Arcade.panel(%ScoreBoard)
+	%ScoreBoard.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER))
 	Clubhouse.panel(%RewardPanel)
-	Arcade.button(%Auto, "blue", preload("res://assets/ui/arcade/field.svg"))
-	Arcade.button(%TakeControl, "blue", preload("res://assets/ui/arcade/bat.svg"))
-	Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
-	Arcade.button(%Finish, "gold")
-	Arcade.button(%OfferFinish, "gold")
-	for control in [%Next, %PauseResume, %AutoContinue, %Back]:
-		Arcade.button(control, "navy")
+	for control in [%Auto, %TakeControl, %Start]:
+		Clubhouse.button(control, "Primary")
+	for control in [%Finish, %OfferFinish]:
+		Clubhouse.button(control, "Reward")
+	for control in [%Next, %PauseResume, %AutoContinue, %Back, %Speed, %ChangeTactics, %Mode]:
+		Clubhouse.button(control)
 	for index in 33:
 		var cell := Label.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,7 +98,7 @@ func _ready() -> void:
 
 
 func _refresh_match_cards(state: Dictionary) -> void:
-	for pair in [["batter_id", %BatterCard], ["pitcher_id", %PitcherCard]]:
+	for pair in [["batter_id", _view.get_node("%BatterCard")], ["pitcher_id", _view.get_node("%PitcherCard")]]:
 		var id: String = state[pair[0]]
 		var display: Control = pair[1]
 		if id.is_empty() or display.get_meta("card_id", "") == id:
@@ -121,8 +122,7 @@ func _start() -> void:
 		return
 	_timer.stop()
 	_save_status = ""
-	%BatterCard.remove_meta("card_id")
-	%PitcherCard.remove_meta("card_id")
+	_view.reset()
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, null,
 		AutoMatch.MODES[%Mode.selected], _intervention)
 	%Body.scroll_vertical = 0
@@ -148,7 +148,7 @@ func _change_tactic(index: int) -> void:
 func _set_speed(index: int) -> void:
 	if index >= 0 and index < SPEEDS.size() and _game.set_speed(SPEEDS[index]):
 		if _game.speed == 4:
-			%RunnerField.clear_motion()
+			_view.clear_motion()
 		_schedule()
 
 
@@ -199,7 +199,7 @@ func _process(_delta: float) -> void:
 func _stop_when_hidden() -> void:
 	if not is_visible_in_tree():
 		_timer.stop()
-		%RunnerField.clear_motion()
+		_view.clear_motion()
 		_game.pause()
 		_finishing = false
 		_game.stop_fast_finish()
@@ -234,7 +234,8 @@ func _refresh() -> void:
 	%TacticsStatus.text = tr("OFFENSE · HOME %s / AWAY %s") % [
 		tr(tactics["active"].to_upper()), tr(away_tactics["active"].to_upper())]
 	var final := _game.phase == AutoMatch.Phase.FINAL
-	%Live.visible = not final
+	_view.visible = not final
+	%Body.visible = final
 	%BoxScore.visible = final
 	if final:
 		%Content.move_child(%BoxScore, 0)
@@ -257,26 +258,28 @@ func _refresh() -> void:
 
 	_refresh_match_cards(state)
 	var half := tr("TOP") if state["half"] == Match.Half.TOP else tr("BOTTOM")
-	%Situation.text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
+	_view.get_node("%Situation").text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
 	var lines := PackedStringArray()
-	%PlayHighlight.hide()
+	var latest := ""
+	var has_outcome := false
 	for event in _game.recent_events().slice(0, 3):
 		if event.get("kind") == "tactics":
 			var team := tr("HOME") if event["side"] == Match.TeamSide.HOME else tr("AWAY")
 			lines.append(tr("%s TACTICS · %s → %s") % [team, tr(event["from"].to_upper()), tr(event["to"].to_upper())])
 			continue
-		if not %PlayHighlight.visible and event["outcome"] in ["single", "double", "triple", "home_run", "strikeout"]:
-			var key: String = event["outcome"]
-			%PlayHighlight.text = tr(key.capitalize())
-			%PlayHighlight.add_theme_color_override("font_color",
-				Color("#ffc769") if key == "home_run" else (Color("#ff9b9b") if key == "strikeout" else Color("#8fedc8")))
-			%PlayHighlight.show()
+		if not has_outcome:
+			has_outcome = true
+			if event["outcome"] in ["single", "double", "triple", "home_run", "strikeout"]:
+				latest = event["outcome"]
 		var short_half := tr("T") if event["half"] == Match.Half.TOP else tr("B")
 		lines.append("%d%s   %s · %s%s" % [
 			event["inning"], short_half, tr(_game.player_name(event["batter_id"])),
 			tr(event["outcome"].capitalize()) + (tr(" · BATTED") if event.get("source") == "direct" else ""), tr(" · %d R") % event["runs"] if event["runs"] > 0 else ""
 		])
-	%Log.text = "\n".join(lines)
+	var details: String = %TacticsStatus.text + "\n" + %Stranded.text
+	if %EarlierInnings.visible:
+		details += "\n" + %EarlierInnings.text
+	_view.present_events("\n".join(lines), details, latest, _game.plate_appearances)
 
 
 func _refresh_runner_field(state: Dictionary) -> void:
@@ -293,7 +296,7 @@ func _refresh_runner_field(state: Dictionary) -> void:
 	var duration := 0.0
 	if not _finishing and _game.speed < 4 and Presentation.current().options["effects"] and is_visible_in_tree():
 		duration = minf(.39, _game.tick_seconds() * .85)
-	%RunnerField.show_snapshot(state["match_id"], _game.plate_appearances, state["bases"], labels, event, duration)
+	_view.get_node("%RunnerField").show_snapshot(state["match_id"], _game.plate_appearances, state["bases"], labels, event, duration)
 
 
 func _stranded_summary() -> String:
@@ -386,7 +389,7 @@ func _take_control() -> void:
 		return
 	_timer.stop()
 	_batting_ticket = request["ticket"].duplicate()
-	var screen := BattingScreen.instantiate()
+	var screen := DirectMatch.instantiate()
 	_batting_screen = screen
 	add_child(screen)
 	screen.back_requested.connect(_close_batting)

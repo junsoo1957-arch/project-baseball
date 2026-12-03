@@ -164,7 +164,7 @@ func _test_live_screen() -> void:
 	_check(play.get_node("%Offer").visible and play.get_node("%PlayTimer").is_stopped(),
 		"Live offer did not stop the auto timer")
 	play.get_node("%TakeControl").pressed.emit()
-	var live := play.get_node("BattingScreen")
+	var live := play.get_node("DirectMatch")
 	var shot: Practice = live._game
 	var before := game.state()
 	play.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
@@ -217,7 +217,7 @@ func _test_live_screen() -> void:
 	game.auto_play()
 	play._refresh()
 	play.get_node("%TakeControl").pressed.emit()
-	live = play.get_node("BattingScreen")
+	live = play.get_node("DirectMatch")
 	live.get_node("%Back").pressed.emit()
 	await process_frame
 	_check(game.plate_appearances == 3 and play.get_node("%TakeControl").disabled,
@@ -227,7 +227,7 @@ func _test_live_screen() -> void:
 	_check(game.plate_appearances == 4, "Duplicate fallback touch advanced another plate")
 	await process_frame
 	play.get_node("%TakeControl").pressed.emit()
-	live = play.get_node("BattingScreen")
+	live = play.get_node("DirectMatch")
 	var fallback_ticket: Dictionary = play._batting_ticket.duplicate()
 	live.get_node("%AutoContinue").pressed.emit()
 	_check(game.plate_appearances == 5 and not game.submit_direct(fallback_ticket, _result("home_run")),
@@ -245,7 +245,7 @@ func _test_live_screen() -> void:
 	game.auto_play()
 	play._refresh()
 	play.get_node("%TakeControl").pressed.emit()
-	live = play.get_node("BattingScreen")
+	live = play.get_node("DirectMatch")
 	shot = live._game
 	for index in 3:
 		shot.pitch["target"] = Vector2.ZERO

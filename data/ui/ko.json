@@ -1,4 +1,10 @@
 {
+  "Inning %d · %s": "%d회 · %s",
+  "Outs: %d": "%d아웃",
+  "Pitch preparing": "투구 준비",
+  "Current pitcher": "현재 투수",
+  "Show play log": "경기 기록 펼치기",
+  "Hide play log": "경기 기록 접기",
   "Direct match": "직접 경기",
   "Control the swing": "스윙 직접 조작",
   "Watch the match": "경기 자동 진행",

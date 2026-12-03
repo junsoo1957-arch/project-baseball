@@ -220,9 +220,17 @@ func _run() -> void:
 	var play := main.get_node("PlayMatchScreen")
 	_check(play.get_node("%Mode").selected == Auto.MODES.find("auto"), "Auto lobby shortcut opened the wrong mode")
 	play.get_node("%Start").pressed.emit()
-	_check(play.get_node("%Innings").get_child_count() == 33 and play.get_node("%RunnerField").stadium_view,
+	_check(play.get_node("%Innings").get_child_count() == 33 and play.get_node("%Spectator").get_node("%RunnerField").stadium_view,
 		"Live scoreboard or stadium artwork missing")
-	var field: Control = play.get_node("%RunnerField")
+	var spectator: Control = play.get_node("%Spectator")
+	var log_toggle: Button = spectator.get_node("%LogToggle")
+	var log_panel: Control = spectator.get_node("%LogPanel")
+	_check(not log_panel.visible, "Spectator log was expanded by default")
+	log_toggle.button_pressed = true
+	_check(log_panel.visible and log_toggle.text.contains("접기"), "Spectator log did not expand")
+	log_toggle.button_pressed = false
+	_check(not log_panel.visible, "Spectator log did not collapse")
+	var field: Control = spectator.get_node("%RunnerField")
 	_check(field._base_points.size() == 4 and field._fielders.size() == 9, "Wide dome field anchors missing")
 	for speed_index in 3:
 		play.get_node("%Speed").select(speed_index)
@@ -238,8 +246,8 @@ func _run() -> void:
 			await process_frame
 			await process_frame
 			_check_buttons(play, ["%Auto", "%PauseResume", "%Next", "%Finish", "%Speed", "%Back"])
-			var card: Control = play.get_node("%BatterCard")
-			var body: Control = play.get_node("%Body")
+			var card: Control = play.get_node("%Spectator").get_node("%BatterCard")
+			var body: Control = play.get_node("%Spectator")
 			_check(body.get_global_rect().encloses(card.get_global_rect()), "Active card clipped in auto layout")
 
 	if not _capture_dir.is_empty():
@@ -282,7 +290,17 @@ func _run() -> void:
 		_check(direct.get_node("%MatchContext").is_visible_in_tree() and direct.get_node("%LiveRunners").visible,
 			"Direct scoreboard lost the live match snapshot")
 		await process_frame
+		_check(direct.scene_file_path.ends_with("/direct_match.tscn"), "Practice scene was reused for live batting")
 		_check_buttons(direct, ["%Swing", "%Next", "%Pause", "%AutoContinue", "%Back"])
+		if _capture_dir.is_empty():
+			var before_size := root.size
+			root.size = Vector2i(720, 1280)
+			await process_frame
+			await process_frame
+			var field_share: float = direct.get_node("%Field").size.y / direct.size.y
+			_check(field_share >= .60 and field_share <= .70, "Direct field must occupy 60–70% of the 720×1280 layout")
+			root.size = before_size
+			await _check_clubhouse_layout(direct, ["%Swing", "%Next", "%Pause", "%AutoContinue", "%Back"])
 		await _capture("10-direct-match", 0.58)
 		direct.get_node("%Back").pressed.emit()
 	play.get_node("%Back").pressed.emit()
@@ -297,7 +315,7 @@ func _run() -> void:
 	if not _capture_dir.is_empty():
 		await create_timer(0.85).timeout
 	if _failures == 0:
-		print("PB-UX-001 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
+		print("PB-UX-002 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
 	quit(1 if _failures else 0)
 
 

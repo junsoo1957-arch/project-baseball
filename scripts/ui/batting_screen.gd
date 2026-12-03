@@ -1,5 +1,7 @@
 extends MarginContainer
 
+const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
+const Clubhouse := preload("res://scripts/ui/clubhouse_theme.gd")
 const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -15,6 +17,8 @@ const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Effect = preload("res://scripts/ui/batting_effect.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
+
+@export var live_only := false
 
 var clock: Callable = Time.get_ticks_usec
 var _ticket: Dictionary = {}
@@ -39,34 +43,44 @@ var _focus_lost := false
 
 
 func _ready() -> void:
-	Arcade.panel(%Dashboard)
-	Arcade.button(%Swing, "blue", preload("res://assets/ui/arcade/bat.svg"))
-	Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
-	Arcade.button(%Next, "navy")
-	Arcade.button(%Pause, "navy")
-	Arcade.button(%Back, "navy")
-	Arcade.button(%AutoContinue, "violet", preload("res://assets/ui/arcade/field.svg"))
-	for duration in [0, 45]:
-		%HitstopChoice.add_item(tr("Hitstop %d ms") % duration)
-		%HitstopChoice.set_item_metadata(%HitstopChoice.item_count - 1, duration)
-	%HitstopChoice.select(0)
-	for type in ["random"] + Practice.PITCH_TYPES:
-		%Pitch.add_item(tr("RANDOM PITCH") if type == "random" else tr(type.to_upper()))
-		%Pitch.set_item_metadata(%Pitch.item_count - 1, type)
-	for level in Practice.DIFFICULTIES:
-		%Difficulty.add_item(tr(level.capitalize()))
-		%Difficulty.set_item_metadata(%Difficulty.item_count - 1, level)
-	%Difficulty.select(1)
+	if live_only:
+		for panel in [%Dashboard, %ActionDeck, %PitchBadge, %ResultBadge]:
+			panel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER, 13))
+		Clubhouse.button(%Swing, "Primary", preload("res://art/r5/icons/match.png"))
+		Clubhouse.button(%AutoContinue, "Secondary")
+		for control in [%Next, %Pause, %Back]:
+			Clubhouse.button(control)
+		%Swing.add_theme_font_override("font", Tokens.title_font(%Swing.get_theme_default_font()))
+	else:
+		Arcade.panel(%Dashboard)
+		Arcade.button(%Swing, "blue", preload("res://assets/ui/arcade/bat.svg"))
+		Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
+		Arcade.button(%Next, "navy")
+		Arcade.button(%Pause, "navy")
+		Arcade.button(%Back, "navy")
+		Arcade.button(%AutoContinue, "violet", preload("res://assets/ui/arcade/field.svg"))
+		for duration in [0, 45]:
+			%HitstopChoice.add_item(tr("Hitstop %d ms") % duration)
+			%HitstopChoice.set_item_metadata(%HitstopChoice.item_count - 1, duration)
+		%HitstopChoice.select(0)
+		for type in ["random"] + Practice.PITCH_TYPES:
+			%Pitch.add_item(tr("RANDOM PITCH") if type == "random" else tr(type.to_upper()))
+			%Pitch.set_item_metadata(%Pitch.item_count - 1, type)
+		for level in Practice.DIFFICULTIES:
+			%Difficulty.add_item(tr(level.capitalize()))
+			%Difficulty.set_item_metadata(%Difficulty.item_count - 1, level)
+		%Difficulty.select(1)
 	%Swing.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	_effect = Effect.new()
 	_effect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	%Field.add_child(_effect)
 	batting_effect.connect(_show_contact)
-	for label in Stadium.LABELS:
-		%StadiumChoice.add_item(tr(label))
-	%StadiumChoice.item_selected.connect(_select_stadium)
-	for id in Effect.IDS:
-		%Preset.add_item(tr(id))
+	if not live_only:
+		for label in Stadium.LABELS:
+			%StadiumChoice.add_item(tr(label))
+		%StadiumChoice.item_selected.connect(_select_stadium)
+		for id in Effect.IDS:
+			%Preset.add_item(tr(id))
 	set_process(false)
 
 
@@ -99,18 +113,24 @@ func setup_match(request: Dictionary) -> bool:
 		return false
 	var snapshot: Dictionary = request["match_state"]
 	_match_outs = snapshot["outs"]
-	%Title.text = tr("LIVE BATTING")
-	%MatchContext.text = tr("INNING %d %s · %d OUT\nAWAY %d : HOME %d · %s") % [
-		snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
-		snapshot["outs"], snapshot["away_score"], snapshot["home_score"], tr(str(request["tactic"]).to_upper())]
+	if live_only:
+		%AwayScore.text = str(snapshot["away_score"])
+		%HomeScore.text = str(snapshot["home_score"])
+		%MatchContext.text = tr("Inning %d · %s") % [snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM")]
+	else:
+		%Title.text = tr("LIVE BATTING")
+		%MatchContext.text = tr("INNING %d %s · %d OUT\nAWAY %d : HOME %d · %s") % [
+			snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
+			snapshot["outs"], snapshot["away_score"], snapshot["home_score"], tr(str(request["tactic"]).to_upper())]
 	%LiveRunners.show_snapshot(snapshot["match_id"], 0, snapshot["bases"], snapshot.get("runner_labels", {}))
 	%LiveRunners.show()
 	%MatchContext.show()
 	%Players.text = "%s  vs  %s" % [tr(request["batter_name"]), tr(request["pitcher_name"])]
-	%Stats.hide()
+	if not live_only:
+		%Stats.hide()
+		%Setup.hide()
 	%Back.text = tr("CANCEL BATTING")
 	%AutoContinue.show()
-	%Setup.hide()
 	%Play.show()
 	_next()
 	return true
@@ -155,7 +175,11 @@ func _next() -> void:
 	_effect.clear()
 	_pitch_start = int(clock.call())
 	%Message.remove_theme_color_override("font_color")
-	%Message.text = tr("%s · Pitcher preparing") % tr(_game.pitch["type"].to_upper())
+	if live_only:
+		%ResultBadge.hide()
+		%PitchReadout.text = tr(_game.pitch["type"].to_upper()) + "\n" + tr("Pitch preparing")
+	else:
+		%Message.text = tr("%s · Pitcher preparing") % tr(_game.pitch["type"].to_upper())
 	_render(0.0, 0.0)
 	set_process(true)
 
@@ -209,7 +233,10 @@ func _record(now: int) -> void:
 	if not timing.is_empty():
 		result_text = "%s · %s" % [_label(timing), result_text]
 	%Message.text = result_text
-	_update_stats()
+	if live_only:
+		%ResultBadge.show()
+	else:
+		_update_stats()
 	batting_effect.emit({"kind": kind, "timing": timing, "outcome": outcome,
 		"contact_at": pitch_result.get("contact_at", Vector2.ZERO), "ticket": _ticket.duplicate()})
 	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
@@ -231,9 +258,14 @@ func _render(elapsed: float, feedback: float) -> void:
 		indicators.append(_count_lights("O", _match_outs, 3, "#ff9f99"))
 	%Count.text = "   ".join(indicators)
 	%Count.accessibility_name = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
+	if _match_outs >= 0:
+		%Count.accessibility_name += " · " + tr("Outs: %d") % _match_outs
 	if flying:
-		%Message.remove_theme_color_override("font_color")
-		%Message.text = tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
+		if live_only:
+			%PitchReadout.text = "%s\n%d km/h" % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
+		else:
+			%Message.remove_theme_color_override("font_color")
+			%Message.text = tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
 	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()
 	%Field.visual_shake = _effect.shake()
 	%Field.visual_zoom = _effect.camera_scale()
@@ -306,6 +338,8 @@ func _auto_continue() -> void:
 
 func show_result_error(message: String) -> void:
 	%Message.text = message
+	if live_only:
+		%ResultBadge.show()
 
 
 func _back() -> void:

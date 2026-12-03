@@ -13,6 +13,8 @@ const RELEASE := Vector2(.53, .28)
 const LINE := Color("#fff0ca")
 const INK := Color("#142331")
 
+@export var live_framing := false
+
 var stadium_index := 0
 var hitstop_ms := 0
 var _batter_track := Motion.get_track("batter")
@@ -139,7 +141,7 @@ func _draw_players() -> void:
 		return
 	var animation := Batter.playback_time(_swing_time, _active_hitstop()) if _swing_time >= 0.0 else -1.0
 	var index := Batter.frame_index(_batter_track, _impact_index, animation, seconds_to_plate)
-	var scale := size.y * .00110
+	var scale := minf(size.y, size.x * 1.42) * .00113 if live_framing else size.y * .00110
 	var region := Batter.sprite_rect(_batter_track, index, _impact_index, _crossing(), target, scale, animation)
 	var pivot: Vector2 = region.position + _batter_track[index]["origin"] * scale
 	_shadow(pivot, Vector2(97, 12) * scale, .24)

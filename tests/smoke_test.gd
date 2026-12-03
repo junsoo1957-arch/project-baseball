@@ -228,9 +228,9 @@ func _run() -> void:
 		printerr("Auto play did not start a single 4× timer.")
 		quit(1)
 		return
-	var before_tick: String = screen.get_node("%Log").text
+	var before_tick: String = screen.get_node("%Spectator").get_node("%Log").text
 	await timer.timeout
-	if screen.get_node("%Log").text == before_tick:
+	if screen.get_node("%Spectator").get_node("%Log").text == before_tick:
 		printerr("Timer did not advance the match.")
 		quit(1)
 		return
@@ -242,13 +242,13 @@ func _run() -> void:
 		return
 	change.get_popup().id_pressed.emit(2)
 	if "HOME POWER / AWAY BALANCED" not in screen.get_node("%TacticsStatus").text \
-			or "HOME TACTICS · CONTACT → POWER" not in screen.get_node("%Log").text:
+			or "HOME TACTICS · CONTACT → POWER" not in screen.get_node("%Spectator").get_node("%Log").text:
 		printerr("Paused tactic or log did not update.")
 		quit(1)
 		return
-	var paused_log: String = screen.get_node("%Log").text
+	var paused_log: String = screen.get_node("%Spectator").get_node("%Log").text
 	await create_timer(0.22).timeout
-	if not timer.is_stopped() or phase.text != "Paused" or screen.get_node("%Log").text != paused_log:
+	if not timer.is_stopped() or phase.text != "Paused" or screen.get_node("%Spectator").get_node("%Log").text != paused_log:
 		printerr("Paused match kept advancing.")
 		quit(1)
 		return

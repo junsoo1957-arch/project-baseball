@@ -1,8 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/play_match_screen.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/ui/runner_field.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/match/spectator_view.tscn" id="2"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="4"]
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest_away.svg" id="5"]
@@ -13,10 +12,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 10
 script = ExtResource("1")
 
 [node name="PlayTimer" type="Timer" parent="."]
@@ -80,6 +79,11 @@ theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 horizontal_alignment = 1
 
+[node name="Spectator" parent="Layout" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
 [node name="Body" type="ScrollContainer" parent="Layout"]
 layout_mode = 2
 unique_name_in_owner = true
@@ -97,66 +101,6 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 24
-
-[node name="Live" type="VBoxContainer" parent="Layout/Body/Content"]
-visible = false
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_constants/separation = 12
-
-[node name="Situation" type="Label" parent="Layout/Body/Content/Live"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 29
-autowrap_mode = 3
-horizontal_alignment = 1
-
-[node name="Participants" type="HBoxContainer" parent="Layout/Body/Content/Live"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="BatterCard" type="PanelContainer" parent="Layout/Body/Content/Live/Participants"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("2")
-compact = true
-
-[node name="PitcherCard" type="PanelContainer" parent="Layout/Body/Content/Live/Participants"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("2")
-compact = true
-
-[node name="RunnerField" type="Control" parent="Layout/Body/Content/Live"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 280)
-layout_mode = 2
-clip_contents = true
-script = ExtResource("3")
-stadium_view = true
-
-[node name="PlayHighlight" type="Label" parent="Layout/Body/Content/Live"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 28
-
-[node name="LogHeading" type="Label" parent="Layout/Body/Content/Live"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 17
-autowrap_mode = 3
-text = "RECENT PLAYS"
-
-[node name="Log" type="Label" parent="Layout/Body/Content/Live"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 17
-autowrap_mode = 3
 
 [node name="EarlierInnings" type="Label" parent="Layout/Body/Content"]
 unique_name_in_owner = true
@@ -289,18 +233,14 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 text = "FINISH MATCH"
 
-[node name="Options" type="HBoxContainer" parent="Layout/LiveControls"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Speed" type="OptionButton" parent="Layout/LiveControls/Options"]
+[node name="Speed" type="OptionButton" parent="Layout/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 
-[node name="ChangeTactics" type="MenuButton" parent="Layout/LiveControls/Options"]
+[node name="ChangeTactics" type="MenuButton" parent="Layout/LiveControls/Step"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -368,7 +308,7 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/LiveControls/Pace/PauseResume" to="." method="_pause_resume"]
 [connection signal="pressed" from="Layout/LiveControls/Step/Next" to="." method="_next"]
 [connection signal="pressed" from="Layout/LiveControls/Step/Finish" to="." method="_finish"]
-[connection signal="item_selected" from="Layout/LiveControls/Options/Speed" to="." method="_set_speed"]
+[connection signal="item_selected" from="Layout/LiveControls/Pace/Speed" to="." method="_set_speed"]
 [connection signal="pressed" from="Layout/Start" to="." method="_start"]
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
 

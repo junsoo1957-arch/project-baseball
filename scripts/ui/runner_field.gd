@@ -13,6 +13,7 @@ const DIRT := Color("#b98357")
 const CHALK := Color("#fcddae")
 const INK := Color("#132339")
 @export var stadium_view := false
+@export var immersive := false
 
 var _base_points := PackedVector2Array(BASE_POINTS)
 var _fielders: Dictionary = {}
@@ -43,7 +44,7 @@ func _ready() -> void:
 
 
 func _fit_stadium() -> void:
-	if stadium_view:
+	if stadium_view and not immersive:
 		custom_minimum_size.y = size.x * STADIUM.get_height() / STADIUM.get_width()
 	queue_redraw()
 
@@ -119,13 +120,17 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var field := Rect2(Vector2.ZERO, size)
 	if stadium_view:
-		var fit := STADIUM.get_size() * minf(size.x / STADIUM.get_width(), size.y / STADIUM.get_height())
+		var visible_width := .82 if immersive else 1.0
+		var fit := STADIUM.get_size() * minf(size.x / (STADIUM.get_width() * visible_width), size.y / STADIUM.get_height())
 		field = Rect2((size - fit) * .5, fit)
 	var diamond := PackedVector2Array()
 	for base in _base_points:
 		diamond.append(field.position + base * field.size)
 	if stadium_view:
 		draw_rect(Rect2(Vector2.ZERO, size), INK)
+		if immersive:
+			var backdrop := STADIUM.get_size() * maxf(size.x / STADIUM.get_width(), size.y / STADIUM.get_height())
+			draw_texture_rect(STADIUM, Rect2((size - backdrop) * .5, backdrop), false, Color("#3a5271"))
 		draw_texture_rect(STADIUM, field, false)
 		var reaction_progress := clampf(_seconds / maxf(_duration, .001), 0.0, 1.0)
 		var destination: String = _reaction.get("position", "")
@@ -134,10 +139,11 @@ func _draw() -> void:
 			if position == destination and _reaction["outcome"] != "home_run":
 				anchor += Vector2((anchor.x - .5) * .16, -.055) * sin(reaction_progress * PI)
 			var point := field.position + anchor * field.size
-			var icon_size := clampf(field.size.x * .038, 13.0, 25.0)
+			var icon_size := clampf(field.size.x * (.049 if immersive else .038), 13.0, 40.0 if immersive else 25.0)
 			draw_texture_rect(FIELDER, Rect2(point - Vector2(icon_size / 2, icon_size), Vector2.ONE * icon_size), false)
-			draw_string_outline(get_theme_default_font(), point + Vector2(-9, 8), position, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, INK)
-			draw_string(get_theme_default_font(), point + Vector2(-9, 8), position, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
+			var type_size := 12 if immersive else 9
+			draw_string_outline(get_theme_default_font(), point + Vector2(-9, 8), position, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size, 4, INK)
+			draw_string(get_theme_default_font(), point + Vector2(-9, 8), position, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size, Color.WHITE)
 		if not destination.is_empty():
 			var landing: Vector2 = _fielders[destination]
 			if _reaction["outcome"] == "home_run":
@@ -193,7 +199,7 @@ func _draw() -> void:
 func _runner(at: Vector2, id: String, left := false, step := 0.0) -> void:
 	var radius := clampf(size.y * .061, 7.0, 15.0)
 	if stadium_view:
-		var extent := Vector2(35, 35)
+		var extent := Vector2.ONE * (47 if immersive else 35)
 		var offset := Vector2(-extent.x * .5, -extent.y + step)
 		var region := Rect2(at + offset, extent)
 		if left:
