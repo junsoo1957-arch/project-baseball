@@ -1,0 +1,96 @@
+{
+  "status": "prototype_only",
+  "canvas": [
+    512,
+    512
+  ],
+  "coordinate_origin": "top_left",
+  "ground_anchor_nominal": [
+    256,
+    448
+  ],
+  "frames": [
+    {
+      "texture": "set.png",
+      "duration_ms": 160,
+      "alpha_bbox": [
+        170,
+        49,
+        361,
+        451
+      ],
+      "event": null,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "left_foot": null,
+      "right_foot": null,
+      "pitch_hand": null,
+      "bat_contact": null
+    },
+    {
+      "texture": "leg_lift.png",
+      "duration_ms": 160,
+      "alpha_bbox": [
+        170,
+        44,
+        380,
+        450
+      ],
+      "event": null,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "left_foot": null,
+      "right_foot": null,
+      "pitch_hand": null,
+      "bat_contact": null
+    },
+    {
+      "texture": "follow_candidate.png",
+      "duration_ms": 140,
+      "alpha_bbox": [
+        151,
+        49,
+        412,
+        448
+      ],
+      "event": null,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "left_foot": null,
+      "right_foot": null,
+      "pitch_hand": null,
+      "bat_contact": null
+    },
+    {
+      "texture": "recover.png",
+      "duration_ms": 180,
+      "alpha_bbox": [
+        161,
+        55,
+        373,
+        449
+      ],
+      "event": null,
+      "ground_anchor": [
+        256,
+        448
+      ],
+      "left_foot": null,
+      "right_foot": null,
+      "pitch_hand": null,
+      "bat_contact": null
+    }
+  ],
+  "missing": [
+    "stride",
+    "overhand release",
+    "verified pitch_hand coordinate"
+  ],
+  "note": "Preview timings only. Do not bind gameplay timing to these values."
+}
