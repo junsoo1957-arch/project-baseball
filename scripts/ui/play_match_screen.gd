@@ -150,6 +150,8 @@ func _change_tactic(index: int) -> void:
 
 
 func _set_speed(index: int) -> void:
+	if _finishing:
+		return
 	if index >= 0 and index < SPEEDS.size() and _game.set_speed(SPEEDS[index]):
 		if _game.speed == 4:
 			_view.clear_motion()
@@ -184,19 +186,40 @@ func _finish() -> void:
 		return
 	_timer.stop()
 	_finishing = true
-	set_process(true)
 	_update_controls()
+	_render_offer()
+	set_process(true)
 
 
 func _process(_delta: float) -> void:
-	var deadline := Time.get_ticks_usec() + FAST_FINISH_BUDGET_USEC
-	while _game.is_active() and Time.get_ticks_usec() < deadline:
-		if not _game.next_at_bat():
-			break
-	if not _game.is_active():
-		_finishing = false
-		_game.stop_fast_finish()
+	if not _finishing:
 		set_process(false)
+		return
+	if _blocked() or not is_visible_in_tree():
+		_suspend_match_ui()
+		return
+	var deadline := Time.get_ticks_usec() + FAST_FINISH_BUDGET_USEC
+	var steps := 0
+	while _game.is_active() and steps < 16 and Time.get_ticks_usec() < deadline:
+		var before: int = _game.plate_appearances
+		if not _game.next_at_bat() or _game.plate_appearances <= before:
+			var stalled: bool = _game.is_active()
+			_end_fast_finish()
+			if stalled:
+				%Phase.text = "경기 진행이 중단되었습니다. 경기 완료를 다시 시도하세요."
+				push_warning("Fast finish stopped: no plate appearance progress.")
+			return
+		steps += 1
+	if not _game.is_active():
+		_end_fast_finish()
+	else:
+		%Phase.text = "경기 완료 처리 중 (%d PA)" % _game.plate_appearances
+
+
+func _end_fast_finish() -> void:
+	_finishing = false
+	_game.stop_fast_finish()
+	set_process(false)
 	_refresh()
 
 
@@ -211,6 +234,8 @@ func _stop_when_hidden() -> void:
 
 
 func _back() -> void:
+	if _finishing:
+		return
 	_timer.stop()
 	hide()
 	back_requested.emit()
@@ -351,6 +376,10 @@ func _update_controls() -> void:
 	%PauseResume.text = tr("RESUME") if _game.phase == AutoMatch.Phase.PAUSED else tr("PAUSE")
 	%Next.disabled = _finishing or not active or autoplay
 	%Finish.disabled = _finishing or not active
+	%OfferFinish.disabled = _finishing or not active
+	%AutoContinue.disabled = _finishing or not active
+	%Back.disabled = _finishing
+	%Speed.disabled = _finishing
 	%ChangeTactics.disabled = _finishing or _game.phase != AutoMatch.Phase.PAUSED
 	%Phase.text = Presentation.status(_game.error_text) if _game.phase == AutoMatch.Phase.ERROR else tr(PHASE_LABELS[_game.phase])
 	if _finishing:
@@ -393,8 +422,8 @@ func _suspend_match_ui() -> void:
 
 func _render_offer() -> void:
 	var offer := _game.pending_offer()
-	%Offer.visible = not offer.is_empty()
-	if offer.is_empty():
+	%Offer.visible = not _finishing and not offer.is_empty()
+	if _finishing or offer.is_empty():
 		return
 	%TakeControl.disabled = not offer["can_take"]
 	var before := _game.state()
