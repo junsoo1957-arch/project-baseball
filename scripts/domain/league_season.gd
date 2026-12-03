@@ -153,7 +153,12 @@ func player_records() -> Array:
 			row["avg"] = float(stats["hits"]) / stats["at_bats"] if stats["at_bats"] > 0 else null
 		else:
 			row["ra9"] = 27.0 * stats["runs_allowed"] / stats["outs_recorded"] if stats["outs_recorded"] > 0 else null
-	return totals.values()
+	var rows: Array = totals.values()
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["club_id"] != b["club_id"]:
+			return a["club_id"] < b["club_id"]
+		return a["card_instance_id"] < b["card_instance_id"])
+	return rows
 
 func export_data() -> Dictionary:
 	return {"schema_version": 1, "season_id": _id, "clubs": _clubs.duplicate(true), "schedule": _schedule.duplicate(true), "results": _results.duplicate(true)}
@@ -170,8 +175,23 @@ func restore(data: Dictionary) -> bool:
 	if cycles != floor(cycles) or cycles < 1 or cycles > 10:
 		return false
 	var candidate = get_script().new()
-	if not candidate.setup(data["season_id"], clubs, int(cycles)) or candidate.fixtures() != data["schedule"]:
+	if not candidate.setup(data["season_id"], clubs, int(cycles)):
 		return false
+	var expected: Array = candidate.fixtures()
+	var saved: Array = data["schedule"]
+	if expected.size() != saved.size():
+		return false
+	for i in range(expected.size()):
+		var item: Variant = saved[i]
+		if item is not Dictionary:
+			return false
+		if not _count(item.get("day")):
+			return false
+		if int(item["day"]) != expected[i]["day"]:
+			return false
+		for key in ["id", "home", "away"]:
+			if item.get(key) != expected[i][key]:
+				return false
 	var results: Dictionary = data["results"]
 	for fixture in candidate.fixtures():
 		var id: String = fixture["id"]
