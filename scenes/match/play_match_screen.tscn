@@ -1,8 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/play_match_screen.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/runner_field.gd" id="3"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/club_crest_away.svg" id="5"]
 
 [node name="PlayMatchScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -33,13 +36,35 @@ theme_type_variation = &"ScorePanel"
 [node name="ScoreStack" type="VBoxContainer" parent="Layout/ScoreBoard"]
 layout_mode = 2
 
-[node name="Score" type="Label" parent="Layout/ScoreBoard/ScoreStack"]
+[node name="ScoreLine" type="HBoxContainer" parent="Layout/ScoreBoard/ScoreStack"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AwayCrest" type="TextureRect" parent="Layout/ScoreBoard/ScoreStack/ScoreLine"]
+layout_mode = 2
+custom_minimum_size = Vector2(49, 49)
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Score" type="Label" parent="Layout/ScoreBoard/ScoreStack/ScoreLine"]
 theme_override_colors/font_color = Color(0.85, 1, 0.73, 1)
 layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 horizontal_alignment = 1
+
+[node name="HomeCrest" type="TextureRect" parent="Layout/ScoreBoard/ScoreStack/ScoreLine"]
+layout_mode = 2
+custom_minimum_size = Vector2(49, 49)
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Innings" type="GridContainer" parent="Layout/ScoreBoard/ScoreStack"]
 unique_name_in_owner = true
@@ -112,17 +137,25 @@ clip_contents = true
 script = ExtResource("3")
 stadium_view = true
 
+[node name="PlayHighlight" type="Label" parent="Layout/Body/Content/Live"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 28
+
 [node name="LogHeading" type="Label" parent="Layout/Body/Content/Live"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
 text = "RECENT PLAYS"
 
 [node name="Log" type="Label" parent="Layout/Body/Content/Live"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
 
 [node name="EarlierInnings" type="Label" parent="Layout/Body/Content"]

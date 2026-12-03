@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 INFO = "data/ui/android_build.json"
 PACKAGE = "com.junsoo1957arch.projectbaseball"
 ART = [
+    "assets/characters/sd_diamond_runner.svg",
+    "assets/ui/club_crest_away.svg",
     *(f"assets/characters/r3/{role}/{pose}.png"
       for role, poses in (
           ("batter", ("ready", "load_candidate", "contact_candidate", "follow_candidate")),

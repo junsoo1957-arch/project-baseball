@@ -31,6 +31,7 @@ var _effect: Effect
 var _preview_only := false
 
 var _paused_at := -1
+var _match_outs := -1
 var _recorded := false
 var _leaving := false
 var _app_suspended := false
@@ -97,6 +98,7 @@ func setup_match(request: Dictionary) -> bool:
 	if not _new_appearance():
 		return false
 	var snapshot: Dictionary = request["match_state"]
+	_match_outs = snapshot["outs"]
 	%Title.text = tr("LIVE BATTING")
 	%MatchContext.text = tr("INNING %d %s · %d OUT\nAWAY %d : HOME %d · %s") % [
 		snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM"),
@@ -152,6 +154,7 @@ func _next() -> void:
 	_recorded = false
 	_effect.clear()
 	_pitch_start = int(clock.call())
+	%Message.remove_theme_color_override("font_color")
 	%Message.text = tr("%s · Pitcher preparing") % tr(_game.pitch["type"].to_upper())
 	_render(0.0, 0.0)
 	set_process(true)
@@ -173,8 +176,7 @@ func _swing() -> void:
 		return
 	var now := int(clock.call())
 	var elapsed := _seconds(now - _pitch_start)
-	if _game.swing(elapsed) and _game.last["kind"] == "swinging_strike":
-		Presentation.current().play("swing")
+	_game.swing(elapsed)
 	_record(now)
 	_render(elapsed, 0.0)
 
@@ -188,6 +190,10 @@ func _record(now: int) -> void:
 	var timing: String = pitch_result["timing"]
 	var kind: String = pitch_result["kind"]
 	var outcome: String = pitch_result["outcome"]
+	if kind == "swinging_strike":
+		Presentation.current().play("miss")
+	var highlight := Color("#ffd175") if outcome == "home_run" else Color("#ffac92") if kind in ["foul", "swinging_strike"] or outcome == "strikeout" else Color("#a3f4cf") if outcome in ["single", "double", "triple"] else Color.WHITE
+	%Message.add_theme_color_override("font_color", highlight)
 	_stats["pitches"] += 1
 	_stats["swings"] += int(not timing.is_empty())
 	_stats["misses"] += int(kind == "swinging_strike")
@@ -218,16 +224,25 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Next.visible = _ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE
 	%Next.disabled = not _recorded or _paused_at >= 0
 	%Next.text = tr("NEXT AT BAT") if _game.phase == Practice.Phase.COMPLETE else tr("NEXT PITCH")
-	%Count.text = "B  %s%s    S  %s%s" % [
-		"●".repeat(_game.balls), "○".repeat(maxi(0, 4 - _game.balls)),
-		"●".repeat(_game.strikes), "○".repeat(maxi(0, 3 - _game.strikes))]
+	var indicators := PackedStringArray([
+		_count_lights("B", _game.balls, 4, "#72efad"),
+		_count_lights("S", _game.strikes, 3, "#ffd56f")])
+	if _match_outs >= 0:
+		indicators.append(_count_lights("O", _match_outs, 3, "#ff9f99"))
+	%Count.text = "   ".join(indicators)
 	%Count.accessibility_name = tr("%d BALL  ·  %d STRIKE") % [_game.balls, _game.strikes]
 	if flying:
+		%Message.remove_theme_color_override("font_color")
 		%Message.text = tr("%s · %d km/h") % [tr(_game.pitch["type"].to_upper()), _game.pitch["speed_kmh"]]
 	var animate_swing: bool = _recorded and not _game.last["timing"].is_empty()
 	%Field.visual_shake = _effect.shake()
 	%Field.visual_zoom = _effect.camera_scale()
 	%Field.render(_game, elapsed, feedback, feedback if animate_swing else -1.0)
+
+
+static func _count_lights(key: String, count: int, maximum: int, tint: String) -> String:
+	return "[color=%s]%s %s[/color][color=#93a9c4]%s[/color]" % [
+		tint, key, "●".repeat(count), "○".repeat(maxi(0, maximum - count))]
 
 
 func _update_stats() -> void:

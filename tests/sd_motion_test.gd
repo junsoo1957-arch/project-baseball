@@ -5,6 +5,7 @@ const Motion = preload("res://scripts/ui/motion_track.gd")
 const Batter = preload("res://scripts/ui/batter_sprite.gd")
 const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
+const Trajectory = preload("res://scripts/ui/batted_trajectory.gd")
 const RunnerField = preload("res://scripts/ui/runner_field.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
@@ -20,9 +21,36 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_rig()
 	_test_scorebook()
+	_test_presentation_reactions()
 	if _failures == 0:
 		print("PB-017C pitcher joints, nine sprite frames, stadium anchors, coincident contact/release, eight base states, scoring routes and LOB passed.")
 	quit(1 if _failures else 0)
+
+
+func _test_presentation_reactions() -> void:
+	var view := Vector2(720, 650)
+	var foul := Trajectory.profile("foul")
+	_check(Field.track_ball(view, 0.0, foul) == Vector2.ZERO
+		and Field.track_ball(view, 1.0, foul) == Vector2.ZERO,
+		"Camera was displaced at contact or after the play")
+	var shift := Field.track_ball(view, .27, foul)
+	_check(shift.x < 0.0 and absf(shift.x) <= view.x * .10,
+		"Camera did not track a right-field foul within the framing limit")
+	var field := RunnerField.new()
+	field.stadium_view = true
+	root.add_child(field)
+	var empty := PackedStringArray(["", "", ""])
+	var occupied := PackedStringArray(["batter", "", ""])
+	var event := {"outcome": "single", "batter_id": "batter", "inning": 1,
+		"bases_before": empty, "bases_after": occupied}
+	field.show_snapshot("r4", 0, empty, {})
+	field.show_snapshot("r4", 1, occupied, {}, event, .3)
+	_check(field._reaction.get("position", "") in ["LF", "CF", "RF"] and field._bases == occupied,
+		"A committed hit did not trigger a cosmetic outfield reaction")
+	field.show_snapshot("r4", 3, empty, {}, event, 0.0)
+	_check(field._reaction.is_empty() and field._motion.is_empty() and field._bases == empty,
+		"An instant snapshot retained a stale play animation")
+	field.free()
 
 
 func _test_rig() -> void:

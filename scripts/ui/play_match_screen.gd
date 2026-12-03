@@ -252,11 +252,18 @@ func _refresh() -> void:
 	var half := tr("TOP") if state["half"] == Match.Half.TOP else tr("BOTTOM")
 	%Situation.text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
 	var lines := PackedStringArray()
-	for event in _game.recent_events():
+	%PlayHighlight.hide()
+	for event in _game.recent_events().slice(0, 3):
 		if event.get("kind") == "tactics":
 			var team := tr("HOME") if event["side"] == Match.TeamSide.HOME else tr("AWAY")
 			lines.append(tr("%s TACTICS · %s → %s") % [team, tr(event["from"].to_upper()), tr(event["to"].to_upper())])
 			continue
+		if not %PlayHighlight.visible and event["outcome"] in ["single", "double", "triple", "home_run", "strikeout"]:
+			var key: String = event["outcome"]
+			%PlayHighlight.text = tr(key.capitalize())
+			%PlayHighlight.add_theme_color_override("font_color",
+				Color("#ffc769") if key == "home_run" else (Color("#ff9b9b") if key == "strikeout" else Color("#8fedc8")))
+			%PlayHighlight.show()
 		var short_half := tr("T") if event["half"] == Match.Half.TOP else tr("B")
 		lines.append("%d%s   %s · %s%s" % [
 			event["inning"], short_half, tr(_game.player_name(event["batter_id"])),

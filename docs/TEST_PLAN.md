@@ -364,3 +364,13 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | UI·경기 스냅샷 | 로비 4개 비율 및 자동 경기 720×1280·360×800·340×400 레이아웃, 동일 주자 상태, 카운트·조작·카드 가시성과 프리뷰 저장 격리 확인. |
 | 영상 | Godot Compatibility 720×1280에서 로비·자동 경기·실전 타격·미리보기를 캡처했다. 타자 비교의 1배속·¼배속 영상을 생성했다. |
 | GitHub Actions 고정 서명 및 Android 실기기 | NOT RUN. 실제 설치·터치 및 시각 품질 승인은 별도다. |
+
+## PB-017C-R4 실행 기록
+
+| 검증 | 결과 |
+| --- | --- |
+| Godot 4.7.2 import, `python3 tests/check_project.py`, `actionlint`, `git diff --check` | 통과 |
+| Android CI의 GDScript 실행 목록 | 20개 통과. 기존 저장·경기·성장 회귀 포함. |
+| 신규 연출 검증 | 타구 카메라 시작·복귀 및 최대 오프셋, 확정 안타의 수비 반응, 즉시 결과에서 이전 애니메이션 정리. 기존 테스트의 투구 릴리스·접촉 좌표 및 주자 경로 검증 유지. |
+| Godot 표시 | 720×1280 전체 및 540×720 팝업형 창을 사용했다. 촬영은 정상 시간 간격의 투구·스윙 및 자동 경기 UI 프레임으로 기록했다. |
+| GitHub Actions 고정 서명 및 Android 실기기 | NOT RUN. 실제 터치·진동·최종 시각 품질은 실기기 검수 대상이다. |

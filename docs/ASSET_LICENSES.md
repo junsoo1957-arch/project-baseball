@@ -31,3 +31,8 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 - `assets/characters/r3/`의 후보 PNG는 사용자 제공 GitHub `art-assets-r3` 리비전 `26cd803d6ef7877f8c30244be86965e30593dfed`의 원본이다. 타자는 Gemini 7576·7578·7580·7581, 투수는 Gemini 7588의 1·2·5·6번 셀에서 추출되었다.
 - 제공된 와이드 돔과 노을 구장은 저장소의 PB-017B 이미지와 바이트 단위로 동일하다. 돔의 자동 경기용 앵커만 새로 측정했다. 참조 보드의 아이콘과 레이아웃은 런타임 이미지로 넣지 않았다.
 - 패키지 안내는 제3자 권리 검토를 대신하지 않는다.
+
+## PB-017C-R4
+
+- `assets/characters/sd_diamond_runner.svg`와 `assets/ui/club_crest_away.svg`는 프로젝트용 원본 벡터 리소스다.
+- 타격과 헛스윙 효과음은 게임 코드에 정의한 합성음이다. R3 후보 원화의 출처와 범위는 위와 같다.

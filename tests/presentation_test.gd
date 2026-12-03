@@ -45,8 +45,8 @@ func _run() -> void:
 
 	main.get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.20-dev")
-		and identity.text.contains("21"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.21-dev")
+		and identity.text.contains("22"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
 	var before_preview := _profile(main)
@@ -256,7 +256,7 @@ func _run() -> void:
 	if not _capture_dir.is_empty():
 		await create_timer(0.85).timeout
 	if _failures == 0:
-		print("PB-017C-R3 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
+		print("PB-017C-R4 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
 	quit(1 if _failures else 0)
 
 

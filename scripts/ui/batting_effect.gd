@@ -12,6 +12,7 @@ var _duration := 0.0
 var _position := Vector2(0.52, 0.65)
 var _grade := ""
 var _home_run := false
+var _result := ""
 
 
 func _ready() -> void:
@@ -25,17 +26,18 @@ func show_contact(event: Dictionary, visual_position: Vector2) -> void:
 		return
 	_grade = event["timing"]
 	_home_run = event["outcome"] == "home_run"
+	_result = event["outcome"] if event["outcome"] in ["single", "double", "triple"] else ("foul" if event["kind"] == "foul" else "")
 	_position = visual_position
 	var selected := "GOLDEN" if preset_id == "DEFAULT" and (_grade == "perfect" or _home_run) else preset_id
 	_profile = _presets[selected]
 	_clock = 0.0
 	_duration = 1.05 if _home_run else (0.70 if _grade == "perfect" else 0.37)
-	var cue := "contact"
+	var cue := "hit" if event["outcome"] in ["single", "double", "triple"] else "contact"
 	if _home_run:
 		cue = "home_run"
-	elif _grade == "perfect":
+	elif cue != "hit" and _grade == "perfect":
 		cue = "perfect"
-	elif _grade in ["early", "late"]:
+	elif cue != "hit" and _grade in ["early", "late"]:
 		cue = "good"
 	Presentation.current().play(cue)
 	Presentation.current().vibrate(38 if _home_run or _grade == "perfect" else 22)
@@ -91,8 +93,10 @@ func _draw() -> void:
 			var ray := Vector2.from_angle(TAU * float(index) / count + 0.21)
 			var point := center + ray * size.x * float(_profile["spread"]) * unit * (0.5 + 0.12 * (index % 5))
 			_draw_particle(point, ray, color, mix)
-	if impact:
-		var text := tr("HOME RUN") if _home_run else tr("PERFECT")
+	if impact or not _result.is_empty():
+		var text := tr("HOME RUN") if _home_run else (tr("PERFECT") if impact else tr(_result.to_upper()))
+		if impact and not _result.is_empty():
+			text += "  ·  " + tr(_result.to_upper())
 		if _home_run and _grade == "perfect":
 			text += "  ·  " + tr("PERFECT")
 		var font := get_theme_default_font()

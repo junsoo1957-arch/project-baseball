@@ -15,9 +15,9 @@ const CREAM := Color("#ffcc82")
 const AUTHOR_RELEASE := Vector2(.530, .280)
 const WINDUP := [
 	[0.0, .000, .000, .00, .491, .365, .470, .359],
-	[.16, -.005, -.004, .16, .476, .348, .474, .347],
+	[.16, -.007, -.007, .24, .476, .348, .474, .347],
 	[.40, -.017, -.018, 1.0, .481, .345, .480, .345],
-	[.60, -.013, -.009, .72, .441, .329, .516, .334],
+	[.60, -.011, -.009, .65, .441, .329, .516, .334],
 	[.76, .002, .000, .10, .435, .280, .532, .353],
 	[.86, .020, .006, .00, .453, .250, .520, .370],
 	[.94, .029, .009, .00, .490, .247, .500, .374],
@@ -71,7 +71,7 @@ static func pitcher_pose(release: Vector2, windup: float, follow: float = -1.0) 
 	var hand := Vector2(p[3], p[4]) + release - AUTHOR_RELEASE
 	var hip := Vector2(.494 + p[0], .373 + p[1])
 	var torso_turn := clampf((p[0] + .015) * 1.2, -.017, .055)
-	var shoulder := hip + Vector2(.003 + torso_turn * .48, -.044)
+	var shoulder := hip + Vector2(.003 + torso_turn * .63, -.044 + maxf(0.0, torso_turn) * .16)
 	var lead_hip := hip + Vector2(.013, 0)
 	var rear_hip := hip - Vector2(.014, 0)
 	var planted := smoothstep(.51, .76, windup) if follow < 0 else 1.0 - smoothstep(.63, 1.0, follow)

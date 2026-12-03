@@ -4,7 +4,8 @@ const LOCALE := "res://data/ui/ko.json"
 const SETTINGS := "user://presentation.cfg"
 const Click = preload("res://assets/audio/bat_contact.wav")
 const SoundBank := {
-	"swing": [150.0, 0.08, -45.0], "contact": [440.0, 0.09, -180.0],
+	"swing": [150.0, 0.08, -45.0], "miss": [225.0, 0.11, -150.0],
+	"hit": [545.0, 0.13, 125.0], "contact": [440.0, 0.09, -180.0],
 	"good": [620.0, 0.14, 160.0], "perfect": [860.0, 0.24, 210.0],
 	"home_run": [355.0, 0.70, 115.0], "pack": [310.0, 0.20, 580.0],
 	"rare": [880.0, 0.42, 50.0], "level": [660.0, 0.25, 340.0],

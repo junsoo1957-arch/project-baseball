@@ -6,7 +6,7 @@ const EMPTY := ["", "", ""]
 const STADIUM := preload("res://assets/stadiums/indoor_wide.webp")
 const DOME_LAYOUT := "res://data/ui/auto_dome_layout.json"
 const FIELDER := preload("res://assets/characters/sd_pitcher_head.svg")
-const RUNNER := preload("res://assets/characters/sd_batter_head.svg")
+const RUNNER := preload("res://assets/characters/sd_diamond_runner.svg")
 const GRASS := Color("#175b49")
 const GRASS_LIGHT := Color("#237559")
 const DIRT := Color("#b98357")
@@ -24,11 +24,13 @@ var _play := -1
 var _motion: Array[Dictionary] = []
 var _seconds := 0.0
 var _duration := 0.0
+var _reaction := {}
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	resized.connect(queue_redraw)
+	resized.connect(_fit_stadium)
+	_fit_stadium()
 	set_process(false)
 	if stadium_view:
 		var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DOME_LAYOUT))
@@ -38,6 +40,22 @@ func _ready() -> void:
 		for position in layout["fielders"]:
 			var point: Array = layout["fielders"][position]
 			_fielders[position] = Vector2(point[0], point[1])
+
+
+func _fit_stadium() -> void:
+	if stadium_view:
+		custom_minimum_size.y = size.x * STADIUM.get_height() / STADIUM.get_width()
+	queue_redraw()
+
+
+static func visual_destination(event: Dictionary) -> String:
+	var side := absi(hash("%s:%s" % [event.get("batter_id", ""), event.get("inning", 0)])) % 3
+	match event.get("outcome", ""):
+		"single", "double", "triple", "home_run":
+			return ["LF", "CF", "RF"][side]
+		"out":
+			return ["3B", "SS", "2B"][side]
+	return ""
 
 
 func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels: Dictionary,
@@ -66,7 +84,10 @@ func _start_motion(event: Dictionary, previous: PackedStringArray, duration: flo
 			_add_route(runner, previous.find(runner), destination)
 	for runner in event.get("scorers", EMPTY):
 		_add_route(runner, previous.find(runner), 3)
-	if _motion.is_empty():
+	var destination := visual_destination(event)
+	if stadium_view and _fielders.has(destination):
+		_reaction = {"position": destination, "outcome": event["outcome"]}
+	if _motion.is_empty() and _reaction.is_empty():
 		return
 	_seconds = 0.0
 	_duration = duration
@@ -82,6 +103,7 @@ func _add_route(runner: String, start: int, destination: int) -> void:
 
 func clear_motion() -> void:
 	_motion.clear()
+	_reaction.clear()
 	set_process(false)
 	queue_redraw()
 
@@ -105,10 +127,25 @@ func _draw() -> void:
 	if stadium_view:
 		draw_rect(Rect2(Vector2.ZERO, size), INK)
 		draw_texture_rect(STADIUM, field, false)
+		var reaction_progress := clampf(_seconds / maxf(_duration, .001), 0.0, 1.0)
+		var destination: String = _reaction.get("position", "")
 		for position in _fielders:
-			var point: Vector2 = field.position + _fielders[position] * field.size
-			var icon_size := clampf(field.size.x * .032, 13.0, 22.0)
+			var anchor: Vector2 = _fielders[position]
+			if position == destination and _reaction["outcome"] != "home_run":
+				anchor += Vector2((anchor.x - .5) * .16, -.055) * sin(reaction_progress * PI)
+			var point := field.position + anchor * field.size
+			var icon_size := clampf(field.size.x * .038, 13.0, 25.0)
 			draw_texture_rect(FIELDER, Rect2(point - Vector2(icon_size / 2, icon_size), Vector2.ONE * icon_size), false)
+			draw_string_outline(get_theme_default_font(), point + Vector2(-9, 8), position, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, INK)
+			draw_string(get_theme_default_font(), point + Vector2(-9, 8), position, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
+		if not destination.is_empty():
+			var landing: Vector2 = _fielders[destination]
+			if _reaction["outcome"] == "home_run":
+				landing.y -= .15
+			var ball := diamond[3].lerp(field.position + landing * field.size, reaction_progress)
+			ball.y -= sin(reaction_progress * PI) * field.size.y * .12
+			draw_circle(ball, 5.0, INK, true, -1, true)
+			draw_circle(ball, 3.4, Color("#fff2c6"), true, -1, true)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, size), GRASS)
 		for stripe in 7:
@@ -144,7 +181,7 @@ func _draw() -> void:
 		var trip := smoothstep(0.0, .83, progress) * (path.size() - 1)
 		var index := mini(floori(trip), path.size() - 2)
 		var at := field.position + path[index].lerp(path[index + 1], trip - index) * field.size
-		_runner(at, route["id"])
+		_runner(at, route["id"], path[index + 1].x < path[index].x, sin(trip * 21.0) * 3.0)
 		if route["to"] == 3 and progress >= .74:
 			draw_arc(diamond[3], 8.0 + (progress - .74) * 65, 0, TAU, 30, CHALK, 3.0, true)
 	for index in 3:
@@ -153,11 +190,16 @@ func _draw() -> void:
 			_runner(diamond[index], runner)
 
 
-func _runner(at: Vector2, id: String) -> void:
+func _runner(at: Vector2, id: String, left := false, step := 0.0) -> void:
 	var radius := clampf(size.y * .061, 7.0, 15.0)
 	if stadium_view:
-		draw_texture_rect(RUNNER, Rect2(at - Vector2(18, 38), Vector2(36, 36)), false)
-		at += Vector2(0, 7)
+		var extent := Vector2(35, 35)
+		var offset := Vector2(-extent.x * .5, -extent.y + step)
+		var region := Rect2(at + offset, extent)
+		if left:
+			region.size.x = -region.size.x
+		draw_texture_rect(RUNNER, region, false)
+		return
 	at.y -= radius * 0.6
 	draw_circle(at + Vector2(0, 2), radius + 2.0, INK, true, -1, true)
 	draw_circle(at, radius, Color("#59ddb3"), true, -1, true)

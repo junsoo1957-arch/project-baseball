@@ -65,7 +65,8 @@ func _release() -> Vector2:
 		var release: Dictionary = _pitcher_track[_release_index]
 		var offset: Vector2 = release["socket"] - release["origin"]
 		return _mound() + offset * _pitcher_sprite_scale()
-	return _mound() + (RELEASE - RIG_MOUND) * _rig_unit()
+	var pose := Rig.pitcher_pose(RELEASE, 1.0)
+	return _mound() + (Vector2(pose["hand"]) - RIG_MOUND) * _rig_unit()
 
 
 func _process(delta: float) -> void:
@@ -84,8 +85,23 @@ func _world_transform() -> Transform2D:
 	# Leave the contact frame, ball and effect on their common pixel anchor.
 	if _feedback < maxf(.055, _active_hitstop() / 1000.0):
 		return Transform2D.IDENTITY
-	return Transform2D(Vector2(visual_zoom, 0), Vector2(0, visual_zoom),
-		visual_shake + size * (1.0 - visual_zoom) * .5)
+	var tracking := Vector2.ZERO
+	if _game != null and _game.last.get("kind") in ["foul", "ball_in_play"] and Presentation.current().options["effects"]:
+		var path := Trajectory.profile(Trajectory.choose(_game.last))
+		var time := Batter.playback_time(_feedback, _active_hitstop())
+		tracking = track_ball(size, time, path)
+	var zoom := visual_zoom
+	if size.x > 0.0 and size.y > 0.0:
+		zoom += 2.0 * maxf(absf(tracking.x) / size.x, absf(tracking.y) / size.y)
+	return Transform2D(Vector2(zoom, 0), Vector2(0, zoom),
+		visual_shake + size * (1.0 - zoom) * .5 + tracking)
+
+
+static func track_ball(view: Vector2, elapsed: float, path: Dictionary) -> Vector2:
+	var duration: float = path["seconds"]
+	var weight := smoothstep(.09, .24, elapsed) * (1.0 - smoothstep(duration * .70, duration + .06, elapsed))
+	var travel := Trajectory.sample(Vector2.ZERO, view.y, minf(elapsed, duration), path)
+	return (-travel * .27).clamp(-view * .10, view * .10) * weight
 
 
 func _active_hitstop() -> int:
