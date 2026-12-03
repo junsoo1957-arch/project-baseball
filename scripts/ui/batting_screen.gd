@@ -91,7 +91,7 @@ func setup(club: Club, catalog: Catalog, growth: Growth) -> void:
 		var player := catalog.find_player(card.player_id)
 		if player["role"] == "batter":
 			_batters.append({"name": tr(str(player["name"])), "card_id": id,
-				"skills": growth.effective_skills(player, card.level)})
+				"skills": growth.effective_skills(player, card.level, id, club.club_id)})
 			%Batter.add_item(tr("%s · Lv %d · %s") % [tr(str(player["name"])), card.level, id.right(6)])
 	for id in catalog.player_ids():
 		var player := catalog.find_player(id)

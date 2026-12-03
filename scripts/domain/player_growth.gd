@@ -1,6 +1,7 @@
 extends RefCounted
 ## Growth calculations never modify the catalog or a live card.
 
+const Equipment = preload("res://scripts/domain/equipment_inventory.gd")
 const CONFIG := "res://data/config/growth_config.json"
 const SKILLS := {"batter": ["contact", "power", "discipline"],
 	"pitcher": ["velocity", "control", "stamina"]}
@@ -70,7 +71,14 @@ func progress(level: int, experience: int) -> Dictionary:
 		"fraction": clampf(float(experience - start) / maxi(1, end - start), 0.0, 1.0)}
 
 
-func effective_skills(player: Dictionary, level: int) -> Dictionary:
+var _equipment: Dictionary = {}
+var _equipment_club := ""
+
+func set_equipment(data: Dictionary, club_id: String) -> void:
+	_equipment = data.duplicate(true)
+	_equipment_club = club_id
+
+func effective_skills(player: Dictionary, level: int, card_id: String = "", club_id: String = "") -> Dictionary:
 	var result: Dictionary = player["skills"].duplicate()
 	var role: String = player["role"]
 	if not _intervals.has(role):
@@ -80,6 +88,10 @@ func effective_skills(player: Dictionary, level: int) -> Dictionary:
 		@warning_ignore("integer_division")
 		var bonus := mini(steps / int(_intervals[role][skill]), _max_bonus)
 		result[skill] = mini(_skill_max, int(result[skill]) + bonus)
+	if not card_id.is_empty() and not club_id.is_empty() and club_id == _equipment_club:
+		var bonuses := Equipment.bonuses(_equipment, card_id, role)
+		for skill in bonuses:
+			result[skill] = mini(_skill_max, int(result[skill]) + int(bonuses[skill]))
 	return result
 
 

@@ -430,7 +430,7 @@ func _lineup_rating() -> String:
 		var card := _club.find_card(_club.starter_id(position))
 		if card == null:
 			continue
-		var skills := _store.growth.effective_skills(_catalog.find_player(card.player_id), card.level)
+		var skills := _store.growth.effective_skills(_catalog.find_player(card.player_id), card.level, card.card_instance_id, _club.club_id)
 		for skill in skills:
 			total += float(skills[skill])
 			count += 1

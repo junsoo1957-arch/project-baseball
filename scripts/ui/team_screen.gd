@@ -117,7 +117,7 @@ func _skills(card_id: String) -> Dictionary:
 	if card == null:
 		return {}
 	var player := _catalog.find_player(card.player_id)
-	return player["skills"] if _growth == null else _growth.effective_skills(player, card.level)
+	return player["skills"] if _growth == null else _growth.effective_skills(player, card.level, card.card_instance_id, _club.club_id)
 
 
 func _select_position(position: String) -> void:

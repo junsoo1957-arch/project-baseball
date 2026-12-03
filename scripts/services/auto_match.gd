@@ -103,7 +103,7 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 			if player.is_empty():
 				return _fail("A lineup player is missing from the catalog.")
 			if _growth != null:
-				player["skills"] = _growth.effective_skills(player, participants[card_id]["level"])
+				player["skills"] = _growth.effective_skills(player, participants[card_id]["level"], card_id, home.club_id if side == Match.TeamSide.HOME else away.club_id)
 			_players[card_id] = player
 
 	_regulation = int(rules["requirements"]["regulation_innings"])

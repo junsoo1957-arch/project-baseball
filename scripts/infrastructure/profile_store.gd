@@ -227,7 +227,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	var candidate := _data.duplicate(true)
 	var extensions: Dictionary = candidate["extensions"]
 	if not equipment.is_empty():
-		if not Equipment.valid(equipment):
+		if not Equipment.assignments_valid(equipment, club, _catalog):
 			return _fail("Invalid equipment inventory.")
 		extensions["equipment"] = equipment.duplicate(true)
 	if not history.is_empty():
@@ -319,6 +319,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	if not _persist(candidate, false):
 		return false
 	_data = candidate
+	_sync_equipment_growth()
 	_offline_pending.clear()
 	if claim:
 		last_claim_gold = claimed
@@ -394,6 +395,7 @@ func reset_profile() -> bool:
 		return false
 	club = starter
 	_data = data
+	_sync_equipment_growth()
 	_offline_pending.clear()
 	_foreground = false
 	_pending.clear()
@@ -487,6 +489,8 @@ func _read(path: String) -> Dictionary:
 	if not Codec.valid_profile(data):
 		return {"state": "invalid"}
 	var loaded_club := Codec.decode_club(data.get("club"), _catalog)
+	if data["extensions"].has("equipment") and not Equipment.assignments_valid(data["extensions"]["equipment"], loaded_club, _catalog):
+		return {"state": "invalid"}
 	return {"state": "invalid"} if loaded_club == null else {
 		"state": "valid", "data": data, "club": loaded_club,
 	}
@@ -495,6 +499,7 @@ func _read(path: String) -> Dictionary:
 func _adopt(entry: Dictionary) -> void:
 	club = entry["club"]
 	_data = entry["data"]
+	_sync_equipment_growth()
 	_dirty = false
 	_last_access_pending = 0
 
@@ -744,3 +749,44 @@ func _valid_match_journal(packet: Variant) -> bool:
 func _remove_match_journal() -> void:
 	if _exists(_match_journal_path()):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_match_journal_path()))
+
+## Mutations use the same atomic transaction as other profile changes.
+func equip_item(item_id: String, card_id: String) -> bool:
+	if club == null or club.find_card(card_id) == null:
+		return _fail("Unknown equipment owner.")
+	var inventory := equipment_snapshot()
+	if not Equipment.valid(inventory):
+		return _fail("Initialize equipment first.")
+	var selected: Dictionary = {}
+	for item in inventory["items"]:
+		if item["id"] == item_id:
+			selected = item
+			break
+	if selected.is_empty():
+		return _fail("Unknown equipment.")
+	var equipped: Dictionary = inventory.get("equipped", {})
+	if equipped.has(item_id) and equipped[item_id] != card_id:
+		return _fail("Unequip this item from its current owner first.")
+	for item in inventory["items"]:
+		if item["slot"] == selected["slot"] and equipped.get(item["id"]) == card_id:
+			equipped.erase(item["id"])
+	equipped[item_id] = card_id
+	inventory["equipped"] = equipped
+	if not Equipment.assignments_valid(inventory, club, _catalog):
+		return _fail("Incompatible equipment.")
+	return _save_transaction("", "", 0, false, {}, [], inventory)
+
+func unequip_item(item_id: String) -> bool:
+	var inventory := equipment_snapshot()
+	if club == null or not Equipment.valid(inventory):
+		return _fail("Equipment unavailable.")
+	var equipped: Dictionary = inventory.get("equipped", {})
+	if not equipped.has(item_id):
+		return _fail("Item is not equipped.")
+	equipped.erase(item_id)
+	inventory["equipped"] = equipped
+	return _save_transaction("", "", 0, false, {}, [], inventory)
+
+func _sync_equipment_growth() -> void:
+	if growth != null:
+		growth.set_equipment(equipment_snapshot(), club.club_id if club != null else "")

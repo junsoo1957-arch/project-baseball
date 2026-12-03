@@ -61,7 +61,7 @@ func _refresh_details() -> void:
 	var level_text := tr("MAX LEVEL") if card.level >= _store.growth.max_level \
 		else (tr("%d XP to next level") % progress["remaining"])
 	var lines := PackedStringArray([tr("Level %d · %d XP · %s") % [card.level, card.experience, level_text], "", tr("BASE + BONUS = APPLIED")])
-	var effective := _store.growth.effective_skills(player, card.level)
+	var effective := _store.growth.effective_skills(player, card.level, card.card_instance_id, _store.club.club_id)
 	%Highlight.show_player(player, card.level, card.experience, progress["fraction"], "", effective)
 	for skill in effective:
 		var base: int = player["skills"][skill]
