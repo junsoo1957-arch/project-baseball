@@ -30,6 +30,9 @@ const OfflineScreen = preload("res://scenes/home/offline_screen.tscn")
 
 const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
 
+const LeagueScreen = preload("res://scripts/ui/league_screen.gd")
+const LeagueSession = preload("res://scripts/services/league_session.gd")
+var _league_screen: Control
 var _batting_screen: Control
 var _offline_screen: Control
 var _tactics_screen: Control
@@ -180,6 +183,7 @@ func _load_opponent() -> Club:
 
 func _on_lobby_route(route: StringName) -> void:
 	match route:
+		&"league": _on_league_pressed()
 		&"manual": _on_play_match_pressed("manual")
 		&"auto": _on_play_match_pressed("auto")
 		&"match": _on_play_match_pressed()
@@ -192,6 +196,32 @@ func _on_lobby_route(route: StringName) -> void:
 		&"practice": _on_batting_practice_pressed()
 		&"tactics": _on_tactics_pressed()
 		&"rewards": _on_offline_rewards_pressed()
+
+
+func _on_league_pressed() -> void:
+	if is_instance_valid(_league_screen) or not _ensure_club():
+		return
+	var session := LeagueSession.new()
+	if not session.open(_store, _catalog):
+		%Lobby.notice(session.last_error)
+		return
+	var screen := LeagueScreen.new()
+	_league_screen = screen
+	screen.name = "LeagueScreen"
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.bind_session(session, _club.club_id, _catalog)
+	screen.back_requested.connect(_close_league_screen)
+	add_child(screen)
+	$Margins.hide()
+
+
+func _close_league_screen() -> void:
+	if is_instance_valid(_league_screen):
+		remove_child(_league_screen)
+		_league_screen.queue_free()
+	_league_screen = null
+	_update_save_status()
+	$Margins.show()
 
 
 func _on_play_match_pressed(mode := "") -> void:

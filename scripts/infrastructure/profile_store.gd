@@ -9,6 +9,7 @@ const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
+const Season = preload("res://scripts/domain/league_season.gd")
 const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
@@ -142,8 +143,35 @@ func match_awards(id: String) -> Array:
 	return award.get("players", []).duplicate(true)
 
 
+## No season rewards yet. Persist only through the existing atomic profile transaction.
+func league_snapshot() -> Dictionary:
+	var saved: Dictionary = _data.get("extensions", {}).get("league", {})
+	return saved.duplicate(true)
+
+
+func save_league(season: Season) -> bool:
+	if club == null or season == null:
+		return _fail("League is unavailable.")
+	var incoming := season.export_data()
+	if not Codec.valid_league(incoming, Codec.encode_club(club)):
+		return _fail("Invalid league snapshot.")
+	var previous := league_snapshot()
+	if not previous.is_empty():
+		var old := Season.new()
+		if not old.restore(previous):
+			return _fail("Saved league could not be restored.")
+		var normalized := old.export_data()
+		for key in ["season_id", "clubs", "schedule"]:
+			if JSON.stringify(normalized[key]) != JSON.stringify(incoming[key]):
+				return _fail("Cannot replace an active season.")
+		for id in normalized["results"]:
+			if not incoming["results"].has(id) or JSON.stringify(normalized["results"][id]) != JSON.stringify(incoming["results"][id]):
+				return _fail("Cannot overwrite a completed league game.")
+	return _save_transaction("", "", 0, false, incoming)
+
+
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false) -> bool:
+		claim: bool = false, league: Dictionary = {}) -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -152,6 +180,8 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		return false
 	var candidate := _data.duplicate(true)
 	var extensions: Dictionary = candidate["extensions"]
+	if not league.is_empty():
+		extensions["league"] = league.duplicate(true)
 	if extensions.get("currency", {}).is_empty():
 		economy.seed_extensions(extensions, _now())
 	if not _offline_pending.is_empty():

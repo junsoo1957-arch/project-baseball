@@ -186,3 +186,8 @@
 - Godot Compatibility 프로젝트와 세로형 720 × 1280 기본 UI 및 SYSTEM CHECK 버튼을 추가했다.
 - 프로젝트 폴더, Git 제외 규칙 및 여섯 가지 초기 JSON 설정을 추가했다.
 - Godot headless UI 테스트와 Python 표준 라이브러리 기반 파일·JSON 검사를 추가했다.
+
+## PB-018D — league persistence (candidate)
+- Optional profile league extension, staged game/round commit, lobby entry.
+- `godot --headless --path . --script res://tests/league_persistence_test.gd` — NOT RUN locally; CI pending.
+- Android layout, real process restart and recovery QA pending. No league rewards or manual season play.

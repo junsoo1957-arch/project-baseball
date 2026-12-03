@@ -3,6 +3,8 @@ extends Control
 const Season = preload("res://scripts/domain/league_season.gd")
 const Runner = preload("res://scripts/services/league_runner.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const Session = preload("res://scripts/services/league_session.gd")
+var _session: Session
 signal back_requested
 signal season_changed
 var _season: Season
@@ -25,6 +27,10 @@ func bind_season(season: Season, runner: Runner, user_id: String, catalog: Catal
 	_catalog = catalog
 	if is_node_ready():
 		refresh()
+
+func bind_session(session: Session, user_id: String, catalog: Catalog) -> void:
+	_session = session
+	bind_season(session.season, null, user_id, catalog)
 
 func _ready() -> void:
 	var background := ColorRect.new()
@@ -108,7 +114,7 @@ func refresh() -> void:
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
-	_next.disabled = _busy or _season == null or _runner == null
+	_next.disabled = _busy or _season == null or (_runner == null and _session == null)
 	_day.disabled = _next.disabled
 	if _season == null:
 		_summary.text = "No season loaded"
@@ -185,11 +191,20 @@ func _line(title: String, detail: String, highlight: bool) -> void:
 	_label(detail, box, 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _advance(round_only: bool) -> void:
-	if _busy or _runner == null or _season == null or _season.is_complete():
+	if _busy or (_runner == null and _session == null) or _season == null or _season.is_complete():
 		return
 	_busy = true
 	refresh()
 	var completed: Array = []
+	if _session != null:
+		completed = _session.advance(round_only)
+		_season = _session.season
+		_status.text = "%d game(s) saved" % completed.size() if _session.last_error.is_empty() else _session.last_error
+		_busy = false
+		refresh()
+		if not completed.is_empty():
+			season_changed.emit()
+		return
 	if round_only:
 		completed = _runner.play_day()
 	else:

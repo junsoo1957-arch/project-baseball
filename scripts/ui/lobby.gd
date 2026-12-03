@@ -26,6 +26,15 @@ func _ready() -> void:
 	for name_key in BUTTON_ROUTES:
 		var control := get_node("%" + name_key) as Button
 		control.pressed.connect(route_requested.emit.bind(BUTTON_ROUTES[name_key]))
+	var league := Button.new()
+	league.name = "LeagueSeason"
+	league.text = tr("LEAGUE SEASON")
+	league.custom_minimum_size.y = Tokens.TARGET
+	Clubhouse.button(league, "Primary")
+	var content := $Insets/Layout/Scroll/Content
+	content.add_child(league)
+	content.move_child(league, content.get_node("Match").get_index() + 1)
+	league.pressed.connect(route_requested.emit.bind(&"league"))
 	resized.connect(_layout)
 	_layout()
 

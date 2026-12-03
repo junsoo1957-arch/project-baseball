@@ -1,0 +1,7 @@
+# PB-018D — league profile persistence and lobby entry
+Base: pb-018-league / f1137e13dcd3ff3d09ebca65a03545ecc7e8bf66.
+
+- Optional `extensions.league` in existing profile version 1; legacy profiles need no destructive migration. Validate on both reads and writes. Reuse ProfileStore atomic save and backup paths. Stage a cloned season; publish only when the entire requested game or round saves. Existing completed results cannot be replaced or removed. Opening the league creates season 1 if absent. A new lobby button opens the saved season. Normal exhibition matches remain unchanged.
+- NPC order is made independent of user batting-order edits; current catalog still determines AI player choices. Existing prototype seasons generated before D are not intended for production migration. AI roster identities should be persisted or versioned before future catalog changes.
+- No league gold, XP, season prizes, next-season reset, promotion, or manual gameplay yet. Do not present these as supported. Current game/round actions run synchronously; performance and layout require device validation.
+- Test: `godot --headless --path . --script res://tests/league_persistence_test.gd`. Existing test workflow runs all `*_test.gd`. Local status: NOT RUN (Godot unavailable); actual CI and device results pending. Tests cover legacy profile, save failure, retry, stale snapshot, malformed snapshot, reload, resume, unchanged wallet and roster. Full process relaunch and recovery with league-specific corruption still require QA. No main merge, no APK build in this patch.

@@ -65,12 +65,15 @@ static func new_default_season(season_id: String, user: Club) -> Season:
 	return season if season.setup(season_id, names, 3) else null
 
 func _make_npc(id: String, name: String, season_id: String, template: Club, catalog: Catalog, used: Dictionary) -> Club:
-	var npc := Club.new(id, name, template.batting_order(), template.pitcher_position)
+	# NPC roster order must not depend on later edits to the user's batting order.
+	var npc_order := template.batting_order()
+	npc_order.sort()
+	var npc := Club.new(id, name, npc_order, template.pitcher_position)
 	var player_ids := catalog.player_ids()
 	player_ids.sort()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(JSON.stringify([season_id, id]).hash())
-	var positions := template.batting_order() + PackedStringArray([template.pitcher_position])
+	var positions := npc_order + PackedStringArray([template.pitcher_position])
 	for pos in positions:
 		var candidates := PackedStringArray()
 		for player_id in player_ids:

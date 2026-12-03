@@ -408,3 +408,8 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - CI 목록의 회귀·분석 20개 통과. 실전 타석 완료·취소·복귀·보상 중복 방지, 자동 경기의 주자 스냅샷과 배속을 확인했다.
 - 직접 경기장이 720×1280에서 높이의 60~70%인지 확인했다. 좁은 화면과 팝업의 고정 조작, 기록 접기·펼치기, 신규 직접 경기 씬을 검증했다.
 - 720×1280 비교 캡처 및 좁은 창·팝업 캡처를 검토했다. APK 빌드와 Android 확인은 NOT RUN이다.
+
+## PB-018D — league persistence (candidate)
+- Optional profile league extension, staged game/round commit, lobby entry.
+- `godot --headless --path . --script res://tests/league_persistence_test.gd` — NOT RUN locally; CI pending.
+- Android layout, real process restart and recovery QA pending. No league rewards or manual season play.

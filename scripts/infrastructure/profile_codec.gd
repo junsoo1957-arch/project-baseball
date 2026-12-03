@@ -6,6 +6,7 @@ const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const Season = preload("res://scripts/domain/league_season.gd")
 const VERSION := 1
 const HISTORY_LIMIT := 20
 const RESULT_KEYS := {"WIN": "wins", "LOSS": "losses", "DRAW": "draws"}
@@ -72,6 +73,8 @@ static func valid_profile(data: Variant) -> bool:
 			or data["schema_version"] != VERSION or not _text(data.get("user_id")) \
 			or data.get("extensions") is not Dictionary or not _valid_recruitment(data):
 		return false
+	if data["extensions"].has("league") and not valid_league(data["extensions"]["league"], data.get("club")):
+		return false
 	if not Economy.valid_extensions(data["extensions"]):
 		return false
 	var tactics: Variant = data["extensions"].get("tactics", {})
@@ -115,6 +118,16 @@ static func valid_profile(data: Variant) -> bool:
 	return runs_for <= stats["runs_for"] and runs_against <= stats["runs_against"] \
 		and recent_counts["wins"] <= stats["wins"] and recent_counts["losses"] <= stats["losses"] \
 		and recent_counts["draws"] <= stats["draws"]
+
+
+## Optional extension: old version-1 profiles remain readable.
+static func valid_league(snapshot: Variant, club_data: Variant) -> bool:
+	if snapshot is not Dictionary or club_data is not Dictionary or not _text(club_data.get("club_id")):
+		return false
+	var season := Season.new()
+	if not season.restore(snapshot):
+		return false
+	return season.export_data()["clubs"].has(club_data["club_id"])
 
 
 static func _valid_recruitment(data: Dictionary) -> bool:

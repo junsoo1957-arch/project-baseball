@@ -1,0 +1,83 @@
+extends RefCounted
+## Stage league changes on a clone, publish only after ProfileStore commits.
+const Season = preload("res://scripts/domain/league_season.gd")
+const Runner = preload("res://scripts/services/league_runner.gd")
+const Store = preload("res://scripts/infrastructure/profile_store.gd")
+const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+var season: Season
+var last_error := ""
+var _store: Store
+var _catalog: Catalog
+var _rules: Dictionary
+var _probabilities: Dictionary
+var _schema: Dictionary
+
+func open(store: Store, catalog: Catalog) -> bool:
+	last_error = ""
+	if store == null or store.club == null or catalog == null:
+		return _fail("Profile unavailable.")
+	_store = store
+	_catalog = catalog
+	var rules: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/match_config.json"))
+	var probs: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/plate_appearance_config.json"))
+	var schema: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_SCHEMA))
+	if rules is not Dictionary or probs is not Dictionary or schema is not Dictionary:
+		return _fail("League configuration unavailable.")
+	_rules = rules
+	_probabilities = probs
+	_schema = schema
+	var saved := store.league_snapshot()
+	var candidate := Season.new()
+	if saved.is_empty():
+		candidate = Runner.new_default_season(store.club.club_id + ":season-1", store.club)
+		if candidate == null:
+			return _fail("Could not create season.")
+	else:
+		if not candidate.restore(saved):
+			return _fail("Could not restore season.")
+	if _runner(candidate) == null:
+		return false
+	if saved.is_empty() and not store.save_league(candidate):
+		return _fail(store.status)
+	season = candidate
+	return true
+
+func _runner(candidate: Season) -> Runner:
+	var runner := Runner.new()
+	if not runner.setup(candidate, _store.club, _catalog, _rules, _probabilities, _schema, _store.growth, _store.tactics, _store.default_tactic()):
+		_fail(runner.last_error)
+		return null
+	return runner
+
+func advance(round_only: bool) -> Array:
+	last_error = ""
+	if season == null or season.is_complete():
+		return []
+	var candidate := Season.new()
+	if not candidate.restore(season.export_data()):
+		_fail("Could not stage season.")
+		return []
+	var runner := _runner(candidate)
+	if runner == null:
+		return []
+	var completed: Array = []
+	if round_only:
+		completed = runner.play_day()
+	else:
+		var result := runner.play_next()
+		if not result.is_empty():
+			completed.append(result)
+	if not runner.last_error.is_empty():
+		_fail(runner.last_error)
+		return []
+	if completed.is_empty():
+		return []
+	if not _store.save_league(candidate):
+		_fail(_store.status)
+		return []
+	season = candidate
+	return completed
+
+func _fail(message: String) -> bool:
+	last_error = message
+	return false
