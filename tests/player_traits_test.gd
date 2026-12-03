@@ -17,18 +17,18 @@ func _initialize() -> void:
 	var seen := {}
 	for id in catalog.player_ids():
 		var player := catalog.find_player(id)
-		var trait := Traits.describe(player)
-		if trait.is_empty():
-			check(false, "Missing trait")
+		var ability := Traits.describe(player)
+		if ability.is_empty():
+			check(false, "Missing ability")
 			continue
-		check(trait == Traits.describe(catalog.find_player(id)), "Stable trait")
-		check(trait["skill"] in Growth.SKILLS[player["role"]], "Role compatibility")
+		check(ability == Traits.describe(catalog.find_player(id)), "Stable ability")
+		check(ability["skill"] in Growth.SKILLS[player["role"]], "Role compatibility")
 		var applied := growth.effective_skills(player, 1)
 		for skill in player["skills"]:
-			var bonus := int(trait["bonus"]) if skill == trait["skill"] else 0
+			var bonus := int(ability["bonus"]) if skill == ability["skill"] else 0
 			check(int(applied[skill]) == mini(int(schema["skill_max"]), int(player["skills"][skill]) + bonus), "Effective skill")
-		seen[trait["name"]] = true
+		seen[ability["name"]] = true
 	check(seen.size() > 1, "Trait diversity")
 	check(Traits.describe({}).is_empty(), "Unknown player rejected")
-	print("Player trait failures: ", failures)
+	print("Player ability failures: ", failures)
 	quit(0 if failures == 0 else 1)

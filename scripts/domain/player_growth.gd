@@ -89,10 +89,10 @@ func effective_skills(player: Dictionary, level: int, card_id: String = "", club
 		@warning_ignore("integer_division")
 		var bonus := mini(steps / int(_intervals[role][skill]), _max_bonus)
 		result[skill] = mini(_skill_max, int(result[skill]) + bonus)
-	var trait := Traits.describe(player)
-	if not trait.is_empty():
-		var trait_skill: String = trait["skill"]
-		result[trait_skill] = mini(_skill_max, int(result[trait_skill]) + int(trait["bonus"]))
+	var ability := Traits.describe(player)
+	if not ability.is_empty():
+		var trait_skill: String = ability["skill"]
+		result[trait_skill] = mini(_skill_max, int(result[trait_skill]) + int(ability["bonus"]))
 	if not card_id.is_empty() and not club_id.is_empty() and club_id == _equipment_club:
 		var bonuses := Equipment.bonuses(_equipment, card_id, role)
 		for skill in bonuses:
