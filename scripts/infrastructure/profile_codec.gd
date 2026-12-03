@@ -8,6 +8,7 @@ const Card = preload("res://scripts/domain/player_card.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Season = preload("res://scripts/domain/league_season.gd")
 const SeasonReward = preload("res://scripts/domain/season_reward.gd")
+const Equipment = preload("res://scripts/domain/equipment_inventory.gd")
 const VERSION := 1
 const HISTORY_LIMIT := 20
 const RESULT_KEYS := {"WIN": "wins", "LOSS": "losses", "DRAW": "draws"}
@@ -109,6 +110,8 @@ static func valid_profile(data: Variant) -> bool:
 			expected_tier = SeasonReward.next_tier(expected_tier, int(row["rank"]))
 		if SeasonReward.tier(active["season_id"]) != expected_tier:
 			return false
+	if data["extensions"].has("equipment") and not Equipment.valid(data["extensions"]["equipment"]):
+		return false
 	if not Economy.valid_extensions(data["extensions"]):
 		return false
 	var tactics: Variant = data["extensions"].get("tactics", {})

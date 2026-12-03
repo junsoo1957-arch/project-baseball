@@ -11,6 +11,7 @@ const Club = preload("res://scripts/domain/club.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
 const Season = preload("res://scripts/domain/league_season.gd")
 const SeasonReward = preload("res://scripts/domain/season_reward.gd")
+const Equipment = preload("res://scripts/domain/equipment_inventory.gd")
 const DEFAULT_DIRECTORY := "user://profile"
 
 var club: Club
@@ -50,6 +51,19 @@ func _init(catalog: Catalog, directory: String = DEFAULT_DIRECTORY, clock: Calla
 	if model.configure(JSON.parse_string(FileAccess.get_file_as_string(Growth.CONFIG)),
 			JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_SCHEMA))):
 		growth = model
+
+
+func equipment_snapshot() -> Dictionary:
+	var inventory: Dictionary = _data.get("extensions", {}).get("equipment", {})
+	return inventory.duplicate(true)
+
+
+func initialize_equipment() -> bool:
+	if club == null:
+		return _fail("Equipment requires a profile.")
+	if _data["extensions"].has("equipment"):
+		return true
+	return _save_transaction("", "", 0, false, {}, [], Equipment.starter())
 
 
 func snapshot() -> Dictionary:
@@ -203,7 +217,7 @@ func save_league(season: Season) -> bool:
 
 
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}, history: Array = []) -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}) -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -212,6 +226,10 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		return false
 	var candidate := _data.duplicate(true)
 	var extensions: Dictionary = candidate["extensions"]
+	if not equipment.is_empty():
+		if not Equipment.valid(equipment):
+			return _fail("Invalid equipment inventory.")
+		extensions["equipment"] = equipment.duplicate(true)
 	if not history.is_empty():
 		extensions["league_history"] = history.duplicate(true)
 		extensions.erase("league_reward")
