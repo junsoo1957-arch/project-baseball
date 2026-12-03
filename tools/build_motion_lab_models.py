@@ -135,6 +135,66 @@ def make_helmet(pitcher, jersey, trim, skin, ink, white):
     return join("Head", parts)
 
 
+def skin_uniform(kit, trim, skin, pants):
+    """Bind continuous fabric and skin across both elbows and knees in Godot Y-up rest space."""
+    armature = bpy.data.armatures.new("Diamond bones")
+    rig = bpy.data.objects.new("UniformRig", armature)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    limbs = [("UpperArm", "Forearm", .32, .31), ("Thigh", "Shin", .32, .28)]
+    for side in ("L", "R"):
+        for first, second, upper, lower in limbs:
+            parent = armature.edit_bones.new(first + side)
+            parent.head, parent.tail = (0, 0, 0), (0, 0, upper)
+            child = armature.edit_bones.new(second + side)
+            child.head, child.tail = parent.tail, (0, 0, upper + lower)
+            child.parent = parent
+            child.use_connect = True
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for side in ("L", "R"):
+        for first, second, upper, lower in limbs:
+            arm = first == "UpperArm"
+            if arm:
+                rings = [(-.045,.086,.09,0),(.005,.131,.128,0),(.075,.148,.135,0),
+                         (.16,.126,.119,0),(.205,.121,.116,0),(.221,.123,.117,0),
+                         (.234,.109,.101,0),(.25,.090,.088,0),(.285,.090,.086,0),
+                         (.32,.085,.082,0),(.35,.085,.082,0),(.395,.096,.090,0),
+                         (.49,.087,.081,0),(.57,.069,.067,0),(.645,.059,.055,0)]
+                obj = profile("Shirt sleeve and arm "+side, rings, kit, 20)
+                obj.data.materials.append(trim)
+                obj.data.materials.append(skin)
+            else:
+                rings = [(-.052,.128,.126,0),(.038,.159,.151,0),(.132,.156,.149,0),
+                         (.22,.143,.131,0),(.268,.123,.121,0),(.30,.118,.116,0),
+                         (.32,.119,.119,-.008),(.347,.115,.111,-.006),(.373,.108,.109,0),
+                         (.431,.111,.109,0),(.505,.09,.096,0),(.552,.08,.084,0),(.61,.074,.078,0)]
+                obj = profile("Uniform trousers "+side, rings, pants, 20)
+                obj.data.materials.append(trim)
+                obj.data.materials.append(kit)
+            for face in obj.data.polygons:
+                z = face.center.z
+                if arm:
+                    face.material_index = 2 if z > .234 else int(.205 < z < .221)
+                elif z > .545:
+                    face.material_index = 2
+                elif face.center.x > .08 and abs(face.center.y) < .022:
+                    face.material_index = 1
+            a = obj.vertex_groups.new(name=first + side)
+            b = obj.vertex_groups.new(name=second + side)
+            for v in obj.data.vertices:
+                t = min(1.0, max(0.0, (v.co.z - upper + .062) / .124))
+                w = t*t*(3-2*t)
+                if w < 1:
+                    a.add([v.index], 1-w, "REPLACE")
+                if w > 0:
+                    b.add([v.index], w, "REPLACE")
+            obj.parent = rig
+            mod = obj.modifiers.new("Cloth joints", "ARMATURE")
+            mod.object = rig
+
+
 def build(pitcher):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -171,22 +231,8 @@ def build(pitcher):
         pieces.append(piping("Number face", [(x,y+.013,z) for x,y,z in seam], .018, trim))
     join("Torso", pieces)
 
+    skin_uniform(kit, trim, skin, pants)
     for side in ("L", "R"):
-        join(f"UpperArm{side}", [
-            profile("Sleeve", [(0, .144, .131, 0), (.19, .138, .125, 0), (.54, .104, .103, 0),
-                               (.73, .099, .096, 0), (1, .090, .087, 0)], kit),
-            profile("Cuff", [(.71, .102, .100, 0), (.77, .100, .098, 0)], trim),
-        ])
-        profile(f"Forearm{side}", [(0, .094, .088, 0), (.29, .099, .086, 0),
-                                   (.73, .077, .070, 0), (1, .061, .059, 0)], skin)
-        for part, radius in [("Thigh", .147), ("Shin", .102)]:
-            join(f"{part}{side}", [
-                profile("Uniform leg", [(0, radius, radius * .96, 0), (.30, radius, radius * .93, 0),
-                                        (.65, radius * .79, radius * .78, -.013),
-                                        (1.0, radius * .75, radius * .73, 0)], pants),
-                piping("Pants stripe", [(radius * .94, 0, 0), (radius * .93, 0, .32),
-                                       (radius * .74, 0, .66), (radius * .72, 0, .99)], .012, trim),
-            ])
         join(f"Shoe{side}", [
             profile("Cleat upper", [(0, .106, .187, -.091), (.05, .117, .201, -.093),
                                     (.10, .107, .171, -.085), (.165, .085, .094, -.021)], ink),

@@ -4,6 +4,8 @@ extends Node3D
 const DIRECTION_EPSILON := 0.0001
 
 var _throwing := false
+var _skeleton: Skeleton3D
+var _bones: Dictionary
 var _parts: Dictionary
 var _ball_socket: Marker3D
 var _bat_socket: Marker3D
@@ -16,6 +18,9 @@ func mount(model: PackedScene, pitcher: bool) -> void:
 	for part in kit.get_children():
 		if part is Node3D:
 			_parts[part.name] = part
+	_skeleton = kit.find_children("*", "Skeleton3D", true, false)[0]
+	for i in _skeleton.get_bone_count():
+		_bones[_skeleton.get_bone_name(i)] = i
 	_parts["Bat"].visible = not pitcher
 	_parts["Glove"].visible = pitcher
 	_parts["HandL"].visible = not pitcher
@@ -79,8 +84,15 @@ func _place(part: StringName, center: Vector3, orientation: Basis) -> void:
 func _limb(part: StringName, origin: Vector3, end: Vector3, facing: Vector3) -> void:
 	var delta := end - origin
 	var axes := _limb_basis(delta.normalized(), facing)
-	axes.y *= delta.length()
-	_place(part, origin, axes)
+	var id: int = _bones[part]
+	var rest := _skeleton.get_bone_global_rest(id)
+	var bind_length := .32
+	if part.begins_with("Forearm"):
+		bind_length = .31
+	elif part.begins_with("Shin"):
+		bind_length = .28
+	axes.y *= delta.length() / bind_length
+	_skeleton.set_bone_global_pose(id, Transform3D(axes * rest.basis, origin))
 
 
 static func _limb_basis(axis: Vector3, forward: Vector3) -> Basis:

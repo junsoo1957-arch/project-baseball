@@ -33,6 +33,11 @@ func run() -> void:
 		check(lab.ball.position.distance_to(actors.pitcher.release_point()) < .0001, "release frame")
 		lab.seek(Timeline.CONTACT)
 		check(lab.ball.position.distance_to(actors.batter.contact_point()) < .0001, "barrel at impact")
+	for actor in [actors.batter, actors.pitcher]:
+		var skeleton: Skeleton3D = actor._skeleton
+		check(skeleton.get_bone_count() == 8, "eight weighted arm and leg bones")
+		for sleeve in skeleton.find_children("*", "MeshInstance3D", true, false):
+			check(sleeve.skin != null, "imported uniform skin")
 	var offset := Vector2(12, -19)
 	actors.animate(Timeline.RELEASE, Timeline.CONTACT, offset)
 	var shifted: Vector2 = actors.screen_point(actors.batter.contact_point())
