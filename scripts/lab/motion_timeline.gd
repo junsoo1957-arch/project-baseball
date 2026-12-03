@@ -37,6 +37,10 @@ const BAT := [
 
 
 static func pose_at(keys: Array, time: float) -> Array:
+	if time <= float(keys.front()[0]):
+		return keys.front().slice(1)
+	if time >= float(keys.back()[0]):
+		return keys.back().slice(1)
 	var index := 0
 	while index < keys.size() - 2 and time > float(keys[index + 1][0]):
 		index += 1

@@ -3,12 +3,7 @@
 [ext_resource type="Script" path="res://scripts/lab/motion_lab.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/stadiums/outdoor_sunset.webp" id="2"]
 
-[sub_resource type="Environment" id="Environment"]
-background_mode = 0
-ambient_light_source = 3
-ambient_light_color = Color(0.69, 0.79, 1, 1)
-ambient_light_energy = 0.66
-reflected_light_source = 2
+[ext_resource type="PackedScene" path="res://scenes/batting/diamond_actors.tscn" id="3"]
 
 [node name="MotionLab" type="VBoxContainer"]
 anchors_preset = 15
@@ -45,34 +40,9 @@ anchor_bottom = 1.0
 stretch = true
 mouse_filter = 2
 
-[node name="Render" type="SubViewport" parent="Field/Characters"]
+[node name="Render" parent="Field/Characters" instance=ExtResource("3")]
 unique_name_in_owner = true
-transparent_bg = true
-own_world_3d = true
-msaa_3d = 0
 render_target_update_mode = 4
-
-[node name="World" type="Node3D" parent="Field/Characters/Render"]
-unique_name_in_owner = true
-
-[node name="Environment" type="WorldEnvironment" parent="Field/Characters/Render/World"]
-environment = SubResource("Environment")
-
-[node name="Camera" type="Camera3D" parent="Field/Characters/Render/World"]
-unique_name_in_owner = true
-position = Vector3(0, 2.18, 5.8)
-current = true
-fov = 42.0
-
-[node name="Key" type="DirectionalLight3D" parent="Field/Characters/Render/World"]
-rotation_degrees = Vector3(-37, -31, 0)
-light_color = Color(1, 0.88, 0.73, 1)
-light_energy = 1.25
-
-[node name="Fill" type="DirectionalLight3D" parent="Field/Characters/Render/World"]
-rotation_degrees = Vector3(-35, 136, 0)
-light_color = Color(0.55, 0.73, 1, 1)
-light_energy = 0.55
 
 [node name="Event" type="Label" parent="."]
 unique_name_in_owner = true

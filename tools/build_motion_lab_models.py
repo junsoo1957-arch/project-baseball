@@ -165,7 +165,7 @@ def build(pitcher):
         pieces.append(oval("Button", (-.025, y, z), (.012, .009, .014), white))
     # Angular sewn numerals on the back, readable during the turn.
     for points in [[(-.132,.31),(-.077,.36),(-.077,.116)],[(.012,.35),(.148,.35),(.047,.116)]]:
-        seam = [(x, .192 if z > .2 else .181, z) for x,z in points]
+        seam = [(-x, .192 if z > .2 else .181, z) for x,z in points]
         pieces.append(piping("Number border", seam, .026, ink))
         pieces.append(piping("Number face", [(x,y+.013,z) for x,y,z in seam], .018, trim))
     join("Torso", pieces)
