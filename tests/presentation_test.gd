@@ -36,10 +36,19 @@ func _run() -> void:
 	standalone.get_node("%AutoMatch").pressed.emit()
 	standalone.get_node("%OfflineRewards").pressed.emit()
 	_check(intents == [&"manual", &"auto", &"rewards"], "Lobby did not route independent button intents")
-	standalone.get_node("%RosterTile").pressed.emit()
-	standalone.get_node("%RecruitTile").pressed.emit()
-	standalone.get_node("%GrowthTile").pressed.emit()
-	_check(intents.slice(3) == [&"team", &"recruit", &"growth"], "Illustrated content menu lost its destination")
+	for id in ["%RosterTile", "%RecruitTile", "%GrowthTile"]:
+		_check(not standalone.get_node(id).is_visible_in_tree(), "Duplicate lobby shortcut remains visible: " + id)
+	standalone.get_node("%MyTeam").pressed.emit()
+	standalone.get_node("%RecruitPlayers").pressed.emit()
+	standalone.get_node("%PlayerGrowth").pressed.emit()
+	_check(intents.slice(3) == [&"team", &"recruit", &"growth"], "Bottom navigation lost its destination")
+	var content := standalone.get_node("Insets/Layout/Scroll/Content")
+	var management := content.get_node("ManagementGrid") as GridContainer
+	_check(management.columns == 2 and management.get_child_count() == 4, "Management grid is incomplete")
+	_check(content.get_node("LeagueSeason").get_index() + 1 == standalone.get_node("%OfflineRewards").get_index(), "Offline reward is not beside league")
+	for id in ["EquipmentShortcut", "FacilitiesShortcut", "MissionsShortcut", "TutorialShortcut"]:
+		management.get_node(id).pressed.emit()
+	_check(intents.slice(6) == [&"equipment", &"facilities", &"missions", &"tutorial"], "Management menu lost its destination")
 	standalone.free()
 	var main := scene.instantiate()
 	main.save_directory = "user://test-presentation-" + Crypto.new().generate_random_bytes(8).hex_encode()

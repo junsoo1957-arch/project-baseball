@@ -26,6 +26,9 @@ func _ready() -> void:
 	for name_key in BUTTON_ROUTES:
 		var control := get_node("%" + name_key) as Button
 		control.pressed.connect(route_requested.emit.bind(BUTTON_ROUTES[name_key]))
+	# The bottom navigation owns team, recruit and growth destinations.
+	for duplicate in [%RosterTile, %RecruitTile, %GrowthTile]:
+		duplicate.hide()
 	var league := Button.new()
 	league.name = "LeagueSeason"
 	league.text = tr("LEAGUE SEASON")
@@ -35,33 +38,46 @@ func _ready() -> void:
 	content.add_child(league)
 	content.move_child(league, content.get_node("Match").get_index() + 1)
 	league.pressed.connect(route_requested.emit.bind(&"league"))
+	# Put the reward immediately after the league, then group management shortcuts.
+	content.move_child(%OfflineRewards, league.get_index() + 1)
+	var management := GridContainer.new()
+	management.name = "ManagementGrid"
+	management.columns = 2
+	management.add_theme_constant_override("h_separation", 6)
+	management.add_theme_constant_override("v_separation", 6)
+	content.add_child(management)
+	content.move_child(management, %OfflineRewards.get_index() + 1)
 	var equipment := Button.new()
 	equipment.text = "장비 관리"
 	equipment.custom_minimum_size.y = Tokens.TARGET
 	Clubhouse.button(equipment, "Primary")
-	content.add_child(equipment)
-	content.move_child(equipment, league.get_index() + 1)
+	equipment.name = "EquipmentShortcut"
+	equipment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	management.add_child(equipment)
 	equipment.pressed.connect(route_requested.emit.bind(&"equipment"))
 	var facilities := Button.new()
 	facilities.text = "구단 시설"
 	facilities.custom_minimum_size.y = Tokens.TARGET
 	Clubhouse.button(facilities, "Primary")
-	content.add_child(facilities)
-	content.move_child(facilities, equipment.get_index() + 1)
+	facilities.name = "FacilitiesShortcut"
+	facilities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	management.add_child(facilities)
 	facilities.pressed.connect(route_requested.emit.bind(&"facilities"))
 	var missions := Button.new()
 	missions.text = "미션 · 업적"
 	missions.custom_minimum_size.y = Tokens.TARGET
 	Clubhouse.button(missions, "Primary")
-	content.add_child(missions)
-	content.move_child(missions, facilities.get_index() + 1)
+	missions.name = "MissionsShortcut"
+	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	management.add_child(missions)
 	missions.pressed.connect(route_requested.emit.bind(&"missions"))
 	var tutorial := Button.new()
 	tutorial.text = "신인 구단 가이드"
 	tutorial.custom_minimum_size.y = Tokens.TARGET
 	Clubhouse.button(tutorial, "Primary")
-	content.add_child(tutorial)
-	content.move_child(tutorial, missions.get_index() + 1)
+	tutorial.name = "TutorialShortcut"
+	tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	management.add_child(tutorial)
 	tutorial.pressed.connect(route_requested.emit.bind(&"tutorial"))
 	resized.connect(_layout)
 	_layout()
@@ -84,7 +100,7 @@ func _layout() -> void:
 	var inset := maxi(Tokens.EDGE, ceili((size.x - Tokens.MAX_WIDTH) * .5))
 	$Insets.add_theme_constant_override("margin_left", inset)
 	$Insets.add_theme_constant_override("margin_right", inset)
-	%Hero.custom_minimum_size.y = clampf(size.y * Tokens.HERO_FRACTION, 290, 630)
+	%Hero.custom_minimum_size.y = clampf(size.y * 0.29, 220, 450)
 	%PlayMatch.custom_minimum_size.y = Tokens.ACTION_HEIGHT
 	%AutoMatch.custom_minimum_size.y = Tokens.ACTION_HEIGHT
 	%Navigation.custom_minimum_size.y = Tokens.NAV_HEIGHT
