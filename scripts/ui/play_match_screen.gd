@@ -29,6 +29,7 @@ var _signature_action: Button
 var _signature_debug: Button
 
 var _offer_action := false
+var _fixed_mode := ""
 var _intervention: Variant
 var _batting_screen: Control
 var _batting_ticket: Dictionary = {}
@@ -76,6 +77,15 @@ func select_mode(mode: String) -> void:
 	var index := AutoMatch.MODES.find(mode)
 	if index >= 0:
 		%Mode.select(index)
+
+
+# Lobby shortcuts lock the selected mode; the legacy match menu remains configurable.
+func launch_mode(mode: String) -> void:
+	if mode not in ["auto", "manual"] or _game.is_active():
+		return
+	_fixed_mode = mode
+	select_mode(mode)
+	_start()
 
 
 func _ready() -> void:
@@ -151,7 +161,10 @@ func _start() -> void:
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, null,
 		AutoMatch.MODES[%Mode.selected], _intervention)
 	%Body.scroll_vertical = 0
+	if not _fixed_mode.is_empty() and _game.phase == AutoMatch.Phase.READY:
+		_game.auto_play()
 	_refresh()
+	_schedule()
 
 
 func _auto_play() -> void:
@@ -387,7 +400,9 @@ func _update_controls() -> void:
 	var active := _game.is_active()
 	var autoplay := _game.phase == AutoMatch.Phase.AUTO
 	var has_offer := not _game.pending_offer().is_empty()
-	%Mode.visible = not active
+	%Mode.visible = not active and _fixed_mode.is_empty()
+	%Auto.visible = _fixed_mode.is_empty()
+	%Next.visible = _fixed_mode.is_empty()
 	%Start.disabled = active
 	%Start.visible = not active
 	%Start.text = tr("PLAY AGAIN") if _game.phase == AutoMatch.Phase.FINAL else tr("START MATCH")

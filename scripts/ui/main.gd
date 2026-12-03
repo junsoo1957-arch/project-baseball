@@ -306,9 +306,11 @@ func _on_play_match_pressed(mode := "") -> void:
 	_play_screen.back_requested.connect($Margins.show)
 	_play_screen.match_completed.connect(_on_match_completed)
 	_play_screen.setup(_club, away, _catalog, _store.growth, _store.tactics, _store.default_tactic())
-	if not mode.is_empty():
-		_play_screen.select_mode(mode)
 	$Margins.hide()
+	if mode in ["auto", "manual"]:
+		_play_screen.launch_mode(mode)
+	elif not mode.is_empty():
+		_play_screen.select_mode(mode)
 
 
 func _on_balance_test_pressed() -> void:
