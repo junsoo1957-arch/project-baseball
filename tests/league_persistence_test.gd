@@ -28,7 +28,7 @@ func _initialize() -> void:
 	if not store.open_profile():
 		quit(1)
 		return
-	var original := store.snapshot()
+	var original := JSON.parse_string(JSON.stringify(store.snapshot())) as Dictionary
 	check(not original["extensions"].has("league") and Codec.valid_profile(original), "old profile compatible")
 	var session := Session.new()
 	if not session.open(store, catalog):
