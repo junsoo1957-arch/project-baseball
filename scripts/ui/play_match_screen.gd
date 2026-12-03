@@ -126,8 +126,7 @@ func _ready() -> void:
 		control.hide()
 	for label in MODE_LABELS:
 		%Mode.add_item(tr(label))
-	for speed in SPEEDS:
-		%Speed.add_item(tr("%d× speed") % speed)
+	_update_speed_label()
 	visibility_changed.connect(_stop_when_hidden)
 	set_process(false)
 
@@ -183,10 +182,21 @@ func _change_tactic(index: int) -> void:
 		_refresh()
 
 
+func _update_speed_label() -> void:
+	%Speed.text = "배속 %d×" % _game.speed
+
+
+func _cycle_speed() -> void:
+	if _finishing or _blocked() or not _game.is_active():
+		return
+	_set_speed((SPEEDS.find(_game.speed) + 1) % SPEEDS.size())
+
+
 func _set_speed(index: int) -> void:
 	if _finishing:
 		return
 	if index >= 0 and index < SPEEDS.size() and _game.set_speed(SPEEDS[index]):
+		_update_speed_label()
 		if _game.speed == 4:
 			_view.clear_motion()
 		_schedule()
@@ -194,7 +204,7 @@ func _set_speed(index: int) -> void:
 
 func _schedule() -> void:
 	_timer.stop()
-	if _game.phase == AutoMatch.Phase.AUTO and is_visible_in_tree() and not _blocked():
+	if not _finishing and _game.phase == AutoMatch.Phase.AUTO and is_visible_in_tree() and not _blocked():
 		if _game.pending_offer().is_empty():
 			_timer.start(_game.tick_seconds())
 		elif _fixed_mode == "manual" and not _finishing:
@@ -423,10 +433,12 @@ func _update_controls() -> void:
 	%PauseResume.text = tr("RESUME") if _game.phase == AutoMatch.Phase.PAUSED else tr("PAUSE")
 	%Next.disabled = _finishing or not active or autoplay
 	%Finish.disabled = _finishing or not active
+	%Finish.text = "경기 처리 중…" if _finishing else "즉시 완료"
 	%OfferFinish.disabled = _finishing or not active
+	%OfferFinish.text = "즉시 완료"
 	%AutoContinue.disabled = _finishing or not active
 	%Back.disabled = _finishing
-	%Speed.disabled = _finishing
+	%Speed.disabled = _finishing or not active
 	%ChangeTactics.disabled = _finishing or _game.phase != AutoMatch.Phase.PAUSED
 	%Phase.text = Presentation.status(_game.error_text) if _game.phase == AutoMatch.Phase.ERROR else tr(PHASE_LABELS[_game.phase])
 	if _finishing:

@@ -232,10 +232,13 @@ func _run() -> void:
 	_check(not log_panel.visible, "Spectator log did not collapse")
 	var field: Control = spectator.get_node("%RunnerField")
 	_check(field._base_points.size() == 4 and field._fielders.size() == 9, "Wide dome field anchors missing")
-	for speed_index in 3:
-		play.get_node("%Speed").select(speed_index)
-		play.get_node("%Speed").item_selected.emit(speed_index)
-		play.get_node("%Next").pressed.emit()
+	for expected_speed in [2, 4, 1]:
+		var before_pa: int = play._game.plate_appearances
+		play.get_node("%Speed").pressed.emit()
+		_check(play._game.speed == expected_speed, "One-tap speed did not cycle 1/2/4")
+		_check(play.get_node("%Speed").text.contains(str(expected_speed)), "Speed label is stale")
+		play._on_timeout()
+		_check(play._game.plate_appearances == before_pa + 1, "Automatic timer failed to advance one plate appearance")
 		var state: Dictionary = play._game.state()
 		_check(field._bases == state["bases"], "Displayed occupancy differs from the match state")
 		if not play._game.is_active():
@@ -245,7 +248,7 @@ func _run() -> void:
 			root.size = resolution
 			await process_frame
 			await process_frame
-			_check_buttons(play, ["%Auto", "%PauseResume", "%Next", "%Finish", "%Speed", "%Back"])
+			_check_buttons(play, ["%PauseResume", "%Finish", "%Speed", "%Back"])
 			var card: Control = play.get_node("%Spectator").get_node("%BatterCard")
 			var body: Control = play.get_node("%Spectator")
 			_check(body.get_global_rect().encloses(card.get_global_rect()), "Active card clipped in auto layout")
@@ -255,9 +258,12 @@ func _run() -> void:
 			var bases: PackedStringArray = play._game.state()["bases"]
 			if bases != PackedStringArray(["", "", ""]):
 				break
-			play.get_node("%Next").pressed.emit()
+			play._on_timeout()
 	await _capture("09-auto-match")
 	play.get_node("%Finish").pressed.emit()
+	for repeat in 10:
+		play.get_node("%Finish").pressed.emit()
+	_check(play._finishing and play.get_node("%Finish").disabled, "Fast finish input was not locked")
 	for index in 150:
 		if not play.is_processing():
 			break

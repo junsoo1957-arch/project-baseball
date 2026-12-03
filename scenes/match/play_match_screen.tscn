@@ -233,7 +233,7 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 text = "FINISH MATCH"
 
-[node name="Speed" type="OptionButton" parent="Layout/LiveControls/Pace"]
+[node name="Speed" type="Button" parent="Layout/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
@@ -308,7 +308,7 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/LiveControls/Pace/PauseResume" to="." method="_pause_resume"]
 [connection signal="pressed" from="Layout/LiveControls/Step/Next" to="." method="_next"]
 [connection signal="pressed" from="Layout/LiveControls/Step/Finish" to="." method="_finish"]
-[connection signal="item_selected" from="Layout/LiveControls/Pace/Speed" to="." method="_set_speed"]
+[connection signal="pressed" from="Layout/LiveControls/Pace/Speed" to="." method="_cycle_speed"]
 [connection signal="pressed" from="Layout/Start" to="." method="_start"]
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
 
