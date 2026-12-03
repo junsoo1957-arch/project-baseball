@@ -73,6 +73,7 @@ func run() -> void:
 	var contact := float(game.preparation()) + float(pitch["flight"])
 	var frame := ceili(contact * 60)
 	var target = screen.get_node("%Field")
+	var costs := PackedInt64Array()
 	for index in frame + 64:
 		now = start + roundi(index * 1000000.0 / 60.0)
 		if index == 14:
@@ -84,23 +85,29 @@ func run() -> void:
 		if index == frame:
 			now = start + roundi(contact * 1000000.0)
 			screen.get_node("%Swing").pressed.emit()
+		var begin := Time.get_ticks_usec()
 		screen._process(0.0)
+		costs.append(Time.get_ticks_usec() - begin)
 		if index == frame and game.last.get("kind") in ["ball_in_play", "foul"]:
 			var barrel: Vector2 = target._actors.screen_point(target._actors.batter.contact_point())
 			check(barrel.distance_to(target.contact_position(game.last) * target.size) < .5, "live contact pixel")
 		if not capture.is_empty():
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
-			img.resize(360, 640, Image.INTERPOLATE_BILINEAR)
 			check(img.save_jpg(capture.path_join("%03d.jpg" % index), .80) == OK, "capture")
 			if index == frame:
 				check(img.save_png(capture.path_join("contact.png")) == OK, "impact still")
+			if index == 8:
+				check(img.save_png(capture.path_join("charge.png")) == OK, "ready ability still")
 			if index == 36:
 				check(img.save_png(capture.path_join("windup.png")) == OK, "windup still")
 	check(not game.last.is_empty(), "received a gameplay verdict")
 	if game.phase == game.Phase.COMPLETE:
 		check(play._game.signature_charge(card.card_instance_id) < 100, "consumed on accepted result")
 		check(play._game.arm_direct_signature(screen._ticket).is_empty(), "closed ticket")
+	costs.sort()
+	print("Screen update CPU (us), samples=", costs.size(), " median=", costs[costs.size()/2],
+		" p95=", costs[floori(.95*(costs.size()-1))], " viewport=", target._actors.size)
 	print("Live motion failures: ", failures, "  verdict=", game.last, "  input_frame=", frame)
 	play.queue_free()
 	await process_frame
