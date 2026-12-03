@@ -1,0 +1,203 @@
+extends Control
+## Standalone PB-018C view. Caller owns season lifetime and persistence.
+const Season = preload("res://scripts/domain/league_season.gd")
+const Runner = preload("res://scripts/services/league_runner.gd")
+const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+signal back_requested
+signal season_changed
+var _season: Season
+var _runner: Runner
+var _catalog: Catalog
+var _user_id := ""
+var _root: VBoxContainer
+var _body: VBoxContainer
+var _summary: Label
+var _status: Label
+var _next: Button
+var _day: Button
+var _tab := 0
+var _busy := false
+
+func bind_season(season: Season, runner: Runner, user_id: String, catalog: Catalog = null) -> void:
+	_season = season
+	_runner = runner
+	_user_id = user_id
+	_catalog = catalog
+	if is_node_ready():
+		refresh()
+
+func _ready() -> void:
+	var background := ColorRect.new()
+	background.color = Color("#101c32")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background)
+	var inset := MarginContainer.new()
+	inset.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		inset.add_theme_constant_override("margin_" + side, 16)
+	add_child(inset)
+	_root = VBoxContainer.new()
+	_root.add_theme_constant_override("separation", 12)
+	inset.add_child(_root)
+	var header := HBoxContainer.new()
+	_root.add_child(header)
+	var back := _button("‹  BACK", header)
+	back.pressed.connect(func(): back_requested.emit())
+	var title := _label("LEAGUE  /  SEASON", header, 26, Color("#f4d37d"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summary = _label("", _root, 20)
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var tabs := HBoxContainer.new()
+	_root.add_child(tabs)
+	var labels := ["STANDINGS", "SCHEDULE", "BATTING", "PITCHING"]
+	for i in range(labels.size()):
+		var tab := _button(labels[i], tabs)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.pressed.connect(_select_tab.bind(i))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_root.add_child(scroll)
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 6)
+	scroll.add_child(_body)
+	_status = _label("", _root, 17, Color("#f4d37d"))
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var actions := HBoxContainer.new()
+	_root.add_child(actions)
+	_next = _button("NEXT GAME", actions)
+	_day = _button("NEXT ROUND", actions)
+	for button in [_next, _day]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_next.pressed.connect(_advance.bind(false))
+	_day.pressed.connect(_advance.bind(true))
+	refresh()
+
+func _label(value: String, parent: Node, font_size: int = 18, color: Color = Color("#eef3ff")) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+func _button(value: String, parent: Node) -> Button:
+	var button := Button.new()
+	button.text = value
+	button.custom_minimum_size.y = 48
+	button.add_theme_font_size_override("font_size", 16)
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#253c60") if state == "normal" else Color("#365784")
+		style.border_color = Color("#a68b52")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(8)
+		button.add_theme_stylebox_override(state, style)
+	parent.add_child(button)
+	return button
+
+func _select_tab(index: int) -> void:
+	_tab = index
+	refresh()
+
+func refresh() -> void:
+	if not is_node_ready():
+		return
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	_next.disabled = _busy or _season == null or _runner == null
+	_day.disabled = _next.disabled
+	if _season == null:
+		_summary.text = "No season loaded"
+		return
+	var data := _season.export_data()
+	var fixtures: Array = data["schedule"]
+	var results: Dictionary = data["results"]
+	var rows := _season.standings()
+	var my_rank := "—"
+	for row in rows:
+		if row["club_id"] == _user_id:
+			my_rank = str(row["rank"])
+	_summary.text = "%s  •  Rank %s\nLeague games %d / %d" % [data["season_id"], my_rank, results.size(), fixtures.size()]
+	var progress := ProgressBar.new()
+	progress.max_value = max(1, fixtures.size())
+	progress.value = results.size()
+	progress.custom_minimum_size.y = 22
+	_body.add_child(progress)
+	var next := _season.next_fixture()
+	if next.is_empty():
+		_next.disabled = true
+		_day.disabled = true
+		_label("SEASON COMPLETE", _body, 22, Color("#f4d37d"))
+	else:
+		_label("Next: %s vs %s" % [data["clubs"][next["home"]], data["clubs"][next["away"]]], _body, 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	match _tab:
+		0:
+			for row in rows:
+				_line("%d  %s" % [row["rank"], row["name"]], "%d G   %d W  %d L  %d D   %.3f   GB %.1f" % [row["games"], row["wins"], row["losses"], row["draws"], row["win_pct"], row["games_back"]], row["club_id"] == _user_id)
+		1:
+			for fixture in fixtures:
+				if _user_id not in [fixture["home"], fixture["away"]]:
+					continue
+				var home: bool = fixture["home"] == _user_id
+				var opponent: String = fixture["away"] if home else fixture["home"]
+				var result: Dictionary = results.get(fixture["id"], {})
+				var detail := "UPCOMING" if result.is_empty() else "%d : %d (home : away)" % [result["home_score"], result["away_score"]]
+				_line("ROUND %d  •  %s  %s" % [fixture["day"], "HOME" if home else "AWAY", data["clubs"][opponent]], detail, false)
+		_:
+			for row in _season.player_records():
+				if row["club_id"] != _user_id:
+					continue
+				var stats: Dictionary = row["stats"]
+				if stats.has("at_bats") != (_tab == 2):
+					continue
+				var name: String = row["player_id"]
+				if _catalog != null:
+					name = _catalog.find_player(name).get("name", name)
+				if _tab == 2:
+					var avg := "—" if row["avg"] == null else "%.3f" % row["avg"]
+					_line(name, "AVG %s   H %d   HR %d   RBI %d" % [avg, stats["hits"], stats["home_runs"], stats["runs_batted_in"]], false)
+				else:
+					var outs: int = stats["outs_recorded"]
+					var ra9 := "—" if row["ra9"] == null else "%.2f" % row["ra9"]
+					@warning_ignore("integer_division")
+					_line(name, "IP %d.%d   SO %d   RA9 %s" % [outs / 3, outs % 3, stats["strikeouts"], ra9], false)
+
+func _line(title: String, detail: String, highlight: bool) -> void:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#293d59") if highlight else Color("#192b45")
+	style.border_color = Color("#e7c36b") if highlight else Color("#36516c")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", style)
+	_body.add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	_label(title, box, 19, Color("#f4d37d") if highlight else Color("#eef3ff")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label(detail, box, 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func _advance(round_only: bool) -> void:
+	if _busy or _runner == null or _season == null or _season.is_complete():
+		return
+	_busy = true
+	refresh()
+	var completed: Array = []
+	if round_only:
+		completed = _runner.play_day()
+	else:
+		var result := _runner.play_next()
+		if not result.is_empty():
+			completed.append(result)
+	_status.text = "%d game(s) completed" % completed.size() if _runner.last_error.is_empty() else _runner.last_error
+	_busy = false
+	refresh()
+	if not completed.is_empty():
+		season_changed.emit()
