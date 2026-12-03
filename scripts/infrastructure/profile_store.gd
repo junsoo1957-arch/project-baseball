@@ -1,6 +1,7 @@
 extends RefCounted
 ## Owns the live profile and the only write path for a user's save files.
 
+const EquipmentDrop = preload("res://scripts/domain/equipment_drop.gd")
 const Economy = preload("res://scripts/domain/gold_economy.gd")
 const Codec = preload("res://scripts/infrastructure/profile_codec.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
@@ -359,6 +360,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 			if not Economy.post(wallet, int(receipt["gold"]), "season", receipt["season_id"]):
 				return _fail("Season GOLD could not be saved.")
 			extensions["league_reward"] = receipt
+			EquipmentDrop.season_drop(extensions, receipt)
 	var claimed := 0
 	if not new_tactic.is_empty():
 		var extension: Dictionary = candidate["extensions"].get("tactics", {})
@@ -387,6 +389,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		if not Economy.post(wallet, gold_award, "match", id):
 			return _fail("Match GOLD could not be saved.")
 		awards[id] = {"players": match_rewards, "gold": gold_award}
+		EquipmentDrop.match_drop(extensions, id, result["result"])
 		stats["applied_ids"][id] = true
 		stats["completed"] += 1
 		stats[Codec.RESULT_KEYS[result["result"]]] += 1

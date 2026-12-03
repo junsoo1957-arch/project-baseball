@@ -47,12 +47,16 @@ func _initialize() -> void:
 	store.block_primary = true
 	check(not store.save_league(season) and store.gold() == initial and store.league_reward().is_empty(), "failed save pays nothing")
 	store.block_primary = false
+	check(store.equipment_snapshot().is_empty(), "failed save grants no equipment")
 	check(store.save_league(season), "final save")
+	var equipment_after := JSON.stringify(JSON.parse_string(JSON.stringify(store.equipment_snapshot())))
+	check(store.equipment_snapshot().get("items", []).size() == 7, "season equipment awarded")
 	var total := initial + int(expected["gold"])
 	check(store.gold() == total, "reward credited")
 	check(store.save_league(season) and store.gold() == total, "repeat save does not pay again")
 	var reopened := Store.new(catalog, directory)
 	check(reopened.open_profile() and reopened.gold() == total, "reward survives restart")
+	check(JSON.stringify(JSON.parse_string(JSON.stringify(reopened.equipment_snapshot()))) == equipment_after, "equipment reward persisted once")
 	var session := Session.new()
 	check(session.open(reopened, catalog) and reopened.gold() == total, "reopen does not pay again")
 	var receipt := reopened.league_reward()
