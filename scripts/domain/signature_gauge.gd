@@ -45,6 +45,11 @@ func record_event(card_id: String, event_id: String, result: String) -> bool:
 	entry["charge"] = mini(MAX_CHARGE, charge(card_id) + amount)
 	return true
 
+func preview(card_id: String) -> Dictionary:
+	if not ready(card_id):
+		return {}
+	return _entries[card_id]["ability"].duplicate(true)
+
 func activate(card_id: String) -> Dictionary:
 	if not ready(card_id):
 		return {}

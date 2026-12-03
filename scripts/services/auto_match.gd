@@ -7,6 +7,10 @@ const Growth = preload("res://scripts/domain/player_growth.gd")
 const Club = preload("res://scripts/domain/club.gd")
 const EngineModel = preload("res://scripts/domain/plate_appearance_engine.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
+const SignatureCatalog = preload("res://scripts/domain/signature_catalog.gd")
+const SignatureGauge = preload("res://scripts/domain/signature_gauge.gd")
+var _signature_gauge := SignatureGauge.new()
+var _signature_max := 100
 
 enum Phase { IDLE, READY, AUTO, PAUSED, FINAL, ERROR }
 
@@ -78,6 +82,7 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 	_events.clear()
 	_outcomes = {Match.TeamSide.AWAY: {}, Match.TeamSide.HOME: {}}
 	_players.clear()
+	_signature_gauge.reset_match()
 	error_text = ""
 	_match = Match.new()
 	var defaults: Variant = rules.get("test_defaults") if rules is Dictionary else null
@@ -96,12 +101,21 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 		return _fail("Could not generate a match ID.")
 	if not _match.start(entropy.hex_encode(), away, home):
 		return _fail("Both clubs need a valid starting lineup.")
+	_signature_max = int(schema["skill_max"])
+	var special := SignatureCatalog.new()
+	var special_loaded := false
 	for side in [Match.TeamSide.AWAY, Match.TeamSide.HOME]:
 		var participants: Dictionary = _match.team_state(side)["participants"]
 		for card_id in participants:
 			var player := catalog.find_player(participants[card_id]["player_id"])
+			if player.is_empty() and str(participants[card_id]["player_id"]).begins_with("signature-"):
+				if not special_loaded:
+					special_loaded = special.load_files()
+				if special_loaded:
+					player = special.find_player(participants[card_id]["player_id"])
 			if player.is_empty():
 				return _fail("A lineup player is missing from the catalog.")
+			_signature_gauge.register_player(card_id, player)
 			if _growth != null:
 				player["skills"] = _growth.effective_skills(player, participants[card_id]["level"], card_id, home.club_id if side == Match.TeamSide.HOME else away.club_id)
 			_players[card_id] = player
@@ -210,6 +224,24 @@ func player_skills(card_id: String) -> Dictionary:
 	return player.get("skills", {}).duplicate()
 
 
+func signature_charge(card_id: String) -> int:
+	return _signature_gauge.charge(card_id)
+
+
+func signature_preview(card_id: String) -> Dictionary:
+	return _signature_gauge.preview(card_id) if is_active() else {}
+
+
+func signature_skills(card_id: String) -> Dictionary:
+	var skills := player_skills(card_id)
+	var ability := signature_preview(card_id)
+	if not ability.is_empty():
+		var key: String = ability["skill"]
+		if skills.has(key):
+			skills[key] = mini(_signature_max, int(skills[key]) + int(ability["bonus"]))
+	return skills
+
+
 func outcome_counts(side: int) -> Dictionary:
 	var counts: Dictionary = _outcomes.get(side, {})
 	return counts.duplicate()
@@ -256,12 +288,12 @@ func current_probabilities() -> Dictionary:
 	if not is_active():
 		return {}
 	var before := _match.state()
-	var batter: Dictionary = _players[before["batter_id"]]
-	var pitcher: Dictionary = _players[before["pitcher_id"]]
+	var batter := signature_skills(before["batter_id"])
+	var pitcher := signature_skills(before["pitcher_id"])
 	var runners := 0
 	for card in before["bases"]:
 		runners += int(not card.is_empty())
-	var distribution := _engine.probabilities(batter["skills"], pitcher["skills"], before["outs"], runners)
+	var distribution := _engine.probabilities(batter, pitcher, before["outs"], runners)
 	return _tactics.apply(distribution, _active_tactics[_match.batting_side()]) \
 		if _tactics != null else distribution
 
@@ -285,10 +317,20 @@ func _apply(outcome: String, direct: bool) -> bool:
 	if plate_appearances >= _limit:
 		return _fail("Safety limit reached. Match ended without a result.")
 	var side := _match.batting_side()
+	var before := _match.state()
 	var event := _match.apply_plate_appearance(outcome)
 	if event.is_empty():
 		return _fail("The rules engine rejected the plate appearance.")
 
+	var activated: Array[Dictionary] = []
+	for card_id in [before["batter_id"], before["pitcher_id"]]:
+		var ability := _signature_gauge.activate(card_id)
+		if not ability.is_empty():
+			ability["card_id"] = card_id
+			activated.append(ability)
+		_signature_gauge.record_event(card_id, _plate_id(before["match_id"]), outcome)
+	if not activated.is_empty():
+		event["signature_abilities"] = activated
 	plate_appearances += 1
 	_outcomes[side][outcome] = _outcomes[side].get(outcome, 0) + 1
 	if direct:
@@ -296,6 +338,7 @@ func _apply(outcome: String, direct: bool) -> bool:
 	_add_event(event)
 	if _match.state()["status"] == Match.Status.FINISHED:
 		phase = Phase.FINAL
+		_signature_gauge.reset_match()
 	elif plate_appearances == _limit:
 		return _fail("Safety limit reached. Match ended without a result.")
 	return true
@@ -365,7 +408,7 @@ func begin_direct() -> Dictionary:
 		if not runner.is_empty():
 			snapshot["runner_labels"][runner] = str(order.find(runner) + 1)
 	return {"ticket": _batting.duplicate(), "match_state": snapshot,
-		"card_id": batter, "batter_skills": player_skills(batter), "pitcher_skills": player_skills(pitcher),
+		"card_id": batter, "batter_skills": signature_skills(batter), "pitcher_skills": signature_skills(pitcher),
 		"tactic": tactic, "direct_tactic": _intervention["direct_tactics"][tactic].duplicate(),
 		"batter_name": player_name(batter), "pitcher_name": player_name(pitcher),
 		"seed": match_seed ^ ((plate_appearances + 1) * 2654435761), "pitch_type": "fastball"}
@@ -447,5 +490,6 @@ static func valid_intervention(config: Variant) -> bool:
 
 func _fail(message: String) -> bool:
 	error_text = message
+	_signature_gauge.reset_match()
 	phase = Phase.ERROR
 	return false
