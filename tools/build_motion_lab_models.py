@@ -1,0 +1,195 @@
+"""Build the two original PB-UX-003 articulated character kits with Blender."""
+from math import cos, pi, sin
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+
+OUTPUT = Path(__file__).resolve().parents[1] / "assets/characters/motion_lab"
+
+
+def material(name, color, gloss=0.52):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = mat.diffuse_color
+    shader.inputs["Roughness"].default_value = gloss
+    return mat
+
+
+def profile(name, rings, mat, segments=24):
+    """Smooth hand-authored elliptical cross sections in Blender Z-up coordinates."""
+    vertices = [(rx * cos(k * 2 * pi / segments), shift + ry * sin(k * 2 * pi / segments), z)
+                for z, rx, ry, shift in rings for k in range(segments)]
+    faces = [tuple(reversed(range(segments)))]
+    for row in range(len(rings) - 1):
+        for k in range(segments):
+            index = row * segments + k
+            next_index = row * segments + (k + 1) % segments
+            faces.append((index, next_index, next_index + segments, index + segments))
+    faces.append(tuple(range(len(vertices) - segments, len(vertices))))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    for face in mesh.polygons:
+        face.use_smooth = len(face.vertices) == 4
+    return obj
+
+
+def oval(name, center, scale, mat):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=center)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    obj.data.materials.append(mat)
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    return obj
+
+
+def piping(name, points, radius, mat):
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.resolution_u = 8
+    curve.bevel_depth = radius
+    curve.bevel_resolution = 1
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(points) - 1)
+    for point, coordinate in zip(spline.points, points):
+        point.co = (*coordinate, 1)
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    return obj
+
+
+def join(name, pieces):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in pieces:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.join()
+    obj = bpy.context.object
+    obj.name = name
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    return obj
+
+
+def make_helmet(pitcher, jersey, trim, skin, ink, white):
+    shell = profile("Helmet shell", [
+        (.32, .38, .33, .021), (.47, .45, .39, .024), (.65, .43, .38, .03),
+        (.81, .36, .33, .038), (.94, .20, .21, .042), (.985, .04, .06, .042),
+    ], jersey)
+    brim = profile("Visor", [
+        (.341, .26, .17, -.31), (.359, .37, .25, -.34),
+        (.388, .40, .26, -.33), (.411, .33, .20, -.32),
+    ], jersey)
+    rim = piping("Visor edge", [(k * .045, -.58 + k * k * .0017, .362) for k in range(-7, 8)], .013, trim)
+    face = profile("Sculpted cheeks", [
+        (.014, .115, .128, -.10), (.065, .24, .231, -.072), (.17, .335, .301, -.046),
+        (.30, .368, .325, -.025), (.47, .351, .321, -.005), (.61, .273, .228, .02),
+    ], skin)
+    parts = [shell, face, brim, rim, oval("Nose", (0, -.366, .213), (.067, .062, .05), skin)]
+    parts.extend(oval("Ear", (side * .35, -.01, .205), (.09, .073, .114), skin) for side in (-1, 1))
+    for side in (-1, 1):
+        parts.append(oval("Eye white", (side * .126, -.323, .272), (.079, .044, .071), white))
+        parts.append(oval("Pupil", (side * .124, -.360, .267), (.038, .021, .049), ink))
+        parts.append(oval("Eye glint", (side * .124 - .014, -.379, .292), (.012, .007, .014), white))
+        parts.append(piping("Brow", [(side * .06, -.359, .333), (side * .13, -.349, .360),
+                                    (side * .21, -.325, .343)], .019, ink))
+    parts.append(piping("Smile", [(-.068, -.313, .133), (0, -.338, .119), (.07, -.309, .141)], .012, ink))
+    if not pitcher:
+        parts.append(oval("Ear guard", (-.391, -.081, .241), (.086, .197, .218), jersey))
+        parts.append(oval("Guard fastener", (-.467, -.075, .255), (.012, .043, .043), ink))
+        parts.append(piping("Helmet rear trim", [(-.34, .206, .38), (-.21, .335, .354),
+                                               (0, .397, .347), (.23, .334, .356), (.34, .211, .38)], .014, trim))
+    else:
+        parts.append(piping("Cap seam", [(0, -.314, .57), (0, -.273, .776), (0, -.143, .913), (0, .040, .983)], .012, trim))
+    return join("Head", parts)
+
+
+def build(pitcher):
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    ink = material("Midnight ink", (.016, .029, .070))
+    kit = material("Crimson jersey" if pitcher else "Cobalt jersey",
+                   (.58, .044, .073) if pitcher else (.03, .116, .33), .38)
+    trim = material("Cream piping" if pitcher else "Gold piping",
+                    (.96, .66, .30) if pitcher else (.94, .58, .09))
+    skin = material("Warm skin", (.76, .36, .17))
+    pants = material("Pearl uniform", (.89, .91, .94))
+    white = material("Ivory", (.95, .91, .78))
+    leather = material("Glove leather", (.35, .117, .042))
+
+    make_helmet(pitcher, kit, trim, skin, ink, white)
+    torso = profile("Fitted jersey", [
+        (-.065, .26, .155, .015), (.06, .27, .175, .016), (.27, .306, .204, -.006),
+        (.424, .338, .188, -.012), (.49, .221, .150, .003), (.535, .119, .124, .004),
+    ], kit)
+    pieces = [torso, profile("Belt", [(-.068, .264, .167, .013), (-.015, .271, .174, .013)], ink),
+              oval("Buckle", (0, -.162, -.037), (.062, .025, .036), trim),
+              piping("Button placket", [(0, -.147, .483), (0, -.200, .29), (0, -.166, .034)], .012, trim),
+              piping("Collar", [(-.12, -.107, .506), (-.081, -.150, .478), (0, -.147, .452),
+                                (.081, -.150, .478), (.12, -.107, .506)], .018, trim)]
+    for side in (-1, 1):
+        pieces.append(piping("Jersey panel", [(side * .243, .079, .393), (side * .255, .121, .19),
+                                             (side * .226, .111, .035)], .015, trim))
+    for z, y in [(.37, -.200), (.29, -.205), (.20, -.201), (.10, -.189)]:
+        pieces.append(oval("Button", (-.025, y, z), (.012, .009, .014), white))
+    join("Torso", pieces)
+
+    for side in ("L", "R"):
+        join(f"UpperArm{side}", [
+            profile("Sleeve", [(0, .144, .131, 0), (.19, .138, .125, 0), (.54, .104, .103, 0),
+                               (.73, .099, .096, 0), (1, .090, .087, 0)], kit),
+            profile("Cuff", [(.71, .102, .100, 0), (.77, .100, .098, 0)], trim),
+        ])
+        profile(f"Forearm{side}", [(0, .094, .088, 0), (.29, .099, .086, 0),
+                                   (.73, .077, .070, 0), (1, .061, .059, 0)], skin)
+        for part, radius in [("Thigh", .147), ("Shin", .102)]:
+            join(f"{part}{side}", [
+                profile("Uniform leg", [(0, radius, radius * .96, 0), (.30, radius, radius * .93, 0),
+                                        (.65, radius * .79, radius * .78, -.013),
+                                        (1.0, radius * .75, radius * .73, 0)], pants),
+                piping("Pants stripe", [(radius * .94, 0, 0), (radius * .93, 0, .32),
+                                       (radius * .74, 0, .66), (radius * .72, 0, .99)], .012, trim),
+            ])
+        join(f"Shoe{side}", [
+            profile("Cleat upper", [(0, .106, .187, -.091), (.05, .117, .201, -.093),
+                                    (.10, .107, .171, -.085), (.165, .085, .094, -.021)], ink),
+            profile("Sole", [(.008, .112, .195, -.093), (.038, .118, .207, -.092)], white),
+            piping("Cleat stripe", [(-.09, -.123, .088), (-.096, -.061, .096), (-.091, -.028, .115)], .013, trim),
+            piping("Lace", [(-.052, -.161, .104), (.051, -.155, .111)], .012, white),
+        ])
+        finger_mat = skin if pitcher else white
+        join(f"Hand{side}", [oval("Palm", (0, 0, .015), (.078, .071, .091), finger_mat),
+                             oval("Thumb", (.057, -.019, .024), (.033, .032, .056), finger_mat)])
+
+    glove = [oval("Glove pocket", (0, -.011, .017), (.174, .100, .161), leather)]
+    for index in range(4):
+        glove.append(oval("Finger stall", ((index - 1.5) * .074, -.026, .105),
+                          (.046, .078, .112 - index * .006), leather))
+    glove.append(piping("Glove lacing", [(-.14, -.090, -.02), (-.10, -.105, .094), (0, -.111, .147),
+                                         (.11, -.094, .103), (.145, -.086, -.011)], .012, trim))
+    join("Glove", glove)
+    wood = material("Ash bat", (.81, .40, .13), .37)
+    profile("Bat", [(0, .050, .050, 0), (.045, .050, .050, 0), (.061, .026, .026, 0),
+                     (.36, .032, .032, 0), (.71, .051, .051, 0), (1.08, .068, .068, 0),
+                     (1.35, .066, .066, 0), (1.43, .049, .049, 0)], wood)
+    tape = profile("Grip tape", [(.077, .031, .031, 0), (.352, .035, .035, 0)], ink)
+    join("Bat", [bpy.data.objects["Bat"], tape])
+
+    output = OUTPUT / ("crimson_pitcher.glb" if pitcher else "cobalt_batter.glb")
+    bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB", export_materials="EXPORT")
+
+
+OUTPUT.mkdir(parents=True, exist_ok=True)
+for variant in (False, True):
+    build(variant)

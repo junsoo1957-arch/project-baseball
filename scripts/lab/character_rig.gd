@@ -1,0 +1,100 @@
+extends Node3D
+## Articulates mesh parts in model coordinates. Marker transforms expose the visible bat and hand.
+
+const DIRECTION_EPSILON := 0.0001
+
+var _parts: Dictionary
+var _ball_socket: Marker3D
+var _bat_socket: Marker3D
+
+
+func mount(model: PackedScene, pitcher: bool) -> void:
+	var kit := model.instantiate() as Node3D
+	add_child(kit)
+	for part in kit.get_children():
+		if part is Node3D:
+			_parts[part.name] = part
+	_parts["Bat"].visible = not pitcher
+	_parts["Glove"].visible = pitcher
+	_parts["HandL"].visible = not pitcher
+	_ball_socket = Marker3D.new()
+	_ball_socket.name = "BallRelease"
+	_ball_socket.position = Vector3(0, .076, .026)
+	_parts["HandR"].add_child(_ball_socket)
+	_bat_socket = Marker3D.new()
+	_bat_socket.name = "BatContact"
+	_bat_socket.position = Vector3(0, 1.09, 0)
+	_parts["Bat"].add_child(_bat_socket)
+
+
+func release_point() -> Vector3:
+	return _ball_socket.global_position
+
+
+func contact_point() -> Vector3:
+	return _bat_socket.global_position
+
+
+func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
+		left_hand: Vector3, right_hand: Vector3, bat_axis: Vector3 = Vector3.ZERO) -> void:
+	var torso := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean)
+	var facing := Basis(Vector3.UP, turn)
+	_place(&"Torso", hips, torso)
+	_place(&"Head", hips + torso * Vector3(0, .45, .035), facing * Basis(Vector3.RIGHT, lean * .36))
+	if bat_axis.length_squared() > DIRECTION_EPSILON:
+		var axis := bat_axis.normalized()
+		_place(&"Bat", left_hand - axis * .16, _limb_basis(axis, facing.z))
+		right_hand = left_hand + axis * .14
+	for index in 2:
+		var suffix := "L" if index == 0 else "R"
+		var side := 1.0 if index == 0 else -1.0
+		var shoulder := hips + torso * Vector3(.27 * side, .386, 0)
+		var wrist := left_hand if index == 0 else right_hand
+		var elbow := _joint(shoulder, wrist, .38, .39, facing.x * side - Vector3.UP * .26 - facing.z * .12)
+		_limb("UpperArm" + suffix, shoulder, elbow, facing.z)
+		_limb("Forearm" + suffix, elbow, wrist, facing.z)
+		var hand := _limb_basis((wrist - elbow).normalized(), facing.z)
+		_place("Hand" + suffix, wrist, hand)
+		if index == 0:
+			_place(&"Glove", wrist, hand)
+
+		var hip := hips + facing * Vector3(.15 * side, -.029, 0)
+		var ankle := feet[index] + Vector3.UP * .11
+		var knee := _joint(hip, ankle, .32, .28, facing.z + facing.x * side * .23)
+		_limb("Thigh" + suffix, hip, knee, facing.z)
+		_limb("Shin" + suffix, knee, ankle, facing.z)
+		_place("Shoe" + suffix, feet[index], facing)
+
+
+func _place(part: StringName, center: Vector3, orientation: Basis) -> void:
+	_parts[part].transform = Transform3D(orientation, center)
+
+
+func _limb(part: StringName, origin: Vector3, end: Vector3, facing: Vector3) -> void:
+	var delta := end - origin
+	var axes := _limb_basis(delta.normalized(), facing)
+	axes.y *= delta.length()
+	_place(part, origin, axes)
+
+
+static func _limb_basis(axis: Vector3, forward: Vector3) -> Basis:
+	var right := axis.cross(forward)
+	if right.length_squared() < DIRECTION_EPSILON:
+		right = axis.cross(Vector3.RIGHT)
+	right = right.normalized()
+	return Basis(right, axis, right.cross(axis).normalized())
+
+
+static func _joint(origin: Vector3, end: Vector3, first: float, second: float, pole: Vector3) -> Vector3:
+	var axis := end - origin
+	var distance := axis.length()
+	if distance < DIRECTION_EPSILON:
+		return origin + pole.normalized() * first
+	var direction := axis / distance
+	var reach := minf(distance, first + second - DIRECTION_EPSILON)
+	reach = maxf(reach, absf(first - second) + DIRECTION_EPSILON)
+	var along := (first * first - second * second + reach * reach) / (2.0 * reach)
+	var side := pole - direction * pole.dot(direction)
+	if side.length_squared() < DIRECTION_EPSILON:
+		side = direction.cross(Vector3.RIGHT if absf(direction.x) < .8 else Vector3.UP)
+	return origin + direction * (along * distance / reach) + side.normalized() * sqrt(maxf(0.0, first * first - along * along))
