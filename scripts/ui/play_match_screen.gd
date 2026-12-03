@@ -21,6 +21,10 @@ const SPEEDS := [1, 2, 4]
 const PHASE_LABELS := ["Ready to start", "Ready", "Playing", "Paused", "Final", "Error"]
 const SIDES := [Match.TeamSide.AWAY, Match.TeamSide.HOME]
 
+const SignatureBanner = preload("res://scripts/ui/signature_banner.gd")
+var _signature_banner: SignatureBanner
+var _signature_seen := ""
+
 var _offer_action := false
 var _intervention: Variant
 var _batting_screen: Control
@@ -280,6 +284,28 @@ func _refresh() -> void:
 	if %EarlierInnings.visible:
 		details += "\n" + %EarlierInnings.text
 	_view.present_events("\n".join(lines), details, latest, _game.plate_appearances)
+	_show_signature_event(state)
+
+
+func _show_signature_event(state: Dictionary) -> void:
+	var key := "%s:%d" % [state["match_id"], _game.plate_appearances]
+	if key == _signature_seen or _finishing or not is_visible_in_tree() or is_instance_valid(_batting_screen):
+		return
+	_signature_seen = key
+	for event in _game.recent_events():
+		if not event.has("outcome"):
+			continue
+		var abilities: Array = event.get("signature_abilities", [])
+		if not abilities.is_empty():
+			if not is_instance_valid(_signature_banner):
+				_signature_banner = SignatureBanner.new()
+				_view.add_child(_signature_banner)
+				_signature_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+				_signature_banner.offset_top = 48
+				_signature_banner.offset_bottom = 112
+				_signature_banner.z_index = 10
+			_signature_banner.show_abilities(abilities, Presentation.current().options["effects"])
+		break
 
 
 func _refresh_runner_field(state: Dictionary) -> void:

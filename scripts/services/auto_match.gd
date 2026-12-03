@@ -407,7 +407,12 @@ func begin_direct() -> Dictionary:
 	for runner in snapshot["bases"]:
 		if not runner.is_empty():
 			snapshot["runner_labels"][runner] = str(order.find(runner) + 1)
-	return {"ticket": _batting.duplicate(), "match_state": snapshot,
+	var abilities: Array[Dictionary] = []
+	for id in [batter, pitcher]:
+		var ability := signature_preview(id)
+		if not ability.is_empty():
+			abilities.append(ability)
+	return {"ticket": _batting.duplicate(), "match_state": snapshot, "signature_abilities": abilities,
 		"card_id": batter, "batter_skills": signature_skills(batter), "pitcher_skills": signature_skills(pitcher),
 		"tactic": tactic, "direct_tactic": _intervention["direct_tactics"][tactic].duplicate(),
 		"batter_name": player_name(batter), "pitcher_name": player_name(pitcher),

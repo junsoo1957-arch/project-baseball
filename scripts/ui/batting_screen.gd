@@ -132,6 +132,15 @@ func setup_match(request: Dictionary) -> bool:
 	%Back.text = tr("CANCEL BATTING")
 	%AutoContinue.show()
 	%Play.show()
+	var abilities: Array = request.get("signature_abilities", [])
+	if not abilities.is_empty():
+		var banner := preload("res://scripts/ui/signature_banner.gd").new()
+		%Field.add_child(banner)
+		banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		banner.offset_top = 48
+		banner.offset_bottom = 112
+		banner.z_index = 10
+		banner.show_abilities(abilities, Presentation.current().options["effects"], "필살기 준비")
 	_next()
 	return true
 
