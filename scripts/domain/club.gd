@@ -75,6 +75,36 @@ func assign_starter(position: String, card_id: String) -> String:
 	return ""
 
 
+# Each card has exactly one eligible position. Preserve the current starter on ties.
+func auto_lineup(score: Callable) -> int:
+	var proposed: Dictionary = _lineup.duplicate()
+	var positions := batting_order()
+	positions.append(pitcher_position)
+	var used: Dictionary = {}
+	var changed := 0
+	for position in positions:
+		var best := starter_id(position)
+		if best.is_empty() or find_card(best) == null:
+			return -1
+		var best_score := float(score.call(best))
+		for id in _cards:
+			if _positions[id] != position:
+				continue
+			var candidate_score := float(score.call(id))
+			if candidate_score > best_score:
+				best = id
+				best_score = candidate_score
+		var player_id := find_card(best).player_id
+		if used.has(player_id):
+			return -1
+		used[player_id] = true
+		proposed[position] = best
+		if best != starter_id(position):
+			changed += 1
+	_lineup = proposed
+	return changed
+
+
 func move_batter(from_index: int, to_index: int) -> bool:
 	if from_index < 0 or from_index >= _batting_order.size() \
 			or to_index < 0 or to_index >= _batting_order.size():

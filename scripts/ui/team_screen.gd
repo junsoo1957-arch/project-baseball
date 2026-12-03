@@ -31,6 +31,8 @@ func _ready() -> void:
 	Clubhouse.button(%MoveUp)
 	Clubhouse.button(%MoveDown)
 	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
+	Clubhouse.button(%AutoLineup, "Primary")
+	%AutoLineup.pressed.connect(_auto_lineup)
 	%MoveUp.pressed.connect(_move_order.bind(-1))
 	%MoveDown.pressed.connect(_move_order.bind(1))
 
@@ -138,6 +140,30 @@ func _choose_card(card_id: String) -> void:
 	%TeamStatus.text = tr("%s replaced. %s") % [_selected_position, _compare(previous, card_id)]
 	_refresh()
 	club_changed.emit()
+
+
+func _lineup_score(card_id: String) -> float:
+	var skills := _skills(card_id)
+	var total := 0.0
+	for value in skills.values():
+		total += float(value)
+	return total / maxf(1.0, float(skills.size()))
+
+
+func _auto_lineup() -> void:
+	if _club == null or %AutoLineup.disabled:
+		return
+	%AutoLineup.disabled = true
+	var changed := _club.auto_lineup(_lineup_score)
+	if changed < 0:
+		%TeamStatus.text = "자동 배치 실패: 선발 구성을 확인하세요."
+	elif changed == 0:
+		%TeamStatus.text = "이미 능력치 기준 최적 선발입니다."
+	else:
+		%TeamStatus.text = "자동 배치 완료 · %d명 교체" % changed
+		_refresh()
+		club_changed.emit()
+	%AutoLineup.disabled = false
 
 
 func _move_order(offset: int) -> void:
