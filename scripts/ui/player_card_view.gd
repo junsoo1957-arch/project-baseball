@@ -39,7 +39,10 @@ func show_player(player: Dictionary, level: int, xp: int, fraction: float, note:
 		remove_child(child)
 		child.queue_free()
 	var grade: String = player.get("grade", "C")
-	var accent: Color = COLORS[grade]
+	var special := str(player.get("player_id", "")).begins_with("signature-")
+	var accent: Color = Color("#ff8edb") if special else COLORS[grade]
+	if special:
+		grade = "SIG"
 	if showcase:
 		_showcase(player, level, xp, fraction, note, effective, accent)
 		return
@@ -80,7 +83,8 @@ func show_player(player: Dictionary, level: int, xp: int, fraction: float, note:
 
 func _showcase(player: Dictionary, level: int, xp: int, fraction: float, note: String,
 		effective: Dictionary, accent: Color) -> void:
-	add_theme_stylebox_override("panel", Clubhouse.card(player["grade"]))
+	var special := str(player.get("player_id", "")).begins_with("signature-")
+	add_theme_stylebox_override("panel", card_style(accent) if special else Clubhouse.card(player["grade"]))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
@@ -91,7 +95,7 @@ func _showcase(player: Dictionary, level: int, xp: int, fraction: float, note: S
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	column.add_child(artwork)
-	var title := _label("%s  ·  %s" % [player["grade"], tr(str(player["name"]))], 22, accent)
+	var title := _label("%s  ·  %s" % ["SIG" if special else player["grade"], tr(str(player["name"]))], 22, accent)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var meta := _label(tr("%s · Lv %d · %d XP") % [player["position"], level, xp], 16, Color("#d4e3f6"))

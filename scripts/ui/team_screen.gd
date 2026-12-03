@@ -15,6 +15,14 @@ var _growth: Growth
 var _club: Club
 var _catalog: PlayerCatalog
 var _selected_position: String = ""
+var _grade_filter: OptionButton
+var _position_filter: OptionButton
+var _sort_filter: OptionButton
+var _page_label: Label
+var _prev_page: Button
+var _next_page: Button
+var _page := 0
+const PAGE_SIZE := 24
 
 
 func show_club(club: Club, catalog: PlayerCatalog, growth: Growth = null) -> void:
@@ -33,6 +41,7 @@ func _ready() -> void:
 	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
 	Clubhouse.button(%AutoLineup, "Primary")
 	%AutoLineup.pressed.connect(_auto_lineup)
+	_setup_card_filters()
 	%MoveUp.pressed.connect(_move_order.bind(-1))
 	%MoveDown.pressed.connect(_move_order.bind(1))
 
@@ -49,7 +58,13 @@ func _refresh() -> void:
 	_add_starter(_club.pitcher_position, "SP")
 
 	var reserves := _club.reserve_ids()
-	for id in _club.card_ids():
+	var ids := _filtered_ids()
+	var last_page := maxi(0, ceili(float(ids.size()) / PAGE_SIZE) - 1)
+	_page = clampi(_page, 0, last_page)
+	_page_label.text = "%d명 · %d / %d" % [ids.size(), _page + 1, last_page + 1]
+	_prev_page.disabled = _page == 0
+	_next_page.disabled = _page >= last_page
+	for id in ids.slice(_page * PAGE_SIZE, (_page + 1) * PAGE_SIZE):
 		var marker := tr("Bench") if id in reserves else tr("Starter")
 		var card := _club.find_card(id)
 		var position: String = _catalog.find_player(card.player_id)["position"]
@@ -66,6 +81,82 @@ func _refresh() -> void:
 	var index := order.find(_selected_position)
 	%MoveUp.disabled = index <= 0
 	%MoveDown.disabled = index < 0 or index >= order.size() - 1
+
+
+func _is_signature(player: Dictionary) -> bool:
+	return str(player.get("player_id", "")).begins_with("signature-")
+
+
+func _make_filter(parent: Container, labels: Array) -> OptionButton:
+	var control := OptionButton.new()
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	control.custom_minimum_size.y = 48
+	for label in labels:
+		control.add_item(str(label))
+	parent.add_child(control)
+	control.item_selected.connect(_filter_changed)
+	return control
+
+
+func _setup_card_filters() -> void:
+	var parent: Container = %CardRows.get_parent()
+	var filters := HBoxContainer.new()
+	parent.add_child(filters)
+	parent.move_child(filters, %CardRows.get_index())
+	_grade_filter = _make_filter(filters, ["전체 등급", "시그니처", "A", "B", "C"])
+	_position_filter = _make_filter(filters, ["전체 포지션", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "C", "DH", "SP", "RP"])
+	_sort_filter = _make_filter(filters, ["능력치순", "레벨순", "등급순"])
+	var pages := HBoxContainer.new()
+	parent.add_child(pages)
+	parent.move_child(pages, %CardRows.get_index())
+	_prev_page = Button.new()
+	_prev_page.text = "이전"
+	pages.add_child(_prev_page)
+	_prev_page.pressed.connect(_change_page.bind(-1))
+	_page_label = Label.new()
+	_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pages.add_child(_page_label)
+	_next_page = Button.new()
+	_next_page.text = "다음"
+	pages.add_child(_next_page)
+	_next_page.pressed.connect(_change_page.bind(1))
+
+
+func _filter_changed(_index: int) -> void:
+	_page = 0
+	if _club != null:
+		_refresh()
+
+
+func _change_page(offset: int) -> void:
+	_page += offset
+	_refresh()
+
+
+func _filtered_ids() -> Array[String]:
+	var ids: Array[String] = []
+	var scores: Dictionary = {}
+	var grades := {"C": 1, "B": 2, "A": 3}
+	for id in _club.card_ids():
+		var card := _club.find_card(id)
+		var player := _catalog.find_player(card.player_id)
+		var signature := _is_signature(player)
+		var grade: String = player.get("grade", "C")
+		if _grade_filter.selected == 1 and not signature:
+			continue
+		if _grade_filter.selected >= 2 and (signature or grade != _grade_filter.get_item_text(_grade_filter.selected)):
+			continue
+		if _position_filter.selected > 0 and player.get("position", "") != _position_filter.get_item_text(_position_filter.selected):
+			continue
+		ids.append(id)
+		match _sort_filter.selected:
+			1: scores[id] = float(card.level)
+			2: scores[id] = 4.0 if signature else float(grades.get(grade, 0))
+			_: scores[id] = _lineup_score(id)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return a < b if scores[a] == scores[b] else scores[a] > scores[b])
+	return ids
 
 
 func _add_starter(position: String, order_label: String) -> void:
@@ -97,12 +188,12 @@ func _decorate(button: Button, card_id: String) -> void:
 	button.icon = CardView.portrait(player)
 	button.expand_icon = true
 	button.add_theme_constant_override("icon_max_width", 56)
-	button.add_theme_color_override("font_color", CardView.COLORS[player["grade"]])
+	button.add_theme_color_override("font_color", Color("#ff8edb") if _is_signature(player) else CardView.COLORS[player["grade"]])
 
 
 func _describe(card_id: String) -> String:
 	var player := _catalog.find_player(_club.find_card(card_id).player_id)
-	return tr("%s · %s · Lv %d") % [tr(str(player["name"])), player["grade"], _club.find_card(card_id).level]
+	return tr("%s · %s · Lv %d") % [tr(str(player["name"])), "SIG" if _is_signature(player) else player["grade"], _club.find_card(card_id).level]
 
 
 func _compare(previous: String, current: String) -> String:
