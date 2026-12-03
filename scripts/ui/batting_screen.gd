@@ -218,8 +218,6 @@ func _process(_delta: float) -> void:
 func _swing() -> void:
 	if _game == null or _swing_busy or _recorded or _paused_at >= 0 or _app_suspended or _focus_lost or _leaving:
 		return
-	if _game.phase != Practice.Phase.FLIGHT:
-		return
 	_swing_busy = true
 	%Swing.disabled = true
 	var now := int(clock.call())
