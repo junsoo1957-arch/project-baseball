@@ -358,7 +358,7 @@ func upgrade_facility(key: String, expected_level: int) -> bool:
 	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", data, cost, key)
 
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "", mission_id: String = "", mission_period: int = -1, tutorial_action: String = "", tutorial_key: String = "") -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "", mission_id: String = "", mission_period: int = -1, tutorial_action: String = "", tutorial_key: String = "", dev_gold: int = 0, dev_signatures: bool = false) -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -381,6 +381,11 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	if not _offline_pending.is_empty():
 		extensions["offline"] = _offline_pending.duplicate()
 	var wallet: Dictionary = extensions["currency"]
+	if dev_gold != 0 or dev_signatures:
+		if not dev_allowed():
+			return _fail("Debug tools unavailable.")
+		if dev_gold != 0 and not Economy.post(wallet, dev_gold, "debug", Crypto.new().generate_random_bytes(16).hex_encode()):
+			return _fail("Debug gold limit reached.")
 	var mission_state := Missions.current(extensions.get("missions", {}), _now())
 	var tutorial := Tutorial.current(extensions.get("tutorial", {}))
 	if not facilities.is_empty():
@@ -475,6 +480,17 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 				return _fail("Not enough GOLD for this pack.")
 			if cost > 0 and not Economy.post(wallet, -cost, "recruit", _recruit_pending["operation_id"]):
 				return _fail("Recruitment GOLD could not be saved.")
+	if dev_signatures:
+		var owned: Dictionary = {}
+		for row in candidate["club"]["cards"]:
+			owned[row["player_id"]] = true
+		for player_id in _catalog.signature_ids():
+			if owned.has(player_id):
+				continue
+			var card_id := "debug-" + Crypto.new().generate_random_bytes(16).hex_encode()
+			candidate["club"]["cards"].append({"player_id": player_id, "card_instance_id": card_id, "level": 1, "experience": 0})
+			candidate["club"]["reserve_ids"].append(card_id)
+			recruited.append({"player_id": player_id, "card_instance_id": card_id, "duplicate": false})
 	if claim:
 		var idle: Dictionary = extensions["offline"]
 		claimed = Facilities.adjusted(economy.reward(idle), facilities_snapshot(), "office")
@@ -1006,3 +1022,17 @@ func tutorial_command(action: String, key: String = "") -> bool:
 	if action not in ["team", "skip", "resume", "claim"]:
 		return false
 	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", {}, 0, "", "", -1, action, key)
+
+
+func dev_allowed() -> bool:
+	return OS.is_debug_build() and (_directory == "user://profile-dev" or _directory.begins_with("user://profile-dev/test-"))
+
+func dev_grant_gold() -> bool:
+	if not dev_allowed() or has_pending_recruitment() or not _pending.is_empty():
+		return _fail("Debug unavailable or pending transaction.")
+	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", {}, 0, "", "", -1, "", "", 1000000)
+
+func dev_grant_signatures() -> bool:
+	if not dev_allowed() or has_pending_recruitment() or not _pending.is_empty() or _catalog.signature_ids().size() != 6:
+		return _fail("Debug unavailable or pending transaction.")
+	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", {}, 0, "", "", -1, "", "", 0, true)

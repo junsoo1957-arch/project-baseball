@@ -79,7 +79,15 @@ func _ready() -> void:
 		%SaveStatus.text = Presentation.status(_catalog.last_error)
 		%Lobby.notice(%SaveStatus.text)
 		return
+	if OS.is_debug_build() and save_directory == ProfileStore.DEFAULT_DIRECTORY:
+		save_directory = "user://profile-dev"
 	_store = ProfileStore.new(_catalog, save_directory)
+	if _store.dev_allowed():
+		var debug_button := Button.new()
+		debug_button.text = "DEV · 테스트 재화 및 선수"
+		debug_button.custom_minimum_size.y = 56
+		%SettingsBack.get_parent().add_child(debug_button)
+		debug_button.pressed.connect(_open_dev_tools)
 	if _store.open_profile():
 		_store.resume_offline()
 		_club = _store.club
@@ -576,3 +584,35 @@ func _close_tutorial_screen() -> void:
 func _tutorial_route(route: StringName) -> void:
 	_close_tutorial_screen()
 	_on_lobby_route(route)
+
+
+func _open_dev_tools() -> void:
+	if _store == null or not _store.dev_allowed():
+		return
+	var dialog := AcceptDialog.new()
+	dialog.title = "DEV ONLY · 별도 테스트 저장"
+	var content := VBoxContainer.new()
+	dialog.add_child(content)
+	var message := Label.new()
+	message.text = "테스트 프로필 전용"
+	content.add_child(message)
+	var gold_button := Button.new()
+	gold_button.text = "골드 +1,000,000"
+	gold_button.custom_minimum_size = Vector2(280, 56)
+	content.add_child(gold_button)
+	gold_button.pressed.connect(func():
+		_store.dev_grant_gold()
+		message.text = _store.status
+		_update_save_status())
+	var cards_button := Button.new()
+	cards_button.text = "미보유 시그니처 6종 지급"
+	cards_button.custom_minimum_size = Vector2(280, 56)
+	content.add_child(cards_button)
+	cards_button.pressed.connect(func():
+		_store.dev_grant_signatures()
+		message.text = _store.status
+		_update_save_status())
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(320, 240))
