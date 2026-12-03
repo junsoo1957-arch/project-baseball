@@ -51,7 +51,9 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	_root.add_child(header)
 	var back := _button("‹  BACK", header)
-	back.pressed.connect(func(): back_requested.emit())
+	back.pressed.connect(func():
+		if not _busy:
+			back_requested.emit())
 	var title := _label("LEAGUE  /  SEASON", header, 26, Color("#f4d37d"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = _label("", _root, 20)
@@ -109,6 +111,8 @@ func _button(value: String, parent: Node) -> Button:
 	return button
 
 func _select_tab(index: int) -> void:
+	if _busy:
+		return
 	_tab = index
 	refresh()
 
@@ -219,24 +223,29 @@ func _advance(round_only: bool) -> void:
 	if _busy or (_runner == null and _session == null) or _season == null or _season.is_complete():
 		return
 	_busy = true
-	refresh()
+	_next.disabled = true
+	_day.disabled = true
+	_restart.disabled = true
+	_status.text = "라운드 진행 중..." if round_only else "경기 진행 중..."
+	var started: int = Time.get_ticks_msec()
+	await get_tree().process_frame
 	var completed: Array = []
 	if _session != null:
-		completed = _session.advance(round_only)
+		completed = await _session.advance_cooperative(round_only, get_tree())
 		_season = _session.season
 		_status.text = "%d game(s) saved" % completed.size() if _session.last_error.is_empty() else _session.last_error
-		_busy = false
-		refresh()
-		if not completed.is_empty():
-			season_changed.emit()
-		return
-	if round_only:
-		completed = _runner.play_day()
 	else:
-		var result := _runner.play_next()
-		if not result.is_empty():
-			completed.append(result)
-	_status.text = "%d game(s) completed" % completed.size() if _runner.last_error.is_empty() else _runner.last_error
+		if round_only:
+			completed = _runner.play_day()
+		else:
+			var result := _runner.play_next()
+			if not result.is_empty():
+				completed.append(result)
+		_status.text = "%d game(s) completed" % completed.size() if _runner.last_error.is_empty() else _runner.last_error
+	if OS.is_debug_build():
+		print("League advance: %d games, %d ms" % [completed.size(), Time.get_ticks_msec() - started])
+	# Drop repeated taps while the previous action is being finalized.
+	await get_tree().create_timer(0.20).timeout
 	_busy = false
 	refresh()
 	if not completed.is_empty():

@@ -92,6 +92,47 @@ func advance(round_only: bool) -> Array:
 	season = candidate
 	return completed
 
+# UI-only cooperative advance. Stage all games and save once, as in advance().
+func advance_cooperative(round_only: bool, tree: SceneTree) -> Array:
+	last_error = ""
+	if season == null or season.is_complete():
+		return []
+	var candidate := Season.new()
+	if not candidate.restore(season.export_data()):
+		_fail("Could not stage season.")
+		return []
+	var runner := _runner(candidate)
+	if runner == null:
+		return []
+	var completed: Array = []
+	var first := candidate.next_fixture()
+	if first.is_empty():
+		return []
+	var day: int = first["day"]
+	while true:
+		var fixture := candidate.next_fixture()
+		if fixture.is_empty() or fixture["day"] != day:
+			break
+		# Give the main loop a frame between complete match simulations.
+		await tree.process_frame
+		var result := runner.play_next()
+		if result.is_empty():
+			break
+		completed.append(result)
+		if not round_only:
+			break
+	if not runner.last_error.is_empty():
+		_fail(runner.last_error)
+		return []
+	if completed.is_empty():
+		return []
+	await tree.process_frame
+	if not _store.save_league(candidate):
+		_fail(_store.status)
+		return []
+	season = candidate
+	return completed
+
 func _fail(message: String) -> bool:
 	last_error = message
 	return false
