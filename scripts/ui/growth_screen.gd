@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const Traits = preload("res://scripts/domain/player_traits.gd")
 const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -66,6 +67,9 @@ func _refresh_details() -> void:
 	for skill in effective:
 		var base: int = player["skills"][skill]
 		lines.append("%s   %d + %d = %d" % [tr(skill.capitalize()), base, effective[skill] - base, effective[skill]])
+	var trait := Traits.describe(player)
+	if not trait.is_empty():
+		lines.append("특수 능력: %s (+%d)" % [trait["name"], trait["bonus"]])
 	%Details.text = "\n".join(lines)
 	var cost := _store.economy.training_cost
 	%Details.text += "\nBalance: %d GOLD" % _store.gold()
