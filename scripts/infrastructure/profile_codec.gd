@@ -91,6 +91,24 @@ static func valid_profile(data: Variant) -> bool:
 		for key in ["rank", "gold"]:
 			if not whole(receipt.get(key), 1) or int(receipt[key]) != expected[key]:
 				return false
+	if data["extensions"].has("league_history"):
+		var history: Variant = data["extensions"]["league_history"]
+		var active: Variant = data["extensions"].get("league")
+		if history is not Array or history.size() > 1000 or active is not Dictionary:
+			return false
+		var ids := {}
+		var expected_tier := 0
+		for row in history:
+			if row is not Dictionary or not _text(row.get("season_id")) or row.get("club_id") != data["club"]["club_id"]:
+				return false
+			if ids.has(row["season_id"]) or row["season_id"] == active.get("season_id") or not whole(row.get("rank"), 1) or row["rank"] > 6:
+				return false
+			if SeasonReward.tier(row["season_id"]) != expected_tier or not whole(row.get("gold"), 1) or int(row["gold"]) != SeasonReward.amount(int(row["rank"]), expected_tier):
+				return false
+			ids[row["season_id"]] = true
+			expected_tier = SeasonReward.next_tier(expected_tier, int(row["rank"]))
+		if SeasonReward.tier(active["season_id"]) != expected_tier:
+			return false
 	if not Economy.valid_extensions(data["extensions"]):
 		return false
 	var tactics: Variant = data["extensions"].get("tactics", {})

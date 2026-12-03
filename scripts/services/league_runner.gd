@@ -1,6 +1,7 @@
 extends RefCounted
 ## PB-018B: auto-only season runner. No profile writes or rewards.
 const Season = preload("res://scripts/domain/league_season.gd")
+const SeasonReward = preload("res://scripts/domain/season_reward.gd")
 const Auto = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const Club = preload("res://scripts/domain/club.gd")
@@ -40,7 +41,7 @@ func setup(season: Season, user: Club, catalog: Catalog, rules: Dictionary, prob
 	for id in ids:
 		if id == user.club_id:
 			continue
-		var npc := _make_npc(id, names[id], data["season_id"], user, catalog, used)
+		var npc := _make_npc(id, names[id], data["season_id"], user, catalog, used, growth)
 		if npc == null:
 			return _fail("Could not construct NPC lineup: %s" % id)
 		clubs[id] = npc
@@ -64,7 +65,7 @@ static func new_default_season(season_id: String, user: Club) -> Season:
 	var season := Season.new()
 	return season if season.setup(season_id, names, 3) else null
 
-func _make_npc(id: String, name: String, season_id: String, template: Club, catalog: Catalog, used: Dictionary) -> Club:
+func _make_npc(id: String, name: String, season_id: String, template: Club, catalog: Catalog, used: Dictionary, growth: Growth) -> Club:
 	# NPC roster order must not depend on later edits to the user's batting order.
 	var npc_order := template.batting_order()
 	npc_order.sort()
@@ -87,6 +88,9 @@ func _make_npc(id: String, name: String, season_id: String, template: Club, cata
 		if used.has(card_id):
 			return null
 		var card := Card.new(card_id, selected)
+		if growth != null:
+			card.level = mini(growth.max_level, 1 + 4 * SeasonReward.tier(season_id))
+			card.experience = growth.threshold(card.level)
 		if not npc.register_card(card, catalog.find_player(selected)) or not npc.assign_starter(pos, card_id).is_empty():
 			return null
 		used[card_id] = true

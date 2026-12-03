@@ -42,6 +42,17 @@ func open(store: Store, catalog: Catalog) -> bool:
 	season = candidate
 	return true
 
+func history() -> Array:
+	return _store.league_history() if _store != null else []
+
+func restart() -> bool:
+	last_error = ""
+	if _store == null or season == null or not season.is_complete():
+		return _fail("Complete the season first.")
+	if not _store.start_next_league():
+		return _fail(_store.status)
+	return open(_store, _catalog)
+
 func reward_receipt() -> Dictionary:
 	return _store.league_reward() if _store != null else {}
 

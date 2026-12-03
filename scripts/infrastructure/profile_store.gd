@@ -155,6 +155,32 @@ func league_reward() -> Dictionary:
 	return receipt.duplicate(true)
 
 
+func league_history() -> Array:
+	var history: Array = _data.get("extensions", {}).get("league_history", [])
+	return history.duplicate(true)
+
+
+func start_next_league() -> bool:
+	if club == null:
+		return _fail("League unavailable.")
+	var old := Season.new()
+	if not old.restore(league_snapshot()) or not old.is_complete():
+		return _fail("Complete the season first.")
+	var receipt := league_reward()
+	if receipt.is_empty():
+		return _fail("Season reward must be saved first.")
+	var history := league_history()
+	if history.size() >= 1000:
+		return _fail("Season history limit reached.")
+	var tier := SeasonReward.next_tier(SeasonReward.tier(receipt["season_id"]), int(receipt["rank"]))
+	history.append(receipt)
+	var next := Season.new()
+	var id := "%s:season-%d:tier-%d" % [club.club_id, history.size() + 1, tier]
+	if not next.setup(id, old.export_data()["clubs"], 3):
+		return _fail("Could not create next season.")
+	return _save_transaction("", "", 0, false, next.export_data(), history)
+
+
 func save_league(season: Season) -> bool:
 	if club == null or season == null:
 		return _fail("League is unavailable.")
@@ -177,7 +203,7 @@ func save_league(season: Season) -> bool:
 
 
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}) -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = []) -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -186,6 +212,9 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		return false
 	var candidate := _data.duplicate(true)
 	var extensions: Dictionary = candidate["extensions"]
+	if not history.is_empty():
+		extensions["league_history"] = history.duplicate(true)
+		extensions.erase("league_reward")
 	if not league.is_empty():
 		extensions["league"] = league.duplicate(true)
 	if extensions.get("currency", {}).is_empty():

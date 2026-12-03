@@ -1,6 +1,7 @@
 extends Control
 ## Standalone PB-018C view. Caller owns season lifetime and persistence.
 const Season = preload("res://scripts/domain/league_season.gd")
+const SeasonReward = preload("res://scripts/domain/season_reward.gd")
 const Runner = preload("res://scripts/services/league_runner.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Session = preload("res://scripts/services/league_session.gd")
@@ -17,6 +18,7 @@ var _summary: Label
 var _status: Label
 var _next: Button
 var _day: Button
+var _restart: Button
 var _tab := 0
 var _busy := false
 
@@ -79,6 +81,8 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next.pressed.connect(_advance.bind(false))
 	_day.pressed.connect(_advance.bind(true))
+	_restart = _button("NEXT SEASON", _root)
+	_restart.pressed.connect(_restart_season)
 	refresh()
 
 func _label(value: String, parent: Node, font_size: int = 18, color: Color = Color("#eef3ff")) -> Label:
@@ -116,6 +120,8 @@ func refresh() -> void:
 		child.queue_free()
 	_next.disabled = _busy or _season == null or (_runner == null and _session == null)
 	_day.disabled = _next.disabled
+	_restart.visible = _session != null and _season != null and _season.is_complete()
+	_restart.disabled = _busy
 	if _season == null:
 		_summary.text = "No season loaded"
 		return
@@ -127,7 +133,7 @@ func refresh() -> void:
 	for row in rows:
 		if row["club_id"] == _user_id:
 			my_rank = str(row["rank"])
-	_summary.text = "%s  •  Rank %s\nLeague games %d / %d" % [data["season_id"], my_rank, results.size(), fixtures.size()]
+	_summary.text = "%s  •  Rank %s\nLeague games %d / %d" % [SeasonReward.TIERS[SeasonReward.tier(data["season_id"])], my_rank, results.size(), fixtures.size()]
 	var progress := ProgressBar.new()
 	progress.max_value = max(1, fixtures.size())
 	progress.value = results.size()
@@ -142,6 +148,9 @@ func refresh() -> void:
 			var receipt := _session.reward_receipt()
 			if not receipt.is_empty():
 				_line("CHAMPION" if receipt["rank"] == 1 else "FINAL RANK %d" % receipt["rank"], "SEASON REWARD  +%d GOLD (SAVED)" % receipt["gold"], true)
+				var tier := SeasonReward.tier(receipt["season_id"])
+				var next_tier := SeasonReward.next_tier(tier, int(receipt["rank"]))
+				_label("%s  →  %s" % [SeasonReward.TIERS[tier], SeasonReward.TIERS[next_tier]], _body, 18)
 	else:
 		_label("Next: %s vs %s" % [data["clubs"][next["home"]], data["clubs"][next["away"]]], _body, 17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	match _tab:
@@ -193,6 +202,18 @@ func _line(title: String, detail: String, highlight: bool) -> void:
 	panel.add_child(box)
 	_label(title, box, 19, Color("#f4d37d") if highlight else Color("#eef3ff")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(detail, box, 16).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func _restart_season() -> void:
+	if _busy or _session == null:
+		return
+	_busy = true
+	var ok := _session.restart()
+	_season = _session.season
+	_status.text = "New season saved" if ok else _session.last_error
+	_busy = false
+	refresh()
+	if ok:
+		season_changed.emit()
 
 func _advance(round_only: bool) -> void:
 	if _busy or (_runner == null and _session == null) or _season == null or _season.is_complete():

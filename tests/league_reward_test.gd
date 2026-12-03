@@ -65,6 +65,13 @@ func _initialize() -> void:
 		if entry["kind"] == "season":
 			count += 1
 	check(count == 1, "single wallet entry")
+	check(Reward.next_tier(0, 1) == 1 and Reward.next_tier(3, 1) == 3 and Reward.next_tier(0, 6) == 0 and Reward.next_tier(2, 5) == 1 and Reward.next_tier(2, 3) == 2, "tier boundaries")
+	check(session.restart(), "next season saved")
+	check(session.season.export_data()["results"].is_empty() and session.season.fixtures().size() == 90, "new schedule")
+	check(reopened.gold() == total and reopened.league_reward().is_empty() and reopened.league_history().size() == 1, "rollover preserves reward and history")
+	check(not session.restart() and not reopened.save_league(season), "active season cannot be replaced")
+	var again := Store.new(catalog, directory)
+	check(again.open_profile() and again.gold() == total and again.league_history().size() == 1, "rollover survives reopen")
 	var absolute := ProjectSettings.globalize_path(directory)
 	for name in DirAccess.get_files_at(absolute):
 		DirAccess.remove_absolute(absolute.path_join(name))
