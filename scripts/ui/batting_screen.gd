@@ -211,6 +211,17 @@ func _process(_delta: float) -> void:
 				_next()
 				if _recorded:
 					set_process(false)
+		elif bool(_request.get("continuous_batting", false)) and not _ticket.is_empty():
+			if feedback >= PRACTICE_NEXT_DELAY:
+				if _game.phase == Practice.Phase.COMPLETE:
+					if bool(get_meta("ux007_result_accepted", false)):
+						_back()
+					else:
+						set_process(false)
+				else:
+					_next()
+					if _recorded:
+						set_process(false)
 		elif feedback >= 0.75:
 			set_process(false)
 
@@ -272,7 +283,7 @@ func _record(now: int) -> void:
 func _render(elapsed: float, feedback: float) -> void:
 	var flying := _game.phase == Practice.Phase.FLIGHT
 	%Swing.disabled = not flying or _paused_at >= 0
-	%Next.visible = _ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE
+	%Next.visible = not bool(_request.get("continuous_batting", false)) and (_ticket.is_empty() or _game.phase != Practice.Phase.COMPLETE)
 	%Next.disabled = not _recorded or _paused_at >= 0
 	%Next.text = tr("NEXT AT BAT") if _game.phase == Practice.Phase.COMPLETE else tr("NEXT PITCH")
 	var count_key := "%d:%d:%d" % [_game.balls, _game.strikes, _match_outs]

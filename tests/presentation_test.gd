@@ -277,13 +277,13 @@ func _run() -> void:
 	main.get_node("%Lobby").get_node("%PlayMatch").pressed.emit()
 	play = main.get_node("PlayMatchScreen")
 	_check(play.get_node("%Mode").selected == Auto.MODES.find("manual"), "Direct lobby action did not select manual batting")
-	play.get_node("%Start").pressed.emit()
+	_check(play._game.phase == Auto.Phase.AUTO, "Manual lobby match did not start automatically")
 	for turn in 80:
 		if not play._game.pending_offer().is_empty():
 			break
-		play.get_node("%Next").pressed.emit()
-	_check(play.get_node("%TakeControl").is_visible_in_tree(), "Manual match did not offer live batting")
-	play.get_node("%TakeControl").pressed.emit()
+		play._on_timeout()
+	_check(not play._game.pending_offer().is_empty(), "Manual match did not offer live batting")
+	play._on_timeout()
 	var direct: Control = play._batting_screen
 	_check(is_instance_valid(direct), "Live batting did not open from a real match")
 	if is_instance_valid(direct):
@@ -291,7 +291,8 @@ func _run() -> void:
 			"Direct scoreboard lost the live match snapshot")
 		await process_frame
 		_check(direct.scene_file_path.ends_with("/direct_match.tscn"), "Practice scene was reused for live batting")
-		_check_buttons(direct, ["%Swing", "%Next", "%Pause", "%AutoContinue", "%Back"])
+		_check(not direct.get_node("%Next").visible, "Continuous batting still requires the next pitch button")
+		_check_buttons(direct, ["%Swing", "%Pause", "%AutoContinue", "%Back"])
 		if _capture_dir.is_empty():
 			var before_size := root.size
 			root.size = Vector2i(720, 1280)
@@ -300,7 +301,7 @@ func _run() -> void:
 			var field_share: float = direct.get_node("%Field").size.y / direct.size.y
 			_check(field_share >= .60 and field_share <= .70, "Direct field must occupy 60–70% of the 720×1280 layout")
 			root.size = before_size
-			await _check_clubhouse_layout(direct, ["%Swing", "%Next", "%Pause", "%AutoContinue", "%Back"])
+			await _check_clubhouse_layout(direct, ["%Swing", "%Pause", "%AutoContinue", "%Back"])
 		await _capture("10-direct-match", 0.58)
 		direct.get_node("%Back").pressed.emit()
 	play.get_node("%Back").pressed.emit()

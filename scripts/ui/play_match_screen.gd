@@ -194,14 +194,25 @@ func _set_speed(index: int) -> void:
 
 func _schedule() -> void:
 	_timer.stop()
-	if _game.phase == AutoMatch.Phase.AUTO and is_visible_in_tree() \
-			and not _blocked() and _game.pending_offer().is_empty():
-		_timer.start(_game.tick_seconds())
+	if _game.phase == AutoMatch.Phase.AUTO and is_visible_in_tree() and not _blocked():
+		if _game.pending_offer().is_empty():
+			_timer.start(_game.tick_seconds())
+		elif _fixed_mode == "manual" and not _finishing:
+			var batter_id: String = str(_game.state().get("batter_id", ""))
+			# Keep a deliberate choice when a special ability is ready.
+			if _game.signature_charge(batter_id) < 100 or _game.signature_armed(batter_id):
+				_timer.start(0.35 if _game.signature_info(batter_id).is_empty() else 1.2)
 	_update_controls()
 
 
 func _on_timeout() -> void:
 	if _finishing or _blocked() or not is_visible_in_tree():
+		return
+	if _fixed_mode == "manual" and not _game.pending_offer().is_empty():
+		var batter_id: String = str(_game.state().get("batter_id", ""))
+		if _game.signature_charge(batter_id) >= 100 and not _game.signature_armed(batter_id):
+			return
+		_take_control()
 		return
 	_game.tick()
 	_refresh()
@@ -489,6 +500,8 @@ func _arm_current_signature() -> void:
 		return
 	_game.arm_signature(str(_game.state().get("batter_id", "")))
 	_render_offer()
+	if _fixed_mode == "manual" and _game.signature_armed(str(_game.state().get("batter_id", ""))):
+		_take_control()
 
 
 func _fill_current_signature() -> void:
@@ -504,6 +517,8 @@ func _fill_current_signature() -> void:
 func _take_control() -> void:
 	if _finishing or _blocked():
 		return
+	if _fixed_mode == "manual" and _game.phase == AutoMatch.Phase.PAUSED:
+		_game.resume()
 	var request := _game.begin_direct()
 	if request.is_empty():
 		return
@@ -515,7 +530,10 @@ func _take_control() -> void:
 	screen.back_requested.connect(_close_batting)
 	screen.auto_continue_requested.connect(_batting_auto_continue)
 	screen.appearance_completed.connect(_complete_batting)
+	request["continuous_batting"] = _fixed_mode == "manual"
 	if not screen.setup_match(request):
+		_game.cancel_direct(_batting_ticket)
+		_game.pause()
 		_close_batting()
 		screen.queue_free()
 		return
@@ -526,6 +544,7 @@ func _complete_batting(ticket: Dictionary, result_data: Dictionary) -> void:
 	if ticket != _batting_ticket or not is_instance_valid(_batting_screen):
 		return
 	if _game.submit_direct(ticket, result_data):
+		_batting_screen.set_meta("ux007_result_accepted", true)
 		_batting_ticket.clear()
 		_refresh()
 	else:
@@ -537,6 +556,8 @@ func _close_batting() -> void:
 		return
 	if not _batting_ticket.is_empty():
 		_game.cancel_direct(_batting_ticket)
+		if _fixed_mode == "manual":
+			_game.pause()
 	_batting_ticket.clear()
 	_batting_screen.hide()
 	_batting_screen = null
@@ -558,6 +579,8 @@ func _continue_offer() -> void:
 		return
 	_offer_action = true
 	_release_offer_action.call_deferred()
+	if _fixed_mode == "manual" and _game.phase == AutoMatch.Phase.PAUSED:
+		_game.resume()
 	_game.continue_automatically()
 	_refresh()
 	_schedule()
