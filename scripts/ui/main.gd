@@ -32,6 +32,8 @@ const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
 
 const LeagueScreen = preload("res://scripts/ui/league_screen.gd")
 const LeagueSession = preload("res://scripts/services/league_session.gd")
+const EquipmentScreen = preload("res://scripts/ui/equipment_screen.gd")
+var _equipment_screen: Control
 var _league_screen: Control
 var _batting_screen: Control
 var _offline_screen: Control
@@ -183,6 +185,7 @@ func _load_opponent() -> Club:
 
 func _on_lobby_route(route: StringName) -> void:
 	match route:
+		&"equipment": _on_equipment_pressed()
 		&"league": _on_league_pressed()
 		&"manual": _on_play_match_pressed("manual")
 		&"auto": _on_play_match_pressed("auto")
@@ -196,6 +199,30 @@ func _on_lobby_route(route: StringName) -> void:
 		&"practice": _on_batting_practice_pressed()
 		&"tactics": _on_tactics_pressed()
 		&"rewards": _on_offline_rewards_pressed()
+
+
+func _on_equipment_pressed() -> void:
+	if is_instance_valid(_equipment_screen) or not _ensure_club():
+		return
+	if not _store.initialize_equipment():
+		%Lobby.notice(_store.status)
+		return
+	var screen := EquipmentScreen.new()
+	_equipment_screen = screen
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.back_requested.connect(_close_equipment_screen)
+	screen.setup(_store, _catalog)
+	add_child(screen)
+	$Margins.hide()
+
+
+func _close_equipment_screen() -> void:
+	if is_instance_valid(_equipment_screen):
+		remove_child(_equipment_screen)
+		_equipment_screen.queue_free()
+	_equipment_screen = null
+	_update_save_status()
+	$Margins.show()
 
 
 func _on_league_pressed() -> void:

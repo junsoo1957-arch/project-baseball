@@ -35,6 +35,13 @@ func _ready() -> void:
 	content.add_child(league)
 	content.move_child(league, content.get_node("Match").get_index() + 1)
 	league.pressed.connect(route_requested.emit.bind(&"league"))
+	var equipment := Button.new()
+	equipment.text = "장비 관리"
+	equipment.custom_minimum_size.y = Tokens.TARGET
+	Clubhouse.button(equipment, "Primary")
+	content.add_child(equipment)
+	content.move_child(equipment, league.get_index() + 1)
+	equipment.pressed.connect(route_requested.emit.bind(&"equipment"))
 	resized.connect(_layout)
 	_layout()
 
