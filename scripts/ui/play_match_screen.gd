@@ -63,8 +63,10 @@ func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
 	_update_controls()
 
 
-func select_auto_mode() -> void:
-	%Mode.select(AutoMatch.MODES.find("auto"))
+func select_mode(mode: String) -> void:
+	var index := AutoMatch.MODES.find(mode)
+	if index >= 0:
+		%Mode.select(index)
 
 
 func _ready() -> void:

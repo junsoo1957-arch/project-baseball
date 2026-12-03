@@ -162,7 +162,7 @@ func _test_screen() -> void:
 	main.save_directory = "user://test-batting-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(main)
 	var snapshot: Dictionary = main._store.snapshot()
-	main.get_node("%BattingPractice").pressed.emit()
+	main.get_node("%Lobby").get_node("%BattingPractice").pressed.emit()
 	var screen := main.get_node_or_null("BattingScreen")
 	if screen == null:
 		_check(false, "Practice missing from main scene")
@@ -219,7 +219,7 @@ func _test_screen() -> void:
 	screen.get_node("%Back").pressed.emit()
 	_check(unfinished.result()["cancelled"] and not screen.is_processing(), "Leaving did not cancel and stop processing")
 	await process_frame
-	_check(not is_instance_valid(screen) and main.get_node("%BattingPractice").is_visible_in_tree(),
+	_check(not is_instance_valid(screen) and main.get_node("%Lobby").get_node("%BattingPractice").is_visible_in_tree(),
 		"Practice leaked its screen or blocked return")
 	var current: Dictionary = main._store.snapshot()
 	for field in ["club", "matches", "extensions"]:

@@ -24,7 +24,7 @@ func _capture() -> void:
 	var main := main_scene.instantiate()
 	main.save_directory = "user://motion-capture-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(main)
-	main.get_node("%BattingPractice").pressed.emit()
+	main.get_node("%Lobby").get_node("%BattingPractice").pressed.emit()
 	var screen := main.get_node("BattingScreen")
 	screen.clock = func() -> int: return _clock
 	screen.get_node("%Pitch").select(1)
@@ -57,7 +57,7 @@ func _capture() -> void:
 		return
 	screen.get_node("%Back").pressed.emit()
 	await process_frame
-	main.get_node("%PlayMatch").pressed.emit()
+	main.get_node("%Lobby").get_node("%PlayMatch").pressed.emit()
 	var play := main.get_node("PlayMatchScreen")
 	play.get_node("%Mode").select(0)
 	play.get_node("%Start").pressed.emit()

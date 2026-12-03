@@ -53,20 +53,7 @@ var _player_index: int = 0
 
 
 func _ready() -> void:
-	Clubhouse.panel(%HeaderCard)
-	Clubhouse.panel(%Overview)
-	Clubhouse.button(%PlayMatch, "Primary", preload("res://art/r5/icons/match.png"))
-	Clubhouse.button(%AutoMatch, "Secondary", preload("res://art/r5/icons/auto.png"))
-	Clubhouse.button(%OfflineRewards, "Reward", preload("res://art/r5/icons/reward.png"))
-	Clubhouse.button(%Settings, "Neutral", preload("res://art/r5/icons/settings.png"))
-	Clubhouse.button(%HomeTab, "Reward", preload("res://art/r5/icons/home.png"), true)
-	Clubhouse.button(%MatchTab, "Neutral", preload("res://art/r5/icons/match.png"), true)
-	Clubhouse.button(%MyTeam, "Neutral", preload("res://art/r5/icons/roster.png"), true)
-	Clubhouse.button(%RecruitPlayers, "Neutral", preload("res://art/r5/icons/recruit.png"), true)
-	Clubhouse.button(%PlayerGrowth, "Neutral", preload("res://art/r5/icons/growth.png"), true)
-	Clubhouse.button(%PlayerCollection, "Neutral", preload("res://art/r5/icons/roster.png"), true)
-	Clubhouse.button(%TeamTactics, "Neutral", preload("res://art/r5/icons/tactics.png"), true)
-	Clubhouse.button(%BattingPractice, "Neutral", preload("res://art/r5/icons/practice.png"), true)
+	Clubhouse.button(%SettingsBack, "Neutral", preload("res://art/r5/icons/back.png"))
 	_show_build_info()
 	child_entered_tree.connect(_safe_screen)
 	resized.connect(_resize_safe_screens)
@@ -77,6 +64,7 @@ func _ready() -> void:
 		button.toggled.connect(_set_option.bind(id, button))
 	if not _catalog.load_files():
 		%SaveStatus.text = Presentation.status(_catalog.last_error)
+		%Lobby.notice(%SaveStatus.text)
 		return
 	_store = ProfileStore.new(_catalog, save_directory)
 	if _store.open_profile():
@@ -147,6 +135,7 @@ func _ensure_club() -> bool:
 	if _club != null:
 		return true
 	%SaveStatus.text = tr("Open SAVE DATA to check the local profile.")
+	%Lobby.notice(%SaveStatus.text)
 	return false
 
 
@@ -189,15 +178,28 @@ func _load_opponent() -> Club:
 	return away
 
 
-func _on_auto_match_pressed() -> void:
-	_on_play_match_pressed(true)
+func _on_lobby_route(route: StringName) -> void:
+	match route:
+		&"manual": _on_play_match_pressed("manual")
+		&"auto": _on_play_match_pressed("auto")
+		&"match": _on_play_match_pressed()
+		&"settings": _toggle_settings()
+		&"home": _show_home()
+		&"team": _on_my_team_pressed()
+		&"recruit": _on_recruit_pressed()
+		&"growth": _on_growth_pressed()
+		&"collection": _on_collection_pressed()
+		&"practice": _on_batting_practice_pressed()
+		&"tactics": _on_tactics_pressed()
+		&"rewards": _on_offline_rewards_pressed()
 
 
-func _on_play_match_pressed(prefer_auto := false) -> void:
+func _on_play_match_pressed(mode := "") -> void:
 	if is_instance_valid(_play_screen) or not _ensure_club():
 		return
 	if _store.growth == null:
 		%SaveStatus.text = tr("Invalid growth settings. Match cannot start.")
+		%Lobby.notice(%SaveStatus.text)
 		return
 	var away := _load_opponent()
 	if away == null:
@@ -207,8 +209,8 @@ func _on_play_match_pressed(prefer_auto := false) -> void:
 	_play_screen.back_requested.connect($Margins.show)
 	_play_screen.match_completed.connect(_on_match_completed)
 	_play_screen.setup(_club, away, _catalog, _store.growth, _store.tactics, _store.default_tactic())
-	if prefer_auto:
-		_play_screen.select_auto_mode()
+	if not mode.is_empty():
+		_play_screen.select_mode(mode)
 	$Margins.hide()
 
 
@@ -227,8 +229,7 @@ func _on_balance_test_pressed() -> void:
 
 func _on_club_changed() -> void:
 	_store.club_changed()
-	_show_club_overview()
-	%SaveStatus.text = Presentation.status(_store.status)
+	_update_save_status()
 	_team_screen.show_save_status(_store.status)
 
 
@@ -288,11 +289,13 @@ func _on_growth_pressed() -> void:
 
 func _update_save_status() -> void:
 	%SaveStatus.text = Presentation.status(_store.status)
-	_show_club_overview()
-	%Wallet.text = tr("GOLD  %d") % _store.gold() if _store.club != null else "GOLD  —"
-	var pending: int = _store.offline_status()["gold"]
-	%OfflineRewards.text = tr("OFFLINE REWARDS  (+%d GOLD)") % pending if pending > 0 else tr("OFFLINE REWARDS")
-
+	if _club == null:
+		%Lobby.notice(%SaveStatus.text)
+		return
+	var record: Dictionary = _store.snapshot()["matches"]
+	var summary := tr("%d W  /  %d L  /  %d D") % [record["wins"], record["losses"], record["draws"]]
+	%Lobby.present(tr(_club.club_name), summary, _lineup_rating(), _store.gold(), _store.offline_status()["gold"])
+	%Lobby.notice("")
 
 func _on_offline_rewards_pressed() -> void:
 	if is_instance_valid(_offline_screen) or not _ensure_club() or _store.economy == null:
@@ -350,18 +353,17 @@ func _on_batting_practice_pressed() -> void:
 
 
 func _toggle_settings() -> void:
-	if %SettingsPanel.visible:
+	if %SettingsView.visible:
 		_show_home()
 	else:
-		%LobbyContent.hide()
-		%SettingsPanel.show()
-		$Margins/Shell/Center.scroll_vertical = 0
+		%Lobby.hide()
+		%SettingsView.show()
+		%SettingsScroll.scroll_vertical = 0
 
 
 func _show_home() -> void:
-	%SettingsPanel.hide()
-	%LobbyContent.show()
-	$Margins/Shell/Center.scroll_vertical = 0
+	%SettingsView.hide()
+	%Lobby.show()
 
 
 func _toggle_developer() -> void:
@@ -387,18 +389,11 @@ func _safe_screen(child: Node) -> void:
 func _resize_safe_screens() -> void:
 	for child in get_children():
 		_safe_screen(child)
-	var available: float = $Margins.size.y
-	%Hero.custom_minimum_size.y = clampf(available * .40, 225, 515)
 
 
-func _show_club_overview() -> void:
-	if _club == null:
-		return
-	var record: Dictionary = _store.snapshot()["matches"]
-	%ClubName.text = tr(_club.club_name)
-	%ClubRecord.text = tr("%d W  /  %d L  /  %d D") % [record["wins"], record["losses"], record["draws"]]
+func _lineup_rating() -> String:
 	if _store.growth == null:
-		return
+		return "—"
 	var total := 0.0
 	var count := 0
 	for position in _club.batting_order() + PackedStringArray([_club.pitcher_position]):
@@ -409,7 +404,7 @@ func _show_club_overview() -> void:
 		for skill in skills:
 			total += float(skills[skill])
 			count += 1
-	%ClubPower.text = "%.1f" % (total / maxi(1, count))
+	return "%.1f" % (total / maxi(1, count))
 
 
 func _on_effect_preview_pressed() -> void:

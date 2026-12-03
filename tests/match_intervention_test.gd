@@ -152,7 +152,7 @@ func _test_live_screen() -> void:
 	var main := scene.instantiate()
 	main.save_directory = "user://test-live-batting-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(main)
-	main.get_node("%PlayMatch").pressed.emit()
+	main.get_node("%Lobby").get_node("%MatchTab").pressed.emit()
 	var play := main.get_node("PlayMatchScreen")
 	_check(play.get_node("%Mode").selected == 1, "SEMI AUTO is not the UI default")
 	play.get_node("%Start").pressed.emit()

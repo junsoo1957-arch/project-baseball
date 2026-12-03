@@ -1,4 +1,11 @@
 {
+  "Direct match": "직접 경기",
+  "Control the swing": "스윙 직접 조작",
+  "Watch the match": "경기 자동 진행",
+  "No reward ready": "수령 가능 보상 없음",
+  "Ready to claim  +%d GOLD": "수령 가능  +%d 골드",
+  "Lineup rating %s": "선발 전력 %s",
+  "GOLD —": "골드 —",
   "XP progress": "경험치 진행률",
   "%s · %s · Lv %d": "%s · %s · 레벨 %d",
   "Retry to save the same draw.": "같은 영입 결과를 저장하려면 다시 시도하세요.",

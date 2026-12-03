@@ -24,13 +24,26 @@ func _run() -> void:
 			_capture_dir = argument.trim_prefix("--capture-dir=")
 	TranslationServer.set_locale("ko")
 	var scene: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
+	var standalone := preload("res://scenes/lobby/lobby.tscn").instantiate()
+	root.add_child(standalone)
+	var intents: Array[StringName] = []
+	standalone.route_requested.connect(func(route: StringName) -> void: intents.append(route))
+	standalone.present("독립 화면", "0승", "62.1", 219, 37)
+	_check(standalone.get_node("%Wallet").text.contains("219")
+		and standalone.get_node("%OfflineRewards").accessibility_name.contains("37"),
+		"Standalone lobby did not display supplied wallet and reward values")
+	standalone.get_node("%PlayMatch").pressed.emit()
+	standalone.get_node("%AutoMatch").pressed.emit()
+	standalone.get_node("%OfflineRewards").pressed.emit()
+	_check(intents == [&"manual", &"auto", &"rewards"], "Lobby did not route independent button intents")
+	standalone.free()
 	var main := scene.instantiate()
 	main.save_directory = "user://test-presentation-" + Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(main)
 	await process_frame
-	var font: Font = main.get_node("%ClubName").get_theme_default_font()
+	var font: Font = main.get_node("%Lobby").get_node("%ClubName").get_theme_default_font()
 	_check(font.has_char("한".unicode_at(0)) and font.has_char("글".unicode_at(0)), "Bundled font is missing Hangul")
-	_check(main.get_node("%ClubName").text.contains("폭스") and main.get_node("%Wallet").text.contains("골드"),
+	_check(main.get_node("%Lobby").get_node("%ClubName").text.contains("폭스") and main.get_node("%Lobby").get_node("%Wallet").text.contains("골드"),
 		"Lobby labels were not localized")
 	_check(not main.get_node("%SystemCheck").is_visible_in_tree(), "Developer action leaked onto the lobby")
 	_check(Frontend.insets_for_rect(Rect2(0, 0, 720, 1280), Rect2(6, 42, 702, 1188)) == Vector4(6, 42, 12, 50),
@@ -40,13 +53,17 @@ func _run() -> void:
 			root.size = resolution
 			await process_frame
 			await process_frame
-			_check_buttons(main, ["%HomeTab", "%MatchTab", "%MyTeam", "%RecruitPlayers", "%PlayerGrowth"])
+			_check_buttons(main.get_node("%Lobby"), ["%HomeTab", "%MatchTab", "%MyTeam", "%RecruitPlayers", "%PlayerGrowth"])
+	var lobby: Control = main.get_node("%Lobby")
+	_check(lobby.get_node("%PlayMatch").accessibility_name.contains("직접 경기")
+		and lobby.get_node("%OfflineRewards").accessibility_name.contains("수령 가능 보상 없음"),
+		"Custom lobby controls lost accessible labels or actual reward status")
 	await _capture("01-lobby")
 
-	main.get_node("%Settings").pressed.emit()
+	main.get_node("%Lobby").get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.22-dev")
-		and identity.text.contains("23"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.23-dev")
+		and identity.text.contains("24"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
 	var before_preview := _profile(main)
@@ -76,9 +93,9 @@ func _run() -> void:
 	_check(saved.get_node("%Details").text.contains("완료 경기"), "Save data was not localized")
 	saved.get_node("%Back").pressed.emit()
 	await process_frame
-	main.get_node("%HomeTab").pressed.emit()
+	main.get_node("%Lobby").get_node("%HomeTab").pressed.emit()
 
-	main.get_node("%MyTeam").pressed.emit()
+	main.get_node("%Lobby").get_node("%MyTeam").pressed.emit()
 	var team := main.get_node("TeamScreen")
 	_check(team.get_node("%LineupRows").get_child_count() == 10 and team.get_node("%LineupRows").get_child(0).icon != null,
 		"Lineup portraits or slots are missing")
@@ -88,7 +105,7 @@ func _run() -> void:
 	await _capture("02-team")
 	team.get_node("%Back").pressed.emit()
 
-	main.get_node("%PlayerCollection").pressed.emit()
+	main.get_node("%Lobby").get_node("%PlayerCollection").pressed.emit()
 	var collection := main.get_node("CollectionScreen")
 	_check(collection.get_node("%Highlight").visible and collection.get_node("%Cards").get_item_icon(0) != null,
 		"Collection card artwork did not load")
@@ -96,7 +113,7 @@ func _run() -> void:
 	collection.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%PlayerGrowth").pressed.emit()
+	main.get_node("%Lobby").get_node("%PlayerGrowth").pressed.emit()
 	var growth := main.get_node("GrowthScreen")
 	_check(growth.get_node("%Train").text.contains("골드"), "Training cost not shown in Korean")
 	var trained_card_id: String = growth._ids[growth._selected]
@@ -111,20 +128,20 @@ func _run() -> void:
 	growth.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%TeamTactics").pressed.emit()
+	main.get_node("%Lobby").get_node("%TeamTactics").pressed.emit()
 	var tactics := main.get_node("TacticsScreen")
 	_check(tactics.get_node("%Current").text.contains("균형형"), "Tactics were not localized")
 	tactics.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%OfflineRewards").pressed.emit()
+	main.get_node("%Lobby").get_node("%OfflineRewards").pressed.emit()
 	var offline := main.get_node("OfflineScreen")
 	_check(offline.get_node("%RewardProgress").value == 0 and offline.get_node("%Claim").disabled,
 		"Offline screen did not preserve new-profile reward eligibility")
 	offline.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%RecruitPlayers").pressed.emit()
+	main.get_node("%Lobby").get_node("%RecruitPlayers").pressed.emit()
 	var recruit := main.get_node("RecruitScreen")
 	_check(recruit.get_node("%OpenFive").disabled, "New account should not afford five cards")
 	recruit.get_node("%OpenOne").pressed.emit()
@@ -149,7 +166,7 @@ func _run() -> void:
 	var reopened := Store.new(main._catalog, main.save_directory)
 	_check(reopened.open_profile() and Codec.encode_club(reopened.club) == before["club"]
 		and reopened.gold() == main._store.gold(), "Closing a reveal lost cards or duplicated spending")
-	main.get_node("%RecruitPlayers").pressed.emit()
+	main.get_node("%Lobby").get_node("%RecruitPlayers").pressed.emit()
 	recruit = main.get_node("RecruitScreen")
 	# Opening a fresh screen does not replay the previous completed draw.
 	_check(not recruit.get_node("%Skip").visible, "The finished draw restarted on reopen")
@@ -161,7 +178,7 @@ func _run() -> void:
 	recruit.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%BattingPractice").pressed.emit()
+	main.get_node("%Lobby").get_node("%BattingPractice").pressed.emit()
 	var batting := main.get_node("BattingScreen")
 	batting.clock = func() -> int: return _tick
 	batting.get_node("%Start").pressed.emit()
@@ -195,7 +212,7 @@ func _run() -> void:
 	batting.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%AutoMatch").pressed.emit()
+	main.get_node("%Lobby").get_node("%AutoMatch").pressed.emit()
 	var play := main.get_node("PlayMatchScreen")
 	_check(play.get_node("%Mode").selected == Auto.MODES.find("auto"), "Auto lobby shortcut opened the wrong mode")
 	play.get_node("%Start").pressed.emit()
@@ -245,9 +262,9 @@ func _run() -> void:
 	play.get_node("%Back").pressed.emit()
 	await process_frame
 
-	main.get_node("%PlayMatch").pressed.emit()
+	main.get_node("%Lobby").get_node("%PlayMatch").pressed.emit()
 	play = main.get_node("PlayMatchScreen")
-	play.get_node("%Mode").select(Auto.MODES.find("manual"))
+	_check(play.get_node("%Mode").selected == Auto.MODES.find("manual"), "Direct lobby action did not select manual batting")
 	play.get_node("%Start").pressed.emit()
 	for turn in 80:
 		if not play._game.pending_offer().is_empty():
@@ -276,7 +293,7 @@ func _run() -> void:
 	if not _capture_dir.is_empty():
 		await create_timer(0.85).timeout
 	if _failures == 0:
-		print("PB-017C-R5 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
+		print("PB-UX-001 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
 	quit(1 if _failures else 0)
 
 

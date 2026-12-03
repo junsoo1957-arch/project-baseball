@@ -1,0 +1,54 @@
+extends Control
+## Displays prepared values and emits navigation intents. Domain and persistence stay in Main.
+
+signal route_requested(route: StringName)
+
+const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
+const Clubhouse := preload("res://scripts/ui/clubhouse_theme.gd")
+
+const BUTTON_ROUTES := {
+	"Settings": &"settings", "PlayMatch": &"manual", "AutoMatch": &"auto",
+	"OfflineRewards": &"rewards", "PlayerCollection": &"collection",
+	"TeamTactics": &"tactics", "BattingPractice": &"practice", "HomeTab": &"home",
+	"MatchTab": &"match", "MyTeam": &"team", "RecruitPlayers": &"recruit",
+	"PlayerGrowth": &"growth",
+}
+
+
+func _ready() -> void:
+	%ClubPanel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER))
+	%WalletPanel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.PANEL, Color("#526344")))
+	%Navigation.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER))
+	Clubhouse.button(%Settings, "Neutral", preload("res://art/r5/icons/settings.png"))
+	%Settings.accessibility_name = tr("Settings")
+	for name_key in BUTTON_ROUTES:
+		var control := get_node("%" + name_key) as Button
+		control.pressed.connect(route_requested.emit.bind(BUTTON_ROUTES[name_key]))
+	resized.connect(_layout)
+	_layout()
+
+
+func present(club_name: String, record: String, rating: String, gold: int, reward: int) -> void:
+	%ClubName.text = club_name
+	%ClubRecord.text = record
+	%ClubPower.text = tr("Lineup rating %s") % rating
+	%Wallet.text = tr("GOLD  %d") % gold if gold >= 0 else tr("GOLD —")
+	%OfflineRewards.set_subtitle(tr("Ready to claim  +%d GOLD") % reward if reward > 0 else tr("No reward ready"))
+
+
+func notice(message: String) -> void:
+	%Notice.text = message
+	%Notice.visible = not message.is_empty()
+
+
+func _layout() -> void:
+	var inset := maxi(Tokens.EDGE, ceili((size.x - Tokens.MAX_WIDTH) * .5))
+	$Insets.add_theme_constant_override("margin_left", inset)
+	$Insets.add_theme_constant_override("margin_right", inset)
+	%Hero.custom_minimum_size.y = clampf(size.y * Tokens.HERO_FRACTION, 290, 570)
+	%PlayMatch.custom_minimum_size.y = Tokens.ACTION_HEIGHT
+	%AutoMatch.custom_minimum_size.y = Tokens.ACTION_HEIGHT
+	%Navigation.custom_minimum_size.y = Tokens.NAV_HEIGHT
+	%Settings.custom_minimum_size = Vector2.ONE * Tokens.TARGET
+	for tile in [%PlayerCollection, %TeamTactics, %BattingPractice, %OfflineRewards]:
+		tile.custom_minimum_size.y = Tokens.TILE_HEIGHT
