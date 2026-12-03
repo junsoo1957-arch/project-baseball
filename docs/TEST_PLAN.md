@@ -354,3 +354,13 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Godot Compatibility 720×1280 | 로비·자동 경기·실전 직접 타격을 렌더링했다. |
 | `actionlint .github/workflows/android-build.yml`, `git diff --check` | 통과 |
 | 고정 서명 GitHub Actions·Android 설치 및 터치 | NOT RUN. GitHub 빌드 및 실기기 검수 대상이다. |
+
+## PB-017C-R3 실행 기록
+
+| 검증 | 결과 |
+| --- | --- |
+| Godot 4.7.2 import, `python3 tests/check_project.py`, `git diff --check`, `actionlint` | 통과 |
+| Android CI의 GDScript 실행 목록 | 20개 통과. R2의 17개는 `*_test.gd`만 센 수치다. R1과 R3의 20개에는 `balance_report`, `tactics_report`, `match_intervention_report`가 포함되며 빠지거나 이름이 바뀐 테스트는 없다. |
+| UI·경기 스냅샷 | 로비 4개 비율 및 자동 경기 720×1280·360×800·340×400 레이아웃, 동일 주자 상태, 카운트·조작·카드 가시성과 프리뷰 저장 격리 확인. |
+| 영상 | Godot Compatibility 720×1280에서 로비·자동 경기·실전 타격·미리보기를 캡처했다. 타자 비교의 1배속·¼배속 영상을 생성했다. |
+| GitHub Actions 고정 서명 및 Android 실기기 | NOT RUN. 실제 설치·터치 및 시각 품질 승인은 별도다. |

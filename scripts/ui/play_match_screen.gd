@@ -79,7 +79,7 @@ func _ready() -> void:
 		var cell := Label.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_theme_font_size_override("font_size", 18)
+		cell.add_theme_font_size_override("font_size", 16)
 		if index < 11 or index % 11 == 10:
 			cell.add_theme_color_override("font_color", Color("#ffdc81"))
 		%Innings.add_child(cell)
@@ -251,9 +251,6 @@ func _refresh() -> void:
 	_refresh_match_cards(state)
 	var half := tr("TOP") if state["half"] == Match.Half.TOP else tr("BOTTOM")
 	%Situation.text = tr("INNING %d   /   %s   /   %d OUT") % [state["inning"], half, state["outs"]]
-	%Players.text = tr("BATTER   %s\nPITCHER   %s") % [
-		tr(_game.player_name(state["batter_id"])), tr(_game.player_name(state["pitcher_id"]))
-	]
 	var lines := PackedStringArray()
 	for event in _game.recent_events():
 		if event.get("kind") == "tactics":

@@ -37,7 +37,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 1, 0.73, 1)
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 horizontal_alignment = 1
 
@@ -86,29 +86,31 @@ theme_override_font_sizes/font_size = 29
 autowrap_mode = 3
 horizontal_alignment = 1
 
+[node name="Participants" type="HBoxContainer" parent="Layout/Body/Content/Live"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BatterCard" type="PanelContainer" parent="Layout/Body/Content/Live/Participants"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2")
+compact = true
+
+[node name="PitcherCard" type="PanelContainer" parent="Layout/Body/Content/Live/Participants"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2")
+compact = true
+
 [node name="RunnerField" type="Control" parent="Layout/Body/Content/Live"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 330)
+custom_minimum_size = Vector2(0, 280)
 layout_mode = 2
 clip_contents = true
 script = ExtResource("3")
 stadium_view = true
-
-[node name="Players" type="Label" parent="Layout/Body/Content/Live"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
-
-[node name="BatterCard" type="PanelContainer" parent="Layout/Body/Content/Live"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("2")
-
-[node name="PitcherCard" type="PanelContainer" parent="Layout/Body/Content/Live"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("2")
 
 [node name="LogHeading" type="Label" parent="Layout/Body/Content/Live"]
 layout_mode = 2
@@ -216,16 +218,21 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 text = "FINISH MATCH"
 
-[node name="Speed" type="OptionButton" parent="Layout/LiveControls"]
+[node name="Options" type="HBoxContainer" parent="Layout/LiveControls"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Speed" type="OptionButton" parent="Layout/LiveControls/Options"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 23
 
-[node name="ChangeTactics" type="MenuButton" parent="Layout/LiveControls"]
+[node name="ChangeTactics" type="MenuButton" parent="Layout/LiveControls/Options"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 64)
 theme_override_font_sizes/font_size = 23
 text = "CHANGE TACTICS"
@@ -290,7 +297,7 @@ text = "BACK TO MAIN"
 [connection signal="pressed" from="Layout/LiveControls/Pace/PauseResume" to="." method="_pause_resume"]
 [connection signal="pressed" from="Layout/LiveControls/Step/Next" to="." method="_next"]
 [connection signal="pressed" from="Layout/LiveControls/Step/Finish" to="." method="_finish"]
-[connection signal="item_selected" from="Layout/LiveControls/Speed" to="." method="_set_speed"]
+[connection signal="item_selected" from="Layout/LiveControls/Options/Speed" to="." method="_set_speed"]
 [connection signal="pressed" from="Layout/Start" to="." method="_start"]
 [connection signal="pressed" from="Layout/Back" to="." method="_back"]
 

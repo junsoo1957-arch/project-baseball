@@ -40,6 +40,7 @@ var save_directory := ProfileStore.DEFAULT_DIRECTORY
 var _store: ProfileStore
 var _save_screen: Control
 var _balance_screen: Control
+var _art_preview: Control
 var _play_screen: Control
 var _club: Club
 var _match_screen: Control
@@ -386,7 +387,8 @@ func _safe_screen(child: Node) -> void:
 func _resize_safe_screens() -> void:
 	for child in get_children():
 		_safe_screen(child)
-	%Hero.custom_minimum_size.y = clampf(size.y * 0.36, 275, 470)
+	var available: float = $Margins.size.y
+	%Hero.custom_minimum_size.y = clampf(available * .42, 210, 560)
 
 
 func _show_club_overview() -> void:
@@ -437,3 +439,14 @@ func _show_build_info() -> void:
 		if preset.load("res://export_presets.cfg") == OK:
 			version_code = str(preset.get_value("preset.0.options", "version/code", "—"))
 	%BuildInfo.text = tr("Development version %s · Android build %s\nGitHub run %s · Commit %s") % [version, version_code, run, commit]
+
+
+func _open_art_preview() -> void:
+	if not %DeveloperPanel.is_visible_in_tree() or is_instance_valid(_art_preview):
+		return
+	_art_preview = preload("res://scripts/ui/r3_art_preview.gd").new()
+	_art_preview.name = "R3ArtPreview"
+	_art_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_art_preview)
+	_art_preview.back_requested.connect($Margins.show)
+	$Margins.hide()

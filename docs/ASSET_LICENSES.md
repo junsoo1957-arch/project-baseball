@@ -25,3 +25,9 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 - `assets/stadiums/lobby_r2.webp`는 이 프로젝트의 로비용으로 이미지 생성 도구에서 제작한 독립 일러스트다.
 - `assets/stadiums/auto_field_r2.svg`와 `assets/ui/arcade/`의 프레임·아이콘은 이 프로젝트용으로 작성했다.
 - GitHub 참고 이미지 3장은 검토용으로 사용했다. 설치 파일에는 신규 독립 리소스만 포함한다.
+
+## PB-017C-R3
+
+- `assets/characters/r3/`의 후보 PNG는 사용자 제공 GitHub `art-assets-r3` 리비전 `26cd803d6ef7877f8c30244be86965e30593dfed`의 원본이다. 타자는 Gemini 7576·7578·7580·7581, 투수는 Gemini 7588의 1·2·5·6번 셀에서 추출되었다.
+- 제공된 와이드 돔과 노을 구장은 저장소의 PB-017B 이미지와 바이트 단위로 동일하다. 돔의 자동 경기용 앵커만 새로 측정했다. 참조 보드의 아이콘과 레이아웃은 런타임 이미지로 넣지 않았다.
+- 패키지 안내는 제3자 권리 검토를 대신하지 않는다.

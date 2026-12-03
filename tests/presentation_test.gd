@@ -45,10 +45,25 @@ func _run() -> void:
 
 	main.get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.19-dev")
-		and identity.text.contains("20"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.20-dev")
+		and identity.text.contains("21"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
+	var before_preview := _profile(main)
+	main.get_node("%ArtPreview").pressed.emit()
+	var art := main.get_node("R3ArtPreview")
+	_check(art._tracks.size() == 3 and art._tracks[0].size() == 9
+		and art._tracks[1].size() == 4 and art._tracks[2].size() == 4,
+		"Current and candidate art tracks did not load")
+	await _capture("11-art-preview")
+	if not _capture_dir.is_empty():
+		art.set_process(false)
+		await _capture_motion(art, "normal", 1.0, 30)
+		await _capture_motion(art, "slow", 0.25, 96)
+	art._back()
+	await process_frame
+	_check(_profile(main) == before_preview, "Development art preview changed the active profile")
+
 	for key in Presentation.current().options:
 		var value: bool = Presentation.current().options[key]
 		var control: CheckButton = main.get_node("%" + key.capitalize())
@@ -172,6 +187,26 @@ func _run() -> void:
 	play.get_node("%Start").pressed.emit()
 	_check(play.get_node("%Innings").get_child_count() == 33 and play.get_node("%RunnerField").stadium_view,
 		"Live scoreboard or stadium artwork missing")
+	var field: Control = play.get_node("%RunnerField")
+	_check(field._base_points.size() == 4 and field._fielders.size() == 9, "Wide dome field anchors missing")
+	for speed_index in 3:
+		play.get_node("%Speed").select(speed_index)
+		play.get_node("%Speed").item_selected.emit(speed_index)
+		play.get_node("%Next").pressed.emit()
+		var state: Dictionary = play._game.state()
+		_check(field._bases == state["bases"], "Displayed occupancy differs from the match state")
+		if not play._game.is_active():
+			break
+	if _capture_dir.is_empty() and play._game.is_active():
+		for resolution in [Vector2i(720, 1280), Vector2i(360, 800), Vector2i(340, 400)]:
+			root.size = resolution
+			await process_frame
+			await process_frame
+			_check_buttons(play, ["%Auto", "%PauseResume", "%Next", "%Finish", "%Speed", "%Back"])
+			var card: Control = play.get_node("%BatterCard")
+			var body: Control = play.get_node("%Body")
+			_check(body.get_global_rect().encloses(card.get_global_rect()), "Active card clipped in auto layout")
+
 	if not _capture_dir.is_empty():
 		for turn in 80:
 			var bases: PackedStringArray = play._game.state()["bases"]
@@ -221,7 +256,7 @@ func _run() -> void:
 	if not _capture_dir.is_empty():
 		await create_timer(0.85).timeout
 	if _failures == 0:
-		print("PB-017C-R2 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
+		print("PB-017C-R3 Korean UI, navigation, layout, effects, visual preferences, reveal and profile isolation passed.")
 	quit(1 if _failures else 0)
 
 
@@ -262,6 +297,18 @@ func _capture(id: String, delay: float = 0.0) -> void:
 	await RenderingServer.frame_post_draw
 	var shot := root.get_texture().get_image()
 	_check(shot != null and shot.save_png(_capture_dir.path_join(id + ".png")) == OK, "Capture failed: " + id)
+
+
+func _capture_motion(art: Node, clip: String, speed: float, frames: int) -> void:
+	art._restart(speed)
+	for index in frames:
+		art._process(1.0 / 25.0)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var shot := root.get_texture().get_image()
+		shot.resize(360, 640, Image.INTERPOLATE_BILINEAR)
+		_check(shot.save_png(_capture_dir.path_join("%s-%03d.png" % [clip, index])) == OK,
+			"Unable to capture preview frame")
 
 
 func _profile(main: Node) -> Dictionary:

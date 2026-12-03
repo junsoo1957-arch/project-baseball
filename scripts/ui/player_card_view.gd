@@ -8,6 +8,9 @@ const PORTRAITS := [
 ]
 
 
+@export var compact := false
+
+
 static func portrait(player: Dictionary) -> Texture2D:
 	var index := posmod(str(player.get("player_id", "")).hash(), 3)
 	return PORTRAITS[index + (3 if player.get("role") == "pitcher" else 0)]
@@ -40,17 +43,20 @@ func show_player(player: Dictionary, level: int, xp: int, fraction: float, note:
 	add_child(row)
 	var artwork := TextureRect.new()
 	artwork.texture = portrait(player)
-	artwork.custom_minimum_size = Vector2(94, 98)
+	artwork.custom_minimum_size = Vector2(50, 57) if compact else Vector2(94, 98)
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(artwork)
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(detail)
-	var title := _label("%s   %s" % [tr(str(player["name"])), grade], 25, accent)
+	var title := _label("%s   %s" % [tr(str(player["name"])), grade], 18 if compact else 25, accent)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	detail.add_child(title)
+	if compact:
+		detail.add_child(_label(tr("%s · Lv %d") % [player["position"], level], 16, Color("#d4e3f6")))
+		return
 	detail.add_child(_label(tr("%s · Lv %d · %d XP") % [player["position"], level, xp], 19, Color("#d4e3f6")))
 	var skills := PackedStringArray()
 	var values: Dictionary = player["skills"] if effective.is_empty() else effective

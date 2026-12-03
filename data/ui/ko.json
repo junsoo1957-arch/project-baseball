@@ -1,4 +1,10 @@
 {
+  "R3 motion comparison": "R3 동작 비교",
+  "R3 prototype note": "개발자 미리보기 · 타자 후보의 기준점은 임시입니다. 투수는 릴리스가 없는 자세 후보입니다.",
+  "Current batter": "현재 타자",
+  "Candidate batter": "타자 후보",
+  "Pitcher poses only": "투수 자세 후보",
+  "%s · Lv %d": "%s · 레벨 %d",
   "Hitstop %d ms": "비교용 히트스톱 %dms",
   " · %d R": " · %d득점",
   " · BATTED": " · 직접 타격",

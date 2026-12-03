@@ -347,6 +347,12 @@ custom_minimum_size = Vector2(0, 64)
 theme_override_font_sizes/font_size = 23
 text_overrun_behavior = 3
 
+[node name="ArtPreview" type="Button" parent="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "R3 motion comparison"
+custom_minimum_size = Vector2(0, 64)
+
 [node name="SaveStatus" type="Label" parent="Margins/Shell/Center/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -442,3 +448,5 @@ size_flags_horizontal = 3
 [connection signal="pressed" from="Margins/Shell/Navigation/PlayerGrowth" to="." method="_on_growth_pressed"]
 
 [connection signal="pressed" from="Margins/Shell/Center/Content/LobbyContent/MatchActions/AutoMatch" to="." method="_on_auto_match_pressed"]
+
+[connection signal="pressed" from="Margins/Shell/Center/Content/SettingsPanel/DeveloperPanel/ArtPreview" to="." method="_open_art_preview"]
