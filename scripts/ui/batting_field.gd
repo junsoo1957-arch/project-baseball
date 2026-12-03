@@ -8,6 +8,11 @@ const Batter = preload("res://scripts/ui/batter_sprite.gd")
 const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Motion = preload("res://scripts/ui/motion_track.gd")
 const Trajectory = preload("res://scripts/ui/batted_trajectory.gd")
+const ActorStage = preload("res://scenes/batting/diamond_actors.tscn")
+const Timeline = preload("res://scripts/lab/motion_timeline.gd")
+const DiamondActors = preload("res://scripts/ui/diamond_actors.gd")
+var _actors: DiamondActors
+
 const RIG_MOUND := Vector2(.50, .43)
 const RELEASE := Vector2(.53, .28)
 const LINE := Color("#fff0ca")
@@ -30,11 +35,63 @@ var _swing_time := -1.0
 var _idle_clock := 0.0
 
 
+func _ready() -> void:
+	if not live_framing:
+		return
+	_actors = ActorStage.instantiate()
+	add_child(_actors)
+	resized.connect(_arrange_actors)
+	_arrange_actors()
+
+
+func _arrange_actors() -> void:
+	if size.x < 2 or size.y < 2:
+		return
+	# Limit the transparent 3D pass independently of the native 2D HUD.
+	var ratio := minf(1.0, 720.0 / maxf(size.x, size.y))
+	_actors.size = Vector2i((size * ratio).round())
+	_actors.arrange(size, _mound(), _crossing())
+	_update_actors()
+
+
+func _update_actors() -> void:
+	if _actors == null or _game == null or _game.pitch.is_empty():
+		return
+	var flight := float(_game.pitch["flight"])
+	var prep := _game.preparation()
+	var since_release := _elapsed - prep
+	var pitch_pose := Timeline.RELEASE * clampf(_elapsed / prep, 0, 1) + maxf(0, since_release)
+	var load_weight := clampf(1.0 + (since_release - flight) / .28, 0, 1)
+	var bat_pose := lerpf(.79, 1.42, load_weight)
+	var reach := Vector2.ZERO
+	var follow_lift := 0.0
+	if _swing_time >= 0:
+		var playback := Batter.playback_time(_swing_time, _active_hitstop())
+		bat_pose = Timeline.CONTACT + playback
+		var follow := sin(PI * clampf(playback / .85, 0, 1))
+		match _game.last.get("kind"):
+			"swinging_strike":
+				follow_lift = -.16 * follow
+			"ball_in_play", "foul":
+				reach = (contact_position(_game.last) * size - _crossing()) * (1.0 - smoothstep(.01, .38, playback))
+				follow_lift = (.17 if _game.last.get("outcome") == "home_run" else .05) * follow
+	elif _game.last.is_empty() and since_release >= 0:
+		# Begin reaching on the approach so an off-centre strike has less hand travel at input.
+		reach = Vector2(_game.pitch["target"]) * _zone_unit() * load_weight
+	elif not _game.last.is_empty():
+		bat_pose = lerpf(1.23, .79, smoothstep(0, .30, _feedback))
+	if load_weight <= 0.001 and _swing_time < 0:
+		bat_pose = .35 + .31 * sin(_idle_clock * 2.8)
+	_actors.animate(pitch_pose, bat_pose, reach, follow_lift)
+	_actors.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func render(game: Practice, elapsed: float, feedback: float, swing_time: float) -> void:
 	_game = game
 	_elapsed = elapsed
 	_feedback = feedback
 	_swing_time = swing_time
+	_update_actors()
 	queue_redraw()
 
 
@@ -63,6 +120,8 @@ func _rig_unit() -> float:
 
 
 func _release() -> Vector2:
+	if _actors != null:
+		return _actors.screen_point(_actors.release_anchor)
 	if _release_index >= 0:
 		var release: Dictionary = _pitcher_track[_release_index]
 		var offset: Vector2 = release["socket"] - release["origin"]
@@ -113,7 +172,12 @@ func _active_hitstop() -> int:
 func _draw() -> void:
 	draw_set_transform_matrix(_world_transform())
 	draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
-	_draw_players()
+	if _actors != null:
+		draw_texture_rect(_actors.get_texture(), Rect2(Vector2.ZERO, size), false)
+		if _game != null and _game.phase == Practice.Phase.PREPARING:
+			_ball(_actors.screen_point(_actors.pitcher.release_point()), size.y * .007)
+	else:
+		_draw_players()
 	if _game != null:
 		_draw_zone_and_ball()
 func _draw_players() -> void:
