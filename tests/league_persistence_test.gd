@@ -70,7 +70,7 @@ func _initialize() -> void:
 	check(JSON.stringify(current["matches"]) == JSON.stringify(original["matches"]), "match history unchanged")
 	check(reopened.gold() == int(original["extensions"]["currency"]["gold"]), "gold unchanged")
 	check(JSON.stringify(current["extensions"]["currency"]) == JSON.stringify(original["extensions"]["currency"]), "reward ledger unchanged")
-	check(JSON.stringify(current["club"]) == JSON.stringify(original["club"]), "existing roster unchanged")
+	check(JSON.stringify(JSON.parse_string(JSON.stringify(current["club"]))) == JSON.stringify(original["club"]), "existing roster unchanged")
 	var absolute := ProjectSettings.globalize_path(directory)
 	for name in DirAccess.get_files_at(absolute):
 		DirAccess.remove_absolute(absolute.path_join(name))
