@@ -38,7 +38,7 @@ func _initialize() -> void:
 	var fired := false
 	while game.is_active():
 		var state := game.state()
-		var active := state["pitcher_id"] == id and game.signature_charge(id) == 100
+		var active: bool = state["pitcher_id"] == id and game.signature_charge(id) == 100
 		if active:
 			check(int(game.signature_skills(id)["velocity"]) == 93, "boost applied")
 			check(int(game.player_skills(id)["velocity"]) == 85, "base unchanged")
