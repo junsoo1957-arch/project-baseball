@@ -101,5 +101,3 @@ func _shadow(width: float) -> MeshInstance3D:
 	shadow.mesh = plate
 	_world.add_child(shadow)
 	return shadow
-
-

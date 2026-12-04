@@ -36,4 +36,3 @@ light_energy = 1.25
 rotation_degrees = Vector3(-35, 136, 0)
 light_color = Color(0.55, 0.73, 1, 1)
 light_energy = 0.55
-

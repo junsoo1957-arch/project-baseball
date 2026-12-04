@@ -191,3 +191,8 @@
 - Optional profile league extension, staged game/round commit, lobby entry.
 - `godot --headless --path . --script res://tests/league_persistence_test.gd` — NOT RUN locally; CI pending.
 - Android layout, real process restart and recovery QA pending. No league rewards or manual season play.
+
+## PB-UX-003 작업 복구 및 보존
+
+- `pb-018-league`의 `51593eb`를 기준으로 작성된 `pb-ux-003-league`의 기존 작업을 보존했다. Blender 타자·투수 모델, Godot 캐릭터 테스트 씬, 직접 경기 동작 연동과 필살기 버튼이 포함되어 있다.
+- 중단된 검증을 이어서 실행했다. 캐릭터 씬과 스크립트 끝의 불필요한 빈 줄 두 곳을 정리했다.

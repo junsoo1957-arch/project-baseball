@@ -413,3 +413,10 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - Optional profile league extension, staged game/round commit, lobby entry.
 - `godot --headless --path . --script res://tests/league_persistence_test.gd` — NOT RUN locally; CI pending.
 - Android layout, real process restart and recovery QA pending. No league rewards or manual season play.
+
+## PB-UX-003 복구 검증
+
+- 검증 환경은 Godot 4.7.2 Linux headless다. 기존 커밋 `97d59fd`의 실행 기록에서 44개 테스트 및 통계 명령 가운데 43개가 통과했다.
+- `presentation_test.gd`는 기존 실행에서 임시 저장 디렉터리 생성에 실패했다. 쓰기 가능한 새 `XDG_DATA_HOME`에서 `godot --headless --path . --script res://tests/presentation_test.gd`를 다시 실행해 통과했다.
+- 같은 방식으로 `character_motion_test.gd`, `live_batting_motion_test.gd`, `match_intervention_test.gd`, `signature_match_test.gd`를 재실행했고 모두 통과했다. 손 릴리스, 공·배트 접촉, 직접 타석과 필살기 중복 요청 차단을 검증했다.
+- 보존된 ARM64 검사용 APK 로그에서 `97d59fd`, 버전 `0.0.23-dev` (24), CRC, 두 캐릭터 씬의 포함을 확인했다. Android 실기기 프레임률 및 고정 서명 업데이트 설치는 NOT RUN이다.
