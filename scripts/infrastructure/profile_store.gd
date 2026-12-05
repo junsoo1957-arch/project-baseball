@@ -741,6 +741,12 @@ func has_pending_recruitment() -> bool:
 	return not _recruit_pending.is_empty()
 
 
+func recruitment_slots() -> int:
+	if club == null or economy == null:
+		return 0
+	return maxi(0, economy.recruitment_card_limit - club.card_ids().size())
+
+
 func recruit(operation_id: String, player_ids: PackedStringArray, development: bool = false) -> bool:
 	if club == null or economy == null or _recruit_journal_invalid or (development and not OS.has_feature("editor")):
 		return _fail("Recruitment is unavailable until the save issue is resolved.")
@@ -758,6 +764,8 @@ func recruit(operation_id: String, player_ids: PackedStringArray, development: b
 		return _fail("Invalid recruitment request.")
 	if has_pending_recruitment() and _recruit_pending != packet:
 		return _fail("Retry the pending pack before opening another.")
+	if not has_pending_recruitment() and player_ids.size() > recruitment_slots():
+		return _fail("선수 보관함에 빈자리가 부족합니다.")
 	_recruit_pending = packet
 	return save_now()
 
@@ -792,7 +800,7 @@ func _valid_recruitment(packet: Variant) -> bool:
 			or packet.get("operation_id") is not String or packet["operation_id"].strip_edges().is_empty() \
 			or packet["operation_id"] != packet["operation_id"].strip_edges() \
 			or packet["operation_id"].length() > 128 or packet.get("players") is not Array \
-			or packet["players"].size() not in [1, 5] \
+			or packet["players"].size() not in [1, 5, 10] \
 			or not Economy.whole(packet.get("cost", 0), 0, Economy.MAX_GOLD):
 		return false
 	for id in packet["players"]:

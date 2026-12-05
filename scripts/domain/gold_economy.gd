@@ -7,6 +7,7 @@ const HISTORY_LIMIT := 100
 
 var initial_gold: int
 var training_cost: int
+var recruitment_card_limit: int
 var unit_seconds: int
 var gold_per_unit: int
 var max_elapsed: int
@@ -25,11 +26,17 @@ func configure(config: Variant, idle: Variant) -> bool:
 			return false
 	for spec in [["match_gold", ["WIN", "LOSS", "DRAW"]], ["recruit_cost", ["1", "5"]]]:
 		var values: Variant = config.get(spec[0])
-		if values is not Dictionary or values.size() != spec[1].size():
+		if values is not Dictionary:
+			return false
+		var extra := int(spec[0] == "recruit_cost" and values.has("10"))
+		if values.size() != spec[1].size() + extra or (extra == 1 and not whole(values["10"], 1, MAX_GOLD)):
 			return false
 		for key in spec[1]:
 			if not whole(values.get(key), 1, MAX_GOLD):
 				return false
+	var card_limit: Variant = config.get("recruitment_card_limit", 2000)
+	if not whole(card_limit, 10, 100000):
+		return false
 	var defaults: Dictionary = idle["test_defaults"]
 	for key in ["unit_seconds", "gold_per_unit", "max_elapsed_seconds", "heartbeat_seconds"]:
 		if not whole(defaults.get(key), 1, 86400):
@@ -41,6 +48,9 @@ func configure(config: Variant, idle: Variant) -> bool:
 	training_cost = int(config["training_cost"])
 	_match = config["match_gold"].duplicate()
 	_recruit = config["recruit_cost"].duplicate()
+	if not _recruit.has("10"):
+		_recruit["10"] = mini(MAX_GOLD, int(_recruit["1"]) * 10)
+	recruitment_card_limit = int(card_limit)
 	unit_seconds = int(defaults["unit_seconds"])
 	gold_per_unit = int(defaults["gold_per_unit"])
 	max_elapsed = int(defaults["max_elapsed_seconds"])

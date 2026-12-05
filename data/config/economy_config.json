@@ -2,6 +2,7 @@
   "schema_version": 1,
   "initial_gold": 1000,
   "match_gold": {"WIN": 150, "LOSS": 75, "DRAW": 100},
-  "recruit_cost": {"1": 300, "5": 1500},
+  "recruit_cost": {"1": 300, "5": 1500, "10": 3000},
+  "recruitment_card_limit": 2000,
   "training_cost": 100
 }

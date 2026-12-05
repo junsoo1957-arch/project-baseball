@@ -195,7 +195,7 @@ static func _valid_recruitment(data: Dictionary) -> bool:
 		cards[row.get("card_instance_id")] = row.get("player_id")
 	for operation_id in operations:
 		var results: Variant = operations[operation_id]
-		if not _text(operation_id) or results is not Array or results.size() not in [1, 5]:
+		if not _text(operation_id) or results is not Array or results.size() not in [1, 5, 10]:
 			return false
 		for index in results.size():
 			var item: Variant = results[index]

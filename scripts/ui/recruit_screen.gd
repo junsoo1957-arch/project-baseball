@@ -25,6 +25,7 @@ func _ready() -> void:
 	Clubhouse.panel(%Pack)
 	Clubhouse.button(%OpenOne, "Primary")
 	Clubhouse.button(%OpenFive, "Secondary")
+	Clubhouse.button(%OpenTen, "Primary")
 	Clubhouse.button(%Again, "Reward")
 	Clubhouse.button(%Skip)
 	Clubhouse.button(%Collection, "Neutral", preload("res://art/r5/icons/roster.png"))
@@ -47,19 +48,24 @@ func setup(store: Store, catalog: Catalog) -> void:
 		%Status.text = tr("Invalid pack or economy configuration.")
 	%OpenOne.pressed.connect(_open.bind(1))
 	%OpenFive.pressed.connect(_open.bind(5))
+	%OpenTen.pressed.connect(_open.bind(10))
 	_last_count = store.last_recruitment.size()
 	_render()
 
 
 func _open(count: int) -> void:
-	if _busy or not _ready_to_draw or _store.has_pending_recruitment():
+	if _busy or not _ready_to_draw or _store.has_pending_recruitment() or not _affordable(count):
 		return
 	_busy = true
 	_last_count = count
+	_update_after_write(_purchase(count))
+
+
+func _purchase(count: int) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var id := Crypto.new().generate_random_bytes(16).hex_encode()
-	_update_after_write(_store.recruit(id, _pack.draw(count, rng)))
+	return _store.recruit(id, _pack.draw(count, rng))
 
 
 func _again() -> void:
@@ -97,9 +103,13 @@ func _render() -> void:
 	for child in %Results.get_children():
 		%Results.remove_child(child)
 		child.queue_free()
+	%GradeResults.hide()
 	if _store.has_pending_recruitment():
 		%Status.text = Presentation.status(_store.status) + "\nRetry to save the same draw."
 		return
+	if _store.last_recruitment.size() > 1:
+		%GradeResults.text = _grade_summary(_grade_counts(_store.last_recruitment))
+		%GradeResults.show()
 	var featured: bool = _store.last_recruitment.size() == 1
 	%Results.columns = 1 if featured else 2
 	for item in _store.last_recruitment:
@@ -165,6 +175,26 @@ func _skip_reveal() -> void:
 
 
 
+func _affordable(count: int) -> bool:
+	return count > 0 and _store.recruitment_slots() >= count and _store.gold() >= _store.facility_recruit_cost(count)
+
+
+func _grade_counts(items: Array) -> Dictionary:
+	var counts: Dictionary = {}
+	for item in items:
+		var player := _catalog.find_player(item["player_id"])
+		var grade: String = "SIG" if player.has("signature") else player["grade"]
+		counts[grade] = int(counts.get(grade, 0)) + 1
+	return counts
+
+
+func _grade_summary(counts: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for grade in ["C", "B", "A", "S", "SIG"]:
+		parts.append("%s %d" % [grade, counts.get(grade, 0)])
+	return " · ".join(parts)
+
+
 func _buttons() -> void:
 	var pending := _store.has_pending_recruitment()
 	var unavailable := _busy or pending or not _ready_to_draw
@@ -172,12 +202,15 @@ func _buttons() -> void:
 	var five := _store.facility_recruit_cost(5) if _ready_to_draw else 0
 	%OpenOne.text = tr("OPEN 1 PACK\n%d GOLD") % one
 	%OpenFive.text = tr("OPEN 5 PACKS\n%d GOLD") % five
-	%OpenOne.disabled = unavailable or _store.gold() < one
-	%OpenFive.disabled = unavailable or _store.gold() < five
+	%OpenTen.text = "10연 영입\n%d GOLD" % (_store.facility_recruit_cost(10) if _ready_to_draw else 0)
+	%OpenTen.disabled = unavailable or not _affordable(10)
+	%OpenOne.disabled = unavailable or not _affordable(1)
+	%OpenFive.disabled = unavailable or not _affordable(5)
 	%Again.text = tr("RETRY SAVE") if pending else tr("OPEN AGAIN")
-	var repeat_cost := _store.facility_recruit_cost(_last_count) if _ready_to_draw else 0
-	%Again.disabled = _busy or (not pending and (_last_count == 0 or not _ready_to_draw or _store.gold() < repeat_cost))
-	if not unavailable and _store.gold() < five and %Status.text.is_empty():
+	%Again.disabled = _busy or (not pending and (not _ready_to_draw or not _affordable(_last_count)))
+	if not unavailable and %Status.text.is_empty() and _store.recruitment_slots() < 10:
+		%Status.text = "영입 가능한 보관함 슬롯 %d개" % _store.recruitment_slots()
+	elif not unavailable and _store.gold() < five and %Status.text.is_empty():
 		%Status.text = tr("Not enough GOLD for %s.") % (tr("a single pack") if _store.gold() < one else tr("five packs"))
 
 

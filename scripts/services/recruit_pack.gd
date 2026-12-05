@@ -58,7 +58,7 @@ func grade_probabilities() -> Dictionary:
 
 func draw(count: int, rng: RandomNumberGenerator) -> PackedStringArray:
 	var result := PackedStringArray()
-	if count not in [1, 5] or _weights.is_empty() or rng == null:
+	if count not in [1, 5, 10] or _weights.is_empty() or rng == null:
 		return result
 	for draw_index in count:
 		if not _signature_pool.is_empty() and rng.randf() < SIGNATURE_RATE:
