@@ -69,29 +69,30 @@ func _run() -> void:
 		return
 	var lineup := team.get_node("%LineupRows")
 	var cards := team.get_node("%CardRows")
-	if lineup.get_child_count() != 10 or cards.get_child_count() != 13:
+	if lineup.get_child_count() != 10 or cards.get_child_count() != 3:
 		printerr("The team screen did not display the full lineup and roster.")
 		quit(1)
 		return
 	lineup.get_child(0).pressed.emit()
 	team.get_node("%MoveDown").pressed.emit()
-	if not lineup.get_child(1).text.begins_with("▶ 2 · SS"):
+	if not lineup.get_child(1).accessibility_name.begins_with("▶ 2 · SS"):
 		printerr("Batting order change did not update the team screen.")
 		quit(1)
 		return
-	for row in cards.get_children():
-		if row.text.begins_with("Flint Wren"):
-			row.pressed.emit()
+	# Starters are no longer listed on the bench; submit a starter card directly to keep the error path covered.
+	for row in lineup.get_children():
+		if "Flint Wren" in row.accessibility_name:
+			team._choose_card(row.card_id)
 			break
 	if team.get_node("%TeamStatus").text == "SS updated." or "already" not in team.get_node("%TeamStatus").text:
 		printerr("Invalid selection did not show an error.")
 		quit(1)
 		return
 	for row in cards.get_children():
-		if row.text.begins_with("Thorn Lark"):
+		if row.accessibility_name.begins_with("Thorn Lark"):
 			row.pressed.emit()
 			break
-	if "Thorn Lark" not in lineup.get_child(1).text:
+	if "Thorn Lark" not in lineup.get_child(1).accessibility_name:
 		printerr("Bench substitution did not update the team screen.")
 		quit(1)
 		return
@@ -101,7 +102,7 @@ func _run() -> void:
 		quit(1)
 		return
 	my_team.pressed.emit()
-	if "Thorn Lark" not in lineup.get_child(1).text:
+	if "Thorn Lark" not in lineup.get_child(1).accessibility_name:
 		printerr("The lineup should persist while the app is open.")
 		quit(1)
 		return
@@ -350,11 +351,9 @@ func _run() -> void:
 		printerr("PLAYER GROWTH did not open.")
 		quit(1)
 		return
-	var card_list: ItemList = growth_screen.get_node("%Cards")
-	for index in card_list.item_count:
-		if card_list.get_item_text(index).begins_with("Thorn Lark"):
-			card_list.select(index)
-			card_list.item_selected.emit(index)
+	for tile in growth_screen.get_node("%Cards").get_children():
+		if "Thorn Lark" in tile.accessibility_name:
+			tile.pressed.emit()
 			break
 	var train: Button = growth_screen.get_node("%Train")
 	train.pressed.emit()
@@ -423,7 +422,8 @@ func _run() -> void:
 		quit(1)
 		return
 	collection.get_node("%Duplicates").button_pressed = true
-	if "Duplicate copies:" not in collection.get_node("%Details").text:
+	var shown := collection.get_node("%Cards")
+	if shown.get_child_count() == 0 or " · x2" not in shown.get_child(0).accessibility_name:
 		printerr("Duplicate filter did not show the repeated player.")
 		quit(1)
 		return

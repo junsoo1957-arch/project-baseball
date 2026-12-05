@@ -122,32 +122,33 @@ func _run() -> void:
 
 	main.get_node("%Lobby").get_node("%MyTeam").pressed.emit()
 	var team := main.get_node("TeamScreen")
-	_check(team.get_node("%LineupRows").get_child_count() == 10 and team.get_node("%LineupRows").get_child(0).icon != null,
+	var first_slot: Control = team.get_node("%LineupRows").get_child(0)
+	_check(team.get_node("%LineupRows").get_child_count() == 10 and first_slot.get_node("Portrait").texture != null,
 		"Lineup portraits or slots are missing")
-	_check(team.get_node("%LineupRows").columns == 2 and team.get_node("%Spotlight").get_child_count() == 1,
-		"Roster grid or actual player preview missing")
-	await _check_clubhouse_layout(team, ["%Back", "%MoveUp", "%MoveDown"])
+	_check(team.get_node("%LineupRows").columns == 5 and team.get_node("%CardRows").get_child_count() > 0,
+		"Starter grid or bench cards missing")
+	await _check_clubhouse_layout(team, ["%Back", "%MoveUp", "%MoveDown", "%Inspect", "%AutoLineup"])
 	await _capture("02-team")
 	team.get_node("%Back").pressed.emit()
 
 	main.get_node("%Lobby").get_node("%PlayerCollection").pressed.emit()
 	var collection := main.get_node("CollectionScreen")
-	_check(collection.get_node("%Highlight").visible and collection.get_node("%Cards").get_item_icon(0) != null,
+	var cards: Node = collection.get_node("%Cards")
+	_check(cards.get_child_count() > 0 and cards.get_child(0).get_node("Portrait").texture != null,
 		"Collection card artwork did not load")
+	await _check_clubhouse_layout(collection, ["%Back", "%Position", "%Sort", "%Duplicates"])
 	await _capture("03-player-card")
 	collection.get_node("%Back").pressed.emit()
 	await process_frame
 
 	main.get_node("%Lobby").get_node("%PlayerGrowth").pressed.emit()
 	var growth := main.get_node("GrowthScreen")
-	_check(growth.get_node("%Train").text.contains("골드"), "Training cost not shown in Korean")
+	_check(growth.get_node("%Train").accessibility_name.contains("골드"), "Training cost not shown in Korean")
 	var progress: TextureProgressBar = growth.get_node("%Progress")
-	var highlight := growth.get_node("%Highlight")
-	_check(highlight.approved_frame and progress.texture_under != null and progress.texture_progress != null,
+	_check(growth.find_child("Frame", true, false) != null and progress.texture_under != null and progress.texture_progress != null,
 		"Approved frame or XP gauge is missing")
-	_check(growth.get_node("%Train").theme_type_variation == &"ApprovedPrimary"
-		and growth.get_node("%Train").icon != null and growth.get_node("%Metrics").theme_type_variation == &"ApprovedDetails",
-		"Growth screen did not pick up the shared button, icon and panel styles")
+	_check(growth.get_node("%Train").tone == "Active" and growth.get_node("%Train").artwork != null,
+		"Growth screen did not pick up the shared lobby action style and icon")
 	var trained_card_id: String = growth._ids[growth._selected]
 	var cost_before: int = main._store.gold()
 	var xp_before: int = main._store.club.find_card(trained_card_id).experience

@@ -8,8 +8,9 @@ const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 @export var artwork: Texture2D
 @export var title := ""
 @export var subtitle := ""
-@export_enum("feature", "menu", "badge", "navigation") var layout := "menu"
+@export_enum("feature", "menu", "badge", "navigation", "action") var layout := "menu"
 var _subtitle_label: Label
+var _title_label: Label
 var _alert: Label
 
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	match layout:
 		"feature": _build_feature()
 		"badge": _build_badge()
+		"action": _build_action()
 		_: _build_stack()
 	set_subtitle(subtitle)
 
@@ -39,6 +41,14 @@ func set_subtitle(value: String) -> void:
 	if _subtitle_label != null:
 		_subtitle_label.text = localized
 	accessibility_name = tr(title) if localized.is_empty() else "%s · %s" % [tr(title), localized]
+
+
+## Replaces the heading at runtime, for actions whose caption carries live values.
+func set_title(value: String) -> void:
+	title = value
+	if _title_label != null:
+		_title_label.text = tr(value)
+	set_subtitle(subtitle if _subtitle_label == null else _subtitle_label.text)
 
 
 ## Shows a small notification chip in the top-right corner. An empty value hides it.
@@ -87,7 +97,7 @@ func _draw() -> void:
 
 
 func _radius() -> float:
-	return {"feature": 26.0, "badge": 22.0, "navigation": 20.0}.get(layout, 20.0)
+	return {"feature": 26.0, "badge": 22.0, "navigation": 20.0, "action": 18.0}.get(layout, 20.0)
 
 
 func _build_feature() -> void:
@@ -114,6 +124,29 @@ func _build_feature() -> void:
 	words.add_child(heading)
 	_subtitle_label = _label("", 16, Color("#e2eeff"))
 	words.add_child(_subtitle_label)
+
+
+func _build_action() -> void:
+	custom_minimum_size.y = maxf(custom_minimum_size.y, Tokens.TARGET)
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 10
+	row.offset_right = -10
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	if artwork != null:
+		var image := _image()
+		image.custom_minimum_size = Vector2(40, 40)
+		row.add_child(image)
+	var active := tone == "Active"
+	_title_label = _label(tr(title), 22, Color.WHITE)
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_title_label.add_theme_font_override("font", Tokens.title_font(get_theme_default_font()))
+	if active:
+		_title_label.add_theme_color_override("font_outline_color", Color("#6b3500"))
+	row.add_child(_title_label)
 
 
 func _build_badge() -> void:

@@ -1,110 +1,123 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/team_screen.gd" id="1"]
 
-[ext_resource type="Script" path="res://scripts/ui/player_card_view.gd" id="2"]
-
-[node name="TeamScreen" type="MarginContainer"]
+[node name="TeamScreen" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_bottom = 24
 script = ExtResource("1")
 
-[node name="Layout" type="VBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="Margins" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 12
 
-[node name="ClubName" type="Label" parent="Layout"]
+[node name="Layout" type="VBoxContainer" parent="Margins"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 38
-horizontal_alignment = 1
+theme_override_constants/separation = 8
 
-[node name="TeamStatus" type="Label" parent="Layout"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 62)
-layout_mode = 2
-theme_override_font_sizes/font_size = 23
-text = "Select a lineup position, then choose a card."
-autowrap_mode = 3
-
-[node name="Order" type="HBoxContainer" parent="Layout"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="MoveUp" type="Button" parent="Layout/Order"]
+[node name="ClubRow" type="HBoxContainer" parent="Margins/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-text = "MOVE UP"
+theme_override_constants/separation = 10
 
-[node name="MoveDown" type="Button" parent="Layout/Order"]
+[node name="ClubName" type="Label" parent="Margins/Layout/ClubRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-text = "MOVE DOWN"
+theme_override_colors/font_color = Color(1, 0.882, 0.592, 1)
+theme_override_font_sizes/font_size = 22
+text_overrun_behavior = 3
 
-[node name="AutoLineup" type="Button" parent="Layout"]
+[node name="Power" type="Label" parent="Margins/Layout/ClubRow"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 24
-text = "최적 선발 자동 배치"
+theme_override_font_sizes/font_size = 20
 
-[node name="Scroll" type="ScrollContainer" parent="Layout"]
+[node name="Scroll" type="ScrollContainer" parent="Margins/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Lists" type="VBoxContainer" parent="Layout/Scroll"]
+[node name="Lists" type="MarginContainer" parent="Margins/Layout/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_bottom = 10
+
+[node name="Sections" type="VBoxContainer" parent="Margins/Layout/Scroll/Lists"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Spotlight" type="PanelContainer" parent="Layout/Scroll/Lists"]
+[node name="LineupCenter" type="CenterContainer" parent="Margins/Layout/Scroll/Lists/Sections"]
+layout_mode = 2
+
+[node name="LineupRows" type="GridContainer" parent="Margins/Layout/Scroll/Lists/Sections/LineupCenter"]
 unique_name_in_owner = true
 layout_mode = 2
-script = ExtResource("2")
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 14
+columns = 5
 
-[node name="LineupHeading" type="Label" parent="Layout/Scroll/Lists"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Batting order and starting pitcher"
-
-[node name="LineupRows" type="GridContainer" parent="Layout/Scroll/Lists"]
+[node name="BenchFilters" type="HBoxContainer" parent="Margins/Layout/Scroll/Lists/Sections"]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+theme_override_constants/separation = 8
 
-[node name="CardsHeading" type="Label" parent="Layout/Scroll/Lists"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Owned cards"
-
-[node name="CardRows" type="GridContainer" parent="Layout/Scroll/Lists"]
+[node name="CardRows" type="GridContainer" parent="Margins/Layout/Scroll/Lists/Sections"]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 14
+columns = 4
 
-[node name="Back" type="Button" parent="Layout"]
+[node name="BenchEmpty" type="Label" parent="Margins/Layout/Scroll/Lists/Sections"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "No matching cards."
+
+[node name="BenchPages" type="HBoxContainer" parent="Margins/Layout/Scroll/Lists/Sections"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 68)
-theme_override_font_sizes/font_size = 25
-text = "BACK TO MAIN"
+theme_override_constants/separation = 10
 
-[connection signal="pressed" from="Layout/Back" to="." method="_on_back_pressed"]
+[node name="Dock" type="PanelContainer" parent="Margins/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DockRows" type="VBoxContainer" parent="Margins/Layout/Dock"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TeamStatus" type="Label" parent="Margins/Layout/Dock/DockRows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Select a lineup position, then choose a card."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Margins/Layout/Dock/DockRows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8

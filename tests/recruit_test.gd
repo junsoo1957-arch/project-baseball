@@ -158,8 +158,8 @@ func _test_saves() -> void:
 	var started := Time.get_ticks_usec()
 	collection.setup(reopened, _catalog)
 	var elapsed := Time.get_ticks_usec() - started
-	var list: ItemList = collection.get_node("%Cards")
-	_check(list.item_count == 100 and "1019 cards" in collection.get_node("%Summary").text
+	var list: GridContainer = collection.get_node("%Cards")
+	_check(list.get_child_count() == 100 and "1019 cards" in collection.get_node("%Summary").text
 		and not collection.get_node("%Next").disabled, "Large collection was not paginated.")
 	collection.get_node("%Next").pressed.emit()
 	_check(collection.get_node("%Page").text.begins_with("101"), "Collection next page failed.")
@@ -169,11 +169,11 @@ func _test_saves() -> void:
 			positions.select(index)
 			positions.item_selected.emit(index)
 			break
-	_check(list.item_count == 3 and " · SP · " in list.get_item_text(0), "Position filtering was incorrect.")
+	_check(list.get_child_count() == 3 and " · SP · " in list.get_child(0).accessibility_name, "Position filtering was incorrect.")
 	var sort: OptionButton = collection.get_node("%Sort")
 	sort.select(1)
 	sort.item_selected.emit(1)
-	_check(" · A · " in list.get_item_text(0), "Grade order was incorrect.")
+	_check(" · A · " in list.get_child(0).accessibility_name, "Grade order was incorrect.")
 	print("1,019 cards: page setup %.1f ms, capped at 100 visible rows" % (elapsed / 1000.0))
 	collection.queue_free()
 	var absolute := ProjectSettings.globalize_path(directory)

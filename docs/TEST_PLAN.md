@@ -442,3 +442,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --path . --quit-after 3`, `main.gd --check-only`, `git diff --check` | PASS |
 | `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/lobby_capture.gd -- --capture-dir=...` | PASS · 변경 전후 각각 720×1280, 360×800, 320×568, 412×915, 540×720 창의 실제 렌더링 캡처. 결과는 `docs/pb-claude-001/` |
 | Android APK 빌드, 실기기 설치·터치·노치 안전 영역 | NOT RUN · 이 컨테이너에 Android SDK·서명 키가 없다. CI `Android APK` 워크플로와 실기기 검수가 필요하다. |
+
+## PB-CLAUDE-002 선수 관리 UI 재설계 검증
+
+2026-12-05 UTC · Claude Code 클라우드 컨테이너(Linux x86_64). 공식 Godot 4.7.2.stable.official.ed1daf0bf, Mesa llvmpipe OpenGL 4.5, Xvfb를 사용했다. 기준 커밋은 `de043a5`이다.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| 기준선(`de043a5` 별도 작업 트리) `godot --headless --path . --editor --import`, `python3 tests/check_project.py`, `tests/*_test.gd` 42개 `--check-only` 및 실행 | PASS · 모두 종료 코드 0(42개 통과) |
+| 변경 후 `godot --headless --path . --editor --import` | PASS · 종료 코드 0 |
+| 변경 후 `python3 tests/check_project.py`, `tests/*_test.gd` 43개 `--check-only` 및 실행(CI `godot-test.yml`과 같은 반복) | PASS · 모두 종료 코드 0. 로그에 `SCRIPT ERROR`와 신규 파일 관련 오류 없음 |
+| `godot --headless --path . --script res://tests/roster_ui_test.gd` | PASS · 보관함 카드 값·중첩 없음·중복·시그니처·정렬·등급 필터, 상세 OVR·훈련·레벨 업·선발 배치, 선수단 선발/후보 분리·후보 정렬과 흐림·타순·자동 배치, 성장 예상·전후·중복 탭 방지, 세 화면 × 5개 해상도 레이아웃 |
+| 위 테스트의 검출력 확인 | 선수단 카드 폭을 스크롤 폭 + 40px로 일부러 바꾸면 화면 넘침·버튼 잘림으로 실패(종료 코드 1)하는 것을 확인한 뒤 되돌렸다 |
+| `smoke_test.gd`, `presentation_test.gd`, `recruit_test.gd`, `profile_store_test.gd` | PASS · 선수 관리 화면 검사를 새 위젯에 맞게 수정(`docs/PB-CLAUDE-002_ROSTER.md` 변경 기록). recruit_test 1,019장 보관함 첫 페이지 구성 40.4ms |
+| `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd` | PASS · 종료 코드 0 |
+| `godot --headless --path . --quit-after 3`, `main.gd --check-only`, `git diff --check` | PASS |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/roster_capture.gd -- --capture-dir=...` | PASS · 변경 전 13장, 변경 후 16장(720×1280, 720×1600, 폴드 커버 720×1840, 폴드 펼침 1068×1280과 상세·슬롯 선택·훈련 직후). 비교 이미지는 `docs/pb-claude-002/` |
+| `tests/lobby_capture.gd`로 로비 720×1280 렌더링 후 PB-CLAUDE-001 결과 PNG와 픽셀 비교 | PASS · 차이 0픽셀(`lobby_tokens.gd`·`lobby_action.gd` 변경 후에도 로비 동일) |
+| Android APK 빌드, 실기기 설치·터치·노치 안전 영역 | NOT RUN · 이 컨테이너에 Android SDK·서명 키가 없다. CI `Android APK` 워크플로와 실기기 검수가 필요하다. |

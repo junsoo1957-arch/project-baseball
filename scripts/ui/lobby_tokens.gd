@@ -49,27 +49,34 @@ static func title_font(base: Font) -> FontVariation:
 ## Draws a rounded card with a vertical gradient, soft drop shadow, top gloss and anti-aliased rim.
 static func draw_card(canvas: CanvasItem, rect: Rect2, skin: String, radius: float, shade := 0.0) -> void:
 	var colors: Array = SKINS[skin]
-	var top: Color = colors[0].lerp(Color.BLACK, shade) if shade > 0.0 else colors[0].lightened(-shade)
-	var bottom: Color = colors[1].lerp(Color.BLACK, shade) if shade > 0.0 else colors[1].lightened(-shade)
-	var shadow := _outline(Rect2(rect.position + Vector2(0, 5), rect.size), radius)
+	draw_surface(canvas, rect, colors[0], colors[1], colors[2], radius, shade)
+
+
+## Same surface with explicit gradient and rim colors, for grade-coloured cards and panels.
+static func draw_surface(canvas: CanvasItem, rect: Rect2, top_color: Color, bottom_color: Color, rim: Color,
+		radius: float, shade := 0.0, rim_width := 2.5) -> void:
+	var top: Color = top_color.lerp(Color.BLACK, shade) if shade > 0.0 else top_color.lightened(-shade)
+	var bottom: Color = bottom_color.lerp(Color.BLACK, shade) if shade > 0.0 else bottom_color.lightened(-shade)
+	var shadow := rounded(Rect2(rect.position + Vector2(0, 5), rect.size), radius)
 	canvas.draw_colored_polygon(shadow, Color(0, 0, 0, 0.38))
-	var outline := _outline(rect, radius)
+	var outline := rounded(rect, radius)
 	var fill := PackedColorArray()
 	for point in outline:
 		fill.append(top.lerp(bottom, clampf((point.y - rect.position.y) / rect.size.y, 0.0, 1.0)))
 	canvas.draw_polygon(outline, fill)
 	var gloss_rect := Rect2(rect.position + Vector2(4, 4), Vector2(rect.size.x - 8, rect.size.y * 0.46))
-	var gloss := _outline(gloss_rect, maxf(radius - 4, 2))
+	var gloss := rounded(gloss_rect, maxf(radius - 4, 2))
 	var sheen := PackedColorArray()
 	for point in gloss:
 		var depth := (point.y - gloss_rect.position.y) / gloss_rect.size.y
 		sheen.append(Color(1, 1, 1, lerpf(0.20, 0.0, clampf(depth, 0.0, 1.0))))
 	canvas.draw_polygon(gloss, sheen)
 	outline.append(outline[0])
-	canvas.draw_polyline(outline, colors[2], 2.5, true)
+	canvas.draw_polyline(outline, rim, rim_width, true)
 
 
-static func _outline(rect: Rect2, radius: float) -> PackedVector2Array:
+## Convex rounded-rectangle outline, clockwise from the top-right corner.
+static func rounded(rect: Rect2, radius: float) -> PackedVector2Array:
 	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
 	var corners := [
 		[rect.position + Vector2(rect.size.x - r, r), -PI * 0.5],
