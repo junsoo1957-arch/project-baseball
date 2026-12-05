@@ -1,0 +1,209 @@
+[gd_resource type="Theme" load_steps=25 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/diamond_sans_korean.otf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/buttons/primary.png" id="primary"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/buttons/secondary.png" id="secondary"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/buttons/inactive.png" id="inactive"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/buttons/skill.png" id="skill"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/panels/general.png" id="general"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/panels/key.png" id="key"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/panels/details.png" id="details"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/panels/confirmation.png" id="confirmation"]
+
+[sub_resource type="StyleBoxTexture" id="primary"]
+texture = ExtResource("primary")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxTexture" id="secondary"]
+texture = ExtResource("secondary")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxTexture" id="inactive"]
+texture = ExtResource("inactive")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxTexture" id="skill"]
+texture = ExtResource("skill")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxTexture" id="general"]
+texture = ExtResource("general")
+texture_margin_left = 16.0
+content_margin_left = 16.0
+texture_margin_top = 16.0
+content_margin_top = 14.0
+texture_margin_right = 16.0
+content_margin_right = 16.0
+texture_margin_bottom = 16.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="key"]
+texture = ExtResource("key")
+texture_margin_left = 16.0
+content_margin_left = 14.0
+texture_margin_top = 16.0
+content_margin_top = 14.0
+texture_margin_right = 16.0
+content_margin_right = 14.0
+texture_margin_bottom = 16.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="details"]
+texture = ExtResource("details")
+texture_margin_left = 75.0
+content_margin_left = 24.0
+texture_margin_top = 17.0
+content_margin_top = 43.0
+texture_margin_right = 75.0
+content_margin_right = 24.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 27.0
+
+[sub_resource type="StyleBoxTexture" id="confirmation"]
+texture = ExtResource("confirmation")
+texture_margin_left = 25.0
+content_margin_left = 16.0
+texture_margin_top = 17.0
+content_margin_top = 14.0
+texture_margin_right = 25.0
+content_margin_right = 16.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="primary_hover"]
+texture = ExtResource("primary")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+modulate_color = Color(1.12, 1.12, 1.12, 1)
+[sub_resource type="StyleBoxTexture" id="primary_pressed"]
+texture = ExtResource("primary")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+modulate_color = Color(0.77, 0.83, 0.93, 1)
+[sub_resource type="StyleBoxTexture" id="secondary_hover"]
+texture = ExtResource("secondary")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+modulate_color = Color(1.12, 1.12, 1.12, 1)
+[sub_resource type="StyleBoxTexture" id="secondary_pressed"]
+texture = ExtResource("secondary")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+modulate_color = Color(0.77, 0.83, 0.93, 1)
+[sub_resource type="StyleBoxTexture" id="skill_hover"]
+texture = ExtResource("skill")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+modulate_color = Color(1.12, 1.12, 1.12, 1)
+[sub_resource type="StyleBoxTexture" id="skill_pressed"]
+texture = ExtResource("skill")
+texture_margin_left = 34.0
+content_margin_left = 9.0
+texture_margin_top = 17.0
+content_margin_top = 9.0
+texture_margin_right = 34.0
+content_margin_right = 9.0
+texture_margin_bottom = 17.0
+content_margin_bottom = 9.0
+modulate_color = Color(0.77, 0.83, 0.93, 1)
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0, 0, 0, 0)
+border_color = Color(1, 0.91, 0.64, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+
+[resource]
+default_font = ExtResource("font")
+default_font_size = 20
+ApprovedPrimary/base_type = &"Button"
+ApprovedPrimary/styles/normal = SubResource("primary")
+ApprovedPrimary/styles/hover = SubResource("primary_hover")
+ApprovedPrimary/styles/pressed = SubResource("primary_pressed")
+ApprovedPrimary/styles/disabled = SubResource("inactive")
+ApprovedPrimary/styles/focus = SubResource("focus")
+ApprovedSecondary/base_type = &"Button"
+ApprovedSecondary/styles/normal = SubResource("secondary")
+ApprovedSecondary/styles/hover = SubResource("secondary_hover")
+ApprovedSecondary/styles/pressed = SubResource("secondary_pressed")
+ApprovedSecondary/styles/disabled = SubResource("inactive")
+ApprovedSecondary/styles/focus = SubResource("focus")
+ApprovedSkill/base_type = &"Button"
+ApprovedSkill/styles/normal = SubResource("skill")
+ApprovedSkill/styles/hover = SubResource("skill_hover")
+ApprovedSkill/styles/pressed = SubResource("skill_pressed")
+ApprovedSkill/styles/disabled = SubResource("inactive")
+ApprovedSkill/styles/focus = SubResource("focus")
+ApprovedGeneral/base_type = &"PanelContainer"
+ApprovedGeneral/styles/panel = SubResource("general")
+ApprovedKey/base_type = &"PanelContainer"
+ApprovedKey/styles/panel = SubResource("key")
+ApprovedDetails/base_type = &"PanelContainer"
+ApprovedDetails/styles/panel = SubResource("details")
+ApprovedConfirmation/base_type = &"PanelContainer"
+ApprovedConfirmation/styles/panel = SubResource("confirmation")
+ItemList/styles/panel = SubResource("general")
+ItemList/colors/font_selected_color = Color(1, 0.92, 0.69, 1)

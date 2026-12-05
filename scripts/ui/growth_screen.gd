@@ -1,7 +1,7 @@
 extends MarginContainer
 
 const Traits = preload("res://scripts/domain/player_traits.gd")
-const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
+const Approved = preload("res://scripts/ui/approved_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
 signal back_requested
@@ -19,9 +19,8 @@ var _training := false
 
 
 func _ready() -> void:
-	Clubhouse.panel(%Metrics)
-	Clubhouse.button(%Train, "Primary", preload("res://art/r5/icons/growth.png"))
-	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
+	Approved.gauge(%Progress)
+	%Progress.accessibility_name = tr("XP progress")
 
 
 func setup(store: Store, catalog: Catalog) -> void:
@@ -45,10 +44,12 @@ func _refresh() -> void:
 	for id in _ids:
 		var card := _store.club.find_card(id)
 		var player := _catalog.find_player(card.player_id)
-		var label := tr("%s · %s · Lv %d") % [tr(str(player["name"])), player["grade"], card.level]
+		var signature := card.player_id.begins_with("signature-")
+		var grade: String = "SIG" if signature else player["grade"]
+		var label := tr("%s · %s · Lv %d") % [tr(str(player["name"])), grade, card.level]
 		label += "  ·  %s  ·  %s" % [player["position"], id.right(6)]
 		list.add_item(label, CardView.portrait(player))
-		list.set_item_custom_fg_color(list.item_count - 1, CardView.COLORS[player["grade"]])
+		list.set_item_custom_fg_color(list.item_count - 1, CardView.COLORS.get(grade, Color("#ff8edb") if signature else Color("#ffdb8c")))
 	if _selected >= 0:
 		list.select(_selected)
 		_refresh_details()
@@ -61,6 +62,7 @@ func _refresh_details() -> void:
 	%Progress.value = progress["fraction"] * 100.0
 	var level_text := tr("MAX LEVEL") if card.level >= _store.growth.max_level \
 		else (tr("%d XP to next level") % progress["remaining"])
+	%Progress.accessibility_description = level_text
 	var lines := PackedStringArray([tr("Level %d · %d XP · %s") % [card.level, card.experience, level_text], "", tr("BASE + BONUS = APPLIED")])
 	var effective := _store.growth.effective_skills(player, card.level, card.card_instance_id, _store.club.club_id)
 	%Highlight.show_player(player, card.level, card.experience, progress["fraction"], "", effective)
@@ -72,7 +74,7 @@ func _refresh_details() -> void:
 		lines.append("특수 능력: %s (+%d)" % [ability["name"], ability["bonus"]])
 	%Details.text = "\n".join(lines)
 	var cost := _store.economy.training_cost
-	%Details.text += "\nBalance: %d GOLD" % _store.gold()
+	%Wallet.text = tr("Balance: %d GOLD") % _store.gold()
 	%Train.text = tr("TRAIN  (%d GOLD / +%d XP)") % [cost, _store.facility_training_xp(card.card_instance_id)]
 	%Train.disabled = _training or card.level >= _store.growth.max_level or _store.gold() < cost
 	if _store.gold() < cost and %Status.text.is_empty():

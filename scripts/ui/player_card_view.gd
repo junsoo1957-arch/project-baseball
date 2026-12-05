@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const Approved = preload("res://scripts/ui/approved_ui.gd")
 const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 
 const COLORS := {"C": Color("#b7c7da"), "B": Color("#72b5ff"), "A": Color("#ffce77")}
@@ -12,6 +13,7 @@ const PORTRAITS := [
 
 @export var compact := false
 @export var showcase := false
+@export var approved_frame := false
 
 
 static func portrait(player: Dictionary) -> Texture2D:
@@ -40,7 +42,7 @@ func show_player(player: Dictionary, level: int, xp: int, fraction: float, note:
 		child.queue_free()
 	var grade: String = player.get("grade", "C")
 	var special := str(player.get("player_id", "")).begins_with("signature-")
-	var accent: Color = Color("#ff8edb") if special else COLORS[grade]
+	var accent: Color = Color("#ff8edb") if special else COLORS.get(grade, Color("#ffdb8c"))
 	if special:
 		grade = "SIG"
 	if showcase:
@@ -84,17 +86,22 @@ func show_player(player: Dictionary, level: int, xp: int, fraction: float, note:
 func _showcase(player: Dictionary, level: int, xp: int, fraction: float, note: String,
 		effective: Dictionary, accent: Color) -> void:
 	var special := str(player.get("player_id", "")).begins_with("signature-")
-	add_theme_stylebox_override("panel", card_style(accent) if special else Clubhouse.card(player["grade"]))
+	var grade: String = "SIG" if special else player["grade"]
+	if not approved_frame:
+		add_theme_stylebox_override("panel", card_style(accent) if special else Clubhouse.card(grade))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	add_child(column)
-	var artwork := TextureRect.new()
-	artwork.texture = portrait(player)
-	artwork.custom_minimum_size.y = 168
-	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	column.add_child(artwork)
+	if approved_frame:
+		column.add_child(Approved.framed_portrait(portrait(player), grade, 244))
+	else:
+		var artwork := TextureRect.new()
+		artwork.texture = portrait(player)
+		artwork.custom_minimum_size.y = 168
+		artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		column.add_child(artwork)
 	var title := _label("%s  ·  %s" % ["SIG" if special else player["grade"], tr(str(player["name"]))], 22, accent)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
@@ -108,12 +115,13 @@ func _showcase(player: Dictionary, level: int, xp: int, fraction: float, note: S
 	var summary := _label("  ·  ".join(stats), 16, Color.WHITE)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(summary)
-	var progress := ProgressBar.new()
-	progress.show_percentage = false
-	progress.custom_minimum_size.y = 9
-	progress.value = clampf(fraction, 0.0, 1.0) * 100.0
-	progress.accessibility_name = tr("XP progress")
-	column.add_child(progress)
+	if not approved_frame:
+		var progress := ProgressBar.new()
+		progress.show_percentage = false
+		progress.custom_minimum_size.y = 9
+		progress.value = clampf(fraction, 0.0, 1.0) * 100.0
+		progress.accessibility_name = tr("XP progress")
+		column.add_child(progress)
 	if not note.is_empty():
 		var tag := _label(note, 16, accent)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

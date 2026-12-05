@@ -129,6 +129,13 @@ func _run() -> void:
 	main.get_node("%Lobby").get_node("%PlayerGrowth").pressed.emit()
 	var growth := main.get_node("GrowthScreen")
 	_check(growth.get_node("%Train").text.contains("골드"), "Training cost not shown in Korean")
+	var progress: TextureProgressBar = growth.get_node("%Progress")
+	var highlight := growth.get_node("%Highlight")
+	_check(highlight.approved_frame and progress.texture_under != null and progress.texture_progress != null,
+		"Approved frame or XP gauge is missing")
+	_check(growth.get_node("%Train").theme_type_variation == &"ApprovedPrimary"
+		and growth.get_node("%Train").icon != null and growth.get_node("%Metrics").theme_type_variation == &"ApprovedDetails",
+		"Growth screen did not pick up the shared button, icon and panel styles")
 	var trained_card_id: String = growth._ids[growth._selected]
 	var cost_before: int = main._store.gold()
 	var xp_before: int = main._store.club.find_card(trained_card_id).experience
@@ -136,6 +143,9 @@ func _run() -> void:
 	_check(main._store.gold() == cost_before - main._store.economy.training_cost
 		and main._store.club.find_card(trained_card_id).experience > xp_before,
 		"Growth UI action was not reflected in actual economy and XP")
+	var trained_card = main._store.club.find_card(trained_card_id)
+	var fraction: float = main._store.growth.progress(trained_card.level, trained_card.experience)["fraction"]
+	_check(is_equal_approx(progress.value, fraction * 100.0), "XP gauge did not update after training")
 	await _check_clubhouse_layout(growth, ["%Train", "%Back"])
 	await _capture("12-growth")
 	growth.get_node("%Back").pressed.emit()

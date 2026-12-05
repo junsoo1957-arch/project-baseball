@@ -420,3 +420,9 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - `presentation_test.gd`는 기존 실행에서 임시 저장 디렉터리 생성에 실패했다. 쓰기 가능한 새 `XDG_DATA_HOME`에서 `godot --headless --path . --script res://tests/presentation_test.gd`를 다시 실행해 통과했다.
 - 같은 방식으로 `character_motion_test.gd`, `live_batting_motion_test.gd`, `match_intervention_test.gd`, `signature_match_test.gd`를 재실행했고 모두 통과했다. 손 릴리스, 공·배트 접촉, 직접 타석과 필살기 중복 요청 차단을 검증했다.
 - 보존된 ARM64 검사용 APK 로그에서 `97d59fd`, 버전 `0.0.23-dev` (24), CRC, 두 캐릭터 씬의 포함을 확인했다. Android 실기기 프레임률 및 고정 서명 업데이트 설치는 NOT RUN이다.
+
+## 승인 UI 디자인 검증
+
+- Godot 4.7.2에서 `tests/*_test.gd`와 통계 보고서 3개를 실행했다. 선수 성장 화면 테스트는 훈련 후 골드 차감, XP 증가, 게이지 갱신과 승인 Theme 적용을 확인한다.
+- PNG 35개의 규격·알파 채널과 카드 5종의 내부 투명 영역을 확인했다.
+- Linux Godot Compatibility에서 실제 선수 성장 메뉴의 720×1280, 480×960, 540×720 창을 캡처했다. Android 설치와 실기기 화면 검수는 NOT RUN이다.
