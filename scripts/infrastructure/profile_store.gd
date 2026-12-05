@@ -813,8 +813,14 @@ func _stage_recruitment_journal() -> bool:
 	var path := _journal_path()
 	if _exists(path):
 		var stored: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if stored == _recruit_pending:
-			return true
+		if _valid_recruitment(stored):
+			# JSON reads whole numbers as floats. Compare the validated journal to
+			# the in-memory request with the same numeric type.
+			stored["cost"] = int(stored.get("cost", 0))
+			var pending := _recruit_pending.duplicate()
+			pending["cost"] = int(pending.get("cost", 0))
+			if stored == pending:
+				return true
 		return _fail("Recruitment journal conflict. Existing files were preserved.")
 	return _write_journal(path, _recruit_pending) or _fail("Could not save the recruitment journal.")
 

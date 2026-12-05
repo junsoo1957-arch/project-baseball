@@ -19,6 +19,19 @@ var _ready_to_draw := false
 var _busy := false
 var _reveal: Tween
 var _last_count := 0
+var _auto_active := false
+var _auto_timer: Timer
+var _auto_confirm: ConfirmationDialog
+var _auto_draw_limit: SpinBox
+var _auto_budget_limit: SpinBox
+var _auto_target: OptionButton
+var _auto_terms: Label
+var _auto_count := 0
+var _auto_spent := 0
+var _auto_grades: Dictionary = {}
+var _draw_cap := 0
+var _budget_cap := 0
+var _stop_tier := ""
 
 
 func _ready() -> void:
@@ -27,6 +40,17 @@ func _ready() -> void:
 	Clubhouse.button(%OpenFive, "Secondary")
 	Clubhouse.button(%OpenTen, "Primary")
 	Clubhouse.button(%Again, "Reward")
+	Clubhouse.button(%AutoRecruit, "Reward")
+	%AutoRecruit.pressed.connect(_auto_action)
+	_auto_timer = Timer.new()
+	_auto_timer.one_shot = true
+	_auto_timer.wait_time = .28
+	add_child(_auto_timer)
+	_auto_timer.timeout.connect(_auto_step)
+	_setup_auto_dialog()
+	resized.connect(func():
+		if %Results.get_child_count() == 10:
+			%Results.columns = 5 if size.x >= 590 else 3)
 	Clubhouse.button(%Skip)
 	Clubhouse.button(%Collection, "Neutral", preload("res://art/r5/icons/roster.png"))
 	Clubhouse.button(%Back, "Neutral", preload("res://art/r5/icons/back.png"))
@@ -54,7 +78,7 @@ func setup(store: Store, catalog: Catalog) -> void:
 
 
 func _open(count: int) -> void:
-	if _busy or not _ready_to_draw or _store.has_pending_recruitment() or not _affordable(count):
+	if _busy or _auto_active or not _ready_to_draw or _store.has_pending_recruitment() or not _affordable(count):
 		return
 	_busy = true
 	_last_count = count
@@ -69,7 +93,7 @@ func _purchase(count: int) -> bool:
 
 
 func _again() -> void:
-	if _busy:
+	if _busy or _auto_active:
 		return
 	if _store.has_pending_recruitment():
 		_busy = true
@@ -111,10 +135,14 @@ func _render() -> void:
 		%GradeResults.text = _grade_summary(_grade_counts(_store.last_recruitment))
 		%GradeResults.show()
 	var featured: bool = _store.last_recruitment.size() == 1
-	%Results.columns = 1 if featured else 2
+	var ten := _store.last_recruitment.size() == 10
+	%Results.columns = 5 if ten and size.x >= 590 else (3 if ten else (1 if featured else 2))
 	for item in _store.last_recruitment:
 		var player := _catalog.find_player(item["player_id"])
 		var card := _store.club.find_card(item["card_instance_id"])
+		if ten:
+			%Results.add_child(_ten_card(player, item["duplicate"]))
+			continue
 		var tile := CardView.new()
 		tile.showcase = true
 		%Results.add_child(tile)
@@ -126,6 +154,42 @@ func _render() -> void:
 		if featured:
 			tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			tile.custom_minimum_size.x = 270
+
+
+func _ten_card(player: Dictionary, duplicate: bool) -> Control:
+	var grade: String = "SIG" if player.has("signature") else player["grade"]
+	var tile := PanelContainer.new()
+	var accent: Color = CardView.COLORS.get(grade, Color("#ffe197"))
+	tile.add_theme_stylebox_override("panel", CardView.card_style(accent))
+	tile.custom_minimum_size.y = 173
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var contents := VBoxContainer.new()
+	tile.add_child(contents)
+	var tag := Label.new()
+	tag.text = "%s · %s" % [grade, player["position"]]
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override("font_size", 17)
+	tag.modulate = accent
+	contents.add_child(tag)
+	var portrait := TextureRect.new()
+	portrait.texture = CardView.portrait(player)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contents.add_child(portrait)
+	var name := Label.new()
+	name.text = tr(str(player["name"]))
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name.tooltip_text = name.text
+	name.add_theme_font_size_override("font_size", 16)
+	contents.add_child(name)
+	var status := Label.new()
+	status.text = tr("DUPLICATE") if duplicate else tr("NEW PLAYER")
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 15)
+	contents.add_child(status)
+	return tile
 
 
 func _start_reveal() -> void:
@@ -197,24 +261,138 @@ func _grade_summary(counts: Dictionary) -> String:
 
 func _buttons() -> void:
 	var pending := _store.has_pending_recruitment()
-	var unavailable := _busy or pending or not _ready_to_draw
+	var unavailable := _busy or _auto_active or pending or not _ready_to_draw
+	%AutoRecruit.disabled = not _auto_active and (unavailable or not _affordable(1))
+	%AutoRecruit.text = "자동 영입 중단" if _auto_active else "자동 영입 설정"
 	var one := _store.facility_recruit_cost(1) if _ready_to_draw else 0
 	var five := _store.facility_recruit_cost(5) if _ready_to_draw else 0
 	%OpenOne.text = tr("OPEN 1 PACK\n%d GOLD") % one
 	%OpenFive.text = tr("OPEN 5 PACKS\n%d GOLD") % five
-	%OpenTen.text = "10연 영입\n%d GOLD" % (_store.facility_recruit_cost(10) if _ready_to_draw else 0)
+	%OpenTen.text = "10연 영입\n%d 골드" % (_store.facility_recruit_cost(10) if _ready_to_draw else 0)
 	%OpenTen.disabled = unavailable or not _affordable(10)
 	%OpenOne.disabled = unavailable or not _affordable(1)
 	%OpenFive.disabled = unavailable or not _affordable(5)
 	%Again.text = tr("RETRY SAVE") if pending else tr("OPEN AGAIN")
-	%Again.disabled = _busy or (not pending and (not _ready_to_draw or not _affordable(_last_count)))
+	%Again.disabled = _busy or _auto_active or (not pending and (not _ready_to_draw or not _affordable(_last_count)))
 	if not unavailable and %Status.text.is_empty() and _store.recruitment_slots() < 10:
 		%Status.text = "영입 가능한 보관함 슬롯 %d개" % _store.recruitment_slots()
 	elif not unavailable and _store.gold() < five and %Status.text.is_empty():
 		%Status.text = tr("Not enough GOLD for %s.") % (tr("a single pack") if _store.gold() < one else tr("five packs"))
 
 
+func _setup_auto_dialog() -> void:
+	_auto_confirm = ConfirmationDialog.new()
+	_auto_confirm.title = "자동 반복 영입"
+	_auto_confirm.ok_button_text = "확인하고 시작"
+	_auto_confirm.cancel_button_text = "취소"
+	add_child(_auto_confirm)
+	var form := VBoxContainer.new()
+	form.custom_minimum_size.x = 330
+	_auto_confirm.add_child(form)
+	_auto_terms = Label.new()
+	form.add_child(_auto_terms)
+	_auto_draw_limit = _number_option(form, "최대 영입 횟수", 1, 100, 10)
+	_auto_budget_limit = _number_option(form, "골드 사용 한도", 1, 1000000000000, 3000)
+	var label := Label.new()
+	label.text = "획득 시 중단"
+	form.add_child(label)
+	_auto_target = OptionButton.new()
+	for option in ["등급 무관", "A 이상", "시그니처"]:
+		_auto_target.add_item(option)
+	form.add_child(_auto_target)
+	_auto_confirm.confirmed.connect(_start_auto)
+
+
+func _number_option(form: VBoxContainer, text: String, minimum: int, maximum: int, value: int) -> SpinBox:
+	var label := Label.new()
+	label.text = text
+	form.add_child(label)
+	var number := SpinBox.new()
+	number.min_value = minimum
+	number.max_value = maximum
+	number.value = value
+	number.select_all_on_focus = true
+	form.add_child(number)
+	return number
+
+
+func _auto_action() -> void:
+	if _auto_active:
+		_stop_auto("사용자가 중단했습니다.")
+	elif not _busy and _ready_to_draw and not _store.has_pending_recruitment() and _affordable(1):
+		_auto_terms.text = "한 장씩 영입하고 저장합니다.\n1회 %d 골드 · 보유 %d 골드" % [
+			_store.facility_recruit_cost(1), _store.gold()]
+		_auto_confirm.popup_centered(Vector2i(440, 465))
+
+
+func _start_auto() -> void:
+	if _busy or _auto_active or not _ready_to_draw or _store.has_pending_recruitment() or not _affordable(1):
+		return
+	_draw_cap = int(_auto_draw_limit.value)
+	_budget_cap = int(_auto_budget_limit.value)
+	_stop_tier = ["", "A", "SIG"][_auto_target.selected]
+	_auto_count = 0
+	_auto_spent = 0
+	_auto_grades.clear()
+	_auto_active = true
+	_auto_status("진행 중")
+	_buttons()
+	_auto_timer.start()
+
+
+func _auto_step() -> void:
+	if not _auto_active:
+		return
+	if not is_visible_in_tree():
+		_stop_auto("화면이 닫혔습니다.")
+		return
+	var cost := _store.facility_recruit_cost(1)
+	if _auto_count >= _draw_cap or _auto_spent + cost > _budget_cap:
+		_stop_auto("설정한 횟수 또는 골드 한도에 도달했습니다.")
+		return
+	if not _affordable(1):
+		_stop_auto("골드 또는 보관함 공간이 부족합니다.")
+		return
+	if _store.has_pending_recruitment() or not _purchase(1):
+		_stop_auto("저장에 실패했습니다. 같은 추첨을 다시 저장할 수 있습니다.")
+		save_status_changed.emit()
+		return
+	_last_count = 1
+	_auto_count += 1
+	_auto_spent += cost
+	var counts := _grade_counts(_store.last_recruitment)
+	for grade in counts:
+		_auto_grades[grade] = int(_auto_grades.get(grade, 0)) + int(counts[grade])
+	if not _stop_tier.is_empty() and (counts.has("SIG") or (_stop_tier == "A" and (counts.has("A") or counts.has("S")))):
+		_stop_auto("목표 등급을 획득했습니다.")
+	else:
+		%Owned.text = tr("GOLD: %d  ·  Owned cards: %d") % [_store.gold(), _store.club.card_ids().size()]
+		_auto_status("진행 중")
+		_auto_timer.start()
+	save_status_changed.emit()
+
+
+func _auto_status(message: String) -> void:
+	%AutoSummary.text = "%s\n영입 %d장 · 소비 %d GOLD\n%s" % [message, _auto_count, _auto_spent, _grade_summary(_auto_grades)]
+	%AutoSummary.show()
+
+
+func _stop_auto(message: String) -> void:
+	if not _auto_active:
+		return
+	_auto_timer.stop()
+	_auto_active = false
+	_auto_status(message)
+	_render()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_stop_auto("앱이 백그라운드로 이동했습니다.")
+
+
 func _collection() -> void:
+	_stop_auto("보관함으로 이동했습니다.")
 	_skip_reveal()
 	hide()
 	collection_requested.emit()
@@ -222,6 +400,7 @@ func _collection() -> void:
 
 
 func _back() -> void:
+	_stop_auto("영입 화면을 닫았습니다.")
 	_skip_reveal()
 	hide()
 	back_requested.emit()
