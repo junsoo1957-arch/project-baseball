@@ -442,3 +442,8 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --path . --quit-after 3`, `main.gd --check-only`, `git diff --check` | PASS |
 | `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/lobby_capture.gd -- --capture-dir=...` | PASS · 변경 전후 각각 720×1280, 360×800, 320×568, 412×915, 540×720 창의 실제 렌더링 캡처. 결과는 `docs/pb-claude-001/` |
 | Android APK 빌드, 실기기 설치·터치·노치 안전 영역 | NOT RUN · 이 컨테이너에 Android SDK·서명 키가 없다. CI `Android APK` 워크플로와 실기기 검수가 필요하다. |
+
+## PB-SYSTEM-001 검증
+
+- Godot 4.7.2에서 기존 테스트·통계 명령과 신규 `tests/system_001_test.gd`를 합쳐 총 46개 통과. `godot --headless --path . --script res://tests/system_001_test.gd`로 연속 라운드 신호, 시드 점수 대조, 10장 일괄 저장, 재시도·재실행, 자동 영입 중단·한도·등급·저장 실패를 검증했다.
+- Linux Godot Compatibility에서 리그, 10연 결과, 자동 영입 확인창과 최종 결과를 캡처했다. Android 실기기 터치·성능 및 APK 검증은 NOT RUN이다.
