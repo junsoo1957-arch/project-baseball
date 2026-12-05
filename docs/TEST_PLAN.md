@@ -426,3 +426,19 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - Godot 4.7.2에서 `tests/*_test.gd`와 통계 보고서 3개를 실행했다. 선수 성장 화면 테스트는 훈련 후 골드 차감, XP 증가, 게이지 갱신과 승인 Theme 적용을 확인한다.
 - PNG 35개의 규격·알파 채널과 카드 5종의 내부 투명 영역을 확인했다.
 - Linux Godot Compatibility에서 실제 선수 성장 메뉴의 720×1280, 480×960, 540×720 창을 캡처했다. Android 설치와 실기기 화면 검수는 NOT RUN이다.
+
+## PB-CLAUDE-001 로비 재설계 검증
+
+2026-12-05 UTC · Claude Code 클라우드 컨테이너(Linux x86_64). 공식 Godot 4.7.2.stable.official.ed1daf0bf(SHA-256 CI 값과 일치), Mesa llvmpipe OpenGL 4.5, Xvfb를 사용했다. 기준 커밋은 `2a91380`이다.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `godot --headless --path . --editor --import` | PASS · 종료 코드 0 |
+| 변경 전 `python3 tests/check_project.py` 및 `tests/*_test.gd` 41개 | PASS · 모두 종료 코드 0(기준선) |
+| 변경 후 `python3 tests/check_project.py`, `tests/*_test.gd` 41개 `--check-only` 및 실행 | PASS · 모두 종료 코드 0 |
+| `godot --headless --path . --script res://tests/lobby_navigation_test.gd` | PASS · 리그·장비·구단 시설·미션·가이드를 실제 메인에서 열고 로비로 복귀, 구단 데이터 불변 |
+| `presentation_test.gd`의 로비 검사 | PASS · 17개 경로의 단일 노출, 하단 탭 6개 화면 내 배치, 모든 로비 버튼 56×56 이상, 천 단위 골드와 보상 알림. 리그 탭 경로를 일부러 바꾸면 실패(종료 코드 1)하는 것을 확인했다. |
+| `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd` | PASS · 종료 코드 0 |
+| `godot --headless --path . --quit-after 3`, `main.gd --check-only`, `git diff --check` | PASS |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/lobby_capture.gd -- --capture-dir=...` | PASS · 변경 전후 각각 720×1280, 360×800, 320×568, 412×915, 540×720 창의 실제 렌더링 캡처. 결과는 `docs/pb-claude-001/` |
+| Android APK 빌드, 실기기 설치·터치·노치 안전 영역 | NOT RUN · 이 컨테이너에 Android SDK·서명 키가 없다. CI `Android APK` 워크플로와 실기기 검수가 필요하다. |

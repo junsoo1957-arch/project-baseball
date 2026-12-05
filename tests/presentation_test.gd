@@ -36,19 +36,26 @@ func _run() -> void:
 	standalone.get_node("%AutoMatch").pressed.emit()
 	standalone.get_node("%OfflineRewards").pressed.emit()
 	_check(intents == [&"manual", &"auto", &"rewards"], "Lobby did not route independent button intents")
-	for id in ["%RosterTile", "%RecruitTile", "%GrowthTile"]:
-		_check(not standalone.get_node(id).is_visible_in_tree(), "Duplicate lobby shortcut remains visible: " + id)
-	standalone.get_node("%MyTeam").pressed.emit()
-	standalone.get_node("%RecruitPlayers").pressed.emit()
-	standalone.get_node("%PlayerGrowth").pressed.emit()
-	_check(intents.slice(3) == [&"team", &"recruit", &"growth"], "Bottom navigation lost its destination")
-	var content := standalone.get_node("Insets/Layout/Scroll/Content")
-	var management := content.get_node("ManagementGrid") as GridContainer
-	_check(management.columns == 2 and management.get_child_count() == 4, "Management grid is incomplete")
-	_check(content.get_node("LeagueSeason").get_index() + 1 == standalone.get_node("%OfflineRewards").get_index(), "Offline reward is not beside league")
-	for id in ["EquipmentShortcut", "FacilitiesShortcut", "MissionsShortcut", "TutorialShortcut"]:
-		management.get_node(id).pressed.emit()
-	_check(intents.slice(6) == [&"equipment", &"facilities", &"missions", &"tutorial"], "Management menu lost its destination")
+	_check(standalone.get_node("%OfflineRewards").get_node("Alert").text == "+37",
+		"Claimable offline reward is not flagged on the lobby")
+	standalone.present("독립 화면", "0승", "62.1", 1234567, 0)
+	_check(standalone.get_node("%Wallet").text == "1,234,567"
+		and not standalone.get_node("%OfflineRewards").get_node("Alert").visible,
+		"Wallet grouping or empty reward state is wrong")
+	for id in ["%MyTeam", "%RecruitPlayers", "%PlayerGrowth", "%LeagueTab"]:
+		standalone.get_node(id).pressed.emit()
+	_check(intents.slice(3) == [&"team", &"recruit", &"growth", &"league"], "Bottom navigation lost its destination")
+	for id in ["%EquipmentShortcut", "%FacilitiesShortcut", "%MissionsShortcut", "%TutorialShortcut"]:
+		standalone.get_node(id).pressed.emit()
+	_check(intents.slice(7) == [&"equipment", &"facilities", &"missions", &"tutorial"], "Management menu lost its destination")
+	# Each destination is reachable from exactly one visible lobby control.
+	var routes := {}
+	for id in standalone.BUTTON_ROUTES:
+		var route: StringName = standalone.BUTTON_ROUTES[id]
+		_check(standalone.get_node("%" + id).is_visible_in_tree() and not routes.has(route), "Hidden or repeated lobby route: " + id)
+		routes[route] = id
+	for removed in ["RosterTile", "RecruitTile", "GrowthTile", "LeagueSeason", "ManagementGrid"]:
+		_check(standalone.find_child(removed, true, false) == null, "Retired lobby control remains: " + removed)
 	standalone.free()
 	var main := scene.instantiate()
 	main.save_directory = "user://test-presentation-" + Crypto.new().generate_random_bytes(8).hex_encode()
@@ -56,7 +63,9 @@ func _run() -> void:
 	await process_frame
 	var font: Font = main.get_node("%Lobby").get_node("%ClubName").get_theme_default_font()
 	_check(font.has_char("한".unicode_at(0)) and font.has_char("글".unicode_at(0)), "Bundled font is missing Hangul")
-	_check(main.get_node("%Lobby").get_node("%ClubName").text.contains("폭스") and main.get_node("%Lobby").get_node("%Wallet").text.contains("골드"),
+	_check(main.get_node("%Lobby").get_node("%ClubName").text.contains("폭스")
+		and main.get_node("%Lobby").get_node("%WalletPanel").accessibility_name.contains("골드")
+		and main.get_node("%Lobby").get_node("%LeagueTab").accessibility_name == "리그",
 		"Lobby labels were not localized")
 	_check(not main.get_node("%SystemCheck").is_visible_in_tree(), "Developer action leaked onto the lobby")
 	_check(Frontend.insets_for_rect(Rect2(0, 0, 720, 1280), Rect2(6, 42, 702, 1188)) == Vector4(6, 42, 12, 50),
@@ -66,7 +75,10 @@ func _run() -> void:
 			root.size = resolution
 			await process_frame
 			await process_frame
-			_check_buttons(main.get_node("%Lobby"), ["%HomeTab", "%MatchTab", "%MyTeam", "%RecruitPlayers", "%PlayerGrowth"])
+			_check_buttons(main.get_node("%Lobby"), ["%HomeTab", "%MatchTab", "%MyTeam", "%RecruitPlayers", "%PlayerGrowth", "%LeagueTab"])
+			for id in main.get_node("%Lobby").BUTTON_ROUTES:
+				var target: Control = main.get_node("%Lobby").get_node("%" + id)
+				_check(target.size.x >= 56.0 and target.size.y >= 56.0, "Lobby touch target is too small: " + id)
 	var lobby: Control = main.get_node("%Lobby")
 	_check(lobby.get_node("%PlayMatch").accessibility_name.contains("직접 경기")
 		and lobby.get_node("%OfflineRewards").accessibility_name.contains("수령 가능 보상 없음"),
