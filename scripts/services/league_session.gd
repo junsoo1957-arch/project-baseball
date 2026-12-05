@@ -6,6 +6,8 @@ const Store = preload("res://scripts/infrastructure/profile_store.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 var season: Season
 var last_error := ""
+var _advancing := false
+var last_save_usec := 0
 var _store: Store
 var _catalog: Catalog
 var _rules: Dictionary
@@ -47,7 +49,7 @@ func history() -> Array:
 
 func restart() -> bool:
 	last_error = ""
-	if _store == null or season == null or not season.is_complete():
+	if _advancing or _store == null or season == null or not season.is_complete():
 		return _fail("Complete the season first.")
 	if not _store.start_next_league():
 		return _fail(_store.status)
@@ -64,6 +66,8 @@ func _runner(candidate: Season) -> Runner:
 	return runner
 
 func advance(round_only: bool) -> Array:
+	if _advancing:
+		return []
 	last_error = ""
 	if season == null or season.is_complete():
 		return []
@@ -94,6 +98,16 @@ func advance(round_only: bool) -> Array:
 
 # UI-only cooperative advance. Stage all games and save once, as in advance().
 func advance_cooperative(round_only: bool, tree: SceneTree) -> Array:
+	if _advancing:
+		return []
+	_advancing = true
+	last_save_usec = 0
+	var completed := await _stage_cooperative(round_only, tree)
+	_advancing = false
+	return completed
+
+
+func _stage_cooperative(round_only: bool, tree: SceneTree) -> Array:
 	last_error = ""
 	if season == null or season.is_complete():
 		return []
@@ -113,9 +127,9 @@ func advance_cooperative(round_only: bool, tree: SceneTree) -> Array:
 		var fixture := candidate.next_fixture()
 		if fixture.is_empty() or fixture["day"] != day:
 			break
-		# Give the main loop a frame between complete match simulations.
+		# Yield between matches as well as during a long simulation.
 		await tree.process_frame
-		var result := runner.play_next()
+		var result := await runner.play_next_cooperative(tree)
 		if result.is_empty():
 			break
 		completed.append(result)
@@ -127,7 +141,10 @@ func advance_cooperative(round_only: bool, tree: SceneTree) -> Array:
 	if completed.is_empty():
 		return []
 	await tree.process_frame
-	if not _store.save_league(candidate):
+	var save_started := Time.get_ticks_usec()
+	var saved := _store.save_league(candidate)
+	last_save_usec = Time.get_ticks_usec() - save_started
+	if not saved:
 		_fail(_store.status)
 		return []
 	season = candidate

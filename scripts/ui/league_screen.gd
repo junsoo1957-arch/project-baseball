@@ -1,4 +1,5 @@
 extends Control
+const Presentation = preload("res://scripts/ui/presentation.gd")
 ## Standalone PB-018C view. Caller owns season lifetime and persistence.
 const Season = preload("res://scripts/domain/league_season.gd")
 const SeasonReward = preload("res://scripts/domain/season_reward.gd")
@@ -21,6 +22,9 @@ var _day: Button
 var _restart: Button
 var _tab := 0
 var _busy := false
+const INPUT_SETTLE_SECONDS := 0.22
+var last_advance_metrics: Dictionary = {}
+var _progress: ProgressBar
 
 func bind_season(season: Season, runner: Runner, user_id: String, catalog: Catalog = null) -> void:
 	_season = season
@@ -58,6 +62,9 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = _label("", _root, 20)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_progress = ProgressBar.new()
+	_progress.custom_minimum_size.y = 22
+	_root.add_child(_progress)
 	var tabs := HBoxContainer.new()
 	_root.add_child(tabs)
 	var labels := ["STANDINGS", "SCHEDULE", "BATTING", "PITCHING"]
@@ -77,8 +84,8 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var actions := HBoxContainer.new()
 	_root.add_child(actions)
-	_next = _button("NEXT GAME", actions)
-	_day = _button("NEXT ROUND", actions)
+	_next = _button("NEXT GAME", actions, true)
+	_day = _button("NEXT ROUND", actions, true)
 	for button in [_next, _day]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next.pressed.connect(_advance.bind(false))
@@ -95,9 +102,11 @@ func _label(value: String, parent: Node, font_size: int = 18, color: Color = Col
 	parent.add_child(label)
 	return label
 
-func _button(value: String, parent: Node) -> Button:
+func _button(value: String, parent: Node, manual_sound := false) -> Button:
 	var button := Button.new()
 	button.text = value
+	if manual_sound:
+		button.set_meta(&"manual_click_sound", true)
 	button.custom_minimum_size.y = 48
 	button.add_theme_font_size_override("font_size", 16)
 	for state in ["normal", "hover", "pressed"]:
@@ -111,7 +120,7 @@ func _button(value: String, parent: Node) -> Button:
 	return button
 
 func _select_tab(index: int) -> void:
-	if _busy:
+	if _busy or _tab == index:
 		return
 	_tab = index
 	refresh()
@@ -138,11 +147,8 @@ func refresh() -> void:
 		if row["club_id"] == _user_id:
 			my_rank = str(row["rank"])
 	_summary.text = "%s  •  Rank %s\nLeague games %d / %d" % [SeasonReward.TIERS[SeasonReward.tier(data["season_id"])], my_rank, results.size(), fixtures.size()]
-	var progress := ProgressBar.new()
-	progress.max_value = max(1, fixtures.size())
-	progress.value = results.size()
-	progress.custom_minimum_size.y = 22
-	_body.add_child(progress)
+	_progress.max_value = max(1, fixtures.size())
+	_progress.value = results.size()
 	var next := _season.next_fixture()
 	if next.is_empty():
 		_next.disabled = true
@@ -223,11 +229,12 @@ func _advance(round_only: bool) -> void:
 	if _busy or (_runner == null and _session == null) or _season == null or _season.is_complete():
 		return
 	_busy = true
+	Presentation.current().play("click")
 	_next.disabled = true
 	_day.disabled = true
 	_restart.disabled = true
 	_status.text = "라운드 진행 중..." if round_only else "경기 진행 중..."
-	var started: int = Time.get_ticks_msec()
+	var started := Time.get_ticks_usec()
 	await get_tree().process_frame
 	var completed: Array = []
 	if _session != null:
@@ -242,11 +249,18 @@ func _advance(round_only: bool) -> void:
 			if not result.is_empty():
 				completed.append(result)
 		_status.text = "%d game(s) completed" % completed.size() if _runner.last_error.is_empty() else _runner.last_error
-	if OS.is_debug_build():
-		print("League advance: %d games, %d ms" % [completed.size(), Time.get_ticks_msec() - started])
-	# Drop repeated taps while the previous action is being finalized.
-	await get_tree().create_timer(0.20).timeout
-	_busy = false
+	var advance_usec := Time.get_ticks_usec() - started
+	var render_started := Time.get_ticks_usec()
 	refresh()
+	last_advance_metrics = {"games": completed.size(), "advance_usec": advance_usec,
+		"save_usec": _session.last_save_usec if _session != null else 0,
+		"refresh_usec": Time.get_ticks_usec() - render_started}
 	if not completed.is_empty():
 		season_changed.emit()
+	# Deliver buffered events while the controls are still disabled. No taps are queued as actions.
+	await get_tree().create_timer(INPUT_SETTLE_SECONDS).timeout
+	Input.flush_buffered_events()
+	_busy = false
+	_next.disabled = _season.is_complete()
+	_day.disabled = _next.disabled
+	_restart.disabled = false

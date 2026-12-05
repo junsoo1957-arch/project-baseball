@@ -104,16 +104,50 @@ func play_next() -> Dictionary:
 	var fixture := _season.next_fixture()
 	if fixture.is_empty():
 		return {}
+	var game := _start_fixture(fixture)
+	if game == null:
+		return {}
+	if not game.finish_match():
+		_fail("Match failed: " + game.error_text)
+		return {}
+	return _record_fixture(fixture, game)
+
+
+func play_next_cooperative(tree: SceneTree) -> Dictionary:
+	last_error = ""
+	var fixture := _season.next_fixture()
+	if fixture.is_empty():
+		return {}
+	var game := _start_fixture(fixture)
+	if game == null or not game.prepare_fast_finish():
+		return {}
+	var deadline := Time.get_ticks_usec() + 2400
+	while game.is_active():
+		if not game.next_at_bat():
+			break
+		if Time.get_ticks_usec() >= deadline:
+			await tree.process_frame
+			deadline = Time.get_ticks_usec() + 2400
+	if game.phase != Auto.Phase.FINAL:
+		_fail("Match failed: " + game.error_text)
+		return {}
+	return _record_fixture(fixture, game)
+
+
+func _start_fixture(fixture: Dictionary) -> Auto:
 	var home: Club = _clubs.get(fixture["home"])
 	var away: Club = _clubs.get(fixture["away"])
 	if home == null or away == null:
 		_fail("Fixture club missing.")
-		return {}
+		return null
 	var game := Auto.new(_growth, _tactics, _user_tactic if home.club_id == _user_id else Tactics.DEFAULT, _user_tactic if away.club_id == _user_id else Tactics.DEFAULT)
-	var seed := int(fixture["id"].hash())
-	if not game.start_match(home, away, _catalog, _rules, _probabilities, _schema, seed, "auto") or not game.finish_match():
+	if not game.start_match(home, away, _catalog, _rules, _probabilities, _schema, int(fixture["id"].hash()), "auto"):
 		_fail("Match failed: " + game.error_text)
-		return {}
+		return null
+	return game
+
+
+func _record_fixture(fixture: Dictionary, game: Auto) -> Dictionary:
 	if not _season.record_match(fixture["id"], game):
 		_fail("Season rejected completed match.")
 		return {}

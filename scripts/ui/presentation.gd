@@ -71,7 +71,7 @@ static func status(message: String) -> String:
 
 
 func _attach_click(node: Node) -> void:
-	if node is BaseButton:
+	if node is BaseButton and not node.has_meta(&"manual_click_sound"):
 		node.pressed.connect(play.bind("click"))
 
 
