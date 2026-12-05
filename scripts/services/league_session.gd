@@ -8,6 +8,7 @@ var season: Season
 var last_error := ""
 var _advancing := false
 var last_save_usec := 0
+var last_slice_usec := 0
 var _store: Store
 var _catalog: Catalog
 var _rules: Dictionary
@@ -102,6 +103,7 @@ func advance_cooperative(round_only: bool, tree: SceneTree) -> Array:
 		return []
 	_advancing = true
 	last_save_usec = 0
+	last_slice_usec = 0
 	var completed := await _stage_cooperative(round_only, tree)
 	_advancing = false
 	return completed
@@ -130,6 +132,7 @@ func _stage_cooperative(round_only: bool, tree: SceneTree) -> Array:
 		# Yield between matches as well as during a long simulation.
 		await tree.process_frame
 		var result := await runner.play_next_cooperative(tree)
+		last_slice_usec = maxi(last_slice_usec, runner.last_slice_usec)
 		if result.is_empty():
 			break
 		completed.append(result)

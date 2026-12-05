@@ -11,6 +11,7 @@ const Growth = preload("res://scripts/domain/player_growth.gd")
 const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const NPC_NAMES := {"league-silver": "Silver Ridge Owls", "league-crimson": "Crimson Dragons", "league-iron": "Iron Bulls", "league-thunder": "Thunder Wolves", "league-frost": "Frost Bears"}
 var last_error := ""
+var last_slice_usec := 0
 var _season: Season
 var _clubs: Dictionary = {}
 var _catalog: Catalog
@@ -115,19 +116,23 @@ func play_next() -> Dictionary:
 
 func play_next_cooperative(tree: SceneTree) -> Dictionary:
 	last_error = ""
+	last_slice_usec = 0
 	var fixture := _season.next_fixture()
 	if fixture.is_empty():
 		return {}
 	var game := _start_fixture(fixture)
 	if game == null or not game.prepare_fast_finish():
 		return {}
-	var deadline := Time.get_ticks_usec() + 2400
+	var slice_started := Time.get_ticks_usec()
 	while game.is_active():
 		if not game.next_at_bat():
 			break
-		if Time.get_ticks_usec() >= deadline:
+		var elapsed := Time.get_ticks_usec() - slice_started
+		if elapsed >= 2400:
+			last_slice_usec = maxi(last_slice_usec, elapsed)
 			await tree.process_frame
-			deadline = Time.get_ticks_usec() + 2400
+			slice_started = Time.get_ticks_usec()
+	last_slice_usec = maxi(last_slice_usec, Time.get_ticks_usec() - slice_started)
 	if game.phase != Auto.Phase.FINAL:
 		_fail("Match failed: " + game.error_text)
 		return {}

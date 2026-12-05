@@ -254,6 +254,7 @@ func _advance(round_only: bool) -> void:
 	refresh()
 	last_advance_metrics = {"games": completed.size(), "advance_usec": advance_usec,
 		"save_usec": _session.last_save_usec if _session != null else 0,
+		"peak_simulation_slice_usec": _session.last_slice_usec if _session != null else 0,
 		"refresh_usec": Time.get_ticks_usec() - render_started}
 	if not completed.is_empty():
 		season_changed.emit()
