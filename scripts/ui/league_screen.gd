@@ -184,9 +184,7 @@ func refresh(rebuild_table := true) -> void:
 	if _season == null:
 		_summary.text = "No season loaded"
 		return
-	var data := _season.export_data()
-	var fixtures: Array = data["schedule"]
-	var results: Dictionary = data["results"]
+	var counters := _season.progress()
 	var rows := _season.standings()
 	var my_rank := "—"
 	var record := "0승 0패 0무"
@@ -194,11 +192,12 @@ func refresh(rebuild_table := true) -> void:
 		if row["club_id"] == _user_id:
 			my_rank = str(row["rank"])
 			record = "%d승 %d패 %d무" % [row["wins"], row["losses"], row["draws"]]
-	_summary.text = "%s · %s위 · %s\n리그 경기 %d / %d" % [SeasonReward.TIERS[SeasonReward.tier(data["season_id"])], my_rank, record, results.size(), fixtures.size()]
-	_progress.max_value = max(1, fixtures.size())
-	_progress.value = results.size()
+	_summary.text = "%s · %s위 · %s\n리그 경기 %d / %d" % [SeasonReward.TIERS[SeasonReward.tier(counters["season_id"])], my_rank, record, counters["completed"], counters["scheduled"]]
+	_progress.max_value = max(1, counters["scheduled"])
+	_progress.value = counters["completed"]
 	if not rebuild_table:
 		return
+	var data := _season.export_data()
 	var next := _season.next_fixture()
 	if next.is_empty():
 		_next.disabled = true
@@ -218,12 +217,12 @@ func refresh(rebuild_table := true) -> void:
 			for row in rows:
 				_line("%d  %s" % [row["rank"], row["name"]], "%d G   %d W  %d L  %d D   %.3f   GB %.1f" % [row["games"], row["wins"], row["losses"], row["draws"], row["win_pct"], row["games_back"]], row["club_id"] == _user_id)
 		1:
-			for fixture in fixtures:
+			for fixture in data["schedule"]:
 				if _user_id not in [fixture["home"], fixture["away"]]:
 					continue
 				var home: bool = fixture["home"] == _user_id
 				var opponent: String = fixture["away"] if home else fixture["home"]
-				var result: Dictionary = results.get(fixture["id"], {})
+				var result: Dictionary = data["results"].get(fixture["id"], {})
 				var detail := "UPCOMING" if result.is_empty() else "%d : %d (home : away)" % [result["home_score"], result["away_score"]]
 				_line("ROUND %d  •  %s  %s" % [fixture["day"], "HOME" if home else "AWAY", data["clubs"][opponent]], detail, false)
 		4:

@@ -324,19 +324,24 @@ func save_league(season: Season, award_new_fixtures := false) -> bool:
 	# The current profile already passed the codec. Compare its immutable prefix
 	# directly, accepting JSON's float representation after relaunch.
 	var previous: Dictionary = _data["extensions"].get("league", {})
-	if not previous.is_empty():
-		for key in ["season_id", "clubs", "schedule"]:
-			if not _same_league_data(previous[key], incoming[key]):
-				return _fail("Cannot replace an active season.")
-		for id in previous["results"]:
-			if not incoming["results"].has(id) or not _same_league_data(previous["results"][id], incoming["results"][id]):
-				return _fail("Cannot overwrite a completed league game.")
+	if not previous.is_empty() and not _league_extends(incoming, previous):
+		# A fresh JSON load represents all numbers as floats. Normalize only
+		# when direct comparison cannot establish that the prefix is unchanged.
+		var normalized := Season.new()
+		if not normalized.restore(previous) or not _league_extends(incoming, normalized.export_data()):
+			return _fail("Cannot replace an active season or overwrite a completed league game.")
 	var awards := _league_match_packets(incoming, previous.get("results", {})) if award_new_fixtures else {}
 	return _save_transaction("", "", 0, false, incoming, [], {}, 0, "", {}, 0, "", "", -1, "", "", 0, false, awards)
 
 
-func _same_league_data(previous: Variant, incoming: Variant) -> bool:
-	return previous == incoming or JSON.stringify(previous) == JSON.stringify(incoming)
+func _league_extends(incoming: Dictionary, previous: Dictionary) -> bool:
+	for key in ["season_id", "clubs", "schedule"]:
+		if previous[key] != incoming[key]:
+			return false
+	for id in previous["results"]:
+		if not incoming["results"].has(id) or previous["results"][id] != incoming["results"][id]:
+			return false
+	return true
 
 
 func _league_match_packets(incoming: Dictionary, previous: Dictionary) -> Dictionary:

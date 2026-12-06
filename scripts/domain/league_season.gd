@@ -164,6 +164,10 @@ func player_records() -> Array:
 		return a["card_instance_id"] < b["card_instance_id"])
 	return rows
 
+func progress() -> Dictionary:
+	return {"season_id": _id, "completed": _results.size(), "scheduled": _schedule.size()}
+
+
 func export_data() -> Dictionary:
 	return {"schema_version": 1, "season_id": _id, "clubs": _clubs.duplicate(true), "schedule": _schedule.duplicate(true), "results": _results.duplicate(true)}
 
