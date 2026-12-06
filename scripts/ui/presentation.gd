@@ -9,7 +9,8 @@ const SoundBank := {
 	"good": [620.0, 0.14, 160.0], "perfect": [860.0, 0.24, 210.0],
 	"home_run": [355.0, 0.70, 115.0], "pack": [310.0, 0.20, 580.0],
 	"rare": [880.0, 0.42, 50.0], "level": [660.0, 0.25, 340.0],
-	"reward": [510.0, 0.22, 290.0]
+	"reward": [510.0, 0.22, 290.0], "flip": [640.0, 0.06, 1400.0],
+	"epic": [523.0, 0.6, 240.0], "signature": [392.0, 0.95, 300.0]
 }
 var options := {"sound": true, "vibration": true, "shake": true, "effects": true}
 var _audio: AudioStreamPlayer

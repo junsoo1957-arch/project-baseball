@@ -207,8 +207,9 @@ func _run() -> void:
 	# Opening a fresh screen does not replay the previous completed draw.
 	_check(not recruit.get_node("%Skip").visible, "The finished draw restarted on reopen")
 	# Showcase the already-committed batch returned by the same resident profile.
-	_check(recruit.get_node("%Results").columns == 2
-		and recruit.get_node("%Results").get_child(0).showcase, "Recruit card frame or grid missing")
+	_check(recruit.get_node("%Results").get_child_count() == 5 and recruit.get_node("%Results").get_child(0).face_up
+		and recruit.get_node("%RecentCards").get_child_count() == 5 and not recruit.get_node("%ResultLayer").visible,
+		"Recruit card frame or grid missing")
 	await _check_clubhouse_layout(recruit, ["%OpenOne", "%OpenFive", "%Collection", "%Back"])
 	await _capture("04-recruit-pack")
 	recruit.get_node("%Back").pressed.emit()

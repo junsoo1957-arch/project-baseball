@@ -482,3 +482,22 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `xvfb-run` 실제 렌더링: PB-SYSTEM-001 저장으로 수정 전후 로비(720×1280, 폴드 커버 720×1840, 폴드 펼침 1068×1280) | PASS · 수정 후 구단명·골드·전적 표시, 저장 오류 문구 없음. `docs/pb-claude-002-r1/` |
 | 하단 내비게이션 잘림 | 재현 안 됨 · 모든 해상도에서 내비게이션이 화면 맨 아래 안쪽. Android 시스템 탐색 바·안전 영역은 실기기 확인 필요 |
 | Android APK 빌드, 실기기 업데이트 설치(3fc6a81 → R1)·신규 설치·폴드 커버/펼침·3버튼/제스처 탐색 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
+
+## PB-CLAUDE-003 선수 영입 UI · 개봉 연출 개편 검증
+
+2026-12-06 UTC · Claude Code 클라우드 컨테이너(Linux x86_64). 공식 Godot 4.7.2.stable.official.ed1daf0bf, Mesa llvmpipe OpenGL 4.5, Xvfb를 사용했다. 기준 커밋은 `7abff98`이다.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| 기준선(`7abff98` 별도 작업 트리) `python3 tests/check_project.py`, `tests/*_test.gd` 45개 `--check-only` 및 실행 | PASS · 45개 모두 종료 코드 0 |
+| 변경 후 `python3 tests/check_project.py`, `tests/*_test.gd` 46개 `--check-only` 및 실행(CI `godot-test.yml`과 같은 반복) | PASS · 46개 모두 종료 코드 0. 첫 실행에서 `smoke_test.gd`가 실패했다(`%Owned` 문구를 번역 키 대신 한국어 리터럴로 바꿔 영어 로캘 검사 문자열과 달라짐). 기존 번역 키 `GOLD: %d  ·  Owned cards: %d`로 되돌린 뒤 전체를 다시 실행해 통과 |
+| `godot --headless --path . --script res://tests/recruit_ui_test.gd` | PASS · 상품 가격·부족 사유·확률 시트, 1·5·10회 같은 프레임 두 번 탭 시 1회 차감, 결과 카드와 저장 영입 일치, BEST·등급/신규/중복 칩·스포트라이트, 다시 영입 1회, 연출 중 구매 거부·시그니처 연출·끝까지 재생·건너뛰기·연출 생략, 자동 영입 설정·A 이상 중단·진행 표시·소비 골드 일치·결과·닫기, 5개 해상도 레이아웃, 저장 실패 대기·재시도·재시작 |
+| 위 테스트의 검출력 확인 | `_purchase`의 `_busy` 검사를 지우면 `1/5/10-card pack did not charge exactly once`, `A pack was bought during the reveal`로 실패(종료 코드 1)하는 것을 확인한 뒤 되돌렸다 |
+| `save_compat_test.gd`(PB-SYSTEM-001 저장 픽스처) | PASS · 저장 형식 변경 없음 |
+| 기존 저장 영입 확인(임시 스크립트, 커밋하지 않음): `ten_pack`·`pending_ten` 픽스처 복사본을 실제 메인 씬으로 열고 연출을 켠 채 10회(같은 프레임 두 번 탭) → 연출 중 1회 탭 → 건너뛰기 → 1회 → 건너뛰기 → 재시작 | PASS · `ten_pack` 29장·996,425 → 40장·993,125, `pending_ten` 23장·998,000 → 34장·994,700(각각 11장·3,300 골드만 반영), 재시작 후 동일. 임시 폴더 삭제 |
+| `signature_recruit_test.gd`, `recruit_test.gd`, `system_001_test.gd`, `presentation_test.gd`, `smoke_test.gd`, `lobby_navigation_test.gd`, `roster_ui_test.gd` | PASS · 전체 반복에 포함. `presentation_test.gd`는 결과 위젯 검사 1개를 교체(`docs/PB-CLAUDE-003_RECRUIT.md` 변경 기록) |
+| `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd` | PASS · 종료 코드 0 |
+| `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 출력 없음 |
+| `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/recruit_capture.gd -- --capture-dir=... --prefix=before|after` | PASS · 변경 전후 각 22장(720×1280, 폴드 커버 720×1840, 폴드 펼침 1068×1280, 360×800 메인·10연 결과, 연출 중간 프레임, 자동 영입 설정·진행·결과). 비교 이미지는 `docs/pb-claude-003/` |
+| 같은 스크립트 `--mode=video`, `--fixed-fps 30 --write-movie`(임시 `override.cfg`로 창 720×1280) | PASS · 변경 전 13.9초, 변경 후 19.6초 720×1280 영상(10회 → 1회 → 5회 건너뛰기). `override.cfg`는 기록 후 삭제 |
+| Android APK 빌드, 실기기 터치·진동·효과음·안전 영역·파티클 성능 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
