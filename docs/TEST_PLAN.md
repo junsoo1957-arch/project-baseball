@@ -506,3 +506,22 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/recruit_capture.gd -- --capture-dir=... --prefix=before|after` | PASS · 변경 전후 각 22장(720×1280, 폴드 커버 720×1840, 폴드 펼침 1068×1280, 360×800 메인·10연 결과, 연출 중간 프레임, 자동 영입 설정·진행·결과). 비교 이미지는 `docs/pb-claude-003/` |
 | 같은 스크립트 `--mode=video`, `--fixed-fps 30 --write-movie`(임시 `override.cfg`로 창 720×1280) | PASS · 변경 전 13.9초, 변경 후 19.6초 720×1280 영상(10회 → 1회 → 5회 건너뛰기). `override.cfg`는 기록 후 삭제 |
 | Android APK 빌드, 실기기 터치·진동·효과음·안전 영역·파티클 성능 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
+
+## PB-CLAUDE-004 리그 UI 개편 검증
+
+2026-12-06 UTC · Claude Code 클라우드 컨테이너(Linux x86_64). 공식 Godot 4.7.2.stable.official.ed1daf0bf, Mesa llvmpipe OpenGL 4.5, Xvfb를 사용했다. 기준 커밋은 `d8262b9`이다.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| 기준선(`d8262b9` 별도 작업 트리) `godot --headless --path . --editor --import`, `python3 tests/check_project.py`, `tests/*_test.gd` 47개 `--check-only` 및 실행 | PASS · 47개 모두 종료 코드 0 |
+| 변경 후 `python3 tests/check_project.py`, `tests/*_test.gd` 48개 `--check-only` 및 실행(CI `godot-test.yml`과 같은 반복) | PASS · 48개 모두 종료 코드 0. 기존 리그 테스트(`league_screen_test`, `league_auto_r1_test`, `league_persistence_test`, `league_runner_test`, `league_season_test`, `league_reward_test`)와 `lobby_navigation_test`, `save_compat_test`는 수정 없이 통과 |
+| `godot --headless --path . --script res://tests/league_ui_test.gd` | PASS · 한국어 문구, 순위표·시즌 카드와 `standings()` 일치, 수동 3회 탭 1경기 저장, 일반 5라운드 진행 패널·신호, 고속 중단 시 진행 중 경기만 저장, 일정 점수·승패와 저장 결과 일치, 타자·투수 행 수, 4개 해상도 버튼·순위표 6행 표시, 시즌 종료 연출·보상·등급 변화 1회, 재진입, 다음 시즌 |
+| 위 테스트의 검출력 확인 | 다음 시즌 패널 채우기 호출 제거 → `Next season panel is empty`, 진행 패널 숨김 → `Automatic run did not show its progress panel`로 실패(종료 코드 1) 확인 후 되돌림 |
+| 기존 저장 호환(임시 스크립트, 커밋하지 않음): `d8262b9`에서 실제 저장소·세션으로 시즌 중반(25경기), 시즌 종료(2위, 보상 1,200), 2시즌 진행 중(이력 1, 마이너 리그) 저장을 만든 뒤 복사본을 변경 후 메인 씬에서 리그 화면으로 열기 | PASS · 세 저장 모두 시즌 ID·결과 수·골드·이력 그대로, 연출 재생 없음, 진행률 `25 / 90경기` 등 표시와 순위 요약 일치. 중반 저장은 다음 라운드 + 자동 5라운드 후 42경기 저장·재시작 유지. 종료 저장은 다음 시즌 시작 시 골드 변동 없음, 마이너 리그 2시즌. 2시즌 저장은 고속으로 끝까지 진행 후 보상 1회, 재저장 시 추가 지급 없음. 원본 저장 파일 SHA-256 동일 |
+| `league_auto_r1_test.gd` 3회의 `refresh_usec`(변경 전/후) | 2,299–3,452µs / 2,281–3,730µs · 차이 없음 |
+| `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd` | PASS · 종료 코드 0 |
+| `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 출력 없음 |
+| `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/league_capture.gd -- --capture-dir=... --prefix=before|after` | PASS · 변경 전 16장, 변경 후 16장(시작, 10라운드 순위 4개 해상도, 일정·타자·투수, 자동 일반·고속, 시즌 종료 직후, 시즌 종료 4개 해상도, 다음 시즌) |
+| 같은 스크립트 `--mode=ceremony`(변경 후) | PASS · 프로필 복사본으로 시즌을 끝까지 돌려 우승 시즌 1개·비우승 시즌 1개를 찾고 원본으로 화면에서 진행해 우승·3위 연출 6장. 비교 이미지는 `docs/pb-claude-004/` |
+| 같은 스크립트 `--mode=video`, `--fixed-fps 30 --write-movie`(임시 `override.cfg`로 창 720×1280, 우승 시즌) | PASS · 변경 전 50.0초, 변경 후 51.2초 영상(다음 경기 → 일반 5라운드 → 일정 탭 → 고속 시즌 끝까지 → 종료 연출 → 다음 시즌). `override.cfg`는 기록 후 삭제 |
+| Android APK 빌드, 실기기 터치·진동·효과음·안전 영역·파티클 성능 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
