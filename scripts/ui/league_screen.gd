@@ -23,6 +23,7 @@ var _restart: Button
 var _tab := 0
 var _busy := false
 const AUTO_ROUNDS := [1, 5, 10, 0]
+const AUTO_SEASONS := [5, 10, Session.UNLIMITED]
 var _ranges: OptionButton
 var _speed: OptionButton
 var _auto: Button
@@ -73,7 +74,7 @@ func _ready() -> void:
 	_root.add_child(_progress)
 	var tabs := HBoxContainer.new()
 	_root.add_child(tabs)
-	var labels := ["STANDINGS", "SCHEDULE", "BATTING", "PITCHING"]
+	var labels := ["STANDINGS", "SCHEDULE", "BATTING", "PITCHING", "시즌 이력"]
 	for i in range(labels.size()):
 		var tab := _button(labels[i], tabs)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,7 +106,7 @@ func _add_automation() -> void:
 	var controls := HBoxContainer.new()
 	_root.add_child(controls)
 	_ranges = OptionButton.new()
-	for label in ["1라운드", "5라운드", "10라운드", "시즌 종료까지"]:
+	for label in ["1라운드", "5라운드", "10라운드", "시즌 종료까지", "5시즌", "10시즌", "무한 시즌"]:
 		_ranges.add_item(label)
 	_speed = OptionButton.new()
 	for label in ["일반", "고속"]:
@@ -114,6 +115,7 @@ func _add_automation() -> void:
 		option.custom_minimum_size.y = 54
 		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		controls.add_child(option)
+	_ranges.item_selected.connect(func(_index: int): _update_controls())
 	_auto = _button("자동 진행", controls, true)
 	_auto.custom_minimum_size.y = 54
 	_auto.pressed.connect(_run_automatic)
@@ -224,6 +226,8 @@ func refresh(rebuild_table := true) -> void:
 				var result: Dictionary = results.get(fixture["id"], {})
 				var detail := "UPCOMING" if result.is_empty() else "%d : %d (home : away)" % [result["home_score"], result["away_score"]]
 				_line("ROUND %d  •  %s  %s" % [fixture["day"], "HOME" if home else "AWAY", data["clubs"][opponent]], detail, false)
+		4:
+			_show_history()
 		_:
 			for row in _season.player_records():
 				if row["club_id"] != _user_id:
@@ -242,6 +246,28 @@ func refresh(rebuild_table := true) -> void:
 					var ra9 := "—" if row["ra9"] == null else "%.2f" % row["ra9"]
 					@warning_ignore("integer_division")
 					_line(name, "IP %d.%d   SO %d   RA9 %s" % [outs / 3, outs % 3, stats["strikeouts"], ra9], false)
+
+func _show_history() -> void:
+	if _session == null:
+		return
+	var history := _session.history(20)
+	var current := _session.reward_receipt()
+	if not current.is_empty():
+		current["stats"] = _session.season_summary()
+		history.append(current)
+	history.reverse()
+	if history.is_empty():
+		_label("완료된 시즌이 없습니다.", _body)
+	for row in history:
+		var stats: Dictionary = row.get("stats", {})
+		var detail := "시즌 보상 %d GOLD" % row["gold"]
+		if not stats.is_empty():
+			detail = "%d승 %d패 %d무 · 승률 %.1f%%\n총 %d GOLD · %d XP · 레벨 +%d" % [
+				stats["wins"], stats["losses"], stats["draws"], 100.0 * stats["win_pct"],
+				row["gold"] + stats["match_gold"], stats["xp"], stats["level_ups"]]
+		var number := str(row["season_id"]).get_slice(":season-", 1).get_slice(":", 0)
+		_line("시즌 %s · %d위" % [number if not number.is_empty() else "—", row["rank"]], detail, row["rank"] == 1)
+
 
 func _line(title: String, detail: String, highlight: bool) -> void:
 	var panel := PanelContainer.new()
@@ -278,9 +304,9 @@ func _update_controls() -> void:
 	_back.disabled = _busy
 	_next.disabled = unavailable or (_runner == null and _session == null)
 	_day.disabled = _next.disabled
-	_auto.disabled = unavailable or _session == null
-	_ranges.disabled = _auto.disabled
-	_speed.disabled = _auto.disabled
+	_ranges.disabled = _busy or _session == null or _season == null
+	_speed.disabled = _ranges.disabled
+	_auto.disabled = _ranges.disabled or (_season.is_complete() and _ranges.selected < AUTO_ROUNDS.size())
 	_restart.visible = _session != null and _season != null and _season.is_complete()
 	_restart.disabled = _busy
 
@@ -325,7 +351,7 @@ func _unlock() -> void:
 
 
 func _run_automatic() -> void:
-	if _busy or _session == null or _season == null or _season.is_complete():
+	if _busy or _session == null or _season == null or (_season.is_complete() and _ranges.selected < AUTO_ROUNDS.size()):
 		return
 	_busy = true
 	_stop_requested = false
@@ -333,6 +359,9 @@ func _run_automatic() -> void:
 	_stop.show()
 	_update_controls()
 	Presentation.current().play("click")
+	if _ranges.selected >= AUTO_ROUNDS.size():
+		await _run_season_series()
+		return
 	var requested: int = AUTO_ROUNDS[_ranges.selected]
 	var target := _season.remaining_rounds()
 	if requested > 0:
@@ -365,3 +394,36 @@ func _run_automatic() -> void:
 		ending = "저장 또는 진행 실패 · " + failure
 	_status.text = "%s · %d/%d라운드 · %d경기 저장" % [ending, rounds, target, games]
 	_unlock()
+
+
+func _run_season_series() -> void:
+	var limit: int = AUTO_SEASONS[_ranges.selected - AUTO_ROUNDS.size()]
+	var fast := _speed.selected == 1
+	var totals := await _session.run_seasons(limit, get_tree(), fast, _should_stop,
+		_render_season_series.bind(limit, fast))
+	_season = _session.season
+	_stop.hide()
+	var message := "연속 시즌 중단" if _stop_requested else "연속 시즌 완료"
+	if not _session.last_error.is_empty():
+		message = "저장 또는 진행 실패 · " + _session.last_error
+	_status.text = "%s · %s" % [message, _series_totals(totals, limit)]
+	_unlock()
+	if totals.get("games", 0) > 0:
+		season_changed.emit()
+
+
+func _render_season_series(totals: Dictionary, limit: int, fast: bool) -> void:
+	_season = _session.season
+	var fixture := _season.next_fixture()
+	var phase := "%d라운드 예정" % fixture["day"] if not fixture.is_empty() else "시즌 정산 완료"
+	if not _stop_requested:
+		_status.text = "%s · %s" % [_series_totals(totals, limit), phase]
+	refresh(not fast)
+
+
+func _series_totals(totals: Dictionary, limit: int) -> String:
+	var completed := str(totals.get("seasons", 0))
+	var target := "∞" if limit == Session.UNLIMITED else str(limit)
+	return "%s/%s시즌 · %d경기 · 우승 %d회\n정산 %d GOLD · %d XP · 레벨 +%d" % [
+		completed, target, totals.get("games", 0), totals.get("championships", 0),
+		totals.get("gold", 0), totals.get("xp", 0), totals.get("level_ups", 0)]

@@ -6,6 +6,7 @@ var _id := ""
 var _clubs: Dictionary = {}
 var _schedule: Array = []
 var _results: Dictionary = {}
+var _match_ids: Dictionary = {}
 
 func setup(season_id: String, clubs: Dictionary, cycles: int = 1) -> bool:
 	if not _id.is_empty() or season_id.strip_edges().is_empty() or clubs.size() < 2 or clubs.size() > 32 or cycles < 1 or cycles > 10:
@@ -40,10 +41,8 @@ func fixtures() -> Array:
 	return _schedule.duplicate(true)
 
 func next_fixture() -> Dictionary:
-	for fixture in _schedule:
-		if not _results.has(fixture["id"]):
-			return fixture.duplicate(true)
-	return {}
+	# record_result/restore keep results a contiguous prefix of the schedule.
+	return {} if _results.size() >= _schedule.size() else _schedule[_results.size()].duplicate()
 
 func remaining_rounds() -> int:
 	var next := next_fixture()
@@ -70,9 +69,8 @@ func record_result(fixture_id: String, result: Dictionary) -> bool:
 	var match_id: Variant = result.get("match_id")
 	if match_id is not String or match_id.is_empty():
 		return false
-	for old in _results.values():
-		if old["match_id"] == match_id:
-			return false
+	if _match_ids.has(match_id):
+		return false
 	var clean := {"match_id": match_id}
 	for side in ["home", "away"]:
 		var score: Variant = result.get(side + "_score")
@@ -106,6 +104,7 @@ func record_result(fixture_id: String, result: Dictionary) -> bool:
 		clean[side + "_score"] = int(score)
 		clean[side] = {"club_id": fixture[side], "records": normalized, "pitcher_id": team["pitcher_id"]}
 	_results[fixture_id] = clean
+	_match_ids[match_id] = true
 	return true
 
 func standings() -> Array:
@@ -182,7 +181,7 @@ func restore(data: Dictionary) -> bool:
 	var candidate = get_script().new()
 	if not candidate.setup(data["season_id"], clubs, int(cycles)):
 		return false
-	var expected: Array = candidate.fixtures()
+	var expected: Array = candidate._schedule
 	var saved: Array = data["schedule"]
 	if expected.size() != saved.size():
 		return false
@@ -198,17 +197,19 @@ func restore(data: Dictionary) -> bool:
 			if item.get(key) != expected[i][key]:
 				return false
 	var results: Dictionary = data["results"]
-	for fixture in candidate.fixtures():
+	for fixture in candidate._schedule:
 		var id: String = fixture["id"]
 		if not results.has(id):
 			continue
 		if results[id] is not Dictionary:
 			return false
-		var raw: Dictionary = results[id].duplicate(true)
+		var raw: Dictionary = results[id].duplicate()
 		for side in ["home", "away"]:
 			var team: Variant = raw.get(side)
 			if team is not Dictionary or team.get("records") is not Dictionary:
 				return false
+			team = team.duplicate()
+			raw[side] = team
 			var participants := {}
 			var records := {}
 			for card in team["records"]:
@@ -221,10 +222,11 @@ func restore(data: Dictionary) -> bool:
 			team["records"] = records
 		if not candidate.record_result(id, raw):
 			return false
-	if candidate.export_data()["results"].size() != results.size():
+	if candidate._results.size() != results.size():
 		return false
 	_id = candidate._id
 	_clubs = candidate._clubs
 	_schedule = candidate._schedule
 	_results = candidate._results
+	_match_ids = candidate._match_ids
 	return true

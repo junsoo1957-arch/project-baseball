@@ -98,7 +98,7 @@ static func valid_profile(data: Variant) -> bool:
 	if data["extensions"].has("league_history"):
 		var history: Variant = data["extensions"]["league_history"]
 		var active: Variant = data["extensions"].get("league")
-		if history is not Array or history.size() > 1000 or active is not Dictionary:
+		if history is not Array or active is not Dictionary:
 			return false
 		var ids := {}
 		var expected_tier := 0
@@ -109,10 +109,24 @@ static func valid_profile(data: Variant) -> bool:
 				return false
 			if SeasonReward.tier(row["season_id"]) != expected_tier or not whole(row.get("gold"), 1) or int(row["gold"]) != SeasonReward.amount(int(row["rank"]), expected_tier):
 				return false
+			if row.has("stats"):
+				var summary: Variant = row["stats"]
+				if not _valid_league_progress(summary):
+					return false
+				for key in ["wins", "losses", "draws"]:
+					if not whole(summary.get(key)):
+						return false
+				var chance: Variant = summary.get("win_pct")
+				var decisions: int = int(summary["wins"]) + int(summary["losses"])
+				var expected_pct := float(summary["wins"]) / decisions if decisions > 0 else 0.0
+				if (chance is not float and chance is not int) or not is_equal_approx(float(chance), expected_pct):
+					return false
 			ids[row["season_id"]] = true
 			expected_tier = SeasonReward.next_tier(expected_tier, int(row["rank"]))
 		if SeasonReward.tier(active["season_id"]) != expected_tier:
 			return false
+	if data["extensions"].has("league_progress") and (not data["extensions"].has("league") or not _valid_league_progress(data["extensions"]["league_progress"])):
+		return false
 	if data["extensions"].has("equipment") and not Equipment.valid(data["extensions"]["equipment"]):
 		return false
 	if data["extensions"].has("facilities") and not Facilities.valid(data["extensions"]["facilities"]):
@@ -167,6 +181,15 @@ static func valid_profile(data: Variant) -> bool:
 
 
 ## Optional extension: old version-1 profiles remain readable.
+static func _valid_league_progress(progress: Variant) -> bool:
+	if progress is not Dictionary:
+		return false
+	for key in ["match_gold", "xp", "level_ups"]:
+		if not whole(progress.get(key)):
+			return false
+	return true
+
+
 static func valid_league(snapshot: Variant, club_data: Variant) -> bool:
 	if snapshot is not Dictionary or club_data is not Dictionary or not _text(club_data.get("club_id")):
 		return false
