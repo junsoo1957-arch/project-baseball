@@ -36,7 +36,8 @@ func require(ok: bool, reason: String) -> void:
 
 func run() -> void:
 	var catalog := Catalog.new()
-	var path := "user://league-series-" + Crypto.new().generate_random_bytes(6).hex_encode()
+	var resume_path := OS.get_environment("PB_SERIES_RESUME_USER_DIR")
+	var path := resume_path if not resume_path.is_empty() else "user://league-series-" + Crypto.new().generate_random_bytes(6).hex_encode()
 	if not catalog.load_files():
 		quit(1)
 		return
@@ -70,27 +71,32 @@ func run() -> void:
 	require(failed["games"] == 0 and not session.last_error.is_empty() and JSON.stringify(store.snapshot()) == snapshot,
 		"Failed checkpoint rolled back results, XP, and gold")
 
+	var earlier_seasons := store.league_history().size()
 	var gold_before := store.gold()
 	var xp_before := _xp(store)
 	var existing_gold := int(session.season_summary().get("match_gold", 0))
 	var existing_xp := int(session.season_summary().get("xp", 0))
-	stop_after = 101 if long_run else 1
+	stop_after = 101 - earlier_seasons if long_run else 1
 	var limit := Session.UNLIMITED if long_run else 1
 	var totals := await session.run_seasons(limit, self, true, func(): return completed >= stop_after if long_run else false,
 		_checkpoint.bind(session, store, long_run))
 	require(totals["seasons"] == stop_after and session.season.is_complete(), "Completed requested seasons, then stopped before rollover")
-	require(store.league_history().size() == stop_after - 1, "Each prior season archived once")
+	require(store.league_history().size() == earlier_seasons + stop_after - 1, "Each prior season archived once")
 	require(store.gold() - gold_before + existing_gold == totals["gold"], "League ledger accounted for match and season GOLD")
 	require(_xp(store) - xp_before + existing_xp == totals["xp"], "Participant XP exactly matched series totals")
 	var balance := store.gold()
 	require(store.save_league(session.season, true) and store.gold() == balance, "Repeat-save did not reissue a payout")
 	var reopened := Store.new(catalog, path)
-	require(reopened.open_profile() and reopened.gold() == balance and reopened.league_history() == store.league_history(),
+	# Compare the same JSON representation. The in-memory archive has ints;
+	# the JSON parser produces floats for whole numbers.
+	var expected_history: Variant = JSON.parse_string(JSON.stringify(store.league_history()))
+	require(reopened.open_profile() and reopened.gold() == balance and reopened.league_history() == expected_history,
 		"Reopen preserved archive, current season and ledger")
 	require(reopened.snapshot()["matches"]["completed"] == store.snapshot()["matches"]["completed"], "Match totals persisted")
-	for file in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(file))
-	DirAccess.remove_absolute(path)
+	if resume_path.is_empty():
+		for file in DirAccess.get_files_at(path):
+			DirAccess.remove_absolute(path.path_join(file))
+		DirAccess.remove_absolute(path)
 	print("PB-SYSTEM-003 totals=", totals, " elapsed_ms=", Time.get_ticks_msec() - started, " failures=", failures)
 	quit(int(failures > 0))
 
