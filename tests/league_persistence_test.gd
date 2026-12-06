@@ -59,18 +59,17 @@ func _initialize() -> void:
 	check(resumed.season.player_records() == session.season.player_records(), "player records restored")
 	check(resumed.advance(false).size() == 1 and resumed.season.export_data()["results"].size() == 4, "continue after reopen")
 	var current := reopened.snapshot()
-	print("MATCH BEFORE: ", original["matches"])
-	print("MATCH AFTER: ", current["matches"])
-	print("WALLET BEFORE: ", original["extensions"]["currency"])
-	print("WALLET AFTER: ", current["extensions"]["currency"])
-	print("MATCH BEFORE: ", original["matches"])
-	print("MATCH AFTER: ", current["matches"])
-	print("WALLET BEFORE: ", original["extensions"]["currency"])
-	print("WALLET AFTER: ", current["extensions"]["currency"])
-	check(JSON.stringify(current["matches"]) == JSON.stringify(original["matches"]), "match history unchanged")
-	check(reopened.gold() == int(original["extensions"]["currency"]["gold"]), "gold unchanged")
-	check(JSON.stringify(current["extensions"]["currency"]) == JSON.stringify(original["extensions"]["currency"]), "reward ledger unchanged")
-	check(JSON.stringify(JSON.parse_string(JSON.stringify(current["club"]))) == JSON.stringify(original["club"]), "existing roster unchanged")
+	var user_games := 0
+	var expected_gold := int(original["extensions"]["currency"]["gold"])
+	for row in current["matches"]["recent"]:
+		user_games += 1
+		expected_gold += reopened.economy.match_gold(row["result"])
+	check(user_games > 0 and current["matches"]["completed"] == user_games, "only user games in match history")
+	check(reopened.gold() == expected_gold, "user match gold persists exactly once")
+	var has_xp := false
+	for row in current["club"]["cards"]:
+		has_xp = has_xp or int(row["experience"]) > 0
+	check(has_xp and current["club"]["lineup"] == original["club"]["lineup"], "XP persists and lineup remains intact")
 	var absolute := ProjectSettings.globalize_path(directory)
 	for name in DirAccess.get_files_at(absolute):
 		DirAccess.remove_absolute(absolute.path_join(name))

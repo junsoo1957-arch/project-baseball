@@ -9,6 +9,7 @@ var last_error := ""
 var _advancing := false
 var last_save_usec := 0
 var last_slice_usec := 0
+var active_fixture: Dictionary = {}
 var _store: Store
 var _catalog: Catalog
 var _rules: Dictionary
@@ -91,25 +92,25 @@ func advance(round_only: bool) -> Array:
 		return []
 	if completed.is_empty():
 		return []
-	if not _store.save_league(candidate):
+	if not _store.save_league(candidate, true):
 		_fail(_store.status)
 		return []
 	season = candidate
 	return completed
 
 # UI-only cooperative advance. Stage all games and save once, as in advance().
-func advance_cooperative(round_only: bool, tree: SceneTree) -> Array:
+func advance_cooperative(round_only: bool, tree: SceneTree, should_stop: Callable = Callable()) -> Array:
 	if _advancing:
 		return []
 	_advancing = true
 	last_save_usec = 0
 	last_slice_usec = 0
-	var completed := await _stage_cooperative(round_only, tree)
+	var completed := await _stage_cooperative(round_only, tree, should_stop)
 	_advancing = false
 	return completed
 
 
-func _stage_cooperative(round_only: bool, tree: SceneTree) -> Array:
+func _stage_cooperative(round_only: bool, tree: SceneTree, should_stop: Callable) -> Array:
 	last_error = ""
 	if season == null or season.is_complete():
 		return []
@@ -131,7 +132,11 @@ func _stage_cooperative(round_only: bool, tree: SceneTree) -> Array:
 			break
 		# Yield between matches as well as during a long simulation.
 		await tree.process_frame
+		if should_stop.is_valid() and should_stop.call():
+			break
+		active_fixture = fixture
 		var result := await runner.play_next_cooperative(tree)
+		active_fixture = {}
 		last_slice_usec = maxi(last_slice_usec, runner.last_slice_usec)
 		if result.is_empty():
 			break
@@ -145,7 +150,7 @@ func _stage_cooperative(round_only: bool, tree: SceneTree) -> Array:
 		return []
 	await tree.process_frame
 	var save_started := Time.get_ticks_usec()
-	var saved := _store.save_league(candidate)
+	var saved := _store.save_league(candidate, true)
 	last_save_usec = Time.get_ticks_usec() - save_started
 	if not saved:
 		_fail(_store.status)

@@ -22,7 +22,13 @@ var _day: Button
 var _restart: Button
 var _tab := 0
 var _busy := false
-const INPUT_SETTLE_SECONDS := 0.22
+const AUTO_ROUNDS := [1, 5, 10, 0]
+var _ranges: OptionButton
+var _speed: OptionButton
+var _auto: Button
+var _stop: Button
+var _stop_requested := false
+var _back: Button
 var last_advance_metrics: Dictionary = {}
 var _progress: ProgressBar
 
@@ -54,8 +60,8 @@ func _ready() -> void:
 	inset.add_child(_root)
 	var header := HBoxContainer.new()
 	_root.add_child(header)
-	var back := _button("‹  BACK", header)
-	back.pressed.connect(func():
+	_back = _button("‹  BACK", header)
+	_back.pressed.connect(func():
 		if not _busy:
 			back_requested.emit())
 	var title := _label("LEAGUE  /  SEASON", header, 26, Color("#f4d37d"))
@@ -92,7 +98,47 @@ func _ready() -> void:
 	_day.pressed.connect(_advance.bind(true))
 	_restart = _button("NEXT SEASON", _root)
 	_restart.pressed.connect(_restart_season)
+	_add_automation()
 	refresh()
+
+func _add_automation() -> void:
+	var controls := HBoxContainer.new()
+	_root.add_child(controls)
+	_ranges = OptionButton.new()
+	for label in ["1라운드", "5라운드", "10라운드", "시즌 종료까지"]:
+		_ranges.add_item(label)
+	_speed = OptionButton.new()
+	for label in ["일반", "고속"]:
+		_speed.add_item(label)
+	for option in [_ranges, _speed]:
+		option.custom_minimum_size.y = 54
+		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		controls.add_child(option)
+	_auto = _button("자동 진행", controls, true)
+	_auto.custom_minimum_size.y = 54
+	_auto.pressed.connect(_run_automatic)
+	_stop = _button("중단", _root, true)
+	_stop.custom_minimum_size.y = 54
+	_stop.hide()
+	_stop.pressed.connect(_request_stop)
+
+
+func _request_stop() -> void:
+	if not _stop.visible or _stop_requested:
+		return
+	_stop_requested = true
+	_stop.disabled = true
+	_status.text = "중단 요청 · 진행 중인 경기까지 저장합니다."
+
+
+func _should_stop() -> bool:
+	return _stop_requested
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready():
+		_request_stop()
+
 
 func _label(value: String, parent: Node, font_size: int = 18, color: Color = Color("#eef3ff")) -> Label:
 	var label := Label.new()
@@ -125,16 +171,14 @@ func _select_tab(index: int) -> void:
 	_tab = index
 	refresh()
 
-func refresh() -> void:
+func refresh(rebuild_table := true) -> void:
 	if not is_node_ready():
 		return
-	for child in _body.get_children():
-		_body.remove_child(child)
-		child.queue_free()
-	_next.disabled = _busy or _season == null or (_runner == null and _session == null)
-	_day.disabled = _next.disabled
-	_restart.visible = _session != null and _season != null and _season.is_complete()
-	_restart.disabled = _busy
+	if rebuild_table:
+		for child in _body.get_children():
+			_body.remove_child(child)
+			child.queue_free()
+	_update_controls()
 	if _season == null:
 		_summary.text = "No season loaded"
 		return
@@ -143,12 +187,16 @@ func refresh() -> void:
 	var results: Dictionary = data["results"]
 	var rows := _season.standings()
 	var my_rank := "—"
+	var record := "0승 0패 0무"
 	for row in rows:
 		if row["club_id"] == _user_id:
 			my_rank = str(row["rank"])
-	_summary.text = "%s  •  Rank %s\nLeague games %d / %d" % [SeasonReward.TIERS[SeasonReward.tier(data["season_id"])], my_rank, results.size(), fixtures.size()]
+			record = "%d승 %d패 %d무" % [row["wins"], row["losses"], row["draws"]]
+	_summary.text = "%s · %s위 · %s\n리그 경기 %d / %d" % [SeasonReward.TIERS[SeasonReward.tier(data["season_id"])], my_rank, record, results.size(), fixtures.size()]
 	_progress.max_value = max(1, fixtures.size())
 	_progress.value = results.size()
+	if not rebuild_table:
+		return
 	var next := _season.next_fixture()
 	if next.is_empty():
 		_next.disabled = true
@@ -225,14 +273,24 @@ func _restart_season() -> void:
 	if ok:
 		season_changed.emit()
 
+func _update_controls() -> void:
+	var unavailable := _busy or _season == null or _season.is_complete()
+	_back.disabled = _busy
+	_next.disabled = unavailable or (_runner == null and _session == null)
+	_day.disabled = _next.disabled
+	_auto.disabled = unavailable or _session == null
+	_ranges.disabled = _auto.disabled
+	_speed.disabled = _auto.disabled
+	_restart.visible = _session != null and _season != null and _season.is_complete()
+	_restart.disabled = _busy
+
+
 func _advance(round_only: bool) -> void:
 	if _busy or (_runner == null and _session == null) or _season == null or _season.is_complete():
 		return
 	_busy = true
 	Presentation.current().play("click")
-	_next.disabled = true
-	_day.disabled = true
-	_restart.disabled = true
+	_update_controls()
 	_status.text = "라운드 진행 중..." if round_only else "경기 진행 중..."
 	var started := Time.get_ticks_usec()
 	await get_tree().process_frame
@@ -240,7 +298,7 @@ func _advance(round_only: bool) -> void:
 	if _session != null:
 		completed = await _session.advance_cooperative(round_only, get_tree())
 		_season = _session.season
-		_status.text = "%d game(s) saved" % completed.size() if _session.last_error.is_empty() else _session.last_error
+		_status.text = "%d경기 저장 완료" % completed.size() if _session.last_error.is_empty() else _session.last_error
 	else:
 		if round_only:
 			completed = _runner.play_day()
@@ -248,20 +306,62 @@ func _advance(round_only: bool) -> void:
 			var result := _runner.play_next()
 			if not result.is_empty():
 				completed.append(result)
-		_status.text = "%d game(s) completed" % completed.size() if _runner.last_error.is_empty() else _runner.last_error
-	var advance_usec := Time.get_ticks_usec() - started
-	var render_started := Time.get_ticks_usec()
-	refresh()
-	last_advance_metrics = {"games": completed.size(), "advance_usec": advance_usec,
+		_status.text = "%d경기 완료" % completed.size() if _runner.last_error.is_empty() else _runner.last_error
+	var committed := Time.get_ticks_usec()
+	_unlock()
+	last_advance_metrics = {"games": completed.size(), "advance_usec": committed - started,
 		"save_usec": _session.last_save_usec if _session != null else 0,
 		"peak_simulation_slice_usec": _session.last_slice_usec if _session != null else 0,
-		"refresh_usec": Time.get_ticks_usec() - render_started}
+		"refresh_usec": Time.get_ticks_usec() - committed}
 	if not completed.is_empty():
 		season_changed.emit()
-	# Deliver buffered events while the controls are still disabled. No taps are queued as actions.
-	await get_tree().create_timer(INPUT_SETTLE_SECONDS).timeout
+
+
+func _unlock() -> void:
+	# Buffered taps are delivered while the guard and buttons are still locked.
 	Input.flush_buffered_events()
 	_busy = false
-	_next.disabled = _season.is_complete()
-	_day.disabled = _next.disabled
-	_restart.disabled = false
+	refresh()
+
+
+func _run_automatic() -> void:
+	if _busy or _session == null or _season == null or _season.is_complete():
+		return
+	_busy = true
+	_stop_requested = false
+	_stop.disabled = false
+	_stop.show()
+	_update_controls()
+	Presentation.current().play("click")
+	var requested: int = AUTO_ROUNDS[_ranges.selected]
+	var target := _season.remaining_rounds()
+	if requested > 0:
+		target = mini(target, requested)
+	var fast := _speed.selected == 1
+	var games := 0
+	var rounds := 0
+	var failure := ""
+	while rounds < target and not _stop_requested and not _season.is_complete():
+		var day: int = _season.next_fixture()["day"]
+		_status.text = "%d라운드 진행 중 · %d/%d라운드 완료 · %d경기 저장" % [day, rounds, target, games]
+		var completed := await _session.advance_cooperative(true, get_tree(), _should_stop)
+		_season = _session.season
+		failure = _session.last_error
+		if completed.is_empty():
+			if not _stop_requested and failure.is_empty():
+				failure = "경기 결과를 저장하지 못했습니다."
+			break
+		games += completed.size()
+		if _season.is_complete() or _season.next_fixture()["day"] != day:
+			rounds += 1
+		refresh(not fast)
+		season_changed.emit()
+		if not fast and not _stop_requested and failure.is_empty():
+			_status.text = "%d라운드 저장 완료 · %d/%d라운드 · %d경기 누적" % [day, rounds, target, games]
+			await get_tree().process_frame
+	_stop.hide()
+	var ending := "시즌 종료" if _season.is_complete() else ("자동 진행 중단" if _stop_requested else "자동 진행 완료")
+	if not failure.is_empty():
+		ending = "저장 또는 진행 실패 · " + failure
+	_status.text = "%s · %d/%d라운드 · %d경기 저장" % [ending, rounds, target, games]
+	_unlock()

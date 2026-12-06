@@ -269,7 +269,7 @@ func match_awards(id: String) -> Array:
 	return award.get("players", []).duplicate(true)
 
 
-## No season rewards yet. Persist only through the existing atomic profile transaction.
+## Read-only copy of the saved season.
 func league_snapshot() -> Dictionary:
 	var saved: Dictionary = _data.get("extensions", {}).get("league", {})
 	return saved.duplicate(true)
@@ -306,7 +306,7 @@ func start_next_league() -> bool:
 	return _save_transaction("", "", 0, false, next.export_data(), history)
 
 
-func save_league(season: Season) -> bool:
+func save_league(season: Season, award_new_fixtures := false) -> bool:
 	if club == null or season == null:
 		return _fail("League is unavailable.")
 	var incoming := season.export_data()
@@ -324,7 +324,35 @@ func save_league(season: Season) -> bool:
 		for id in normalized["results"]:
 			if not incoming["results"].has(id) or JSON.stringify(normalized["results"][id]) != JSON.stringify(incoming["results"][id]):
 				return _fail("Cannot overwrite a completed league game.")
-	return _save_transaction("", "", 0, false, incoming)
+	var awards := _league_match_packets(incoming, previous.get("results", {})) if award_new_fixtures else {}
+	return _save_transaction("", "", 0, false, incoming, [], {}, 0, "", {}, 0, "", "", -1, "", "", 0, false, awards)
+
+
+func _league_match_packets(incoming: Dictionary, previous: Dictionary) -> Dictionary:
+	var packets := {}
+	for fixture in incoming["schedule"]:
+		var fixture_id: String = fixture["id"]
+		if previous.has(fixture_id) or not incoming["results"].has(fixture_id):
+			continue
+		var side := "home" if fixture["home"] == club.club_id else "away"
+		if fixture[side] != club.club_id:
+			continue
+		var other := "away" if side == "home" else "home"
+		var result: Dictionary = incoming["results"][fixture_id]
+		var recipients: Array[String] = []
+		var records: Dictionary = result[side]["records"]
+		for card_id in records:
+			var stats: Dictionary = records[card_id]["stats"]
+			if stats.get("plate_appearances", 0) > 0 or stats.get("batters_faced", 0) > 0:
+				recipients.append(card_id)
+		var scored: int = result[side + "_score"]
+		var allowed: int = result[other + "_score"]
+		packets[result["match_id"]] = {"participants": recipients, "result": {
+			"match_id": result["match_id"], "opponent": incoming["clubs"][fixture[other]],
+			"runs_for": scored, "runs_against": allowed,
+			"result": "DRAW" if scored == allowed else ("WIN" if scored > allowed else "LOSS")}}
+	return packets
+
 
 
 func facilities_snapshot() -> Dictionary:
@@ -358,7 +386,7 @@ func upgrade_facility(key: String, expected_level: int) -> bool:
 	return _save_transaction("", "", 0, false, {}, [], {}, 0, "", data, cost, key)
 
 func _save_transaction(training_id: String, new_tactic: String = "", training_cost: int = 0,
-		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "", mission_id: String = "", mission_period: int = -1, tutorial_action: String = "", tutorial_key: String = "", dev_gold: int = 0, dev_signatures: bool = false) -> bool:
+		claim: bool = false, league: Dictionary = {}, history: Array = [], equipment: Dictionary = {}, upgrade_gold: int = 0, upgrade_id: String = "", facilities: Dictionary = {}, facility_gold: int = 0, facility_id: String = "", mission_id: String = "", mission_period: int = -1, tutorial_action: String = "", tutorial_key: String = "", dev_gold: int = 0, dev_signatures: bool = false, league_matches: Dictionary = {}) -> bool:
 	if club == null:
 		return false
 	if economy == null:
@@ -429,10 +457,13 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		cards[row["card_instance_id"]] = row
 	var awards: Dictionary = {}
 	var training: Dictionary = {}
-	for id in _pending:
+	# League results and their payouts share the primary save replacement.
+	var match_packets := _pending.duplicate()
+	match_packets.merge(league_matches)
+	for id in match_packets:
 		if stats["applied_ids"].has(id):
 			continue
-		var packet: Dictionary = _pending[id]
+		var packet: Dictionary = match_packets[id]
 		var result: Dictionary = packet["result"]
 		var match_rewards: Array = []
 		for card_id in packet["participants"]:
