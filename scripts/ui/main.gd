@@ -169,7 +169,7 @@ func _on_my_team_pressed() -> void:
 		add_child(_team_screen)
 		_team_screen.back_requested.connect($Margins.show)
 		_team_screen.club_changed.connect(_on_club_changed)
-	_team_screen.show_club(_club, _catalog, _store.growth)
+	_team_screen.show_club(_club, _catalog, _store.growth, _store)
 	if not _store.tutorial_snapshot()["done"].has("team"):
 		_store.tutorial_command("team")
 	$Margins.hide()
@@ -426,6 +426,7 @@ func _on_collection_pressed() -> void:
 	add_child(_collection_screen)
 	_collection_screen.setup(_store, _catalog)
 	_collection_screen.back_requested.connect($Margins.show)
+	_collection_screen.save_status_changed.connect(_update_save_status)
 	$Margins.hide()
 
 
