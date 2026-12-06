@@ -482,3 +482,9 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `xvfb-run` 실제 렌더링: PB-SYSTEM-001 저장으로 수정 전후 로비(720×1280, 폴드 커버 720×1840, 폴드 펼침 1068×1280) | PASS · 수정 후 구단명·골드·전적 표시, 저장 오류 문구 없음. `docs/pb-claude-002-r1/` |
 | 하단 내비게이션 잘림 | 재현 안 됨 · 모든 해상도에서 내비게이션이 화면 맨 아래 안쪽. Android 시스템 탐색 바·안전 영역은 실기기 확인 필요 |
 | Android APK 빌드, 실기기 업데이트 설치(3fc6a81 → R1)·신규 설치·폴드 커버/펼침·3버튼/제스처 탐색 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
+
+## PB-SYSTEM-001-R1 검증
+
+- Godot 4.7.2 Linux headless에서 `godot --headless --path . --script res://tests/<test>.gd`로 총 47개 테스트 및 통계 명령을 실행해 통과했다.
+- `league_auto_r1_test.gd`로 중복 신호 800개, 즉시 재입력, 1·5·10·시즌 종료, 진행 중인 경기만 저장하는 중단, 저장 실패와 중복 보상 방지, 재실행을 검증했다.
+- Linux Godot Compatibility 실행 화면과 MP4를 확인했다. Android 실기기 터치 지연 및 APK 설치는 NOT RUN이다.

@@ -45,6 +45,11 @@ func next_fixture() -> Dictionary:
 			return fixture.duplicate(true)
 	return {}
 
+func remaining_rounds() -> int:
+	var next := next_fixture()
+	return 0 if next.is_empty() else int(_schedule.back()["day"]) - int(next["day"]) + 1
+
+
 func is_complete() -> bool:
 	return not _schedule.is_empty() and _results.size() == _schedule.size()
 
