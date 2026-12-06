@@ -460,3 +460,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/roster_capture.gd -- --capture-dir=...` | PASS · 변경 전 13장, 변경 후 16장(720×1280, 720×1600, 폴드 커버 720×1840, 폴드 펼침 1068×1280과 상세·슬롯 선택·훈련 직후). 비교 이미지는 `docs/pb-claude-002/` |
 | `tests/lobby_capture.gd`로 로비 720×1280 렌더링 후 PB-CLAUDE-001 결과 PNG와 픽셀 비교 | PASS · 차이 0픽셀(`lobby_tokens.gd`·`lobby_action.gd` 변경 후에도 로비 동일) |
 | Android APK 빌드, 실기기 설치·터치·노치 안전 영역 | NOT RUN · 이 컨테이너에 Android SDK·서명 키가 없다. CI `Android APK` 워크플로와 실기기 검수가 필요하다. |
+
+## PB-CLAUDE-002-R1 저장 호환 긴급 수정 검증
+
+2026-12-06 UTC · Claude Code 클라우드 컨테이너(Linux x86_64). 공식 Godot 4.7.2.stable.official.ed1daf0bf, Mesa llvmpipe OpenGL 4.5, Xvfb를 사용했다. 기준 커밋은 `08f7a32`, 비교 커밋은 `3fc6a81`(PB-SYSTEM-001)이다.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| 실기기 순서 재현: `3fc6a81` 작업 트리에서 `user://profile-dev/test-sim-…`에 골드 지급·10/1/5장 영입·훈련 후, 같은 폴더를 `08f7a32`로 열기(임시 스크립트, 커밋하지 않음) | 재현 · `No valid save or backup. Files were preserved.`, `club=false`, 로비 구단명 `PROJECT BASEBALL`. 실행 전후 저장 파일 SHA-256 동일(파일 보존) |
+| 픽스처 생성: `3fc6a81`에서 저장 API로 `ten_pack`(3전, 1/5/10장, 훈련)과 `pending_ten`(10장 저널 기록 후 프로필 교체 실패)을 저장 | `tests/fixtures/pb_system_001` 6개 파일 |
+| `godot --headless --path . --script res://tests/save_compat_test.gd` (수정 전 저장 코드로 되돌려 실행) | FAIL(의도) · 두 프로필 거부, `No valid save or backup`, 대기 10장 저널 `Recruitment journal is invalid` |
+| 같은 테스트(수정 후) | PASS · 두 프로필 검증, 대기 10장 팩 1회 반영(23장, 998,000 골드, 저널 제거, 재실행 시 중복 없음), 신규 설치, 실제 메인 씬에서 구단명·골드 996,425·1승 1패 1무·전력 표시, 로비 버튼 15개(홈 제외) 진입·복귀와 설정 열기·닫기, 720×1280·720×1600·720×1840·1068×1280에서 하단 탭·구단명 화면 안 |
+| 기기 시뮬레이션: 수정 빌드로 `3fc6a81` 저장 열기 → 다시 `3fc6a81`로 열기 | PASS · 양쪽 모두 `Ember Harbor Foxes`, 23장, 997,900 골드 |
+| 기기 시뮬레이션: `08f7a32`로 생성·플레이한 저장(1/5장, 훈련)을 수정 빌드로 열기, 수정 빌드 신규 설치 플레이 | PASS · 19장, 999,100 골드 유지 / 신규 프로필 생성·영입·훈련 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 44개 `--check-only` 및 실행(CI `godot-test.yml`과 같은 반복) | PASS · 44개 모두 종료 코드 0 |
+| `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd`, `godot --headless --path . --quit-after 3`, `git diff --check` | PASS |
+| `xvfb-run` 실제 렌더링: PB-SYSTEM-001 저장으로 수정 전후 로비(720×1280, 폴드 커버 720×1840, 폴드 펼침 1068×1280) | PASS · 수정 후 구단명·골드·전적 표시, 저장 오류 문구 없음. `docs/pb-claude-002-r1/` |
+| 하단 내비게이션 잘림 | 재현 안 됨 · 모든 해상도에서 내비게이션이 화면 맨 아래 안쪽. Android 시스템 탐색 바·안전 영역은 실기기 확인 필요 |
+| Android APK 빌드, 실기기 업데이트 설치(3fc6a81 → R1)·신규 설치·폴드 커버/펼침·3버튼/제스처 탐색 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |

@@ -792,7 +792,7 @@ func _valid_recruitment(packet: Variant) -> bool:
 			or packet.get("operation_id") is not String or packet["operation_id"].strip_edges().is_empty() \
 			or packet["operation_id"] != packet["operation_id"].strip_edges() \
 			or packet["operation_id"].length() > 128 or packet.get("players") is not Array \
-			or packet["players"].size() not in [1, 5] \
+			or packet["players"].size() not in [1, 5, 10] \
 			or not Economy.whole(packet.get("cost", 0), 0, Economy.MAX_GOLD):
 		return false
 	for id in packet["players"]:
@@ -805,8 +805,14 @@ func _stage_recruitment_journal() -> bool:
 	var path := _journal_path()
 	if _exists(path):
 		var stored: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if stored == _recruit_pending:
-			return true
+		if _valid_recruitment(stored):
+			# JSON reads whole numbers as floats. Compare the validated journal to
+			# the in-memory request with the same numeric type.
+			stored["cost"] = int(stored.get("cost", 0))
+			var pending := _recruit_pending.duplicate()
+			pending["cost"] = int(pending.get("cost", 0))
+			if stored == pending:
+				return true
 		return _fail("Recruitment journal conflict. Existing files were preserved.")
 	return _write_journal(path, _recruit_pending) or _fail("Could not save the recruitment journal.")
 
