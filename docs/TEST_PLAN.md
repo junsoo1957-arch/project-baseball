@@ -447,3 +447,9 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 
 - Godot 4.7.2에서 기존 테스트·통계 명령과 신규 `tests/system_001_test.gd`를 합쳐 총 46개 통과. `godot --headless --path . --script res://tests/system_001_test.gd`로 연속 라운드 신호, 시드 점수 대조, 10장 일괄 저장, 재시도·재실행, 자동 영입 중단·한도·등급·저장 실패를 검증했다.
 - Linux Godot Compatibility에서 리그, 10연 결과, 자동 영입 확인창과 최종 결과를 캡처했다. Android 실기기 터치·성능 및 APK 검증은 NOT RUN이다.
+
+## PB-SYSTEM-001-R1 검증
+
+- Godot 4.7.2 Linux headless에서 `godot --headless --path . --script res://tests/<test>.gd`로 총 47개 테스트 및 통계 명령을 실행해 통과했다.
+- `league_auto_r1_test.gd`로 중복 신호 800개, 즉시 재입력, 1·5·10·시즌 종료, 진행 중인 경기만 저장하는 중단, 저장 실패와 중복 보상 방지, 재실행을 검증했다.
+- Linux Godot Compatibility 실행 화면과 MP4를 확인했다. Android 실기기 터치 지연 및 APK 설치는 NOT RUN이다.
