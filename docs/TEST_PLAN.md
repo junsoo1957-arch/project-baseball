@@ -506,3 +506,8 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/recruit_capture.gd -- --capture-dir=... --prefix=before|after` | PASS · 변경 전후 각 22장(720×1280, 폴드 커버 720×1840, 폴드 펼침 1068×1280, 360×800 메인·10연 결과, 연출 중간 프레임, 자동 영입 설정·진행·결과). 비교 이미지는 `docs/pb-claude-003/` |
 | 같은 스크립트 `--mode=video`, `--fixed-fps 30 --write-movie`(임시 `override.cfg`로 창 720×1280) | PASS · 변경 전 13.9초, 변경 후 19.6초 720×1280 영상(10회 → 1회 → 5회 건너뛰기). `override.cfg`는 기록 후 삭제 |
 | Android APK 빌드, 실기기 터치·진동·효과음·안전 영역·파티클 성능 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
+
+## PB-SYSTEM-003
+
+- Linux Godot 4.7.2에서 테스트와 통계 명령 51개를 검증했다. 리그 저장·재실행, 보상, 기존 자동 모드 및 신규 연속 모드를 최종 수정 후 다시 실행했다.
+- `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/league_series_test.gd -- --stress`로 기본 90경기 일정의 장기 실행을 검증한다. 별도 5·10시즌 실행과 장기 프로필의 새 프로세스 재실행을 검사했다. 실제 Android 프레임률은 NOT RUN이다.
