@@ -1,6 +1,7 @@
 extends RefCounted
 ## Owns the live profile and the only write path for a user's save files.
 
+const FreeRecruit = preload("res://scripts/services/free_recruitment.gd")
 const Facilities = preload("res://scripts/domain/club_facilities.gd")
 const Tutorial = preload("res://scripts/domain/tutorial.gd")
 const Missions = preload("res://scripts/domain/missions.gd")
@@ -27,6 +28,8 @@ var _foreground := false
 var growth: Growth
 var tactics := Tactics.new()
 var last_recruitment: Array = []
+var _free_recruitment := FreeRecruit.new()
+var _free_config_loaded := false
 var _recruit_pending: Dictionary = {}
 var _recruit_journal_invalid := false
 var last_training: Dictionary = {}
@@ -658,7 +661,8 @@ func reset_profile() -> bool:
 		"last_access_at": now, "saved_at": now, "club": Codec.encode_club(starter),
 		"matches": {"completed": 0, "wins": 0, "losses": 0, "draws": 0, "runs_for": 0,
 			"runs_against": 0, "recent": [], "applied_ids": {}},
-		"extensions": {"currency": {}, "training": {}, "recruitment": {}, "tactics": {}, "offline": {}}}
+		"extensions": {"currency": {}, "training": {}, "recruitment": {"free": FreeRecruit.initial_state(true)},
+			"tactics": {}, "offline": {}}}
 	if economy == null:
 		return _fail("Invalid economy settings.")
 	economy.seed_extensions(data["extensions"], now)
@@ -802,9 +806,76 @@ func recruitment_slots() -> int:
 	return maxi(0, economy.recruitment_card_limit - club.card_ids().size())
 
 
+func _free_recruitment_state() -> Dictionary:
+	return _data["extensions"].get("recruitment", {}).get("free", FreeRecruit.initial_state())
+
+
+func _load_free_recruitment() -> void:
+	if _free_config_loaded:
+		return
+	_free_config_loaded = true
+	_free_recruitment.configure(JSON.parse_string(FileAccess.get_file_as_string(FreeRecruit.CONFIG)),
+		JSON.parse_string(FileAccess.get_file_as_string(FreeRecruit.Pack.CONFIG)), _catalog)
+
+
+func free_recruitment_odds() -> Dictionary:
+	_load_free_recruitment()
+	return _free_recruitment.pack.grade_probabilities() if not _free_recruitment.offers.is_empty() else {}
+
+
+func free_recruitment_offer(kind: String) -> Dictionary:
+	return _free_offer(kind, _now())
+
+
+func _free_offer(kind: String, now: int) -> Dictionary:
+	if club == null or economy == null:
+		return {}
+	_load_free_recruitment()
+	var config: Dictionary = _free_recruitment.offers.get(kind, {})
+	if config.is_empty() or config["claims"] == 0:
+		return {}
+	var state := _free_recruitment_state()
+	if kind == "starter" and not state["starter_eligible"]:
+		return {}
+	var status_code := "available"
+	if now < _data["created_at"] or now < state["last_claim_at"]:
+		status_code = "clock"
+	elif FreeRecruit.used(state, kind, FreeRecruit.utc_day(now)) >= config["claims"]:
+		status_code = "claimed"
+	elif _recruit_journal_invalid or has_pending_recruitment():
+		status_code = "pending"
+	elif recruitment_slots() < config["cards"]:
+		status_code = "full"
+	return {"cards": int(config["cards"]), "status": status_code}
+
+
+func claim_free_recruitment(kind: String) -> bool:
+	var now := _now()
+	if _free_offer(kind, now).get("status") != "available":
+		return _fail("지금은 무료 영입을 수령할 수 없습니다.")
+	var id := FreeRecruit.operation_id(_free_recruitment_state(), kind, now)
+	if _data["extensions"].get("recruitment", {}).get("operations", {}).has(id):
+		return _fail("이미 저장된 무료 영입입니다.")
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var players := _free_recruitment.pack.draw(int(_free_recruitment.offers[kind]["cards"]), rng)
+	var packet := {"user_id": _data["user_id"], "operation_id": id, "players": Array(players), "cost": 0,
+		"free_kind": kind, "claimed_at": now}
+	if not _valid_recruitment(packet):
+		return _fail("무료 영입 추첨을 준비하지 못했습니다.")
+	_recruit_pending = packet
+	return save_now()
+
+
+func last_recruitment_is_free() -> bool:
+	return not last_recruitment.is_empty() and str(last_recruitment[0]["card_instance_id"]).begins_with("recruit-" + FreeRecruit.PREFIX)
+
+
 func recruit(operation_id: String, player_ids: PackedStringArray, development: bool = false) -> bool:
 	if club == null or economy == null or _recruit_journal_invalid or (development and not OS.has_feature("editor")):
 		return _fail("Recruitment is unavailable until the save issue is resolved.")
+	if operation_id.begins_with(FreeRecruit.PREFIX):
+		return _fail("Invalid GOLD recruitment ID.")
 	var applied: Dictionary = _data["extensions"].get("recruitment", {}).get("operations", {})
 	if applied.has(operation_id):
 		last_recruitment = applied[operation_id].duplicate(true)
@@ -831,6 +902,11 @@ func _apply_recruitment(data: Dictionary, recruited: Array) -> bool:
 	var id: String = _recruit_pending["operation_id"]
 	if operations.has(id):
 		return true
+	if _recruit_pending.has("free_kind"):
+		var state := _free_recruitment_state().duplicate()
+		if not FreeRecruit.apply_claim(state, _recruit_pending, int(data["created_at"])):
+			return false
+		extension["free"] = state
 	var seen: Dictionary = {}
 	for card in data["club"]["cards"]:
 		seen[card["player_id"]] = true
@@ -858,6 +934,12 @@ func _valid_recruitment(packet: Variant) -> bool:
 			or packet["players"].size() not in [1, 5, 10] \
 			or not Economy.whole(packet.get("cost", 0), 0, Economy.MAX_GOLD):
 		return false
+	if packet["operation_id"].begins_with(FreeRecruit.PREFIX):
+		if packet.get("free_kind") not in FreeRecruit.KINDS or packet.get("cost") != 0 \
+				or not Economy.whole(packet.get("claimed_at"), 0, FreeRecruit.MAX_TIMESTAMP):
+			return false
+	elif packet.has("free_kind") or packet.has("claimed_at"):
+		return false
 	for id in packet["players"]:
 		if id is not String or _catalog.find_player(id).is_empty():
 			return false
@@ -874,6 +956,9 @@ func _stage_recruitment_journal() -> bool:
 			stored["cost"] = int(stored.get("cost", 0))
 			var pending := _recruit_pending.duplicate()
 			pending["cost"] = int(pending.get("cost", 0))
+			if stored.has("claimed_at") and pending.has("claimed_at"):
+				stored["claimed_at"] = int(stored["claimed_at"])
+				pending["claimed_at"] = int(pending["claimed_at"])
 			if stored == pending:
 				return true
 		return _fail("Recruitment journal conflict. Existing files were preserved.")

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Versioned JSON contract; model reconstruction reuses Club's lineup checks.
 
+const FreeRecruit = preload("res://scripts/services/free_recruitment.gd")
 const Economy = preload("res://scripts/domain/gold_economy.gd")
 const Tactics = preload("res://scripts/domain/offense_tactics.gd")
 const Club = preload("res://scripts/domain/club.gd")
@@ -203,6 +204,10 @@ static func _valid_recruitment(data: Dictionary) -> bool:
 	var extension: Variant = data["extensions"].get("recruitment", {})
 	if extension is not Dictionary:
 		return false
+	if extension.has("free"):
+		var created: Variant = data.get("created_at")
+		if not whole(created) or not FreeRecruit.valid_state(extension["free"], int(created)):
+			return false
 	var operations: Variant = extension.get("operations", {})
 	if operations is not Dictionary:
 		return false

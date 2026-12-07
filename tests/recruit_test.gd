@@ -105,8 +105,9 @@ func _test_saves() -> void:
 		"runs_for": 1, "runs_against": 0}
 	_check(store.record_result(match_result), "Old-format save fixture failed.")
 	var baseline := store.snapshot()
-	_check(baseline["extensions"]["recruitment"].is_empty() and club.card_ids().size() == 13,
-		"Legacy starter or v1 extension changed.")
+	_check(baseline["extensions"]["recruitment"].get("operations", {}).is_empty()
+		and baseline["schema_version"] == 1 and club.card_ids().size() == 13,
+		"Fresh profile must keep v1 and have no applied recruitment operations.")
 	_check(store.recruit("one", PackedStringArray(["draft-ss-01"]), true) and club.card_ids().size() == 14
 		and not store.last_recruitment[0]["duplicate"]
 		and club.starter_id("SS") == starter.card_instance_id, "One recruit failed or displaced the starter.")
