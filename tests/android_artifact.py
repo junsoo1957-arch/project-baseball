@@ -75,8 +75,15 @@ def verify(apk, aapt):
             with archive.open("assets/" + scene) as compiled:
                 if compiled.read(4) not in (b"RSRC", b"RSCC"):
                     raise SystemExit(f"Invalid compiled character scene: {role}")
-        for name in ("auto_dome_layout", "r3_batter_preview", "r3_pitcher_preview"):
-            json.loads(archive.read(f"assets/data/ui/{name}.json"))
+        for config in ("data/ui/auto_dome_layout.json", "data/ui/r3_batter_preview.json",
+                       "data/ui/r3_pitcher_preview.json", "data/ui/match_presentation.json",
+                       "data/config/free_recruit_config.json"):
+            packaged = json.loads(archive.read("assets/" + config))
+            if packaged != json.loads((ROOT / config).read_text(encoding="utf-8")):
+                raise SystemExit(f"Packaged settings differ from checkout: {config}")
+        for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director"):
+            if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
+                raise SystemExit(f"Compiled script missing or empty: {script}")
         for script in ("batter_sprite", "batting_field", "diamond_actors", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")

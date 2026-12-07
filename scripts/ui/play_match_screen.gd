@@ -22,6 +22,7 @@ const PHASE_LABELS := ["Ready to start", "Ready", "Playing", "Paused", "Final", 
 const SIDES := [Match.TeamSide.AWAY, Match.TeamSide.HOME]
 
 const SignatureBanner = preload("res://scripts/ui/signature_banner.gd")
+const Palette = preload("res://scripts/ui/match/team_palette.gd")
 var _signature_banner: SignatureBanner
 var _signature_seen := ""
 var _signature_meter: ProgressBar
@@ -49,6 +50,7 @@ var _schema: Variant
 
 @onready var _timer: Timer = %PlayTimer
 @onready var _view: Control = %Spectator
+@onready var _director: Node = %MatchDirector
 
 
 func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
@@ -70,6 +72,7 @@ func setup(home: Club, away: Club, catalog: Catalog, growth: Growth = null,
 	_schema = _read_json(Catalog.TEST_SCHEMA)
 	%Score.text = "%s  ·  %s" % [tr(_away.club_name), tr(_home.club_name)]
 	%Body.hide()
+	_dress()
 	_update_controls()
 
 
@@ -127,6 +130,9 @@ func _ready() -> void:
 	for label in MODE_LABELS:
 		%Mode.add_item(tr(label))
 	_update_speed_label()
+	_director.running = _cue_may_run
+	_director.cue_finished.connect(_on_cue_finished)
+	_view.skip_requested.connect(_skip_cue)
 	visibility_changed.connect(_stop_when_hidden)
 	set_process(false)
 
@@ -157,6 +163,7 @@ func _start() -> void:
 	_timer.stop()
 	_save_status = ""
 	_view.reset()
+	_director.reset()
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, null,
 		AutoMatch.MODES[%Mode.selected], _intervention)
 	%Body.scroll_vertical = 0
@@ -199,6 +206,7 @@ func _set_speed(index: int) -> void:
 		_update_speed_label()
 		if _game.speed == 4:
 			_view.clear_motion()
+			_director.clear()
 		_schedule()
 
 
@@ -206,7 +214,7 @@ func _schedule() -> void:
 	_timer.stop()
 	if not _finishing and _game.phase == AutoMatch.Phase.AUTO and is_visible_in_tree() and not _blocked():
 		if _game.pending_offer().is_empty():
-			_timer.start(_game.tick_seconds())
+			_timer.start(_pace_seconds())
 		elif _fixed_mode == "manual" and not _finishing:
 			_timer.start(0.35)
 	_update_controls()
@@ -235,6 +243,8 @@ func _finish() -> void:
 		return
 	_timer.stop()
 	_finishing = true
+	_director.reset()
+	_view.clear_motion()
 	_update_controls()
 	_render_offer()
 	set_process(true)
@@ -306,14 +316,16 @@ func _refresh() -> void:
 	]
 	_show_innings(state)
 	%Stranded.text = _stranded_summary()
+	_present(state)
 	_refresh_runner_field(state)
 	var tactics := _game.team_tactics(Match.TeamSide.HOME)
 	var away_tactics := _game.team_tactics(Match.TeamSide.AWAY)
 	%TacticsStatus.text = tr("OFFENSE · HOME %s / AWAY %s") % [
 		tr(tactics["active"].to_upper()), tr(away_tactics["active"].to_upper())]
 	var final := _game.phase == AutoMatch.Phase.FINAL
-	_view.visible = not final
-	%Body.visible = final
+	var closing: bool = final and _director.is_playing()
+	_view.visible = not final or closing
+	%Body.visible = final and not closing
 	%BoxScore.visible = final
 	if final:
 		%Content.move_child(%BoxScore, 0)
@@ -394,9 +406,50 @@ func _refresh_runner_field(state: Dictionary) -> void:
 	for index in order.size():
 		labels[order[index]] = str(index + 1)
 	var duration := 0.0
-	if not _finishing and _game.speed < 4 and Presentation.current().options["effects"] and is_visible_in_tree():
-		duration = minf(.39, _game.tick_seconds() * .85)
+	if not _finishing and _game.speed < 4 and _director.is_playing() and is_visible_in_tree():
+		duration = float(_director.current().get("motion", 0.0))
 	_view.get_node("%RunnerField").show_snapshot(state["match_id"], _game.plate_appearances, state["bases"], labels, event, duration)
+
+
+# PB-ART-003 presentation hooks. They read committed results only; the engine tick, records and rewards
+# are unchanged. 1x and 2x wait for the current cue; 4x and quick finish keep the plain engine pace.
+func _dress() -> void:
+	var kits := Palette.match_kits(_home.club_id, true, _away.club_id, false)
+	_director.kits = kits
+	_view.set_kits(kits)
+	%Hud.set_clubs(_away.club_id, _away.club_name, _home.club_id, _home.club_name, kits)
+
+
+func _present(state: Dictionary) -> void:
+	_view.get_node("%RunnerField").batting_half = state["half"]
+	var live := not _finishing and is_visible_in_tree() and not is_instance_valid(_batting_screen)
+	var cue: Dictionary = _director.observe(_game, live)
+	if not cue.is_empty():
+		_view.play_cue(cue, _director.describe(_game, _catalog, cue))
+	%Hud.show_state(state, _game.score(Match.TeamSide.AWAY), _game.score(Match.TeamSide.HOME), _director.motion_left())
+
+
+func _pace_seconds() -> float:
+	var tick: float = _game.tick_seconds()
+	return tick if _game.speed >= 4 else maxf(tick, _director.hold_seconds())
+
+
+func _cue_may_run() -> bool:
+	return not _timer.is_stopped() or (_game.phase == AutoMatch.Phase.FINAL and is_visible_in_tree())
+
+
+func _on_cue_finished(_cue: Dictionary) -> void:
+	if _game.phase == AutoMatch.Phase.FINAL and not _finishing:
+		_refresh()
+
+
+func _skip_cue() -> void:
+	if _finishing or _blocked() or not _director.skip():
+		return
+	_view.skip_cue()
+	_refresh()
+	if _game.phase == AutoMatch.Phase.AUTO:
+		_schedule()
 
 
 func _stranded_summary() -> String:
@@ -434,6 +487,8 @@ func _update_controls() -> void:
 	%Back.disabled = _finishing
 	%Speed.disabled = _finishing or not active
 	%ChangeTactics.disabled = _finishing or _game.phase != AutoMatch.Phase.PAUSED
+	%ChangeTactics.visible = active and not has_offer
+	%Phase.visible = _finishing or has_offer or _game.phase != AutoMatch.Phase.AUTO
 	%Phase.text = Presentation.status(_game.error_text) if _game.phase == AutoMatch.Phase.ERROR else tr(PHASE_LABELS[_game.phase])
 	if _finishing:
 		%Phase.text = tr("Finishing… (%d PA)") % _game.plate_appearances
@@ -532,6 +587,7 @@ func _take_control() -> void:
 	_batting_ticket = request["ticket"].duplicate()
 	var screen := DirectMatch.instantiate()
 	_batting_screen = screen
+	screen.presentation = _director.direct_info(_game, _catalog)
 	add_child(screen)
 	screen.arm_live_signature = _game.arm_direct_signature
 	screen.back_requested.connect(_close_batting)
@@ -599,7 +655,6 @@ func _release_offer_action() -> void:
 
 
 func _show_innings(state: Dictionary) -> void:
-	%Innings.show()
 	var first := maxi(1, int(state["inning"]) - 8)
 	var values := PackedStringArray([""])
 	for inning in range(first, first + 9):

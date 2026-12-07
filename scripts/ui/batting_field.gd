@@ -11,6 +11,7 @@ const Trajectory = preload("res://scripts/ui/batted_trajectory.gd")
 const ActorStage = preload("res://scenes/batting/diamond_actors.tscn")
 const Timeline = preload("res://scripts/lab/motion_timeline.gd")
 const DiamondActors = preload("res://scripts/ui/diamond_actors.gd")
+const Catcher = preload("res://scripts/ui/match/catcher_foreground.gd")
 var _actors: DiamondActors
 
 const RIG_MOUND := Vector2(.50, .43)
@@ -21,6 +22,9 @@ const INK := Color("#142331")
 @export var live_framing := false
 
 var stadium_index := 0
+## PB-ART-003: art zoom about home plate, used with the wide dome in live matches.
+var stadium_zoom := 1.0
+var _catcher: Control
 var hitstop_ms := 0
 var _batter_track := Motion.get_track("batter")
 var _pitcher_track := Motion.get_track("pitcher")
@@ -40,6 +44,9 @@ func _ready() -> void:
 		return
 	_actors = ActorStage.instantiate()
 	add_child(_actors)
+	_catcher = Catcher.new()
+	_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_catcher)
 	resized.connect(_arrange_actors)
 	_arrange_actors()
 
@@ -90,6 +97,24 @@ func _update_actors() -> void:
 	_actors.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## PB-ART-003: one park for the whole match. Re-pins the 3D actors to the new mound and plate.
+func set_venue(index: int, zoom: float) -> void:
+	stadium_index = index
+	stadium_zoom = zoom
+	if _actors != null:
+		_arrange_actors()
+	queue_redraw()
+
+
+## PB-ART-003: club colours for the batter, pitcher and catcher. Display only.
+func dress(offense: Dictionary, defense: Dictionary) -> void:
+	if _actors != null:
+		_actors.dress(offense, defense)
+	if _catcher != null:
+		_catcher.kit = defense
+		_catcher.queue_redraw()
+
+
 func render(game: Practice, elapsed: float, feedback: float, swing_time: float) -> void:
 	_game = game
 	_elapsed = elapsed
@@ -100,7 +125,7 @@ func render(game: Practice, elapsed: float, feedback: float, swing_time: float) 
 
 
 func _art() -> Rect2:
-	return Stadium.cover(size, stadium_index)
+	return Stadium.cover(size, stadium_index, stadium_zoom)
 
 
 func _plate() -> Vector2:

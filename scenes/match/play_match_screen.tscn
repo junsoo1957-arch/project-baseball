@@ -1,10 +1,12 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/play_match_screen.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/match/spectator_view.tscn" id="2"]
 
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="4"]
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest_away.svg" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/match/match_hud.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/ui/match/match_director.gd" id="7"]
 
 [node name="PlayMatchScreen" type="MarginContainer"]
 anchors_preset = 15
@@ -22,6 +24,10 @@ script = ExtResource("1")
 unique_name_in_owner = true
 one_shot = true
 
+[node name="MatchDirector" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7")
+
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 2
 unique_name_in_owner = true
@@ -35,7 +41,15 @@ theme_type_variation = &"ScorePanel"
 [node name="ScoreStack" type="VBoxContainer" parent="Layout/ScoreBoard"]
 layout_mode = 2
 
+[node name="Hud" type="Control" parent="Layout/ScoreBoard/ScoreStack"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 92)
+script = ExtResource("6")
+drawer_path = NodePath("../Innings")
+
 [node name="ScoreLine" type="HBoxContainer" parent="Layout/ScoreBoard/ScoreStack"]
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -67,6 +81,7 @@ stretch_mode = 5
 
 [node name="Innings" type="GridContainer" parent="Layout/ScoreBoard/ScoreStack"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 columns = 11
 theme_override_constants/h_separation = 2
@@ -75,7 +90,7 @@ theme_override_constants/v_separation = 2
 [node name="Phase" type="Label" parent="Layout"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 horizontal_alignment = 1
 
@@ -194,59 +209,52 @@ theme_override_constants/separation = 8
 [node name="Pace" type="HBoxContainer" parent="Layout/LiveControls"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Auto" type="Button" parent="Layout/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 text = "AUTO PLAY"
+
+[node name="Next" type="Button" parent="Layout/LiveControls/Pace"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
+text = "NEXT AT BAT"
 
 [node name="PauseResume" type="Button" parent="Layout/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 text = "PAUSE"
-
-[node name="Step" type="HBoxContainer" parent="Layout/LiveControls"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_constants/separation = 10
-
-[node name="Next" type="Button" parent="Layout/LiveControls/Step"]
-layout_mode = 2
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
-text = "NEXT AT BAT"
-
-[node name="Finish" type="Button" parent="Layout/LiveControls/Step"]
-layout_mode = 2
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
-text = "FINISH MATCH"
 
 [node name="Speed" type="Button" parent="Layout/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 
-[node name="ChangeTactics" type="MenuButton" parent="Layout/LiveControls/Step"]
-unique_name_in_owner = true
+[node name="Finish" type="Button" parent="Layout/LiveControls/Pace"]
 layout_mode = 2
-size_flags_horizontal = 3
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-text = "CHANGE TACTICS"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
+text = "FINISH MATCH"
+
+[node name="Step" type="HBoxContainer" parent="Layout/LiveControls"]
+visible = false
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_constants/separation = 10
 
 [node name="Mode" type="OptionButton" parent="Layout"]
 unique_name_in_owner = true
@@ -287,30 +295,43 @@ custom_minimum_size = Vector2(0, 64)
 theme_override_font_sizes/font_size = 23
 text = "FINISH MATCH"
 
-[node name="Start" type="Button" parent="Layout"]
+[node name="Footer" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Start" type="Button" parent="Layout/Footer"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
 theme_override_font_sizes/font_size = 23
 text = "START MATCH"
 
-[node name="Back" type="Button" parent="Layout"]
+[node name="ChangeTactics" type="MenuButton" parent="Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 21
+text = "CHANGE TACTICS"
+
+[node name="Back" type="Button" parent="Layout/Footer"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 21
 text = "BACK TO MAIN"
 
 [connection signal="timeout" from="PlayTimer" to="." method="_on_timeout"]
 [connection signal="pressed" from="Layout/LiveControls/Pace/Auto" to="." method="_auto_play"]
 [connection signal="pressed" from="Layout/LiveControls/Pace/PauseResume" to="." method="_pause_resume"]
-[connection signal="pressed" from="Layout/LiveControls/Step/Next" to="." method="_next"]
-[connection signal="pressed" from="Layout/LiveControls/Step/Finish" to="." method="_finish"]
+[connection signal="pressed" from="Layout/LiveControls/Pace/Next" to="." method="_next"]
+[connection signal="pressed" from="Layout/LiveControls/Pace/Finish" to="." method="_finish"]
 [connection signal="pressed" from="Layout/LiveControls/Pace/Speed" to="." method="_cycle_speed"]
-[connection signal="pressed" from="Layout/Start" to="." method="_start"]
-[connection signal="pressed" from="Layout/Back" to="." method="_back"]
+[connection signal="pressed" from="Layout/Footer/Start" to="." method="_start"]
+[connection signal="pressed" from="Layout/Footer/Back" to="." method="_back"]
 
 [connection signal="pressed" from="Layout/Offer/TakeControl" to="." method="_take_control"]
 [connection signal="pressed" from="Layout/Offer/AutoContinue" to="." method="_continue_offer"]
