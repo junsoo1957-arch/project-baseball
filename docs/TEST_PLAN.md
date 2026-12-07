@@ -617,3 +617,15 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 없음 |
 | 최종 원화·실제 사운드 파일 적용 | NOT RUN · 원화와 사운드는 후속 작업. 교체 경로는 `user://` 임시 스킨과 기존 효과음 파일 경로를 지정해 테스트에서 확인했다 |
 | Android 빌드, 실기기 프레임률·발열 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
+
+## PB-CHAR-001 캐릭터 아트 디렉션 재정의
+
+2026-12-07 · 문서·기획 작업. 기준 `86cc1f6`(PB-ART-004-R1). 게임 코드, 데이터, 에셋은 변경하지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `git diff --check` | PASS · 필수 파일과 JSON 설정 정상, 공백 오류 없음 |
+| 구현 가능성 검토: `scripts/ui/characters/character_skins.gd`, `ball_player_rig.gd`, `scripts/ui/match/broadcast_field.gd`, `data/characters/rig_spec.json` 코드 읽기 | 확인 · 캔버스보다 큰 부품은 `skin.json` 피벗(PNG 픽셀 좌표)으로 가능, 중계 무대는 역할별 스킨만 사용(`rig.setup(role)`), 그리기 순서상 정면·옆모습의 몸 뒤 장식 층 없음 |
+| 실루엣 판독판 생성(임시 PIL 스크립트, 저장소 미포함) | 확인 · 12종이 64px 검은 실루엣에서 서로 구분됨을 눈으로 확인. 기획용 도형이며 디자인 시안이 아니다 |
+| `tests/*_test.gd` 회귀 | NOT RUN · 코드·데이터 변경이 없다. 직전 커밋 `86cc1f6`에서 53/53 PASS |
+| 구조 확장 ①~⑦, 이름 변경, 효과 프리셋 추가 | NOT RUN · 제안만 했고 구현하지 않았다 |
