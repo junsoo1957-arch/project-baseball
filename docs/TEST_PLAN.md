@@ -585,3 +585,17 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 빌드, 실기기 설치, 실기기 프레임률·발열 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
 | 직접 타격 홈런 컷인의 화면 캡처 | NOT RUN · 캡처 도구의 직접 타격은 타이밍 스윙 한 번이라 홈런이 보장되지 않는다. 컷인 표시 조건은 코드 경로만 확인했다 |
 | 진동(`Input.vibrate_handheld`) | NOT RUN · 데스크톱에서는 동작하지 않는다 |
+
+## PB-INTEGRATION-004
+
+2026-12-07 (KST) · Linux x86_64, Godot 4.7.2. 공통 기준 `9ca1da2`, 검증한 런타임 병합 `8a728ee`. `TEST_PLAN.md` 충돌에서 무료 영입과 경기 연출의 양쪽 검증 항목을 모두 보존했다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `git bundle verify`, `sha256sum -c`, 공통 조상 검사 | PASS · Claude 번들 SHA-256 `e19691eb556a235be66239c563ecfdb93e23d5bfa291381796d8ac88bab55518`, 소스 `a49cc029`. Codex `f81c211` 번들과 공통 조상 `9ca1da2` 확인. |
+| `python3 tests/check_project.py`, 헤드리스 가져오기·기본 씬, 전체 `tests/*_test.gd` 및 기존 통계 스크립트 3개 | PASS · 테스트 52개와 통계 검증 3개. 무료 영입, 경기 연출, 저장·경제·기존 리그를 포함. |
+| `godot --headless --path . --script res://tests/match_with_free_recruitment_test.gd` | PASS · 같은 프로필에서 무료 수령, 새 관전 화면, 경기 보상 및 XP를 확인. 재실행 저장과 경기 중복 반영을 검증. |
+| 고정 시드 11개 기준 비교 | PASS · 카드 인스턴스 ID를 제외하고 타순과 투수 슬롯으로 정규화한 점수·타석 수·이닝 및 선수 기록이 모두 일치. 기준 비교는 공통 기준과 경기 엔진·확률 설정이 같은 `f81c211`에서 실행. |
+| `godot --headless --disable-render-loop --max-fps 60 --path . --script res://tests/match_timing.gd -- --speed=<1|2|4> --seeds=11,12,13` | PASS · 1배속 63.7~79.5초(평균 69.9), 2배속 32.8~40.6초(평균 35.7), 4배속 11.9~14.5초(평균 13.0, 기준 평균 13.0). 같은 시드의 점수·타석 수·기록 다이제스트가 기준 및 세 배속에서 일치. Linux 실제 타이머 측정. |
+| 로컬 Android 무서명 내보내기 및 `tests/android_artifact.py --apk ... --aapt ...` | PASS · `8a728ee`, ARM64, 패키지 `com.junsoo1957arch.projectbaseball`, 버전 0.0.23-dev(24), ZIP 정렬·무결성·리소스 61종·신규 설정·컴파일된 스크립트 확인. 첫 실행에서 Godot 편집기가 임시 디버그 키 파일을 자동 생성한 뒤 임시 디렉터리와 함께 제거했다. 재검증은 keytool을 차단했고 내보낸 APK에 서명이 없는 것을 확인했다. |
+| 기존 고정 서명 빌드 및 Android 설치·업데이트·실기기 검수 | NOT RUN · 로컬에 고정 서명 자격 증명이 없으며 원격 등록 승인은 보류 상태다. [최종 검수](PB-INTEGRATION-004_ANDROID.md) |
