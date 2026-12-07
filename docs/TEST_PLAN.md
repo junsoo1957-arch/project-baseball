@@ -652,3 +652,24 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 최종 원화 적용 | NOT RUN · 원화는 외부 제공 예정. 데모 스킨으로 적용 경로를 확인했다 |
 | 직접 타격 타자·투수의 선수별 외형 | NOT RUN · PB-017 스프라이트 유지(문서 §9) |
 | Android 빌드, 실기기 프레임률·메모리 | NOT RUN · 이번 범위에서 APK를 만들지 않았다. 내보내기 필터 수정은 `export_presets.cfg` 내용으로만 확인했다 |
+
+## PB-CHAR-ASSET-001 앙코르 공식 캐릭터 적용
+
+2026-12-07 · Linux x86_64, Godot 4.7.2, Mesa llvmpipe(소프트웨어 GL). 기준 `76041db`. 경기 판정, 능력치, 보상, 저장은 변경하지 않았다. 상세 내용은 `docs/PB-CHAR-ASSET-001_ENCORE.md`에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | PASS · `TOTAL pass=55 fail=0`. 신규 `tests/encore_skin_test.gd`를 포함한다 |
+| `godot --headless --path . --script res://tests/encore_skin_test.gd` | PASS · 목록 유효성, `encore` 체인에 임시 스킨 없음, 선수 원본 ID 매핑과 카드 ID 비사용, 1B 선수 기록, 타자·주자·수비수·투수 × 중계·근접 시트의 누락 없음과 부품 출처(전부 `encore`), 모자 층 숨김, 0.5 배율, 정면 표정 3종·장식·글러브, 첼로 배트 끝점과 길이, 부품마다 피벗, 마스크 20장과 크기 일치, 스윙 중 배트 끝 이동, 측면 앞팔 숨김·먼 팔 표시, 표정 전환, 키 400~520 rig px, `fallback` 불리언 검증, 포수 장비 누락 시 임시 부품 비사용 |
+| `godot --headless --path . --script res://tests/character_skin_test.gd` | PASS · 수비수 개별 외형 정책 반영(스킨 없는 수비수는 역할 스킨, 스킨 있는 수비수는 선수 스킨) |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 1배속 69.6초, 2배속 34.8초, 4배속 12.7초. 다이제스트 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`로 PB-CHAR-002와 같음 |
+| `python3 tools/build_encore_skin.py --report`, `godot --headless --path . --import` | PASS · 색상 PNG 36장, 마스크 20장, `skin.json`. 모든 부품 배율 0.95 이하(확대 없음) |
+| 시트 빌드 시간(`Skins.sheet`, 중계 등급) | 확인 · 후면 512×256 9.9ms, 측면 512×256 8.7ms, 정면 512×512 14.1ms |
+| 임시 측정 스크립트(자동 경기 1배속, 시드 11, 60프레임 예열 후 900프레임)를 기본 상태와 `test-ash`→`encore` 매핑으로 각 2회. 저장소에는 넣지 않았다 | PASS · 프레임 간격 평균 15.5/16.5ms → 15.9/17.3ms, p95 19.9/20.7 → 20.2/21.5ms, 드로 콜 117/116 → 117, 비디오 메모리 53.6 → 58.3MB, 시트 5장 8.17MB → 8장 12.83MB, 33ms 초과 프레임 2/2 → 0/1. 이 컨테이너는 PB-CHAR-002 측정 때보다 느려 상대 비교만 유효하다 |
+| `xvfb-run ... --script res://tests/match_capture.gd -- --capture-dir=... --seed=11`(적용 전)과 `--player-skin=test-ash:encore`(적용 후) | PASS · 각 19장(자동 관전 13, 직접 타격 6). 1루 수비, 첼로 타격, 홈런 주루 확인 |
+| `xvfb-run ... --script res://tests/encore_capture.gd -- --capture-dir=...` | PASS · 전후 비교, 표정, 구단 색 4종, 시점별 시트·마스크. `docs/pb-char-asset-001/` |
+| `godot --path . --fixed-fps 30 --write-movie ...`로 `match_capture.gd -- --clip=72 --speed=1 --seed=11 --player-skin=test-ash:encore`(적용 전은 매핑 없이 같은 명령)와 `encore_capture.gd -- --loop=15` 녹화(임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 인코딩 | PASS · 72초, 15초. 저장소에는 넣지 않고 전달 ZIP에 포함했다 |
+| `git diff --check` | PASS |
+| 최종 고해상도·누락 부품 원화 | BLOCKED · 추가 원화 필요(문서 §8). 원화가 없는 부품은 대체 그림을 만들지 않았다 |
+| 직접 타격 화면의 앙코르 타자 | NOT RUN · PB-017 스프라이트 유지. 리그 타자 전환과 2배 원화가 필요하다(문서 §7) |
+| Android 빌드, 실기기 프레임률·메모리 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |

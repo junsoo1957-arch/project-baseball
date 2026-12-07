@@ -129,6 +129,8 @@ static func validate(data: Dictionary) -> PackedStringArray:
 		for root in [entry.get("root", ""), entry.get("stage", {}).get("root", "res://")]:
 			if not String(root).begins_with("res://") and not String(root).begins_with("user://"):
 				errors.append("skin %s root must be a res:// or user:// folder" % skin)
+		if entry.has("fallback") and not entry["fallback"] is bool:
+			errors.append("skin %s fallback must be true or false" % skin)
 		if entry.has("stage_scale") and (float(entry["stage_scale"]) <= 0.0 or float(entry["stage_scale"]) > scale):
 			errors.append("skin %s stage_scale must be in (0, scale]" % skin)
 		if entry.has("stage") and (float(entry["stage"].get("scale", 0.0)) <= 0.0 or float(entry["stage"]["scale"]) > scale):
@@ -154,17 +156,33 @@ static func validate(data: Dictionary) -> PackedStringArray:
 	return errors
 
 
-## The skin and its bases, then the default skin.
+## The skin and its bases, then the default skin. A skin with "fallback": false (finished character art) stops the
+## chain at its last base instead, so a part it lacks is left out rather than drawn in the temporary style.
 static func chain(skin_id: String) -> PackedStringArray:
 	var order := PackedStringArray()
 	var skins: Dictionary = manifest().get("skins", {})
 	var current := skin_id if skins.has(skin_id) else default_skin()
+	var fallback := true
 	while skins.has(current) and not current in order:
 		order.append(current)
+		fallback = fallback and bool(skins[current].get("fallback", true))
 		current = skins[current].get("base", "")
-	if not default_skin() in order and skins.has(default_skin()):
+	if fallback and not default_skin() in order and skins.has(default_skin()):
 		order.append(default_skin())
 	return order
+
+
+## The skin chain's "show" rules (slot: clips), the first skin to name a slot winning. An empty list hides the slot.
+static func show_rules(skin_id: String) -> Dictionary:
+	var show := {}
+	for skin in chain(skin_id):
+		for root in [manifest()["skins"][skin].get("stage", {}).get("root", ""), manifest()["skins"][skin]["root"]]:
+			if not String(root).is_empty():
+				var rules: Dictionary = _settings(root).get("show", {})
+				for slot in rules:
+					if not show.has(slot):
+						show[slot] = PackedStringArray(rules[slot])
+	return show
 
 
 ## Pixels per rig pixel of a skin's sheets in a tier. The stage tier never upscales.
@@ -191,8 +209,12 @@ static func _list(skin_id: String, view: String, tier: String, role: String) -> 
 	var info: Dictionary = Library.spec()["roles"].get(role, {})
 	var names := PackedStringArray()
 	var all := Library.art_names()
+	var show := show_rules(skin_id)
 	for name in all:
 		var slot: String = all[name]
+		# A slot the skin never shows (such as headwear on a bare-headed character) needs no art.
+		if show.has(slot) and show[slot].is_empty():
+			continue
 		if not info.is_empty():
 			if slot == "headwear" and name != info["headwear"]:
 				continue
@@ -502,14 +524,7 @@ static func _build(skin_id: String, view: String, tier: String, names: PackedStr
 		scales[entry["name"]] = entry["scale"]
 	color.generate_mipmaps()
 	mask.generate_mipmaps()
-	var show := {}
-	for skin in chain(skin_id):
-		for root in [manifest()["skins"][skin].get("stage", {}).get("root", ""), manifest()["skins"][skin]["root"]]:
-			if not String(root).is_empty():
-				var rules: Dictionary = _settings(root).get("show", {})
-				for slot in rules:
-					if not show.has(slot):
-						show[slot] = PackedStringArray(rules[slot])
+	var show := show_rules(skin_id)
 	return {"skin": skin_id, "view": view, "tier": tier, "scale": scale, "texture": ImageTexture.create_from_image(color),
 		"mask": ImageTexture.create_from_image(mask), "regions": regions, "pivots": pivots, "tips": tips,
 		"scales": scales,

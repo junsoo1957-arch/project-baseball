@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_about": "PB-ART-004-R1 / PB-CHAR-002 character art sets. A skin is a folder of rig parts that follows data/characters/rig_spec.json. Parts missing from a skin come from its base skins, then the default skin, so final art can replace the temporary set one part at a time without code changes. players maps a player's original id (never a card instance id) to a skin; roles maps a rig role to a skin. A skin may set base (inherit parts), stage_scale (broadcast resolution) or stage {root, scale} (a pre-made low-resolution folder). See docs/PB-CHAR-002_CHARACTER_SKINS.md.",
+  "_about": "PB-ART-004-R1 / PB-CHAR-002 character art sets. A skin is a folder of rig parts that follows data/characters/rig_spec.json. Parts missing from a skin come from its base skins, then the default skin, so final art can replace the temporary set one part at a time without code changes. players maps a player's original id (never a card instance id) to a skin; roles maps a rig role to a skin. A skin may set base (inherit parts), fallback: false (finished art: parts it lacks are left out instead of coming from the default skin), stage_scale (broadcast resolution) or stage {root, scale} (a pre-made low-resolution folder). See docs/PB-CHAR-002_CHARACTER_SKINS.md.",
   "default_skin": "temp_sd",
   "stage": {
     "_about": "Broadcast stage policy: roles that wear the player's own skin (others wear the role skin), stage resolution for skins without stage_scale, soft texture budget for cached sheets and how many unused sheets to keep.",
@@ -8,7 +8,8 @@
       "batter",
       "pitcher",
       "catcher",
-      "runner"
+      "runner",
+      "fielder"
     ],
     "stage_scale": 0.5,
     "budget_mb": 48,
@@ -20,8 +21,17 @@
       "scale": 0.5,
       "final": false,
       "label": "PB-ART-004-R1 temporary SD parts (not a final design)"
+    },
+    "encore": {
+      "root": "res://assets/characters/rig/encore",
+      "scale": 0.5,
+      "fallback": false,
+      "final": true,
+      "label": "PB-CHAR-ASSET-001 Encore (1B signature slugger), cut from her approved parts sheet by tools/build_encore_skin.py"
     }
   },
-  "players": {},
+  "players": {
+    "signature-crimson-blade": "encore"
+  },
   "roles": {}
 }

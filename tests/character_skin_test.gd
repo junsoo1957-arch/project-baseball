@@ -131,7 +131,8 @@ func _test_validation() -> void:
 func _test_demo_sheets() -> void:
 	_check(Skins.validate(Skins.manifest()).is_empty(), "Demo skins invalid: %s" % [Skins.validate(Skins.manifest())])
 	_check(Array(Skins.chain("demo_cellist")) == ["demo_cellist", "temp_sd"], "Base chain wrong: %s" % [Skins.chain("demo_cellist")])
-	_check(Skins.skin_for("test-rook", "batter") == "demo_cellist" and Skins.stage_skin("test-rook", "fielder") == "temp_sd",
+	# PB-CHAR-ASSET-001: fielders are in the stage policy too, so a fielder wears the player's own skin.
+	_check(Skins.skin_for("test-rook", "batter") == "demo_cellist" and Skins.stage_skin("test-rook", "fielder") == "demo_cellist",
 		"Player skins or the stage policy are wrong")
 	var cellist := Skins.sheet("demo_cellist", "back", "stage", "batter")
 	_check(cellist["missing"].is_empty(), "Cellist misses %s" % cellist["missing"])
@@ -346,8 +347,8 @@ func _test_stage() -> void:
 	field._process(1.0 / 30.0)
 	_check(actors["batter"].skin_id == "demo_cellist", "Batter did not wear the cellist: %s" % actors["batter"].skin_id)
 	_check(actors["P"].skin_id == "demo_dice", "Pitcher did not wear the dice skin: %s" % actors["P"].skin_id)
-	_check(actors["C"].skin_id == "temp_sd" and actors["CF"].skin_id == "temp_sd",
-		"Catcher without a skin and fielders under the policy must wear role skins")
+	_check(actors["C"].skin_id == "temp_sd" and actors["CF"].skin_id == "demo_cellist",
+		"Catcher without a skin must wear the role skin and a fielder the player's own (PB-CHAR-ASSET-001 policy)")
 	var event := {"outcome": "home_run", "half": 0, "batter_id": "a-card-2", "pitcher_id": "h-card-p",
 		"bases_before": PackedStringArray(["a-card-3", "", ""]), "bases_after": PackedStringArray(EMPTY),
 		"scorers": PackedStringArray(["a-card-3", "a-card-2"])}

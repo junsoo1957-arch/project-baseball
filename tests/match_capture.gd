@@ -38,6 +38,10 @@ func _run() -> void:
 		if argument == "--demo-skins":
 			# PB-CHAR-002: per-player demo skins (cellist, dice pitcher, chef, fox) for the test club.
 			Skins.register(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/character_demo/skins.json")))
+		if argument.begins_with("--player-skin="):
+			# PB-CHAR-ASSET-001: dress one test-club player (original id) in a skin, e.g. test-ash:encore.
+			var pair := argument.trim_prefix("--player-skin=").split(":")
+			Skins.register({"players": {pair[0]: pair[1]}})
 		for key in ["capture-dir", "prefix"]:
 			if argument.begins_with("--%s=" % key):
 				set("_" + key.replace("-", "_"), argument.trim_prefix("--%s=" % key))

@@ -1,5 +1,14 @@
 # 변경 이력
 
+## PB-CHAR-ASSET-001 · 2026-12-07
+
+- 앙코르(선수 원본 ID `signature-crimson-blade`, 1B)의 공식 승인 디자인을 게임 스킨 `encore`로 적용했다. 첨부 원화 2장(디자인 시트, 부품 시트)은 `art_source/encore/`에 보관한다(`.gdignore`로 APK 제외). 생성기 `tools/build_encore_skin.py`와 `encore_recipe.json`이 배경 제거, 부품 선택, 회전·축소, 피벗·끝점, 표정 얼굴 이식, 구단 색 마스크를 만든다. 원화 픽셀을 다시 그리지 않았고 확대도 하지 않았다(모든 배율 0.95 이하).
+- 결과물 `assets/characters/rig/encore/`: 정면·후면·측면 색상 PNG 36장, 마스크 PNG 20장, `skin.json`. 표정 4종(기본·집중·기쁨·실망), 첼로형 배트(타격 끝점 포함), 등 장식·앞자락 장식, 측면의 그려진 앞팔을 포함한다. 모자 층은 숨긴다.
+- 스킨 목록에 `"fallback": false`를 추가했다. 이 값을 가진 스킨은 빠진 부품을 임시 SD 세트에서 가져오지 않고 누락으로 보고한다. 앙코르는 이 값을 쓴다. `show` 규칙의 빈 목록은 그 층을 필요 부품에서도 제외한다.
+- 출하 정책 `stage.individual`에 `"fielder"`를 추가했다. 1루 수비 중에도 앙코르 외형을 입는다. 스킨이 없는 수비수는 기본 시트를 공유한다.
+- `tests/match_capture.gd`에 `--player-skin=ID:SKIN` 옵션을 추가했다(캡처용 테스트 구단 매핑). 신규 테스트 `tests/encore_skin_test.gd`, 캡처 도구 `tests/encore_capture.gd`, 문서 `docs/PB-CHAR-ASSET-001_ENCORE.md`(부품·피벗·표정·마스크·성능·추가 원화 목록), 이미지 `docs/pb-char-asset-001/`를 추가했다. `tests/character_skin_test.gd`는 수비수 개별 외형 정책에 맞춰 두 검사를 갱신했다.
+- 경기 엔진, 판정, 능력치, 확률, 보상, 저장, 선수 ID·이름은 변경하지 않았다. 같은 시드 결과와 1·2·4배속 경기 시간은 PB-CHAR-002와 같다. 직접 타격 타자는 PB-017 스프라이트를 유지한다(검토 결과는 문서 §7).
+
 ## PB-CHAR-002 · 2026-12-07
 
 - 중계 무대 인물이 역할별 외형 대신 **선수 원본 ID별 외형**을 입는다. `MatchDirector.roster(game)`이 카드 인스턴스 ID를 선수 원본 ID와 수비 위치에 연결하고, `BroadcastField.set_roster()`·`set_matchup()`이 타자·투수·포수·주자에게 그 선수의 스킨을 입힌다. 직접 타격 포수도 수비 팀 포수의 스킨을 근접 해상도로 입는다. 수비수는 기본 정책상 역할 스킨을 쓴다(`character_skins.json`의 `stage.individual`).
