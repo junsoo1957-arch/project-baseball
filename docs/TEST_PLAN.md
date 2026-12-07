@@ -673,3 +673,23 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 최종 고해상도·누락 부품 원화 | BLOCKED · 추가 원화 필요(문서 §8). 원화가 없는 부품은 대체 그림을 만들지 않았다 |
 | 직접 타격 화면의 앙코르 타자 | NOT RUN · PB-017 스프라이트 유지. 리그 타자 전환과 2배 원화가 필요하다(문서 §7) |
 | Android 빌드, 실기기 프레임률·메모리 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
+
+## PB-CHAR-ASSET-001-R1 앙코르 외형·관절 수정
+
+2026-12-07 · Linux x86_64, Godot 4.7.2, Mesa llvmpipe(소프트웨어 GL). 기준 `738fd8c`. 경기 엔진, 능력치, 저장, 보상은 변경하지 않았다. 상세 내용은 `docs/PB-CHAR-ASSET-001_ENCORE.md` §10에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | PASS · `TOTAL pass=55 fail=0` |
+| `godot --headless --path . --script res://tests/encore_skin_test.gd` | PASS · 기존 검사와 R1 검사. R1 검사는 정면 표정 4종의 입과 턱 사이 띠에 어두운 픽셀 0개, 후면 아래팔 `z_index`가 머리보다 위이고 위팔은 그대로인지, 측면 그려진 앞팔 표시·출처, 주루 8프레임 회전 폭 15° 초과이면서 ±16° 이내, 먼 팔 소매 부품, 규칙 없는 기본 스킨의 층 유지다 |
+| 같은 테스트에 수정 전(`738fd8c`) 머리 PNG 4장을 넣고 실행한 뒤 되돌림 | 확인 · 얼굴 검사 4건 FAIL(어두운 픽셀 15·70·41·53개). 되돌린 뒤 PASS. 검사가 실제 결함을 잡는다 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 1배속 69.6초, 2배속 34.8초, 4배속 12.7초. 다이제스트 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`로 `738fd8c`와 같음 |
+| `python3 tools/build_encore_skin.py`, `godot --headless --path . --import` | PASS · 색상 PNG 38장, 마스크 22장, `skin.json`(`rig` 포함). 확대 없음 |
+| 임시 프레임 스크립트(저장소 밖, `738fd8c` 작업 트리와 현재 트리에서 같은 설정)로 후면 스윙·측면 주루·정면 준비·후면 대기 각 8프레임 렌더 | 확인 · 후면 손이 첼로 손잡이에 연결됨, 측면 앞팔 흔들림, 가랑이·무릎·부츠 상단 평평한 절단선 해소. `docs/pb-char-asset-001-r1/joints-before-after.jpg` |
+| 정면 머리 PNG 4배 확대 비교 | 확인 · 입 1개. `docs/pb-char-asset-001-r1/face-zoom-before-after.jpg` |
+| `godot --path . --fixed-fps 30 --write-movie ...`로 `encore_capture.gd -- --loop=15`(수정 전 작업 트리와 현재 트리)와 `match_capture.gd -- --clip=72 --speed=1 --seed=11 --player-skin=test-ash:encore` 녹화(임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 인코딩 | PASS · 전후 나란히 15초, 수정 후 동작 15초, 실제 경기 72초. 7회 초 홈런 장면이 수정 전 영상과 같은 시점(약 61초)에 나온다. 저장소에는 넣지 않고 전달 ZIP에 포함했다 |
+| `git diff --check` | PASS |
+| 측면 팔꿈치 굽힘·큰 팔 흔들기, 측면 다리 측선 | BLOCKED · 팔 없는 측면 몸통·측면 팔·측면 다리 원화 필요(문서 §8 우선 1). 현재는 그려진 팔 ±11°와 코트색 받침 |
+| 임시 스크립트로 `Skins.sheet("encore", view, "stage", role)` 크기·부품 수·빌드 시간 측정(1회) | 확인 · 후면 512×256 1194KB 14부품 10.0ms, 측면 512×256 1194KB 13부품 8.9ms, 정면 512×512 2389KB 19부품 12.9ms. 크기와 부품 수는 R1 전과 같다 |
+| 900프레임 렌더 성능 재측정 | NOT RUN · 시트 크기·부품 수·스프라이트 수가 같아 생략했다. 렌더 수치는 PB-CHAR-ASSET-001 측정값을 따른다 |
+| Android 빌드, 실기기 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |

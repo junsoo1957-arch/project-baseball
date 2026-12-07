@@ -6,10 +6,11 @@ Sources (kept out of the Godot import by art_source/encore/.gdignore):
 Recipe: art_source/encore/encore_recipe.json. Every part names a rectangle of the parts sheet, how to select its
 pixels (connected piece, keep/cut polygons, colour classes), optional overlays (the expression faces), its pivot and
 tip in sheet pixels and its size in rig pixels per sheet pixel. Nothing is drawn by hand: pixels are only selected,
-rotated, resampled down and, for kit areas, turned to neutral grey with their shading.
+rotated, resampled down and, for kit areas, turned to neutral grey with their shading. The one exception is
+the "fill" backing under a limb cut out of a painted body (blended edge pixels, PB-CHAR-ASSET-001-R1).
 
 Output: assets/characters/rig/encore/<view>/<part>.png, <part>_mask.png (R main, G accent, B pants) and skin.json
-(pivots and tips in PNG pixels, show rules). Usage:
+(pivots and tips in PNG pixels, show rules, rig layering and partial-swing settings). Usage:
   python3 tools/build_encore_skin.py [--out DIR] [--report FILE] [--source-map FILE]
 """
 import argparse
@@ -138,7 +139,13 @@ def select(sheet, spec):
     if "seeds" in spec and not spec.get("seeds_last"):
         alpha *= component(alpha, spec["seeds"], origin)
     if "keep" in spec:
-        alpha *= polygon_mask(size, spec["keep"], origin)
+        keep = polygon_mask(size, spec["keep"], origin)
+        if spec.get("keep_feather"):
+            # Soft edge where the part overlaps a neighbour of the same cloth (hip, knee): no hard seam line.
+            soft = Image.fromarray((keep * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(spec["keep_feather"]))
+            alpha *= np.array(soft).astype(np.float64) / 255.0
+        else:
+            alpha *= keep
     if "cut" in spec:
         alpha *= ~polygon_mask(size, spec["cut"], origin)
     for rule in spec.get("drop", []):
@@ -163,12 +170,32 @@ def select(sheet, spec):
             for name in rule["classes"]:
                 hit |= found[name]
             alpha *= ~(area & hit)
+    if "fill" in spec:
+        rgb, alpha = fill_rows(rgb, alpha, polygon_mask(size, spec["fill"], origin))
     if spec.get("seeds_last"):
         # After colour drops: keep only the pieces connected to the seeds (no stray outline bits).
         alpha *= component(alpha, spec["seeds"], origin)
     for layer in spec.get("overlays", []):
         rgb, alpha = overlay(sheet, rgb, alpha, layer, origin)
     rgb = bleed(rgb, alpha)
+    return rgb, alpha
+
+
+def fill_rows(rgb, alpha, area):
+    """Backing under a limb cut out as its own part: each row of the area takes the mean colour of the coat cloth
+    (navy class) of the body in that row, or the nearest rows that have some. It shows only as a thin strip while the
+    limb swings a little (see the recipe's "rig.follow"); the kit mask then treats it as coat."""
+    rgb = rgb.copy()
+    alpha = alpha.copy()
+    cloth = classes(rgb)["navy"] & (alpha > 0.9) & ~area
+    rows = [y for y in range(area.shape[0]) if cloth[y].sum() >= 3]
+    for y in np.nonzero(area.any(axis=1))[0]:
+        near = sorted(rows, key=lambda row: abs(row - y))[:5]
+        if not near:
+            continue
+        colour = np.concatenate([rgb[row][cloth[row]] for row in near]).mean(axis=0)
+        rgb[y, area[y]] = colour
+        alpha[y, area[y]] = 1.0
     return rgb, alpha
 
 
@@ -272,6 +299,8 @@ def build(recipe, out, report):
     sheet = Sheet(SOURCE / recipe["sheet"], recipe)
     scale = float(recipe["scale"])
     settings = {"pivots": {}, "tips": {}, "show": recipe.get("show", {})}
+    if recipe.get("rig"):
+        settings["rig"] = recipe["rig"]
     lines = []
     for name, spec in recipe["parts"].items():
         if name.startswith("_"):

@@ -185,6 +185,23 @@ static func show_rules(skin_id: String) -> Dictionary:
 	return show
 
 
+## PB-CHAR-ASSET-001-R1: the skin chain's rig settings from skin.json "rig", the first skin to name an entry winning:
+## "on_top" (view: [slots] drawn above every other part) and "follow" ("view/slot": [share, centre degrees] of its
+## bone's swing).
+static func rig_rules(skin_id: String) -> Dictionary:
+	var rules := {"on_top": {}, "follow": {}}
+	for skin in chain(skin_id):
+		for root in [manifest()["skins"][skin].get("stage", {}).get("root", ""), manifest()["skins"][skin]["root"]]:
+			if not String(root).is_empty():
+				var rig: Dictionary = _settings(root).get("rig", {})
+				for table in rules:
+					var entries: Dictionary = rig.get(table, {})
+					for entry in entries:
+						if not rules[table].has(entry):
+							rules[table][entry] = entries[entry]
+	return rules
+
+
 ## Pixels per rig pixel of a skin's sheets in a tier. The stage tier never upscales.
 static func tier_scale(skin_id: String, tier: String) -> float:
 	var entry: Dictionary = manifest()["skins"][skin_id]
@@ -392,7 +409,7 @@ static func _search(skin_id: String, view: String, tier: String, name: String) -
 
 
 ## Per-folder art settings from <root>/skin.json: pivots, tips ("view/name": [x, y] in that folder's PNG pixels)
-## and show ("slot": [clips]).
+## show ("slot": [clips]) and rig ("on_top", "follow").
 static func _settings(root: String) -> Dictionary:
 	if not _meta.has(root):
 		var parsed: Variant = null
@@ -528,7 +545,7 @@ static func _build(skin_id: String, view: String, tier: String, names: PackedStr
 	return {"skin": skin_id, "view": view, "tier": tier, "scale": scale, "texture": ImageTexture.create_from_image(color),
 		"mask": ImageTexture.create_from_image(mask), "regions": regions, "pivots": pivots, "tips": tips,
 		"scales": scales,
-		"sources": sources, "missing": missing, "show": show, "size": Vector2i(width, height),
+		"sources": sources, "missing": missing, "show": show, "rig": rig_rules(skin_id), "size": Vector2i(width, height),
 		"bytes": int(width * height * 7 * 4.0 / 3.0)}
 
 

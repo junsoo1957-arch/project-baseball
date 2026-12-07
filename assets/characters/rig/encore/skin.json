@@ -118,7 +118,7 @@
     ],
     "side/leg_upper_r": [
       15.0,
-      8.3
+      18.4
     ],
     "side/leg_lower_r": [
       15.0,
@@ -129,10 +129,18 @@
       25.4
     ],
     "side/arm_upper_r": [
+      20.4,
+      1.3
+    ],
+    "side/arm_lower_r": [
+      21.7,
+      9.5
+    ],
+    "side/arm_upper_l": [
       12.6,
       13.0
     ],
-    "side/arm_lower_r": [
+    "side/arm_lower_l": [
       21.7,
       9.5
     ],
@@ -188,17 +196,25 @@
     ],
     "side/leg_upper_r": [
       15.0,
-      38.4
+      48.4
     ],
     "side/leg_lower_r": [
       15.0,
       38.4
     ],
     "side/arm_upper_r": [
+      19.1,
+      41.9
+    ],
+    "side/arm_lower_r": [
+      18.8,
+      36.0
+    ],
+    "side/arm_upper_l": [
       12.6,
       39.1
     ],
-    "side/arm_lower_r": [
+    "side/arm_lower_l": [
       18.8,
       36.0
     ],
@@ -222,7 +238,9 @@
       "back/slump",
       "back/crouch",
       "back/catch",
-      "back/umpire"
+      "back/umpire",
+      "side/run",
+      "side/lead"
     ],
     "arm_lower_r": [
       "front/idle",
@@ -238,6 +256,36 @@
       "back/crouch",
       "back/catch",
       "back/umpire"
+    ],
+    "pelvis": [
+      "front/idle",
+      "front/set",
+      "front/pitch",
+      "front/ready",
+      "front/catch",
+      "front/throw",
+      "front/run",
+      "back/stance",
+      "back/swing",
+      "back/slump",
+      "back/crouch",
+      "back/catch",
+      "back/umpire"
     ]
+  },
+  "rig": {
+    "_note": "on_top: slots drawn above every other part in that view (back: hands over the long hair, on the cello grip). follow: [share, centre degrees] of the bone's swing a part follows (side: the painted near arm swings about 11 degrees each way over its backing during the run).",
+    "on_top": {
+      "back": [
+        "arm_lower_r",
+        "arm_lower_l"
+      ]
+    },
+    "follow": {
+      "side/arm_upper_r": [
+        0.3,
+        40
+      ]
+    }
   }
 }
