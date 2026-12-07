@@ -543,3 +543,15 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/league_series_test.gd -- --stress` | PASS · 새 테스트 프로필에서 도중 중단 1경기와 무한 진행 9,089경기, 총 101시즌·9,090경기. 저장 실패 롤백, GOLD·XP 정합성, 100개 보관 시즌과 현재 정산의 재로딩, 중복 보상 차단 확인 |
 | 별도 Godot 프로세스에서 101시즌 체크포인트 복사본 재실행 | PASS · 같은 시즌을 다시 저장하고 다음 시즌으로 넘겨도 정산 GOLD 유지. 이력 101개, 시즌 102 첫 경기 정상 저장 |
 | Android APK 설치 및 실기기 검증 | NOT RUN · 이번 작업 범위에서 보류 |
+
+## PB-RECRUIT-FREE-001
+
+2026-12-07 KST · Linux x86_64, Godot 4.7.2. 통합 기준은 `9ca1da2`다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `godot --headless --path . --editor --import --debug-server tcp://127.0.0.1:6227`, `godot --headless --path . --quit-after 3` | PASS · 파일·설정, 리소스 가져오기, 기본 씬 |
+| 기존 및 신규 `tests/*_test.gd`와 통계 리포트 3개의 `--check-only` 및 headless 실행 | PASS · 테스트 50개와 통계 검증 3개. 기존 영입·100,000회 확률 분포, GOLD·오프라인 보상, 기존 저장·백업·저널 호환, 리그 UI 포함. 신규 프로필의 저장 확장이 비어 있다고 가정하던 기존 영입 검사를 스키마 1 및 적용 영입 없음 검사로 갱신했다. |
+| `godot --headless --path . --script res://tests/free_recruitment_test.gd` | PASS · 첫 팩과 일일 독립 수령, UTC 경계, 시간 역행, 보관함 한도, GOLD 무차감, 중복 수령, 코드 지원 설정과 확률 격리, 구버전 프로필 및 무료 결과 UI. |
+| 임시 프로필에서 저장 교체 실패를 주입한 뒤 Godot 프로세스를 강제 종료하고 새 프로세스로 실행 | PASS · 저널의 최초 무료 카드 1장 복원, GOLD 불변, 연속 수령 차단. 기존 프로필은 사용하지 않았다. |
+| Android APK 생성·설치 및 날짜 경계 실기기 확인 | NOT RUN · 신규 APK 및 현장 검수는 이번 작업에서 하지 않았다. |

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "packs": {
+    "starter": {"claims": 1, "cards": 1},
+    "daily": {"claims": 1, "cards": 1}
+  },
+  "odds_override": {}
+}

@@ -52,6 +52,7 @@ var _draw_cap := 0
 var _budget_cap := 0
 var _stop_tier := ""
 var _products: Dictionary = {}
+var _free_buttons: Dictionary = {}
 var _wallet: Label
 var _signature_layer: Control
 var _effects: Control
@@ -73,6 +74,11 @@ func _ready() -> void:
 	_auto_timer.wait_time = .28
 	add_child(_auto_timer)
 	_auto_timer.timeout.connect(_auto_step)
+	var free_refresh := Timer.new()
+	free_refresh.wait_time = 1.0
+	free_refresh.autostart = true
+	add_child(free_refresh)
+	free_refresh.timeout.connect(_refresh_free_buttons)
 	resized.connect(_layout)
 	resized.connect(_fit_results)
 	%MainScroll.resized.connect(_layout)
@@ -114,6 +120,16 @@ func _purchase(count: int) -> bool:
 	return _store.recruit(id, _pack.draw(count, rng))
 
 
+func _claim_free(kind: String) -> void:
+	if _busy or _auto_active or _store.free_recruitment_offer(kind).get("status") != "available":
+		return
+	_busy = true
+	var saved := _store.claim_free_recruitment(kind)
+	if saved:
+		_last_count = _store.last_recruitment.size()
+	_update_after_write(saved)
+
+
 func _again() -> void:
 	if _busy or _auto_active:
 		return
@@ -123,7 +139,7 @@ func _again() -> void:
 		if not _store.has_pending_recruitment():
 			_last_count = _store.last_recruitment.size()
 		_update_after_write(saved)
-	elif _last_count > 0:
+	elif _last_count > 0 and not _store.last_recruitment_is_free():
 		_open(_last_count)
 
 
@@ -169,6 +185,19 @@ func _build_main() -> void:
 	_add(layout, scroll, "MainScroll")
 	var body := _vbox(scroll, "MainBody", 10)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var free_row := HBoxContainer.new()
+	free_row.add_theme_constant_override("separation", 8)
+	_add(body, free_row, "FreePacks")
+	for kind: String in ["starter", "daily"]:
+		var button := Kit.action("", "Active")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_add(free_row, button, "FreeStarter" if kind == "starter" else "FreeDaily")
+		_free_buttons[kind] = button
+		button.pressed.connect(_claim_free.bind(kind))
+	var free_odds := Kit.label("", 16, Tokens.MUTED)
+	free_odds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_add(body, free_odds, "FreeOdds")
+	free_odds.hide()
 
 	var hero := PanelContainer.new()
 	hero.add_theme_stylebox_override("panel", Kit.glass(22, 14))
@@ -310,11 +339,13 @@ func _buttons() -> void:
 				reason = "골드 부족"
 		product.disabled = unavailable or not _affordable(count)
 		product.set_offer(price, reason)
+	_refresh_free_buttons()
 	%AutoRecruit.disabled = not _auto_active and (unavailable or not _affordable(1))
 	%AutoRecruit.set_title("자동 영입 중단" if _auto_active else "자동 영입")
 	var again_count := _last_count if _last_count in [1, 5, 10] else 0
 	%Again.set_title("저장 다시 시도" if pending else ("다시 영입 %d회 · %s" % [again_count,
 		Tokens.grouped(_store.facility_recruit_cost(again_count))] if again_count > 0 else "다시 영입"))
+	%Again.visible = pending or not _store.last_recruitment_is_free()
 	%Again.disabled = _busy or _auto_active or (not pending and (not _ready_to_draw or not _affordable(_last_count)))
 	if not unavailable and %Status.text.is_empty() and _store.recruitment_slots() < 10:
 		%Status.text = "영입 가능한 보관함 슬롯 %d개" % _store.recruitment_slots()
@@ -411,6 +442,35 @@ func _build_results() -> void:
 	_add(layer, _effects, "Effects")
 
 
+func _refresh_free_buttons() -> void:
+	if _store == null or not %Margins.visible:
+		return
+	var any_offer := false
+	for kind in _free_buttons:
+		var offer := _store.free_recruitment_offer(kind)
+		var button: Button = _free_buttons[kind]
+		button.visible = not offer.is_empty()
+		if offer.is_empty():
+			continue
+		any_offer = true
+		var label := "첫 무료 팩" if kind == "starter" else "일일 무료 팩"
+		var state: String = offer["status"]
+		var caption := {"available": "%d장 받기" % offer["cards"], "claimed": "수령 완료",
+			"pending": "저장 대기", "clock": "기기 시간 확인", "full": "보관함 부족"}
+		var title := "%s\n%s" % [label, caption[state]]
+		if button.title != title:
+			button.set_title(title)
+		button.disabled = _busy or _auto_active or state != "available"
+	%FreePacks.visible = any_offer
+	var odds := _store.free_recruitment_odds()
+	%FreeOdds.visible = any_offer and not odds.is_empty() and odds != _pack.grade_probabilities()
+	if %FreeOdds.visible:
+		var parts := PackedStringArray()
+		for grade in odds:
+			parts.append("%s %.2f%%" % ["시그니처" if grade == "SIGNATURE" else grade, 100.0 * odds[grade]])
+		%FreeOdds.text = "무료 팩 확률  " + " · ".join(parts)
+
+
 func _show_results() -> void:
 	%ResultLayer.show()
 	%Margins.hide()
@@ -423,6 +483,7 @@ func close_results() -> void:
 		_skip_reveal()
 	%ResultLayer.hide()
 	%Margins.show()
+	_refresh_free_buttons()
 
 
 func _fill_results() -> void:
