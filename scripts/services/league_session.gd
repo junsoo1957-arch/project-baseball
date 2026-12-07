@@ -46,10 +46,65 @@ func open(store: Store, catalog: Catalog) -> bool:
 	season = candidate
 	return true
 
-func history() -> Array:
-	return _store.league_history() if _store != null else []
+const UNLIMITED := -1
+const FAST_ROUNDS_PER_SAVE := 5
+var series_running := false
+
+
+func season_summary() -> Dictionary:
+	return _store.league_season_summary(season)
+
+
+func run_seasons(limit: int, tree: SceneTree, fast: bool, should_stop: Callable,
+		on_progress: Callable = Callable()) -> Dictionary:
+	if _advancing or series_running or season == null or (limit != UNLIMITED and limit <= 0):
+		return {}
+	series_running = true
+	last_error = ""
+	var progress := {"seasons": 0, "games": 0, "championships": 0, "gold": 0, "xp": 0, "level_ups": 0}
+	_publish_series(progress, on_progress)
+	while (limit == UNLIMITED or progress["seasons"] < limit) and not should_stop.call():
+		if season.is_complete():
+			if not _restart():
+				break
+			_publish_series(progress, on_progress)
+		last_save_usec = 0
+		last_slice_usec = 0
+		var batch := FAST_ROUNDS_PER_SAVE if fast else 1
+		var games := await _stage_cooperative(true, tree, should_stop, batch)
+		if games.is_empty():
+			if last_error.is_empty() and not should_stop.call():
+				_fail("No league games were saved.")
+			break
+		progress["games"] += games.size()
+		if season.is_complete():
+			var receipt := reward_receipt()
+			var summary := season_summary()
+			progress["seasons"] += 1
+			progress["championships"] += int(receipt.get("rank", 0) == 1)
+			progress["gold"] += int(receipt.get("gold", 0)) + int(summary.get("match_gold", 0))
+			progress["xp"] += int(summary.get("xp", 0))
+			progress["level_ups"] += int(summary.get("level_ups", 0))
+		_publish_series(progress, on_progress)
+	series_running = false
+	return progress
+
+
+func _publish_series(progress: Dictionary, callback: Callable) -> void:
+	if callback.is_valid():
+		callback.call(progress.duplicate())
+
+
+func history(limit := 0) -> Array:
+	return _store.league_history(limit) if _store != null else []
 
 func restart() -> bool:
+	if series_running:
+		return false
+	return _restart()
+
+
+func _restart() -> bool:
 	last_error = ""
 	if _advancing or _store == null or season == null or not season.is_complete():
 		return _fail("Complete the season first.")
@@ -68,7 +123,7 @@ func _runner(candidate: Season) -> Runner:
 	return runner
 
 func advance(round_only: bool) -> Array:
-	if _advancing:
+	if _advancing or series_running:
 		return []
 	last_error = ""
 	if season == null or season.is_complete():
@@ -100,7 +155,7 @@ func advance(round_only: bool) -> Array:
 
 # UI-only cooperative advance. Stage all games and save once, as in advance().
 func advance_cooperative(round_only: bool, tree: SceneTree, should_stop: Callable = Callable()) -> Array:
-	if _advancing:
+	if _advancing or series_running:
 		return []
 	_advancing = true
 	last_save_usec = 0
@@ -110,7 +165,7 @@ func advance_cooperative(round_only: bool, tree: SceneTree, should_stop: Callabl
 	return completed
 
 
-func _stage_cooperative(round_only: bool, tree: SceneTree, should_stop: Callable) -> Array:
+func _stage_cooperative(round_only: bool, tree: SceneTree, should_stop: Callable, round_limit := 1) -> Array:
 	last_error = ""
 	if season == null or season.is_complete():
 		return []
@@ -125,10 +180,10 @@ func _stage_cooperative(round_only: bool, tree: SceneTree, should_stop: Callable
 	var first := candidate.next_fixture()
 	if first.is_empty():
 		return []
-	var day: int = first["day"]
+	var last_day := int(first["day"]) + round_limit - 1
 	while true:
 		var fixture := candidate.next_fixture()
-		if fixture.is_empty() or fixture["day"] != day:
+		if fixture.is_empty() or fixture["day"] > last_day:
 			break
 		# Yield between matches as well as during a long simulation.
 		await tree.process_frame

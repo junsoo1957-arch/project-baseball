@@ -280,9 +280,19 @@ func league_reward() -> Dictionary:
 	return receipt.duplicate(true)
 
 
-func league_history() -> Array:
+func league_history(limit := 0) -> Array:
 	var history: Array = _data.get("extensions", {}).get("league_history", [])
-	return history.duplicate(true)
+	return (history.slice(-limit) if limit > 0 else history).duplicate(true)
+
+
+func league_season_summary(season: Season) -> Dictionary:
+	var totals: Dictionary = _data["extensions"].get("league_progress", {})
+	for row in season.standings():
+		if row["club_id"] == club.club_id:
+			return {"wins": row["wins"], "losses": row["losses"], "draws": row["draws"],
+				"win_pct": row["win_pct"], "match_gold": int(totals.get("match_gold", 0)),
+				"xp": int(totals.get("xp", 0)), "level_ups": int(totals.get("level_ups", 0))}
+	return {}
 
 
 func start_next_league() -> bool:
@@ -295,9 +305,8 @@ func start_next_league() -> bool:
 	if receipt.is_empty():
 		return _fail("Season reward must be saved first.")
 	var history := league_history()
-	if history.size() >= 1000:
-		return _fail("Season history limit reached.")
 	var tier := SeasonReward.next_tier(SeasonReward.tier(receipt["season_id"]), int(receipt["rank"]))
+	receipt["stats"] = league_season_summary(old)
 	history.append(receipt)
 	var next := Season.new()
 	var id := "%s:season-%d:tier-%d" % [club.club_id, history.size() + 1, tier]
@@ -310,22 +319,29 @@ func save_league(season: Season, award_new_fixtures := false) -> bool:
 	if club == null or season == null:
 		return _fail("League is unavailable.")
 	var incoming := season.export_data()
-	if not Codec.valid_league(incoming, Codec.encode_club(club)):
+	if not incoming["clubs"].has(club.club_id):
 		return _fail("Invalid league snapshot.")
-	var previous := league_snapshot()
-	if not previous.is_empty():
-		var old := Season.new()
-		if not old.restore(previous):
-			return _fail("Saved league could not be restored.")
-		var normalized := old.export_data()
-		for key in ["season_id", "clubs", "schedule"]:
-			if JSON.stringify(normalized[key]) != JSON.stringify(incoming[key]):
-				return _fail("Cannot replace an active season.")
-		for id in normalized["results"]:
-			if not incoming["results"].has(id) or JSON.stringify(normalized["results"][id]) != JSON.stringify(incoming["results"][id]):
-				return _fail("Cannot overwrite a completed league game.")
+	# The current profile already passed the codec. Compare its immutable prefix
+	# directly, accepting JSON's float representation after relaunch.
+	var previous: Dictionary = _data["extensions"].get("league", {})
+	if not previous.is_empty() and not _league_extends(incoming, previous):
+		# A fresh JSON load represents all numbers as floats. Normalize only
+		# when direct comparison cannot establish that the prefix is unchanged.
+		var normalized := Season.new()
+		if not normalized.restore(previous) or not _league_extends(incoming, normalized.export_data()):
+			return _fail("Cannot replace an active season or overwrite a completed league game.")
 	var awards := _league_match_packets(incoming, previous.get("results", {})) if award_new_fixtures else {}
 	return _save_transaction("", "", 0, false, incoming, [], {}, 0, "", {}, 0, "", "", -1, "", "", 0, false, awards)
+
+
+func _league_extends(incoming: Dictionary, previous: Dictionary) -> bool:
+	for key in ["season_id", "clubs", "schedule"]:
+		if previous[key] != incoming[key]:
+			return false
+	for id in previous["results"]:
+		if not incoming["results"].has(id) or previous["results"][id] != incoming["results"][id]:
+			return false
+	return true
 
 
 func _league_match_packets(incoming: Dictionary, previous: Dictionary) -> Dictionary:
@@ -402,6 +418,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	if not history.is_empty():
 		extensions["league_history"] = history.duplicate(true)
 		extensions.erase("league_reward")
+		extensions.erase("league_progress")
 	if not league.is_empty():
 		extensions["league"] = league.duplicate(true)
 	if extensions.get("currency", {}).is_empty():
@@ -431,12 +448,12 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		var upgrade_receipt: Dictionary = equipment.get("upgrade_operations", {}).get(upgrade_id, {})
 		if upgrade_receipt.get("success", false) and int(upgrade_receipt.get("target", 0)) == 15:
 			Missions.advance(mission_state, "max_item")
-	if not league.is_empty():
+	if not league.is_empty() and league["schedule"].size() == league["results"].size() and not extensions.has("league_reward"):
 		var completed_season := Season.new()
 		if not completed_season.restore(league):
 			return _fail("Invalid season reward source.")
 		var receipt := SeasonReward.receipt(completed_season, club.club_id)
-		if not receipt.is_empty() and not extensions.has("league_reward"):
+		if not receipt.is_empty():
 			if not Economy.post(wallet, int(receipt["gold"]), "season", receipt["season_id"]):
 				return _fail("Season GOLD could not be saved.")
 			extensions["league_reward"] = receipt
@@ -460,6 +477,7 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 	# League results and their payouts share the primary save replacement.
 	var match_packets := _pending.duplicate()
 	match_packets.merge(league_matches)
+	var league_progress: Dictionary = extensions.get("league_progress", {"match_gold": 0, "xp": 0, "level_ups": 0})
 	for id in match_packets:
 		if stats["applied_ids"].has(id):
 			continue
@@ -474,6 +492,12 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		if not Economy.post(wallet, gold_award, "match", id):
 			return _fail("Match GOLD could not be saved.")
 		awards[id] = {"players": match_rewards, "gold": gold_award}
+		if league_matches.has(id):
+			league_progress["match_gold"] += gold_award
+			for award in match_rewards:
+				league_progress["xp"] += award["xp"]
+				league_progress["level_ups"] += award["level"] - award["old_level"]
+			extensions["league_progress"] = league_progress
 		EquipmentDrop.match_drop(extensions, id, result["result"])
 		stats["applied_ids"][id] = true
 		stats["completed"] += 1

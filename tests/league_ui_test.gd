@@ -34,6 +34,7 @@ func _run() -> void:
 	_check(screen.get_node("%NextSeason").visible and screen.get_node("%Body").get_node_or_null("SeasonResult") != null,
 		"Finished season did not offer the next season")
 	await _test_next_season(screen)
+	await _test_series(screen)
 	_main.queue_free()
 	await process_frame
 	if _failures == 0:
@@ -184,6 +185,13 @@ func _test_layouts(screen: Control) -> void:
 		for target in [screen._back, screen._next, screen._day, screen._auto, screen._ranges.item(3), screen._speed.item(1)]:
 			_check(visible.encloses(target.get_global_rect()) and target.size.y >= 56.0,
 				"%s clipped or small at %s" % [target.name, resolution])
+		screen._scope.item(1).pressed.emit()
+		await _frames(2)
+		var series_button: Button = screen._series_ranges.item(2)
+		_check(series_button.is_visible_in_tree() and visible.encloses(series_button.get_global_rect())
+			and series_button.size.y >= 56.0, "Unlimited range clipped or small at %s" % resolution)
+		screen._scope.item(0).pressed.emit()
+		await _frames(2)
 		var scroll: Rect2 = screen.get_node("%BodyScroll").get_global_rect()
 		var rows := _standing_rows(screen)
 		_check(rows.size() == 6 and scroll.encloses(rows[5].get_global_rect().grow(-1)),
@@ -236,6 +244,60 @@ func _test_next_season(screen: Control) -> void:
 		"Season card did not move to season 2")
 	_check(store.league_history().size() == 1 and screen.get_node("%ManualRow").visible and not screen.get_node("%NextSeason").visible,
 		"Next season controls")
+
+
+func _test_series(screen: Control) -> void:
+	var store = _main._store
+	screen._scope.item(1).pressed.emit()
+	screen._series_ranges.item(0).pressed.emit()
+	screen._speed.select(1)
+	screen._auto.pressed.emit()
+	_check(screen.get_node("%AutoCount").text == "0 / 5 시즌" and not screen._ranges.visible,
+		"Series selection did not start in the original progress panel")
+	var rollover_frames := 0
+	while store.league_history().size() == 1 and screen._busy and rollover_frames < 60000:
+		await process_frame
+		rollover_frames += 1
+	_check(screen.get_node("%SeasonLine").text.begins_with("시즌 3 ·"),
+		"Fast rollover did not update the season card")
+	await _idle(screen)
+	_check(screen._season.is_complete() and screen.get_node("%Ceremony").visible and store.league_history().size() == 5,
+		"Series did not settle seasons 2 through 6 and show the final ceremony")
+	screen.close_ceremony()
+	screen._tabs.item(4).pressed.emit()
+	var history := screen.get_node("%Body")
+	_check(history.get_child_count() == 7 and history.get_child(1).get_child(0).get_child(0).text.begins_with("시즌 6"),
+		"History should show the current receipt and five archived seasons with the newest first")
+	var gold_before: int = store.gold()
+	screen._series_ranges.item(2).pressed.emit()
+	screen._auto.pressed.emit()
+	_check(screen.get_node("%AutoCount").text == "0 / ∞ 시즌", "Unlimited count not shown")
+	var waited := 0
+	while screen._session.active_fixture.is_empty() and screen._busy and waited < 4000:
+		await process_frame
+		waited += 1
+	var active: String = screen._session.active_fixture.get("id", "")
+	screen._stop.pressed.emit()
+	await _idle(screen)
+	var saved: Dictionary = store.league_snapshot()
+	_check(saved["season_id"].contains(":season-7") and saved["results"].size() == 1
+		and saved["results"].has(active) and store.league_history().size() == 6 and store.gold() >= gold_before,
+		"Unlimited play did not roll forward and stop at the active fixture")
+	var directory: String = _main.save_directory
+	var gold: int = store.gold()
+	_main.queue_free()
+	await process_frame
+	_main = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	_main.save_directory = directory
+	root.add_child(_main)
+	await process_frame
+	screen = await _open()
+	_check(_main._store.gold() == gold and screen._season.progress()["completed"] == 1
+		and not screen.get_node("%Ceremony").visible, "Reload did not restore the saved series checkpoint")
+	screen._next.pressed.emit()
+	await _idle(screen)
+	_check(screen._season.progress()["completed"] == 2 and _main._store.league_history().size() == 6,
+		"Reopened game could not continue without duplicating the archive")
 
 
 ## Rows, season card and stat tiles show the saved season's standings.

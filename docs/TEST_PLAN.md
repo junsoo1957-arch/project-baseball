@@ -525,3 +525,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 같은 스크립트 `--mode=ceremony`(변경 후) | PASS · 프로필 복사본으로 시즌을 끝까지 돌려 우승 시즌 1개·비우승 시즌 1개를 찾고 원본으로 화면에서 진행해 우승·3위 연출 6장. 비교 이미지는 `docs/pb-claude-004/` |
 | 같은 스크립트 `--mode=video`, `--fixed-fps 30 --write-movie`(임시 `override.cfg`로 창 720×1280, 우승 시즌) | PASS · 변경 전 50.0초, 변경 후 51.2초 영상(다음 경기 → 일반 5라운드 → 일정 탭 → 고속 시즌 끝까지 → 종료 연출 → 다음 시즌). `override.cfg`는 기록 후 삭제 |
 | Android APK 빌드, 실기기 터치·진동·효과음·안전 영역·파티클 성능 | NOT RUN · 이 컨테이너에 Android SDK·서명 키·기기가 없다 |
+
+## PB-SYSTEM-003
+
+- Linux Godot 4.7.2에서 테스트와 통계 명령 51개를 검증했다. 리그 저장·재실행, 보상, 기존 자동 모드 및 신규 연속 모드를 최종 수정 후 다시 실행했다.
+- `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/league_series_test.gd -- --stress`로 기본 90경기 일정의 장기 실행을 검증한다. 별도 5·10시즌 실행과 장기 프로필의 새 프로세스 재실행을 검사했다. 실제 Android 프레임률은 NOT RUN이다.
+
+## PB-INTEGRATION-003
+
+2026-12-07 KST · Linux x86_64, Godot 4.7.2.stable.official.ed1daf0bf. 기준 `d8262b9`에 Claude `9d17955`와 Codex `868e176`을 병합했다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `godot --headless --path . --editor --import`, `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 프로젝트 파일, JSON, 리소스 가져오기, 기본 씬, 공백 검사 |
+| `tests/*_test.gd`와 `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd`의 `--check-only` 및 headless 실행 | PASS · 테스트 49개, 통계 검증 3개 |
+| 통합 `league_ui_test.gd` 재실행 | PASS · 기존 순위표와 라운드 진행, 시즌 종료 연출, 수동 다음 시즌. 5시즌 종료, 시즌 기록, 무한 진행 중단, 저장 후 메인 씬 재생성 및 다음 경기. 기존 네 해상도에서 범위 조작 영역과 순위표 확인 |
+| `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/league_series_test.gd -- --stress` | PASS · 새 테스트 프로필에서 도중 중단 1경기와 무한 진행 9,089경기, 총 101시즌·9,090경기. 저장 실패 롤백, GOLD·XP 정합성, 100개 보관 시즌과 현재 정산의 재로딩, 중복 보상 차단 확인 |
+| 별도 Godot 프로세스에서 101시즌 체크포인트 복사본 재실행 | PASS · 같은 시즌을 다시 저장하고 다음 시즌으로 넘겨도 정산 GOLD 유지. 이력 101개, 시즌 102 첫 경기 정상 저장 |
+| Android APK 설치 및 실기기 검증 | NOT RUN · 이번 작업 범위에서 보류 |
