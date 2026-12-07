@@ -5,6 +5,9 @@ extends "res://scripts/ui/runner_field.gd"
 ## appearance); the engine's numbers are never read or used.
 ## PB-ART-004-R1: the figures are 2D bone rigs (scripts/ui/characters/) in club colours on a background from
 ## data/ui/stadium_venues.json, and replay moments raise sound_event for the sound table.
+## PB-CHAR-002: with a roster (card instance id -> original player id) the batter, pitcher, catcher and runners wear
+## their players' own skins (CharacterSkins.stage_skin), heads change expression with the play, and a pitcher whose
+## skin draws a ball throws that ball. Skins for the next batter and pitcher are built ahead, one per frame.
 
 signal sound_event(name: String)
 
@@ -12,6 +15,7 @@ const Palette := preload("res://scripts/ui/match/team_palette.gd")
 const Venue := preload("res://scripts/ui/match/stadium_venue.gd")
 const Rig := preload("res://scripts/ui/characters/ball_player_rig.gd")
 const Library := preload("res://scripts/ui/characters/rig_library.gd")
+const Skins := preload("res://scripts/ui/characters/character_skins.gd")
 const UMPIRE_KIT := {"main": Color("#22324a"), "accent": Color("#8aa0bd"), "pants": Color("#58667a"),
 	"dark": Color("#111a28"), "light": Color("#8aa0bd")}
 ## Replay timeline as shares of the motion time.
@@ -41,6 +45,11 @@ var _fired: Dictionary = {}
 var _feet: Array = []
 var _release_point := Vector2.ZERO
 var _throw_point := Vector2.ZERO
+## {"away"|"home": {"players": {card_id: player_id}, "positions": {position: card_id}}} from MatchDirector.roster().
+var _roster: Dictionary = {}
+var _at_bat := ""
+var _pitching := ""
+var _warm: Array = []
 
 
 func _ready() -> void:
@@ -92,6 +101,37 @@ func set_kits(value: Dictionary) -> void:
 	kits = value
 	_dressed = ""
 	_refresh_stage()
+
+
+## Who plays for each side, so figures can wear their players' skins. An empty roster keeps role skins.
+func set_roster(roster: Dictionary) -> void:
+	_roster = roster
+	_refresh_stage()
+
+
+## The batter now up and the pitcher on the mound (card instance ids); their sheets (the batter's as a runner too)
+## are prepared ahead, one per frame.
+func set_matchup(batter_id: String, pitcher_id: String) -> void:
+	if batter_id == _at_bat and pitcher_id == _pitching:
+		return
+	_at_bat = batter_id
+	_pitching = pitcher_id
+	for pair in [[batter_id, "batter"], [batter_id, "runner"], [pitcher_id, "pitcher"]]:
+		var role: String = pair[1]
+		var skin := Skins.stage_skin(_player_of(pair[0]), role)
+		_warm.append([skin, Library.spec()["roles"][role]["view"], role])
+
+
+func _player_of(card_id: String) -> String:
+	for side in _roster:
+		var players: Dictionary = _roster[side].get("players", {})
+		if players.has(card_id):
+			return players[card_id]
+	return ""
+
+
+func _wear(rig: Node2D, card_id: String) -> void:
+	rig.set_skin(Skins.stage_skin(_player_of(card_id), rig.role))
 
 
 func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels: Dictionary,
@@ -157,6 +197,12 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_clock += delta
+	if not _warm.is_empty():
+		# One step per frame: decode a sheet's files, then build it on the next frame.
+		var next: Array = _warm.front()
+		if not Skins.fetch(next[0], next[1], "stage", next[2]):
+			_warm.pop_front()
+			Skins.warm(next[0], next[1], "stage", next[2])
 	if is_replaying() or not _motion.is_empty() or not _reaction.is_empty():
 		_seconds += delta
 		_fire_sounds()
@@ -210,6 +256,7 @@ func _update_cast() -> void:
 	var field := _image_rect()
 	var progress := _progress()
 	_dress()
+	_cast_skins()
 	_feet.clear()
 	_place_fielders(field, progress)
 	_place_batter(field, progress)
@@ -230,6 +277,18 @@ func _dress() -> void:
 		if key == "umpire":
 			continue
 		_actors[key].set_kit(offense if key == "batter" or key.begins_with("runner") else defense)
+
+
+## Batter, pitcher and catcher in their players' skins; fielders keep the role skin unless the policy says otherwise.
+func _cast_skins() -> void:
+	var half: int = _event.get("half", batting_half) if is_replaying() else batting_half
+	var defense: Dictionary = _roster.get("home" if half == 0 else "away", {}).get("positions", {})
+	for position in _fielders:
+		var card: String = defense.get(position, "")
+		if position == "P":
+			card = _event.get("pitcher_id", card) if is_replaying() else (_pitching if not _pitching.is_empty() else card)
+		_wear(_actors[position], card)
+	_wear(_actors["batter"], _event.get("batter_id", "") if is_replaying() else _at_bat)
 
 
 ## Places a character on an anchor at its role's height. Returns the foot point.
@@ -255,10 +314,12 @@ func _place_fielders(field: Rect2, progress: float) -> void:
 			_put(rig, field, anchor, "pitcher")
 			if replaying and _seconds < _moment(RELEASE) + 0.8:
 				rig.pose("pitch", Library.event_time("front/pitch", "release") + _seconds - _moment(RELEASE))
+				rig.set_expression("focus")
 				if progress < RELEASE:
 					_release_point = rig.bone_point("hand_r")
 			else:
 				rig.pose("set", _clock)
+				rig.set_expression(_pitcher_mood(outcome) if replaying else "")
 			continue
 		if position == "C":
 			_put(rig, field, anchor, "catcher")
@@ -270,6 +331,7 @@ func _place_fielders(field: Rect2, progress: float) -> void:
 		if position != chaser or progress <= CONTACT:
 			_put(rig, field, anchor, "fielder")
 			rig.pose("ready", _clock + idle_offset)
+			rig.set_expression("")
 			continue
 		# The fielder who plays the ball runs to it, catches or picks it up, then throws.
 		var reach := 1.0 if outcome == "out" else 0.82
@@ -277,6 +339,7 @@ func _place_fielders(field: Rect2, progress: float) -> void:
 		_put(rig, field, spot, "fielder")
 		var catch_at := _moment(LANDING) - Library.event_time("front/catch", "catch")
 		var throw_at := _moment(THROW) - Library.event_time("front/throw", "release")
+		rig.set_expression("joy" if outcome == "out" and _seconds >= catch_at else "focus")
 		if _seconds < catch_at:
 			rig.pose("run", _clock)
 		elif _seconds < throw_at or not _throws():
@@ -285,6 +348,15 @@ func _place_fielders(field: Rect2, progress: float) -> void:
 			rig.pose("throw", _seconds - throw_at)
 			if progress < THROW:
 				_throw_point = rig.bone_point("hand_r")
+
+
+## The pitcher's face once the ball is in play: pleased by outs, rattled by extra-base hits and home runs.
+func _pitcher_mood(outcome: String) -> String:
+	if outcome in ["strikeout", "out"]:
+		return "joy"
+	if outcome in ["double", "triple", "home_run"]:
+		return "upset"
+	return ""
 
 
 func _throws() -> bool:
@@ -306,10 +378,15 @@ func _place_batter(field: Rect2, progress: float) -> void:
 	_put(rig, field, _venue["batter_box"], "batter")
 	if not is_replaying():
 		rig.pose("stance", _clock)
+		rig.set_expression("")
 		return
 	var outcome: String = _event["outcome"]
 	var contact := _moment(CONTACT)
 	var swing_from := contact - Library.event_time("back/swing", "contact")
+	if _seconds < contact:
+		rig.set_expression("focus")
+	else:
+		rig.set_expression("upset" if outcome in ["strikeout", "out"] else ("joy" if outcome != "walk" else ""))
 	if _swings() and _seconds >= swing_from:
 		if outcome in ["strikeout", "out"] and _seconds > contact + 0.45:
 			rig.pose("slump", _seconds - contact - 0.45)
@@ -343,6 +420,8 @@ func _place_runners(field: Rect2, progress: float) -> void:
 			var left := path[index + 1].x < path[index].x
 			var rig: Node2D = _actors["runner%d" % used]
 			used += 1
+			_wear(rig, route["id"])
+			rig.set_expression("joy" if _event.get("outcome", "") == "home_run" else "focus")
 			_put(rig, field, anchor, "runner", -1.0 if left else 1.0)
 			rig.set_meta(&"label", _labels.get(route["id"], ""))
 			rig.pose("run" if trip > 0.0 and trip < 1.0 else "lead", _clock * (1.0 if trip < 1.0 else 0.5))
@@ -353,6 +432,8 @@ func _place_runners(field: Rect2, progress: float) -> void:
 			continue
 		var rig: Node2D = _actors["runner%d" % used]
 		used += 1
+		_wear(rig, runner)
+		rig.set_expression("")
 		# Leading off toward the next base: first and second face right-to-left on screen, third faces home.
 		_put(rig, field, _base_points[index], "runner", -1.0 if index < 2 else 1.0)
 		rig.set_meta(&"label", _labels.get(runner, ""))
@@ -521,6 +602,16 @@ func _swing_flash(batter: Node2D, q: float, radius: float) -> void:
 
 
 func _ball(at: Vector2, radius: float) -> void:
+	var art: Dictionary = _actors["P"].ball_art() if _actors.has("P") else {}
+	if not art.is_empty():
+		# A character's own ball (dice, a dumpling...): drawn a little larger and tumbling along its path.
+		var region: Rect2 = art["region"]
+		var side := radius * 2.8
+		var extent := region.size * (side / maxf(region.size.x, region.size.y))
+		_fx.draw_set_transform(at, _seconds * 9.0, Vector2.ONE)
+		_fx.draw_texture_rect_region(art["texture"], Rect2(-extent * 0.5, extent), region)
+		_fx.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	_fx.draw_circle(at, radius + 1.5, INK, true, -1, true)
 	_fx.draw_circle(at, radius, Color("#fff8e6"), true, -1, true)
 	_fx.draw_arc(at, radius * 0.62, -0.9, 0.9, 6, Color("#d0464f"), 1.0, true)

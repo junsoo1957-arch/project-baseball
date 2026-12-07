@@ -107,6 +107,8 @@ assets/characters/rig/temp_sd/           임시 부품(front/back/side, 각 15�
 
 아래가 먼저(뒤), 오른쪽 끝이 맨 앞이다. 원화는 이 겹침을 전제로 그린다.
 
+> PB-CHAR-002에서 장식·소품 층(`back_deco`, `front_deco`, `tail`, `head_deco`, `prop_r`, `prop_l`)을 더했다. 현재 순서는 `docs/PB-CHAR-002_CHARACTER_SKINS.md` §3.3을 따른다. 아래 R1 부품끼리의 순서는 같다.
+
 - **front**: 오른다리(위→아래→발) · 왼다리 · 골반 · 몸통 · 배트 · 오른팔(위→아래) · 왼팔 · 글러브 · 머리 · 모자
 - **back**: 오른다리 · 왼다리 · 골반 · 몸통 · 오른팔 · 왼팔 · 글러브 · 머리 · 헬멧 · 배트
 - **side**: 뒤팔(왼) · 글러브 · 뒤다리(왼) · 앞다리(오른) · 골반 · 몸통 · 머리 · 헬멧 · 배트 · 앞팔(오른)
@@ -148,6 +150,8 @@ assets/characters/rig/temp_sd/           임시 부품(front/back/side, 각 15�
 - `players`는 **선수 원본 ID**를 쓴다. 카드 인스턴스 ID는 쓰지 않는다. 같은 선수의 카드 여러 장이 같은 외형을 쓴다.
 - 피벗이 표와 다를 때는 스킨 폴더에 `skin.json`을 둔다: `{"pivots": {"front/head": [140, 258]}}`. 값은 **그 PNG의 픽셀 좌표**다(rig px × scale이 아님). 캔버스보다 큰 이미지(큰 귀·갈기·꼬리 등)도 이 값으로 관절 위치를 맞춘다. (PB-CHAR-001에서 정정)
 - 기기에서 바로 미리 보려면 `root`를 `user://` 폴더로 지정해도 된다. 이때는 가져오기 없이 PNG를 직접 읽는다.
+
+> PB-CHAR-002: 스킨 상속(`base`), 중계·근접 해상도(`stage_scale`, `stage` 폴더), `skin.json`의 `tips`·`show`, 표정 머리와 장식 층은 `docs/PB-CHAR-002_CHARACTER_SKINS.md` §3을 따른다. `base`를 쓰면 기본 스킨을 바꾸지 않고도 새 공통 세트에서 부품을 물려받는다.
 
 검증: `godot --headless --path . --script res://tests/character_rig_test.gd`는 스킨 목록, 부품 누락, 아틀라스 겹침, 캔버스 크기(임시 스킨)를 검사한다. `tests/rig_capture.gd`로 역할×동작 시트를 다시 찍어 확인한다.
 

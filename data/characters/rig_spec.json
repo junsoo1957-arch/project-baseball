@@ -21,8 +21,9 @@
       },
       "bend": {"arm_r": -1, "arm_l": 1, "leg_r": -1, "leg_l": 1},
       "mirror_left": true,
-      "order": ["leg_upper_r", "leg_lower_r", "foot_r", "leg_upper_l", "leg_lower_l", "foot_l", "pelvis", "torso",
-        "bat", "arm_upper_r", "arm_lower_r", "arm_upper_l", "arm_lower_l", "glove", "head", "headwear"]
+      "order": ["back_deco", "tail", "leg_upper_r", "leg_lower_r", "foot_r", "leg_upper_l", "leg_lower_l", "foot_l",
+        "pelvis", "torso", "front_deco", "bat", "arm_upper_r", "arm_lower_r", "prop_r", "arm_upper_l", "arm_lower_l",
+        "glove", "prop_l", "head", "headwear", "head_deco"]
     },
     "back": {
       "_facing": "Faces away from the camera, toward the pitcher. The character's right side is on the screen's right.",
@@ -35,8 +36,9 @@
       },
       "bend": {"arm_r": 1, "arm_l": -1, "leg_r": 1, "leg_l": -1},
       "mirror_left": true,
-      "order": ["leg_upper_r", "leg_lower_r", "foot_r", "leg_upper_l", "leg_lower_l", "foot_l", "pelvis", "torso",
-        "arm_upper_r", "arm_lower_r", "arm_upper_l", "arm_lower_l", "glove", "head", "headwear", "bat"]
+      "order": ["front_deco", "leg_upper_r", "leg_lower_r", "foot_r", "leg_upper_l", "leg_lower_l", "foot_l", "pelvis",
+        "tail", "torso", "back_deco", "arm_upper_r", "arm_lower_r", "prop_r", "arm_upper_l", "arm_lower_l", "glove",
+        "prop_l", "head", "headwear", "head_deco", "bat"]
     },
     "side": {
       "_facing": "Profile facing screen right. The right limbs are the near limbs. Flip the node to face left.",
@@ -49,14 +51,16 @@
       },
       "bend": {"arm_r": -1, "arm_l": -1, "leg_r": 1, "leg_l": 1},
       "mirror_left": false,
-      "far": ["arm_upper_l", "arm_lower_l", "leg_upper_l", "leg_lower_l", "foot_l", "glove"],
-      "order": ["arm_upper_l", "arm_lower_l", "glove", "leg_upper_l", "leg_lower_l", "foot_l", "leg_upper_r",
-        "leg_lower_r", "foot_r", "pelvis", "torso", "head", "headwear", "bat", "arm_upper_r", "arm_lower_r"]
+      "far": ["arm_upper_l", "arm_lower_l", "leg_upper_l", "leg_lower_l", "foot_l", "glove", "prop_l"],
+      "order": ["back_deco", "tail", "arm_upper_l", "arm_lower_l", "glove", "prop_l", "leg_upper_l", "leg_lower_l",
+        "foot_l", "leg_upper_r", "leg_lower_r", "foot_r", "pelvis", "torso", "front_deco", "head", "headwear",
+        "head_deco", "bat", "arm_upper_r", "arm_lower_r", "prop_r"]
     }
   },
-  "_parts": "Canvas size and pivot in rig pixels. The pivot is the bone origin: the joint nearest the body. A missing left-limb file reuses the right one: mirrored in front and back views, as is (tinted as the far limb) in the side view.",
+  "_parts": "Canvas size and pivot in rig pixels. The pivot is the bone origin: the joint nearest the body. A missing left-limb file (a part with mirror) reuses the right one: mirrored in front and back views, as is (tinted as the far limb) in the side view. PB-CHAR-002: optional parts may be absent from every skin and are then not drawn: decorations behind and in front of the body (back_deco, front_deco, tail, head_deco), held props (prop_r, prop_l) and the thrown ball, which the stage draws instead of the plain ball (detached: not on the rig). head expressions are optional head_<name> files that the stage swaps in.",
   "parts": {
-    "head": {"bone": "head", "canvas": [280, 280], "pivot": [140, 262], "joint": "neck"},
+    "head": {"bone": "head", "canvas": [280, 280], "pivot": [140, 262], "joint": "neck",
+      "expressions": ["focus", "joy", "upset"]},
     "headwear": {"bone": "head", "canvas": [280, 280], "pivot": [140, 262], "joint": "neck",
       "variants": ["cap", "helmet", "catcher_helmet"]},
     "torso": {"bone": "spine", "canvas": [160, 140], "pivot": [80, 124], "joint": "waist",
@@ -75,7 +79,14 @@
     "foot_r": {"bone": "foot_r", "canvas": [90, 40], "pivot": [45, 12], "joint": "ankle"},
     "foot_l": {"bone": "foot_l", "canvas": [90, 40], "pivot": [45, 12], "joint": "ankle", "mirror": "foot_r"},
     "glove": {"bone": "hand_l", "canvas": [76, 76], "pivot": [38, 38], "joint": "palm"},
-    "bat": {"bone": "hand_r", "canvas": [36, 250], "pivot": [18, 212], "joint": "grip", "tip": [18, 14]}
+    "bat": {"bone": "hand_r", "canvas": [36, 250], "pivot": [18, 212], "joint": "grip", "tip": [18, 14]},
+    "back_deco": {"bone": "spine", "canvas": [240, 290], "pivot": [120, 110], "joint": "waist", "optional": true},
+    "front_deco": {"bone": "spine", "canvas": [200, 260], "pivot": [100, 130], "joint": "waist", "optional": true},
+    "tail": {"bone": "pelvis", "canvas": [240, 200], "pivot": [120, 60], "joint": "belt", "optional": true},
+    "head_deco": {"bone": "head", "canvas": [360, 400], "pivot": [180, 380], "joint": "neck", "optional": true},
+    "prop_r": {"bone": "hand_r", "canvas": [120, 120], "pivot": [60, 60], "joint": "palm", "optional": true},
+    "prop_l": {"bone": "hand_l", "canvas": [120, 120], "pivot": [60, 60], "joint": "palm", "optional": true},
+    "ball": {"bone": "hand_r", "canvas": [40, 40], "pivot": [20, 20], "joint": "centre", "optional": true, "detached": true}
   },
   "_side_pivots": "Side-view canvases whose pivot differs from the front and back template.",
   "side_parts": {

@@ -88,14 +88,39 @@ static func clip_length(name: String) -> float:
 	return float(clip(name).get("length", 0.0))
 
 
-## The art file names a view needs, paired with their part slot. Variants share the slot's template.
+## The art file names a view may use, paired with their part slot. Variants share the slot's template.
+## PB-CHAR-002: head expressions (head_<name>) and optional parts are listed too; see is_optional().
 static func art_names() -> Dictionary:
 	var names := {}
 	for slot in spec()["parts"]:
 		var part: Dictionary = spec()["parts"][slot]
 		for name in part.get("variants", [slot]):
 			names[name] = slot
+		for expression in part.get("expressions", []):
+			names[slot + "_" + expression] = slot
 	return names
+
+
+## Art every skin chain must provide: the required parts and their variants, without expressions.
+static func required_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	for name in art_names():
+		if not is_optional(name):
+			names.append(name)
+	return names
+
+
+## True for optional parts (decorations, held props, ball) and expression heads: a skin may leave them out.
+static func is_optional(name: String) -> bool:
+	var slot: String = art_names().get(name, "")
+	if slot.is_empty():
+		return true
+	var part: Dictionary = spec()["parts"][slot]
+	return part.get("optional", false) or name != slot and not name in part.get("variants", [])
+
+
+static func expressions() -> PackedStringArray:
+	return PackedStringArray(spec()["parts"]["head"].get("expressions", []))
 
 
 static func template(view: String, slot: String) -> Dictionary:
@@ -129,6 +154,11 @@ static func validate(spec_data: Dictionary, clip_data: Dictionary) -> PackedStri
 		for key in ["canvas", "pivot"]:
 			if not part.get(key) is Array or part[key].size() != 2:
 				errors.append("part %s needs %s [x, y]" % [slot, key])
+		if part.get("detached", false) and not part.get("optional", false):
+			errors.append("detached part %s must be optional" % slot)
+		for expression in part.get("expressions", []):
+			if not expression is String or not expression.is_valid_identifier():
+				errors.append("part %s expression %s must be a lower-case name" % [slot, expression])
 	for view in spec_data.get("views", {}):
 		var data: Dictionary = spec_data["views"][view]
 		for bone in bones:
@@ -137,6 +167,8 @@ static func validate(spec_data: Dictionary, clip_data: Dictionary) -> PackedStri
 		for slot in data.get("order", []):
 			if not parts.has(slot):
 				errors.append("%s order names unknown part %s" % [view, slot])
+			elif parts[slot].get("detached", false):
+				errors.append("%s order draws detached part %s" % [view, slot])
 		for limb in LIMBS:
 			if absf(float(data.get("bend", {}).get(limb, 0))) != 1.0:
 				errors.append("%s bend %s must be 1 or -1" % [view, limb])

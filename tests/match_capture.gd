@@ -5,6 +5,7 @@ extends SceneTree
 ##   --capture-dir=/abs/dir [--prefix=before] [--seed=11]
 ## Clip: add --write-movie out.avi and --fixed-fps 30, then pass -- --clip=40 [--speed=1] [--seed=11]
 
+const Skins := preload("res://scripts/ui/characters/character_skins.gd")
 const WINDOWS := {
 	"720x1280": Vector2i(720, 1280),
 	"360x800": Vector2i(360, 800),
@@ -34,6 +35,9 @@ func _run() -> void:
 			_speed = int(argument.trim_prefix("--speed="))
 		if argument.begins_with("--seed="):
 			_seed = int(argument.trim_prefix("--seed="))
+		if argument == "--demo-skins":
+			# PB-CHAR-002: per-player demo skins (cellist, dice pitcher, chef, fox) for the test club.
+			Skins.register(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/character_demo/skins.json")))
 		for key in ["capture-dir", "prefix"]:
 			if argument.begins_with("--%s=" % key):
 				set("_" + key.replace("-", "_"), argument.trim_prefix("--%s=" % key))

@@ -1,0 +1,42 @@
+{
+  "skins": {
+    "demo_cellist": {
+      "root": "res://tests/fixtures/character_demo/cellist",
+      "scale": 1.0,
+      "base": "temp_sd",
+      "final": false,
+      "label": "Demo cellist batter (cello bat, tails, bow tie, notes)"
+    },
+    "demo_dice": {
+      "root": "res://tests/fixtures/character_demo/dice",
+      "scale": 1.0,
+      "base": "temp_sd",
+      "final": false,
+      "label": "Demo dice pitcher (die ball, held die in the set only, dotted glove, die crown)"
+    },
+    "demo_chef": {
+      "root": "res://tests/fixtures/character_demo/chef",
+      "scale": 1.0,
+      "base": "temp_sd",
+      "final": false,
+      "label": "Demo chef batter (frying-pan bat, toque, apron, explicit stage folder)",
+      "stage": {
+        "root": "res://tests/fixtures/character_demo/chef/stage",
+        "scale": 0.5
+      }
+    },
+    "demo_fox": {
+      "root": "res://tests/fixtures/character_demo/fox",
+      "scale": 1.0,
+      "base": "temp_sd",
+      "final": false,
+      "label": "Demo fox prankster (ears, tail)"
+    }
+  },
+  "players": {
+    "test-rook": "demo_cellist",
+    "test-flint-02": "demo_dice",
+    "test-dune": "demo_chef",
+    "test-cinder-01": "demo_fox"
+  }
+}

@@ -1,5 +1,16 @@
 # 변경 이력
 
+## PB-CHAR-002 · 2026-12-07
+
+- 중계 무대 인물이 역할별 외형 대신 **선수 원본 ID별 외형**을 입는다. `MatchDirector.roster(game)`이 카드 인스턴스 ID를 선수 원본 ID와 수비 위치에 연결하고, `BroadcastField.set_roster()`·`set_matchup()`이 타자·투수·포수·주자에게 그 선수의 스킨을 입힌다. 직접 타격 포수도 수비 팀 포수의 스킨을 근접 해상도로 입는다. 수비수는 기본 정책상 역할 스킨을 쓴다(`character_skins.json`의 `stage.individual`).
+- 리그 규격에 선택 층을 더했다. 앞뒤 장식 `back_deco`·`front_deco`, 꼬리 `tail`, 머리 장식 `head_deco`, 손 소품 `prop_r`·`prop_l`, 던지는 공 그림 `ball`이다. 표정 머리 `head_focus`·`head_joy`·`head_upset`도 더했다. 무대가 투구·타격·결과에 맞게 표정을 바꾼다. 배트·글러브·모자 교체와 크기가 다른 소품은 `skin.json`의 피벗·끝점으로 맞추고, `show` 규칙으로 특정 동작에서만 소품을 보인다.
+- 스킨 상속(`base`)과 해상도 등급을 추가했다. 중계용 `stage`는 기본 0.5배이거나 미리 만든 폴더(`tools/make_stage_skin.py`)를 쓰고, 근접용 `close`는 스킨 해상도를 쓴다. 상속한 저해상도 부품은 확대하지 않는다.
+- 시트 캐시를 바꿨다. 역할 부품만 담고 여백을 잘라 낸다. 마스크는 RGB8로 저장한다. 참조 수로 공유하고, 미사용 시트는 LRU와 메모리 예산으로 정리한다. 다음 타자·투수 시트는 미리 만든다. 시트 빌드 시간은 개선 전의 절반 이하다. `set_skin()`은 뼈대를 다시 만들지 않고 아틀라스만 바꾼다(약 0.15ms).
+- 비정형 소품 검증용 데모 스킨 4종(첼리스트 타자, 주사위 투수, 요리사 타자, 여우 장난꾸러기)과 생성기 `tools/build_demo_skins.py`를 추가했다. 데모 스킨은 테스트 자료(`tests/fixtures/character_demo/`)로 APK에서 제외된다. 임시 SD 세트에 표정 머리 12장을 추가했고 기존 부품 90장은 바뀌지 않았다.
+- **R1 버그 수정**: `export_presets.cfg`의 `include_filter`에 `data/characters/*.json`, `data/audio/*.json`, `assets/characters/rig/*.json`을 추가했다. 이전에는 R1의 리그·스킨·사운드 JSON이 Android 내보내기에서 빠질 수 있었다.
+- 공유 파일 `scripts/ui/play_match_screen.gd`에 두 줄(명단·타석 전달)을 추가했다. 엔진, 능력치, 확률, 보상, 저장, 선수 ID·이름은 변경하지 않았다. 같은 시드 결과와 1·2·4배속 경기 시간은 R1과 같다.
+- 신규 테스트 `tests/character_skin_test.gd`, 캡처 도구 `tests/skin_capture.gd`, `tests/match_capture.gd --demo-skins`, 문서 `docs/PB-CHAR-002_CHARACTER_SKINS.md`(에셋 적용 규격·캐릭터 추가 절차·성능·인수인계)와 캡처 `docs/pb-char-002/`를 추가했다.
+
 ## PB-CHAR-001 · 2026-12-07
 
 - 캐릭터 아트 디렉션 재정의 문서 `docs/PB-CHAR-001_CHARACTER_DIRECTION.md`를 추가했다. 방향은 "야구선수"에서 "야구를 하는 수집 캐릭터"로 바꾼다. 내용은 다음과 같다.

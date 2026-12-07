@@ -167,8 +167,29 @@ func direct_info(game: Object, catalog: Object) -> Dictionary:
 	var state: Dictionary = game.state()
 	var info := describe(game, catalog, {"half": state.get("half", 0), "batter_id": state.get("batter_id", ""),
 		"inning": state.get("inning", 1)})
-	info["defense"] = kits.get("away" if state.get("half", 0) == BOTTOM else "home", {})
+	info["defense"] = kits.get("away" if state.get("half", 0) == BOTTOM else "home", {}).duplicate()
+	# PB-CHAR-002: the fielding club's catcher, so the close-up catcher wears that player's skin.
+	var fielding: Dictionary = roster(game).get("away" if state.get("half", 0) == BOTTOM else "home", {})
+	info["defense"]["catcher_player_id"] = fielding.get("players", {}).get(fielding.get("positions", {}).get("C", ""), "")
 	return info
+
+
+## PB-CHAR-002: who plays for each side, for figures that wear their players' own skins.
+## {"away"|"home": {"players": {card_instance_id: player_id}, "positions": {"P"|"C"|"1B"...: card_instance_id}}}.
+func roster(game: Object) -> Dictionary:
+	var result := {}
+	for side in [0, 1]:
+		var team: Dictionary = game.team_state(side)
+		var players := {}
+		var positions := {}
+		var participants: Dictionary = team.get("participants", {})
+		for card_id in participants:
+			players[card_id] = participants[card_id].get("player_id", "")
+			var position: String = "P" if card_id == team.get("pitcher_id", "") else participants[card_id].get("position", "")
+			if not position.is_empty():
+				positions[position] = card_id
+		result["home" if side == BOTTOM else "away"] = {"players": players, "positions": positions}
+	return result
 
 
 func reset() -> void:

@@ -104,7 +104,9 @@ func _test_art() -> void:
 	for view in Library.spec()["views"]:
 		var sheet := Skins.sheet("temp_sd", view)
 		_check(sheet["missing"].is_empty(), "%s is missing parts %s" % [view, sheet["missing"]])
-		_check(sheet["regions"].size() == Library.art_names().size(), "%s atlas lost parts" % view)
+		_check(sheet["regions"].size() == Skins.needed("temp_sd", view).size(), "%s atlas lost parts" % view)
+		for name in Library.required_names():
+			_check(sheet["regions"].has(name), "%s atlas has no %s" % [view, name])
 		var rects: Array = sheet["regions"].values()
 		for index in rects.size():
 			var rect: Rect2 = rects[index]
@@ -112,7 +114,7 @@ func _test_art() -> void:
 			for other in range(index + 1, rects.size()):
 				_check(not rect.intersects(rects[other]), "%s atlas parts overlap" % view)
 		_check(sheet["size"].x <= 1024 and sheet["size"].y <= 1024, "%s atlas larger than 1024" % view)
-		for name in Library.art_names():
+		for name in Library.required_names():
 			var path := "res://assets/characters/rig/temp_sd/%s/%s.png" % [view, name]
 			if not ResourceLoader.exists(path):
 				_check(name.contains("_l"), "%s/%s has no file and no mirror" % [view, name])
@@ -131,25 +133,26 @@ func _test_swap() -> void:
 	var head := Image.create_empty(280, 280, false, Image.FORMAT_RGBA8)
 	head.fill(Color(0.2, 0.6, 0.9, 1.0))
 	head.save_png(folder.path_join("front/head.png"))
-	var manifest := Skins.manifest()
-	manifest["skins"]["test_swap"] = {"root": folder, "scale": 1.0, "final": false}
-	manifest["players"]["player-swap"] = "test_swap"
-	Skins._sheets.clear()
+	Skins.reset()
+	Skins.register({"skins": {"test_swap": {"root": folder, "scale": 1.0, "final": false}}, "players": {"player-swap": "test_swap"}})
 	_check(Skins.skin_for("player-swap") == "test_swap" and Skins.skin_for("someone-else") == "temp_sd", "Player skin lookup failed")
-	var sheet := Skins.sheet("test_swap", "front")
+	var sheet := Skins.sheet("test_swap", "front", "close")
 	_check(sheet["sources"]["head"].begins_with(folder.trim_prefix("res://")), "Swapped head not used: " + sheet["sources"]["head"])
 	_check(sheet["sources"]["torso"].contains("temp_sd/front/torso.png"), "Missing part did not fall back to the default skin")
-	_check(sheet["regions"]["head"].size == Vector2(280, 280) and sheet["regions"]["torso"].size == Vector2(160, 140),
-		"Fallback parts were not rescaled to the skin's scale")
+	var torso: Vector2 = sheet["regions"]["torso"].size
+	# PB-CHAR-002: inherited parts keep their own resolution (no upscaling); the rig scales each sprite.
+	_check(sheet["regions"]["head"].size == Vector2(280, 280) and torso.x > 60 and torso.x <= 80 and torso.y <= 70,
+		"Fallback parts were resampled instead of kept at their own resolution: %s" % torso)
+	_check(is_equal_approx(sheet["scales"]["head"], 1.0) and is_equal_approx(sheet["scales"]["torso"], 0.5),
+		"Per-part scales wrong: %s" % sheet["scales"])
+	_check(Skins.sheet("test_swap", "front")["regions"]["head"].size == Vector2(140, 140), "Stage tier is not at the stage scale")
 	_check(sheet["pivots"]["head"] == Vector2(140, 262), "Pivot does not follow the template at scale 1.0")
 	var rig := Rig.new()
 	root.add_child(rig)
-	rig.setup("fielder", "test_swap")
+	rig.setup("fielder", "test_swap", {}, "close")
 	_check(rig.skin_id == "test_swap" and rig.sprite("head").region_rect.size == Vector2(280, 280), "Rig did not take the swapped skin")
 	rig.free()
-	manifest["skins"].erase("test_swap")
-	manifest["players"].erase("player-swap")
-	Skins._sheets.clear()
+	Skins.reset()
 	DirAccess.remove_absolute(folder.path_join("front/head.png"))
 	DirAccess.remove_absolute(folder.path_join("front"))
 	DirAccess.remove_absolute(folder)

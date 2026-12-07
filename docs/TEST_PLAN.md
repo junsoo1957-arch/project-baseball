@@ -629,3 +629,26 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 실루엣 판독판 생성(임시 PIL 스크립트, 저장소 미포함) | 확인 · 12종이 64px 검은 실루엣에서 서로 구분됨을 눈으로 확인. 기획용 도형이며 디자인 시안이 아니다 |
 | `tests/*_test.gd` 회귀 | NOT RUN · 코드·데이터 변경이 없다. 직전 커밋 `86cc1f6`에서 53/53 PASS |
 | 구조 확장 ①~⑦, 이름 변경, 효과 프리셋 추가 | NOT RUN · 제안만 했고 구현하지 않았다 |
+
+## PB-CHAR-002 개성형 캐릭터 적용 시스템
+
+2026-12-07 · Linux x86_64, Godot 4.7.2, Mesa llvmpipe(소프트웨어 GL). 기준 `1048c81`. 경기 엔진, 능력치, 확률, 보상, 저장은 변경하지 않았다. 상세 내용은 `docs/PB-CHAR-002_CHARACTER_SKINS.md`에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | PASS · `TOTAL pass=54 fail=0`. 신규 `tests/character_skin_test.gd`를 포함한다 |
+| `godot --headless --path . --script res://tests/character_skin_test.gd` | PASS · 출하 목록과 R1 형식 목록 검증, 역할별 시트 부품(모자·배트·글러브, 임시 세트에 장식 없음), 같은 해상도 등급의 시트 공유, 카드 ID 비사용, 잘못된 목록 7종·리그 규격 3종 거부, 데모 스킨 상속 체인·부품 출처·`show` 규칙·`stage` 폴더·첼로/프라이팬 끝점, 등급별 배율과 상속 부품 비확대·등급 간 배트 끝·그려진 크기 일치, `set_skin`의 뼈대 유지·포즈·구단 색 유지·캐시 재사용·알 수 없는 스킨 대체, 시점별 층 순서, 여우 꼬리·귀, 주사위 소품 표시 규칙·강제 표시·공 그림, 표정 전환·대체·뒷모습, LRU 개수·참조 수·예산 정리·방금 만든 시트 보호, `MatchDirector.roster`, 무대 명단 적용·미리 준비 대기열·홈런 재생 중 타자·주자·투수 외형·표정·주사위 공, 직접 타격 포수 선수 스킨 |
+| `godot --headless --path . --script res://tests/character_rig_test.gd` | PASS · R1 검사 전체. 시트 규약 변경(선택 표정 부품, 상속 부품 비확대)에 맞춰 두 검사를 갱신했다 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 1배속 69.6초, 2배속 34.8초, 4배속 12.7초(R1과 같음). 다이제스트 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`로 R1과 같음 |
+| 임시 측정 스크립트(자동 경기 1배속, 시드 11, 60프레임 예열 후 900프레임)를 임시 스킨·데모 스킨(`Skins.register`)으로 각 3회 실행. 저장소에는 넣지 않았다 | PASS · 프레임 간격 평균 7.1~7.8ms(데모 7.1~7.4ms), p95 8.8~10.0ms(데모 8.6~9.4ms), 드로 콜 116(데모 115), 비디오 메모리 47.8MB(데모 62.9MB), 시트 5장 8.17MB(데모 12장 23.3MB). 33ms 초과 프레임 900개 중 0~1개(데모 1~2개, 최악 35~39ms, 측정 구간 안의 시트 빌드 4회) |
+| 시트 빌드 단계 측정(임시 계측 후 원복) | 확인 · 빌드 시간의 70% 이상이 아틀라스 전체 `fix_alpha_edges`였다. 부품 단위 처리, 절반 축소 박스 필터, 탐색 기억으로 중계 시트 24~33 → 12~18ms, 근접 시트 40~55 → 18~25ms |
+| `xvfb-run ... --script res://tests/rig_capture.gd` 후 R1 전달본 이미지와 픽셀 비교 | PASS · 평균 차이 0.7/255, 육안 차이 없음 |
+| `python3 tools/build_temp_rig_parts.py` 후 `git status` | PASS · 기존 PNG 90장 변경 없음, 표정 머리 12장 추가 |
+| `python3 tools/build_demo_skins.py`, `python3 tools/make_stage_skin.py tests/fixtures/character_demo/chef`, `godot --headless --path . --import` | PASS · 데모 PNG 84장, `skin.json` 5개, `skins.json` |
+| `xvfb-run ... --script res://tests/skin_capture.gd -- --capture-dir=...` | PASS · 데모 라인업, 표정, 등급 비교. `docs/pb-char-002/` |
+| `xvfb-run ... --script res://tests/match_capture.gd -- --capture-dir=... --prefix=char002 --seed=11 --demo-skins` | PASS · 자동 관전 13장, 직접 타격 6장. 여우 타자, 주사위 공, 주사위 투수, 여우·요리사 주자 확인 |
+| `godot --path . --fixed-fps 30 --write-movie ...`로 `skin_capture.gd -- --loop=20`과 `match_capture.gd -- --clip=40 --speed=1 --seed=11 --demo-skins` 녹화(임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 인코딩 | PASS · 20초, 40초. 저장소에는 넣지 않고 전달 ZIP에 포함했다 |
+| `git diff --check` | PASS |
+| 최종 원화 적용 | NOT RUN · 원화는 외부 제공 예정. 데모 스킨으로 적용 경로를 확인했다 |
+| 직접 타격 타자·투수의 선수별 외형 | NOT RUN · PB-017 스프라이트 유지(문서 §9) |
+| Android 빌드, 실기기 프레임률·메모리 | NOT RUN · 이번 범위에서 APK를 만들지 않았다. 내보내기 필터 수정은 `export_presets.cfg` 내용으로만 확인했다 |

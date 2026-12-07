@@ -1,7 +1,19 @@
 {
   "schema_version": 1,
-  "_about": "PB-ART-004-R1 character art sets. A skin is a folder of rig parts that follows data/characters/rig_spec.json. Parts missing from a skin fall back to the default skin, so final art can replace the temporary set one part at a time without code changes. players maps a player's original id (never a card instance id) to a skin; roles maps a rig role to a skin.",
+  "_about": "PB-ART-004-R1 / PB-CHAR-002 character art sets. A skin is a folder of rig parts that follows data/characters/rig_spec.json. Parts missing from a skin come from its base skins, then the default skin, so final art can replace the temporary set one part at a time without code changes. players maps a player's original id (never a card instance id) to a skin; roles maps a rig role to a skin. A skin may set base (inherit parts), stage_scale (broadcast resolution) or stage {root, scale} (a pre-made low-resolution folder). See docs/PB-CHAR-002_CHARACTER_SKINS.md.",
   "default_skin": "temp_sd",
+  "stage": {
+    "_about": "Broadcast stage policy: roles that wear the player's own skin (others wear the role skin), stage resolution for skins without stage_scale, soft texture budget for cached sheets and how many unused sheets to keep.",
+    "individual": [
+      "batter",
+      "pitcher",
+      "catcher",
+      "runner"
+    ],
+    "stage_scale": 0.5,
+    "budget_mb": 48,
+    "keep_unused": 8
+  },
   "skins": {
     "temp_sd": {
       "root": "res://assets/characters/rig/temp_sd",

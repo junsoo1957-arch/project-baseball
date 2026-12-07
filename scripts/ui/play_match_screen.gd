@@ -166,6 +166,7 @@ func _start() -> void:
 	_director.reset()
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, null,
 		AutoMatch.MODES[%Mode.selected], _intervention)
+	_view.get_node("%RunnerField").set_roster(_director.roster(_game))
 	%Body.scroll_vertical = 0
 	if not _fixed_mode.is_empty() and _game.phase == AutoMatch.Phase.READY:
 		_game.auto_play()
@@ -408,6 +409,7 @@ func _refresh_runner_field(state: Dictionary) -> void:
 	var duration := 0.0
 	if not _finishing and _game.speed < 4 and _director.is_playing() and is_visible_in_tree():
 		duration = float(_director.current().get("motion", 0.0))
+	_view.get_node("%RunnerField").set_matchup(state.get("batter_id", ""), state.get("pitcher_id", ""))
 	_view.get_node("%RunnerField").show_snapshot(state["match_id"], _game.plate_appearances, state["bases"], labels, event, duration)
 
 

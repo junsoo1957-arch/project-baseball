@@ -2,9 +2,12 @@ extends Control
 ## Catcher seen from behind for the catcher-rear live camera, kept below the strike zone and cropped by the
 ## bottom edge. PB-ART-004-R1: the PB-ART-003 drawing is replaced by the shared 2D bone rig (catcher role) in
 ## the fielding club's colours; it crouches and reaches for every pitch that is not put in play. Display only.
+## PB-CHAR-002: drawn from the close-up tier and in the fielding catcher's own skin when kit carries
+## "catcher_player_id" (MatchDirector.direct_info()).
 
 const Rig := preload("res://scripts/ui/characters/ball_player_rig.gd")
 const Library := preload("res://scripts/ui/characters/rig_library.gd")
+const Skins := preload("res://scripts/ui/characters/character_skins.gd")
 ## Rig height and foot position as shares of this control's height: only helmet and shoulders stay in frame.
 const HEIGHT := 0.34
 const FOOT := 1.17
@@ -14,6 +17,7 @@ var kit: Dictionary = {}:
 		kit = value
 		if _rig != null:
 			_rig.set_kit(value)
+			_rig.set_skin(Skins.skin_for(value.get("catcher_player_id", ""), "catcher"))
 		_arrange()
 
 var _rig: Node2D
@@ -26,7 +30,7 @@ func _ready() -> void:
 	clip_contents = true
 	_rig = Rig.new()
 	add_child(_rig)
-	_rig.setup("catcher", "", kit)
+	_rig.setup("catcher", Skins.skin_for(kit.get("catcher_player_id", ""), "catcher"), kit, "close")
 	resized.connect(_arrange)
 	_arrange()
 

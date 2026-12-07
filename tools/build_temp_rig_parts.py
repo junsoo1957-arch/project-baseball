@@ -141,7 +141,76 @@ def eyes(p, x, y, spacing):
         p.detail("ellipse", (cx + 4, y + 7, 3, 3), (120, 150, 210))
 
 
-def head(view, p):
+CHEEK = (246, 150, 128)
+MOUTH = (150, 70, 60)
+MOUTH_OPEN = (128, 44, 48)
+TONGUE = (236, 122, 122)
+SWEAT = (150, 205, 245)
+# PB-CHAR-002 temporary expression heads (head_<name>.png). The back view has no face, so only front and side.
+EXPRESSIONS = ("focus", "joy", "upset")
+
+
+def lower_half(cx, cy, rx, ry):
+    return [(cx + rx * np.cos(a), cy + ry * np.sin(a)) for a in np.linspace(0.0, np.pi, 25)]
+
+
+def face_front(p, expression):
+    if expression == "joy":
+        for cx in (100, 180):
+            p.detail("line", ((cx - 17, 182), (cx, 164), (cx + 17, 182)), EYE, width=7)
+        p.detail("line", ((84, 134), (112, 129)), INK, width=5)
+        p.detail("line", ((168, 129), (196, 134)), INK, width=5)
+        for x in (84, 196):
+            p.detail("ellipse", (x, 202, 16, 8), CHEEK)
+        p.detail("ellipse", (140, 192, 3, 3), (205, 140, 105))
+        p.detail("poly", lower_half(140, 206, 22, 20), MOUTH_OPEN)
+        p.detail("ellipse", (140, 219, 10, 5), TONGUE)
+    elif expression == "focus":
+        eyes(p, 140, 172, 40)
+        p.detail("poly", ((80, 146), (120, 146), (120, 166), (80, 156)), SKIN)
+        p.detail("poly", ((160, 146), (200, 146), (200, 156), (160, 166)), SKIN)
+        p.detail("line", ((82, 140), (116, 154)), INK, width=7)
+        p.detail("line", ((164, 154), (198, 140)), INK, width=7)
+        p.detail("ellipse", (140, 196, 3, 3), (205, 140, 105))
+        p.detail("line", ((128, 218), (152, 218)), MOUTH, width=5)
+    elif expression == "upset":
+        eyes(p, 140, 174, 40)
+        p.detail("line", ((84, 146), (114, 132)), INK, width=5)
+        p.detail("line", ((166, 132), (196, 146)), INK, width=5)
+        for x in (84, 196):
+            p.detail("ellipse", (x, 204, 12, 5), CHEEK)
+        p.detail("ellipse", (140, 196, 3, 3), (205, 140, 105))
+        p.detail("line", ((126, 224), (140, 214), (154, 224)), MOUTH, width=5)
+        p.detail("ellipse", (228, 136, 9, 12), SWEAT)
+        p.detail("poly", ((220, 132), (228, 112), (236, 132)), SWEAT)
+    else:
+        raise ValueError(expression)
+
+
+def face_side(p, expression):
+    if expression == "joy":
+        p.detail("line", ((198, 178), (210, 162), (222, 178)), EYE, width=6)
+        p.detail("line", ((196, 130), (222, 127)), INK, width=5)
+        p.detail("ellipse", (196, 202, 14, 7), CHEEK)
+        p.detail("poly", lower_half(226, 210, 12, 12), MOUTH_OPEN)
+    elif expression == "focus":
+        p.detail("ellipse", (210, 172, 10, 16), EYE)
+        p.detail("poly", ((194, 148), (228, 148), (228, 164), (194, 158)), SKIN)
+        p.detail("line", ((194, 140), (224, 152)), INK, width=7)
+        p.detail("line", ((222, 218), (238, 218)), MOUTH, width=5)
+    elif expression == "upset":
+        p.detail("ellipse", (210, 172, 11, 19), EYE)
+        p.detail("ellipse", (206, 164, 4, 5), WHITE)
+        p.detail("line", ((196, 146), (222, 134)), INK, width=5)
+        p.detail("ellipse", (196, 204, 10, 4), CHEEK)
+        p.detail("line", ((220, 222), (228, 215), (238, 222)), MOUTH, width=4)
+        p.detail("ellipse", (164, 128, 8, 11), SWEAT)
+        p.detail("poly", ((157, 124), (164, 106), (171, 124)), SWEAT)
+    else:
+        raise ValueError(expression)
+
+
+def head(view, p, expression=""):
     if view == "front":
         p.shape("rrect", (122, 205, 158, 266, 10), SKIN, shade=0.9)
         for x in (38, 242):
@@ -150,13 +219,16 @@ def head(view, p):
         p.shape("ellipse", (140, 160, 100, 92), SKIN)
         for x0 in (70, 104, 140, 176):
             p.detail("poly", ((x0, 92), (x0 + 40, 92), (x0 + 12, 128)), HAIR)
-        eyes(p, 140, 172, 40)
-        p.detail("line", ((84, 140), (112, 135)), INK, width=5)
-        p.detail("line", ((168, 135), (196, 140)), INK, width=5)
-        for x in (84, 196):
-            p.detail("ellipse", (x, 202, 13, 6), (246, 150, 128))
-        p.detail("ellipse", (140, 196, 3, 3), (205, 140, 105))
-        p.detail("line", ((128, 216), (140, 220), (152, 216)), (150, 70, 60), width=4)
+        if expression:
+            face_front(p, expression)
+        else:
+            eyes(p, 140, 172, 40)
+            p.detail("line", ((84, 140), (112, 135)), INK, width=5)
+            p.detail("line", ((168, 135), (196, 140)), INK, width=5)
+            for x in (84, 196):
+                p.detail("ellipse", (x, 202, 13, 6), (246, 150, 128))
+            p.detail("ellipse", (140, 196, 3, 3), (205, 140, 105))
+            p.detail("line", ((128, 216), (140, 220), (152, 216)), (150, 70, 60), width=4)
     elif view == "back":
         p.shape("rrect", (122, 205, 158, 266, 10), SKIN, shade=0.85)
         for x in (38, 242):
@@ -173,11 +245,14 @@ def head(view, p):
         p.shape("ellipse", (246, 186, 10, 9), SKIN)
         p.shape("ellipse", (128, 170, 16, 20), SKIN, shade=0.92)
         p.detail("line", ((124, 162), (130, 178)), (196, 130, 96), width=3)
-        p.detail("ellipse", (210, 170, 11, 19), EYE)
-        p.detail("ellipse", (206, 162, 4, 5), WHITE)
-        p.detail("line", ((196, 140), (222, 138)), INK, width=5)
-        p.detail("ellipse", (196, 202, 11, 5), (246, 150, 128))
-        p.detail("line", ((222, 218), (236, 216)), (150, 70, 60), width=4)
+        if expression:
+            face_side(p, expression)
+        else:
+            p.detail("ellipse", (210, 170, 11, 19), EYE)
+            p.detail("ellipse", (206, 162, 4, 5), WHITE)
+            p.detail("line", ((196, 140), (222, 138)), INK, width=5)
+            p.detail("ellipse", (196, 202, 11, 5), (246, 150, 128))
+            p.detail("line", ((222, 218), (236, 216)), (150, 70, 60), width=4)
 
 
 def cap(view, p, helmet=False, catcher=False):
@@ -342,6 +417,8 @@ def draw(view, name, size, scale):
     p = Part(size, scale)
     if name == "head":
         head(view, p)
+    elif name.startswith("head_"):
+        head(view, p, name[len("head_"):])
     elif name in ("cap", "helmet", "catcher_helmet"):
         cap(view, p, helmet=name == "helmet", catcher=name == "catcher_helmet")
     elif name in ("torso", "torso_catcher"):
@@ -384,6 +461,7 @@ def main():
     args = parser.parse_args()
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     out = ROOT / args.out
+    written = 0
     for view in spec["views"]:
         folder = out / view
         folder.mkdir(parents=True, exist_ok=True)
@@ -394,7 +472,18 @@ def main():
             color, mask = draw(view, name, template["canvas"], args.scale)
             color.save(folder / f"{name}.png", optimize=True)
             mask.save(folder / f"{name}_mask.png", optimize=True)
-    print(f"Wrote {len(FILES) * len(spec['views']) * 2} files to {out}")
+            written += 2
+        if view == "back":
+            continue
+        template = dict(spec["parts"]["head"])
+        if view == "side":
+            template.update(spec.get("side_parts", {}).get("head", {}))
+        for expression in EXPRESSIONS:
+            color, mask = draw(view, "head_" + expression, template["canvas"], args.scale)
+            color.save(folder / f"head_{expression}.png", optimize=True)
+            mask.save(folder / f"head_{expression}_mask.png", optimize=True)
+            written += 2
+    print(f"Wrote {written} files to {out}")
 
 
 if __name__ == "__main__":
