@@ -555,3 +555,22 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `python3 tests/check_project.py`, `tests/*_test.gd` 49개 `--check-only` 및 실행 | PASS · 49개 모두 종료 코드 0 |
 | `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 없음 |
 | 설계안의 구현, 연출 켬·끔 결과 동일성, 실기기 프레임률 | NOT RUN · 설계 단계. 구현 단계 검증 항목은 설계 문서 7.8에 있다 |
+
+## PB-ART-003 경기 화면 재구성 및 연출
+
+2026-12-07 · Linux x86_64, Godot 4.7.2. 기준은 통합 `9ca1da2`, 설계 `2d0dd2e`. 경기 엔진, 확률, 능력치, 보상, 저장 구조는 변경하지 않았다. 상세 내용은 `docs/PB-ART-003_MATCH_SCREEN.md`에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 50개 실행(CI와 같은 순서) | PASS · `TOTAL pass=50 fail=0`. 신규 `tests/match_presentation_test.gd`를 포함한다 |
+| `godot --headless --path . --script res://tests/match_presentation_test.gd` | PASS · 설정 검증, 결과별 연출 분류 12종, 끝내기, 컷인 조건, 1·2·4배속 유지 시간, 이닝 교대 가산, 효과 끔, 건너뛰기·일시정지, 구단 색 충돌, 점수 바 문구, 무대 좌표, 재생 중 이닝 종료, 시드 11/12/13 화면 대 엔진 결과 일치, 자동·세미 자동·직접 타격 흐름 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=1 --seeds=11,12,13` (구현 전 `2d0dd2e` 작업 트리와 구현 후) | PASS · 1배속 평균 50.1초 → 69.7초(79.4 / 65.8 / 63.9). 목표 60~90초 |
+| 같은 명령 `--speed=2` | PASS · 2배속 평균 25.1초 → 34.8초(39.7 / 32.9 / 32.0). 목표 30~45초 |
+| 같은 명령 `--speed=4` | PASS · 12.7초 → 12.7초. 고속 진행 변화 없음. 즉시 완료는 연출을 생략한다 |
+| 같은 시드 결과 비교(위 세 명령의 digest) | PASS · 전후, 모든 배속에서 동일. 11 `1bbc33c45bb047c4`(80타석 7:1), 12 `38b05bd41970ea83`(69타석 5:0), 13 `73fb08dd2e7a4781`(65타석 1:5) |
+| `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/match_capture.gd -- --capture-dir=... --prefix=after --seed=11` | PASS · 자동 관전 시작, 투구, 안타, 삼진, 득점, 홈런 컷인, 이닝 교대, 기록, 종료와 720×1280, 360×800, 1068×1280, 720×1840, 340×400. 직접 타격 준비, 투구, 접촉, 결과와 360×800, 1068×1280. 비교판은 `docs/pb-art-003/` |
+| `godot --path . --fixed-fps 30 --write-movie ... --script res://tests/match_capture.gd -- --clip=45 --speed=1 --seed=11` (임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 인코딩 | PASS · 1배속, 2배속, 전후 나란히 비교 영상. 저장소에는 넣지 않고 전달 ZIP에 포함했다 |
+| `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 없음 |
+| Android 빌드, 실기기 설치, 실기기 프레임률·발열 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
+| 직접 타격 홈런 컷인의 화면 캡처 | NOT RUN · 캡처 도구의 직접 타격은 타이밍 스윙 한 번이라 홈런이 보장되지 않는다. 컷인 표시 조건은 코드 경로만 확인했다 |
+| 진동(`Input.vibrate_handheld`) | NOT RUN · 데스크톱에서는 동작하지 않는다 |

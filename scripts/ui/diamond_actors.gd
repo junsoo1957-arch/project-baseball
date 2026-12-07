@@ -56,6 +56,28 @@ func animate(pitch_time: float, bat_time: float, reach := Vector2.ZERO, follow_l
 	batter.pose(b[0], b[1], b[2], [b[3], b[4]], b[5], Vector3.ZERO, b[6])
 
 
+## PB-ART-003: repaints the jersey and piping surfaces in club colours. The imported materials stay shared and
+## untouched; each actor gets its own override copies.
+func dress(batter_kit: Dictionary, pitcher_kit: Dictionary) -> void:
+	for pair in [[batter, batter_kit], [pitcher, pitcher_kit]]:
+		var kit: Dictionary = pair[1]
+		if kit.is_empty():
+			continue
+		for mesh in (pair[0] as Node).find_children("*", "MeshInstance3D", true, false):
+			for surface in mesh.mesh.get_surface_count():
+				var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+				if source == null:
+					continue
+				var name := source.resource_name.to_lower()
+				var colour: Variant = kit["main"] if name.contains("jersey") else (kit["accent"] if name.contains("piping") else null)
+				if colour == null:
+					continue
+				var paint := source.duplicate() as BaseMaterial3D
+				paint.albedo_color = colour
+				mesh.set_surface_override_material(surface, paint)
+	render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _mount(model: PackedScene, throwing: bool, scale_factor: float) -> Rig:
 	var actor := Rig.new()
 	_world.add_child(actor)

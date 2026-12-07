@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "note": "Presentation timing only. Seconds are the total hold for one plate appearance at 1x and 2x; 4x always uses the engine tick with no motion.",
+  "hold": {
+    "routine": [0.7, 0.35],
+    "hit": [1.0, 0.5],
+    "extra_base": [1.6, 0.8],
+    "scoring": [1.8, 0.9],
+    "key_strikeout": [1.2, 0.6],
+    "home_run": [3.0, 1.5],
+    "walk_off": [3.0, 1.5]
+  },
+  "inning_change": [0.4, 0.2],
+  "motion_share": 0.82,
+  "max_routine_motion": 0.6,
+  "cut_in": ["home_run", "walk_off", "scoring"],
+  "cut_in_min_runs": 2,
+  "skip_after": 0.25,
+  "effects_off_scale": 0.6,
+  "banners": {
+    "strikeout": {"size": 1, "color": "#ff8990"},
+    "walk": {"size": 0, "color": "#cfe3ff"},
+    "out": {"size": 0, "color": "#e9eef6"},
+    "single": {"size": 1, "color": "#8fedc8"},
+    "double": {"size": 2, "color": "#8fedc8"},
+    "triple": {"size": 2, "color": "#8fedc8"},
+    "home_run": {"size": 3, "color": "#ffd679"}
+  }
+}

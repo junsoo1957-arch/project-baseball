@@ -17,6 +17,10 @@ const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Effect = preload("res://scripts/ui/batting_effect.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
+const CutIn = preload("res://scripts/ui/match/highlight_overlay.gd")
+## PB-ART-003: live matches use the same wide dome as the spectator stage, enlarged about home plate.
+const LIVE_STADIUM := 2
+const LIVE_ZOOM := 1.75
 
 @export var live_only := false
 
@@ -39,6 +43,9 @@ var _preview_only := false
 var _paused_at := -1
 var _match_outs := -1
 var _recorded := false
+## PB-ART-003: display facts from the play screen before setup_match (kits, batter portrait). Never sent back.
+var presentation: Dictionary = {}
+var _cut_in: Control
 var _leaving := false
 var _app_suspended := false
 var _focus_lost := false
@@ -160,8 +167,19 @@ func setup_match(request: Dictionary) -> bool:
 	var abilities: Array = request.get("signature_abilities", [])
 	if not abilities.is_empty():
 		_ability_banner(abilities)
+	_dress_venue()
 	_next()
 	return true
+
+
+func _dress_venue() -> void:
+	if presentation.is_empty():
+		return
+	%Field.set_venue(LIVE_STADIUM, LIVE_ZOOM)
+	%Field.dress(presentation.get("kit", {}), presentation.get("defense", {}))
+	_cut_in = CutIn.new()
+	_cut_in.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	%Field.add_child(_cut_in)
 
 
 func batter_card_id() -> String:
@@ -486,6 +504,13 @@ func _show_contact(event: Dictionary) -> void:
 		return
 	if _preview_only or _recorded:
 		_effect.show_contact(event, %Field.contact_position(event))
+	if _cut_in != null and _recorded and event.get("outcome") == "home_run" and Presentation.current().options["effects"]:
+		var bases: Array = _request.get("match_state", {}).get("bases", [])
+		var runs := 1 + bases.filter(func(runner: String) -> bool: return not runner.is_empty()).size()
+		var info := presentation.duplicate()
+		info["home_runs"] = int(info.get("home_runs", 0)) + 1
+		_cut_in.play({"kind": "home_run", "outcome": "home_run", "cut_in": true, "motion": 1.6, "hold": 2.8,
+			"runs": runs, "half": int(_request.get("match_state", {}).get("half", 1))}, info)
 
 
 
