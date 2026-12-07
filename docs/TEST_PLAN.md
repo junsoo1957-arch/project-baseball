@@ -599,3 +599,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --disable-render-loop --max-fps 60 --path . --script res://tests/match_timing.gd -- --speed=<1|2|4> --seeds=11,12,13` | PASS · 1배속 63.7~79.5초(평균 69.9), 2배속 32.8~40.6초(평균 35.7), 4배속 11.9~14.5초(평균 13.0, 기준 평균 13.0). 같은 시드의 점수·타석 수·기록 다이제스트가 기준 및 세 배속에서 일치. Linux 실제 타이머 측정. |
 | 로컬 Android 무서명 내보내기 및 `tests/android_artifact.py --apk ... --aapt ...` | PASS · `8a728ee`, ARM64, 패키지 `com.junsoo1957arch.projectbaseball`, 버전 0.0.23-dev(24), ZIP 정렬·무결성·리소스 61종·신규 설정·컴파일된 스크립트 확인. 첫 실행에서 Godot 편집기가 임시 디버그 키 파일을 자동 생성한 뒤 임시 디렉터리와 함께 제거했다. 재검증은 keytool을 차단했고 내보낸 APK에 서명이 없는 것을 확인했다. |
 | 기존 고정 서명 빌드 및 Android 설치·업데이트·실기기 검수 | NOT RUN · 로컬에 고정 서명 자격 증명이 없으며 원격 등록 승인은 보류 상태다. [최종 검수](PB-INTEGRATION-004_ANDROID.md) |
+
+## PB-ART-004-R1 2D 캐릭터·애니메이션 기반
+
+2026-12-07 · Linux x86_64, Godot 4.7.2. 기준 `pb-integration-004` `4b3a45c`. 경기 엔진, 확률, 성장, 보상, 저장은 변경하지 않았다. 상세 내용은 `docs/PB-ART-004-R1_CHARACTER_RIG.md`에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | PASS · `TOTAL pass=53 fail=0`. 신규 `tests/character_rig_test.gd`를 포함한다 |
+| `godot --headless --path . --script res://tests/character_rig_test.gd` | PASS · 리그 규격·동작·스킨·경기장·사운드 JSON 검증과 잘못된 예시 거부, 도달 가능한 IK 목표 오차 0.5px 미만, 시점별 부품 누락·아틀라스 겹침·캔버스 크기, `user://` 부분 스킨 교체와 기본 스킨 대체·선수 원본 ID 지정, 역할 6종 뼈 16개·모자·소품·변형·재질 공유·구단 색, 투구 손 위치·배트 수평 접촉·주루 보폭, 화면비 4종 경기장 좌표, 사운드 해석·음소거, 홈런 재생의 투구·스윙·사운드 순서·득점 횟수·공수 색, 직접 타격 포수 포구, 무대 15명 갱신 0.8ms/프레임 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` (기준 `4b3a45c` 작업 트리와 구현 후) | PASS · 1배속 69.7 → 69.6초, 2배속 34.8 → 34.8초, 4배속 12.7 → 12.7초 |
+| 같은 시드 결과 비교(위 명령의 digest) | PASS · 전후, 모든 배속에서 동일. 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781` |
+| 임시 측정 스크립트(자동 경기 1배속, 시드 11, 60프레임 예열 후 900프레임, `Performance` 모니터)를 `xvfb-run ... godot --path <트리> --rendering-driver opengl3`로 기준·구현 후 각 2회 실행. 저장소에는 넣지 않았다 | PASS · 드로 콜 평균 374 → 116(최대 414 → 131), 프레임 간격 평균 10.8 → 7.6ms(p95 14.4 → 9.9ms), 노드 155 → 698, 비디오 메모리 39.6 → 47.6MB. `TIME_PROCESS` p95는 22~28 → 33~36ms로 소프트웨어 GL 환경의 측정 잡음이 커서 프레임 간격을 기준으로 판단했다 |
+| `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/match_capture.gd -- --capture-dir=... --prefix=r1 --seed=11` (기준 트리 `--prefix=base`) | PASS · 자동 관전 13장, 직접 타격 6장. 720×1280, 360×800, 340×400, 1068×1280, 720×1840. 비교판 `docs/pb-art-004-r1/before-after-*.jpg` |
+| `xvfb-run ... godot --path . --rendering-driver opengl3 --script res://tests/rig_capture.gd -- --capture-dir=...` | PASS · 역할×동작 14개×6단계 시트, 홈·원정 색. `docs/pb-art-004-r1/rig-clips-*.jpg` |
+| `godot --path . --fixed-fps 30 --write-movie ... --script <임시 1배속 자동 경기 스크립트>`와 `rig_capture.gd -- --loop=12` (임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 인코딩 | PASS · 1배속 경기 45초, 동작 반복 12초. 저장소에는 넣지 않고 전달 ZIP에 포함했다 |
+| `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 없음 |
+| 최종 원화·실제 사운드 파일 적용 | NOT RUN · 원화와 사운드는 후속 작업. 교체 경로는 `user://` 임시 스킨과 기존 효과음 파일 경로를 지정해 테스트에서 확인했다 |
+| Android 빌드, 실기기 프레임률·발열 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |

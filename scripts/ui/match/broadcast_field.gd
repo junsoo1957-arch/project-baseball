@@ -1,24 +1,17 @@
 extends "res://scripts/ui/runner_field.gd"
 ## Portrait broadcast stage for the automatic match. It keeps RunnerField's snapshot contract (show_snapshot,
-## clear_motion, visual_destination, _bases, _base_points, _fielders) and adds team-coloured temporary SD
-## figures and a short replay of the committed plate appearance: pitch, swing, batted ball, fielder and runners.
-## Every visual choice comes from hash(match_id, plate appearance); the engine's numbers are never read or used.
+## clear_motion, visual_destination, _bases, _base_points, _fielders) and replays the committed plate appearance:
+## pitch, swing, batted ball, fielder and runners. Every visual choice comes from hash(match_id, plate
+## appearance); the engine's numbers are never read or used.
+## PB-ART-004-R1: the figures are 2D bone rigs (scripts/ui/characters/) in club colours on a background from
+## data/ui/stadium_venues.json, and replay moments raise sound_event for the sound table.
+
+signal sound_event(name: String)
 
 const Palette := preload("res://scripts/ui/match/team_palette.gd")
-## Share of the source image that must stay visible across the stage width and height.
-const VISIBLE_WIDTH := 0.5
-const VISIBLE_HEIGHT := 0.5
-## Outer fielders move in so the narrower portrait crop keeps all nine on screen.
-const PORTRAIT_FIELDERS := {
-	"LF": [0.31, 0.615], "CF": [0.5, 0.588], "RF": [0.69, 0.615],
-	"3B": [0.288, 0.7], "1B": [0.712, 0.7], "SS": [0.405, 0.656], "2B": [0.595, 0.656],
-	"P": [0.5, 0.716], "C": [0.5, 0.94],
-}
-const BATTER_BOX := Vector2(0.468, 0.866)
-const UMPIRE := Vector2(0.514, 0.985)
-const FENCE_Y := 0.47
-const BAT := Color("#d9a66b")
-const LEATHER := Color("#6b3d1f")
+const Venue := preload("res://scripts/ui/match/stadium_venue.gd")
+const Rig := preload("res://scripts/ui/characters/ball_player_rig.gd")
+const Library := preload("res://scripts/ui/characters/rig_library.gd")
 const UMPIRE_KIT := {"main": Color("#22324a"), "accent": Color("#8aa0bd"), "pants": Color("#58667a"),
 	"dark": Color("#111a28"), "light": Color("#8aa0bd")}
 ## Replay timeline as shares of the motion time.
@@ -26,6 +19,8 @@ const RELEASE := 0.1
 const CONTACT := 0.2
 const LANDING := 0.58
 const RUN_START := 0.25
+const THROW := 0.66
+const RUNNERS := 4
 
 ## Kits by side: {"away": kit, "home": kit}. Set by the play screen when a match starts.
 var kits: Dictionary = {}
@@ -35,19 +30,68 @@ var batting_half := 0
 var _event: Dictionary = {}
 var _before := PackedStringArray(EMPTY)
 var _seed := 0
+var _venue: Dictionary = {}
+var _cast: Node2D
+var _shadows: Control
+var _fx: Control
+var _actors: Dictionary = {}
+var _clock := 0.0
+var _dressed := ""
+var _fired: Dictionary = {}
+var _feet: Array = []
+var _release_point := Vector2.ZERO
+var _throw_point := Vector2.ZERO
 
 
 func _ready() -> void:
 	super._ready()
-	if stadium_view:
-		for position in PORTRAIT_FIELDERS:
-			var point: Array = PORTRAIT_FIELDERS[position]
-			_fielders[position] = Vector2(point[0], point[1])
+	if not stadium_view:
+		return
+	_venue = Venue.venue()
+	_base_points = _venue["bases"]
+	_fielders = _venue["fielders"].duplicate()
+	_shadows = _layer("Shadows")
+	_shadows.draw.connect(_draw_shadows)
+	_cast = Node2D.new()
+	_cast.name = "Cast"
+	_cast.y_sort_enabled = true
+	add_child(_cast)
+	_fx = _layer("Effects")
+	_fx.draw.connect(_draw_fx)
+	for position in _fielders:
+		_actors[position] = _rig({"P": "pitcher", "C": "catcher"}.get(position, "fielder"))
+	_actors["batter"] = _rig("batter")
+	_actors["umpire"] = _rig("umpire")
+	for index in RUNNERS:
+		_actors["runner%d" % index] = _rig("runner")
+	_actors["umpire"].set_kit(UMPIRE_KIT)
+	resized.connect(_refresh_stage)
+	visibility_changed.connect(_refresh_stage)
+	set_process(true)
+	_refresh_stage()
+
+
+func _layer(layer_name: String) -> Control:
+	var layer := Control.new()
+	layer.name = layer_name
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	return layer
+
+
+func _rig(role: String) -> Node2D:
+	var rig := Rig.new()
+	rig.name = role.capitalize() + str(_cast.get_child_count())
+	_cast.add_child(rig)
+	rig.setup(role)
+	return rig
 
 
 func set_kits(value: Dictionary) -> void:
 	kits = value
-	queue_redraw()
+	_dressed = ""
+	_refresh_stage()
 
 
 func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels: Dictionary,
@@ -56,20 +100,28 @@ func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels
 	var new_play := _match_id != match_id or play != _play
 	var previous := _bases
 	super.show_snapshot(match_id, play, bases, labels, event, animate_seconds)
+	if stadium_view:
+		set_process(true)
 	if not new_play or not consecutive or animate_seconds <= 0.0 or not event.has("outcome") \
 			or event.get("bases_before", EMPTY) != previous:
+		_refresh_stage()
 		return
 	_event = event
 	_before = previous
 	_seed = absi(hash("%s:%d" % [match_id, play]))
 	_seconds = 0.0
 	_duration = animate_seconds
+	_fired.clear()
 	set_process(true)
+	_refresh_stage()
 
 
 func clear_motion() -> void:
 	_event = {}
 	super.clear_motion()
+	if stadium_view:
+		set_process(true)
+		_refresh_stage()
 
 
 func is_replaying() -> bool:
@@ -77,13 +129,9 @@ func is_replaying() -> bool:
 
 
 func _image_rect() -> Rect2:
-	var source := STADIUM.get_size()
-	var scale := minf(size.x / (source.x * VISIBLE_WIDTH), size.y / (source.y * VISIBLE_HEIGHT))
-	var drawn := source * scale
-	var top := size.y - drawn.y
-	if top > 0.0:
-		top *= 0.72
-	return Rect2(Vector2((size.x - drawn.x) * 0.5, top), drawn)
+	if _venue.is_empty():
+		return Rect2(Vector2.ZERO, size)
+	return Venue.image_rect(_venue, size)
 
 
 func _offense_kit() -> Dictionary:
@@ -102,92 +150,184 @@ func _kit(side: String) -> Dictionary:
 	return Palette.kit(Color("#c8740f"), Color("#ffe08a")) if side == "home" else Palette.kit(Color("#40608f"), Color("#dfe8f5"))
 
 
+func _process(delta: float) -> void:
+	if not stadium_view:
+		super._process(delta)
+		return
+	if not is_visible_in_tree():
+		return
+	_clock += delta
+	if is_replaying() or not _motion.is_empty() or not _reaction.is_empty():
+		_seconds += delta
+		_fire_sounds()
+		if _seconds >= _duration:
+			clear_motion()
+			return
+	_refresh_stage()
+
+
+func _refresh_stage() -> void:
+	if not stadium_view or _cast == null or size.x < 2.0 or size.y < 2.0:
+		return
+	_update_cast()
+	queue_redraw()
+	_shadows.queue_redraw()
+	_fx.queue_redraw()
+
+
 func _draw() -> void:
 	if not stadium_view:
 		super._draw()
 		return
+	var texture: Texture2D = _venue["texture"]
 	var field := _image_rect()
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	var backdrop := STADIUM.get_size() * maxf(size.x / STADIUM.get_width(), size.y / STADIUM.get_height())
-	draw_texture_rect(STADIUM, Rect2((size - backdrop) * 0.5, backdrop), false, Color("#3a5271"))
-	draw_texture_rect(STADIUM, field, false)
+	var backdrop := texture.get_size() * maxf(size.x / texture.get_width(), size.y / texture.get_height())
+	draw_texture_rect(texture, Rect2((size - backdrop) * 0.5, backdrop), false, _venue["backdrop_tint"])
+	draw_texture_rect(texture, field, false)
 	if field.position.y > 0.0:
 		var seam := field.position.y
 		var fade := minf(90.0, field.size.y * 0.14)
 		draw_polygon(PackedVector2Array([Vector2(0, seam), Vector2(size.x, seam), Vector2(size.x, seam + fade),
 			Vector2(0, seam + fade)]), PackedColorArray([Color(INK, 0.85), Color(INK, 0.85), Color(INK, 0.0), Color(INK, 0.0)]))
-	var progress := clampf(_seconds / maxf(_duration, 0.001), 0.0, 1.0) if is_replaying() else 1.0
-	var figures: Array = []
-	_collect_fielders(figures, field, progress)
-	_collect_batter(figures, field, progress)
-	_collect_runners(figures, field, progress)
-	figures.append({"foot": _at(field, UMPIRE), "height": field.size.y * 0.08, "kit": UMPIRE_KIT, "pose": "ump"})
-	figures.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["foot"].y < b["foot"].y)
-	for figure in figures:
-		_figure(figure["foot"], figure["height"], figure["kit"], figure["pose"], figure.get("t", 0.0),
-			figure.get("face", 1.0), figure.get("label", ""))
-	if is_replaying():
-		_draw_ball(field, progress)
-		_draw_scores(field, progress)
 
 
 func _at(field: Rect2, anchor: Vector2) -> Vector2:
 	return field.position + anchor * field.size
 
 
-func _scale_at(anchor: Vector2) -> float:
-	return lerpf(0.84, 1.0, clampf((anchor.y - 0.58) / 0.36, 0.0, 1.0))
+func _progress() -> float:
+	return clampf(_seconds / maxf(_duration, 0.001), 0.0, 1.0) if is_replaying() else 1.0
 
 
-func _collect_fielders(figures: Array, field: Rect2, progress: float) -> void:
-	var kit := _defense_kit()
-	var target := _landing() if is_replaying() else Vector2.ZERO
+## Seconds into the replay when the share `at` of it is reached.
+func _moment(at: float) -> float:
+	return at * _duration
+
+
+## Poses, places and dresses every character for this frame.
+func _update_cast() -> void:
+	var field := _image_rect()
+	var progress := _progress()
+	_dress()
+	_feet.clear()
+	_place_fielders(field, progress)
+	_place_batter(field, progress)
+	_place_runners(field, progress)
+	var umpire: Node2D = _actors["umpire"]
+	_put(umpire, field, _venue["umpire"], "umpire")
+	umpire.pose("umpire", _clock)
+
+
+func _dress() -> void:
+	var offense := _offense_kit()
+	var defense := _defense_kit()
+	var signature := str([offense.get("main"), defense.get("main")])
+	if signature == _dressed:
+		return
+	_dressed = signature
+	for key in _actors:
+		if key == "umpire":
+			continue
+		_actors[key].set_kit(offense if key == "batter" or key.begins_with("runner") else defense)
+
+
+## Places a character on an anchor at its role's height. Returns the foot point.
+func _put(rig: Node2D, field: Rect2, anchor: Vector2, figure: String, facing := 1.0) -> Vector2:
+	var foot := _at(field, anchor)
+	var height := float(_venue["figures"][figure]) * field.size.y * Venue.depth_scale(_venue, anchor.y)
+	rig.place(foot, height, facing)
+	rig.visible = true
+	_feet.append([foot, height])
+	return foot
+
+
+func _place_fielders(field: Rect2, progress: float) -> void:
+	var replaying := is_replaying()
+	var outcome: String = _event.get("outcome", "")
 	var chaser := _chaser()
+	var target := _landing() if replaying else Vector2.ZERO
 	for position in _fielders:
+		var rig: Node2D = _actors[position]
 		var anchor: Vector2 = _fielders[position]
-		var pose := "ready"
-		var t := 0.0
-		var height := field.size.y * 0.058 * _scale_at(anchor)
+		var idle_offset := float(absi(hash(position)) % 97) / 97.0
 		if position == "P":
-			pose = "pitch"
-			t = clampf(progress / CONTACT, 0.0, 1.0) if is_replaying() else 0.0
-			height *= 1.22
-		elif position == "C":
-			pose = "catch"
-			height *= 1.3
-		elif position == chaser and progress > CONTACT:
-			var reach := 1.0 if _event["outcome"] == "out" else 0.82
-			anchor = anchor.lerp(target, smoothstep(CONTACT + 0.02, LANDING, progress) * reach)
-			pose = "run" if progress < LANDING else "ready"
-			t = progress * 9.0
-		figures.append({"foot": _at(field, anchor), "height": height, "kit": kit, "pose": pose, "t": t})
+			_put(rig, field, anchor, "pitcher")
+			if replaying and _seconds < _moment(RELEASE) + 0.8:
+				rig.pose("pitch", Library.event_time("front/pitch", "release") + _seconds - _moment(RELEASE))
+				if progress < RELEASE:
+					_release_point = rig.bone_point("hand_r")
+			else:
+				rig.pose("set", _clock)
+			continue
+		if position == "C":
+			_put(rig, field, anchor, "catcher")
+			if replaying and outcome in ["strikeout", "walk"] and progress >= CONTACT - 0.05:
+				rig.pose("catch", Library.event_time("back/catch", "catch") + _seconds - _moment(CONTACT + 0.04))
+			else:
+				rig.pose("crouch", _clock + idle_offset)
+			continue
+		if position != chaser or progress <= CONTACT:
+			_put(rig, field, anchor, "fielder")
+			rig.pose("ready", _clock + idle_offset)
+			continue
+		# The fielder who plays the ball runs to it, catches or picks it up, then throws.
+		var reach := 1.0 if outcome == "out" else 0.82
+		var spot := anchor.lerp(target, smoothstep(CONTACT + 0.02, LANDING, progress) * reach)
+		_put(rig, field, spot, "fielder")
+		var catch_at := _moment(LANDING) - Library.event_time("front/catch", "catch")
+		var throw_at := _moment(THROW) - Library.event_time("front/throw", "release")
+		if _seconds < catch_at:
+			rig.pose("run", _clock)
+		elif _seconds < throw_at or not _throws():
+			rig.pose("catch", _seconds - catch_at)
+		else:
+			rig.pose("throw", _seconds - throw_at)
+			if progress < THROW:
+				_throw_point = rig.bone_point("hand_r")
 
 
-func _collect_batter(figures: Array, field: Rect2, progress: float) -> void:
+func _throws() -> bool:
+	var outcome: String = _event.get("outcome", "")
+	return outcome in ["single", "double", "triple"] or (outcome == "out" and _chaser() in ["3B", "SS", "2B"])
+
+
+func _place_batter(field: Rect2, progress: float) -> void:
+	var rig: Node2D = _actors["batter"]
 	var batter: String = _event.get("batter_id", "") if is_replaying() else ""
 	if is_replaying() and progress >= RUN_START:
 		for route in _motion:
 			if route["id"] == batter:
+				rig.visible = false
 				return
 		if _event["outcome"] == "home_run":
+			rig.visible = false
 			return
-	var pose := "stance"
-	var t := 0.0
-	if is_replaying():
-		var outcome: String = _event["outcome"]
-		var swings := outcome != "walk" and not (outcome == "strikeout" and _seed % 3 == 0)
-		if swings and progress > CONTACT - 0.05:
-			pose = "swing"
-			t = clampf((progress - CONTACT + 0.05) / 0.09, 0.0, 1.0)
-		if outcome in ["strikeout", "out"] and progress > 0.42:
-			pose = "slump"
-	figures.append({"foot": _at(field, BATTER_BOX), "height": field.size.y * 0.078, "kit": _offense_kit(),
-		"pose": pose, "t": t})
+	_put(rig, field, _venue["batter_box"], "batter")
+	if not is_replaying():
+		rig.pose("stance", _clock)
+		return
+	var outcome: String = _event["outcome"]
+	var contact := _moment(CONTACT)
+	var swing_from := contact - Library.event_time("back/swing", "contact")
+	if _swings() and _seconds >= swing_from:
+		if outcome in ["strikeout", "out"] and _seconds > contact + 0.45:
+			rig.pose("slump", _seconds - contact - 0.45)
+		else:
+			rig.pose("swing", _seconds - swing_from)
+	elif outcome == "strikeout" and _seconds > contact + 0.2:
+		rig.pose("slump", _seconds - contact - 0.2)
+	else:
+		rig.pose("stance", _clock)
 
 
-func _collect_runners(figures: Array, field: Rect2, progress: float) -> void:
-	var kit := _offense_kit()
-	var height := field.size.y * 0.064
+func _swings() -> bool:
+	var outcome: String = _event.get("outcome", "")
+	return outcome != "walk" and not (outcome == "strikeout" and _seed % 3 == 0)
+
+
+func _place_runners(field: Rect2, progress: float) -> void:
+	var used := 0
 	var moving: Array[String] = []
 	if is_replaying():
 		for route in _motion:
@@ -197,18 +337,28 @@ func _collect_runners(figures: Array, field: Rect2, progress: float) -> void:
 			var span := trip * (path.size() - 1)
 			var index := mini(floori(span), path.size() - 2)
 			var anchor := path[index].lerp(path[index + 1], span - index)
-			if trip >= 1.0 and route["to"] == 3:
+			# Off the field once home; a batter-runner appears when he leaves the box.
+			if (trip >= 1.0 and route["to"] == 3) or (trip <= 0.0 and path[0] == _base_points[3]) or used >= RUNNERS:
 				continue
 			var left := path[index + 1].x < path[index].x
-			figures.append({"foot": _at(field, anchor), "height": height, "kit": kit,
-				"pose": "run" if trip > 0.0 and trip < 1.0 else "ready", "t": progress * 11.0,
-				"face": -1.0 if left else 1.0, "label": _labels.get(route["id"], "")})
+			var rig: Node2D = _actors["runner%d" % used]
+			used += 1
+			_put(rig, field, anchor, "runner", -1.0 if left else 1.0)
+			rig.set_meta(&"label", _labels.get(route["id"], ""))
+			rig.pose("run" if trip > 0.0 and trip < 1.0 else "lead", _clock * (1.0 if trip < 1.0 else 0.5))
 	var shown := _before if is_replaying() and _event.get("half_ended", false) else _bases
 	for index in 3:
 		var runner: String = shown[index]
-		if not runner.is_empty() and runner not in moving:
-			figures.append({"foot": _at(field, _base_points[index]), "height": height, "kit": kit,
-				"pose": "ready", "label": _labels.get(runner, "")})
+		if runner.is_empty() or runner in moving or used >= RUNNERS:
+			continue
+		var rig: Node2D = _actors["runner%d" % used]
+		used += 1
+		# Leading off toward the next base: first and second face right-to-left on screen, third faces home.
+		_put(rig, field, _base_points[index], "runner", -1.0 if index < 2 else 1.0)
+		rig.set_meta(&"label", _labels.get(runner, ""))
+		rig.pose("lead", _clock + index * 0.3)
+	for index in range(used, RUNNERS):
+		_actors["runner%d" % index].visible = false
 
 
 ## Each runner moves at the same pace, so a runner going one base arrives before one going home.
@@ -241,16 +391,83 @@ func _landing() -> Vector2:
 			var gap := 0.075 if outcome == "double" else 0.11
 			return _fielders[chaser] + Vector2(gap * (side if side != 0.0 else 1.0), -0.018)
 		"home_run":
-			return Vector2(0.5 + side * 0.17, FENCE_Y)
+			return Vector2(0.5 + side * 0.17, float(_venue["fence_y"]))
 	return _base_points[3]
+
+
+## Sound moments of the replay, each raised once per plate appearance.
+func _fire_sounds() -> void:
+	var outcome: String = _event.get("outcome", "")
+	var progress := _progress()
+	var moments := [[RELEASE, "pitch_release"]]
+	if outcome in ["strikeout", "walk"]:
+		moments.append([CONTACT + 0.04, "mitt_catch"])
+		if outcome == "strikeout":
+			moments.append([CONTACT + 0.1, "strikeout_call"])
+	else:
+		moments.append([CONTACT, "bat_contact"])
+		moments.append([CONTACT + 0.03, "crowd_roar" if outcome == "home_run" else ("crowd_cheer" if outcome != "out" else "")])
+		if outcome == "out":
+			moments.append([LANDING, "glove_catch"])
+		if outcome == "home_run":
+			moments.append([LANDING, "home_run_fanfare"])
+		if _throws():
+			moments.append([THROW, "throw"])
+	for index in _motion.size():
+		if _motion[index]["to"] == 3:
+			moments.append([_arrival(_motion[index]), "run_scored"])
+	for index in moments.size():
+		var moment: Array = moments[index]
+		var key := "%d:%s" % [index, moment[1]]
+		if progress >= moment[0] and not _fired.has(key):
+			_fired[key] = true
+			if not str(moment[1]).is_empty():
+				sound_event.emit(moment[1])
+
+
+func _arrival(route: Dictionary) -> float:
+	var start := RUN_START if _event.get("outcome", "") != "home_run" else LANDING
+	var bases := float(route["path"].size() - 1)
+	return start + minf(0.16 * bases + 0.08, 0.97 - start)
+
+
+func _draw_shadows() -> void:
+	for foot in _feet:
+		var height: float = foot[1]
+		_ellipse(_shadows, foot[0], Vector2(height * 0.2, height * 0.05), Color(0, 0, 0, 0.32))
+
+
+func _draw_fx() -> void:
+	var field := _image_rect()
+	_draw_labels()
+	if is_replaying():
+		_draw_ball(field, _progress())
+		_draw_scores(field, _progress())
+
+
+## Batting-order badges above the runners.
+func _draw_labels() -> void:
+	var font := get_theme_default_font()
+	for index in RUNNERS:
+		var rig: Node2D = _actors["runner%d" % index]
+		var label: String = rig.get_meta(&"label", "")
+		if not rig.visible or label.is_empty():
+			continue
+		var height := absf(rig.scale.y) * float(Library.spec()["reference_height"])
+		var font_size := int(clampf(height * 0.2, 11.0, 20.0))
+		var badge := rig.position + Vector2(0, -height * 1.04)
+		_fx.draw_circle(badge, font_size * 0.72, Color(_offense_kit()["accent"]), true, -1, true)
+		_fx.draw_circle(badge, font_size * 0.72, INK, false, 1.5, true)
+		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		_fx.draw_string(font, badge + Vector2(-width * 0.5, font_size * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
 
 
 func _draw_ball(field: Rect2, progress: float) -> void:
 	var outcome: String = _event["outcome"]
-	var pitcher: Vector2 = _fielders["P"]
-	var release := _at(field, pitcher) - Vector2(0, field.size.y * 0.05)
+	var batter: Node2D = _actors["batter"]
 	var plate := _at(field, _base_points[3]) - Vector2(0, field.size.y * 0.03)
-	var radius := maxf(3.0, field.size.y * 0.0075)
+	var release := _release_point if _release_point != Vector2.ZERO else _at(field, _fielders["P"]) - Vector2(0, field.size.y * 0.05)
+	var radius := maxf(3.0, field.size.y * 0.0072)
 	if progress < RELEASE:
 		return
 	if progress < CONTACT:
@@ -258,11 +475,12 @@ func _draw_ball(field: Rect2, progress: float) -> void:
 		_ball(release.lerp(plate, q), radius * lerpf(0.8, 1.15, q))
 		return
 	if outcome in ["strikeout", "walk"]:
-		var mitt := _at(field, _fielders["C"]) - Vector2(0, field.size.y * 0.035)
-		if outcome == "walk":
-			mitt.x += field.size.y * 0.03
-		_ball(plate.lerp(mitt, clampf((progress - CONTACT) / 0.04, 0.0, 1.0)), radius * 1.15)
+		var mitt: Vector2 = _actors["C"].bone_point("hand_l")
+		if progress < CONTACT + 0.04:
+			_ball(plate.lerp(mitt, (progress - CONTACT) / 0.04), radius * 1.15)
 		return
+	if progress < CONTACT + 0.03 and batter.visible:
+		_swing_flash(batter, (progress - CONTACT) / 0.03, radius)
 	var landing := _at(field, _landing())
 	var arc: float = {"out": 0.02 if _seed % 7 < 4 else 0.15, "single": 0.05, "double": 0.11, "triple": 0.12,
 		"home_run": 0.34}.get(outcome, 0.05) * field.size.y
@@ -273,35 +491,46 @@ func _draw_ball(field: Rect2, progress: float) -> void:
 			_ball(at, radius * lerpf(1.1, 0.55, q))
 			_trail(plate, landing, arc, q, radius)
 		else:
-			draw_circle(plate.lerp(landing, q), radius * 0.8, Color(0, 0, 0, 0.25), true, -1, true)
+			_fx.draw_circle(plate.lerp(landing, q), radius * 0.8, Color(0, 0, 0, 0.25), true, -1, true)
 			_ball(at, radius * lerpf(1.1, 0.85, q))
 		return
 	if outcome == "home_run":
 		_burst(landing, (progress - LANDING) / (1.0 - LANDING), field.size.y)
 		return
-	# Return throw: a ground out goes to first, a hit comes back to second base.
-	var catcher := _chaser()
-	var holder := _at(field, _fielders[catcher].lerp(_landing(), 1.0 if outcome == "out" else 0.82))
-	var to_base := _at(field, _base_points[0 if outcome == "out" and catcher in ["3B", "SS", "2B"] else 1])
-	var throw := clampf((progress - 0.66) / 0.14, 0.0, 1.0)
-	if outcome == "out" and catcher in ["LF", "CF", "RF"]:
-		throw = 0.0
+	if not _throws():
+		return
+	# Return throw from the fielder's hand: a ground out goes to first, a hit comes back to second base.
+	var chaser: Node2D = _actors[_chaser()]
+	var holder: Vector2 = chaser.bone_point("hand_r") if progress < THROW else _throw_point
+	var to_base := _at(field, _base_points[0 if outcome == "out" else 1])
+	var throw := clampf((progress - THROW) / 0.14, 0.0, 1.0)
 	if throw >= 1.0:
+		return
+	if throw <= 0.0:
+		_ball(chaser.bone_point("hand_l"), radius)
 		return
 	_ball(holder.lerp(to_base, throw) - Vector2(0, sin(throw * PI) * field.size.y * 0.02), radius)
 
 
+## A short bright arc along the bat at contact.
+func _swing_flash(batter: Node2D, q: float, radius: float) -> void:
+	var grip: Vector2 = batter.bone_point("hand_r")
+	var tip: Vector2 = batter.bat_tip()
+	_fx.draw_line(grip, tip, Color(1.0, 0.95, 0.75, 0.7 * (1.0 - q)), radius * 1.4, true)
+	_fx.draw_circle(tip, radius * (1.6 + q * 2.4), Color(1.0, 0.92, 0.6, 0.5 * (1.0 - q)), true, -1, true)
+
+
 func _ball(at: Vector2, radius: float) -> void:
-	draw_circle(at, radius + 1.5, INK, true, -1, true)
-	draw_circle(at, radius, Color("#fff8e6"), true, -1, true)
-	draw_arc(at, radius * 0.62, -0.9, 0.9, 6, Color("#d0464f"), 1.0, true)
+	_fx.draw_circle(at, radius + 1.5, INK, true, -1, true)
+	_fx.draw_circle(at, radius, Color("#fff8e6"), true, -1, true)
+	_fx.draw_arc(at, radius * 0.62, -0.9, 0.9, 6, Color("#d0464f"), 1.0, true)
 
 
 func _trail(from: Vector2, to: Vector2, arc: float, q: float, radius: float) -> void:
 	for step in 4:
 		var back := maxf(0.0, q - 0.04 * (step + 1))
 		var at := from.lerp(to, back) - Vector2(0, sin(back * PI) * arc)
-		draw_circle(at, radius * (0.8 - step * 0.15), Color(1.0, 0.86, 0.45, 0.45 - step * 0.1), true, -1, true)
+		_fx.draw_circle(at, radius * (0.8 - step * 0.15), Color(1.0, 0.86, 0.45, 0.45 - step * 0.1), true, -1, true)
 
 
 func _burst(at: Vector2, q: float, unit: float) -> void:
@@ -318,7 +547,7 @@ func _burst(at: Vector2, q: float, unit: float) -> void:
 		var fade := Color(colors[shell], 1.0 - local)
 		for spark in 14:
 			var direction := Vector2.from_angle(TAU * spark / 14.0 + shell)
-			draw_line(centre + direction * reach * 0.55, centre + direction * reach, fade, 2.4, true)
+			_fx.draw_line(centre + direction * reach * 0.55, centre + direction * reach, fade, 2.4, true)
 
 
 ## "+1" rises above home plate for each runner that has crossed it.
@@ -330,113 +559,19 @@ func _draw_scores(field: Rect2, progress: float) -> void:
 	for route in _motion:
 		if route["to"] != 3:
 			continue
-		var arrival := RUN_START if _event.get("outcome", "") != "home_run" else LANDING
-		var bases := float(route["path"].size() - 1)
-		arrival += minf(0.16 * bases + 0.08, 0.97 - arrival)
+		var arrival := _arrival(route)
 		if progress < arrival:
 			continue
 		count += 1
 		var rise := clampf((progress - arrival) / 0.2, 0.0, 1.0)
 		var at := home + Vector2(-24 + count * 14, -field.size.y * (0.05 + 0.06 * rise))
 		var font_size := int(clampf(field.size.y * 0.045, 18.0, 40.0))
-		draw_string_outline(font, at, "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, INK)
-		draw_string(font, at, "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(kit["accent"], 1.0 - rise * 0.3))
+		_fx.draw_string_outline(font, at, "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, INK)
+		_fx.draw_string(font, at, "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(kit["accent"], 1.0 - rise * 0.3))
 
 
-func _ellipse(at: Vector2, radii: Vector2, color: Color) -> void:
+func _ellipse(canvas: CanvasItem, at: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
 	for step in 18:
 		points.append(at + Vector2.from_angle(TAU * step / 18.0) * radii)
-	draw_colored_polygon(points, color)
-
-
-## A temporary SD figure in club colours. Poses: ready, pitch, stance, swing, slump, catch, run, ump.
-## t is the pose's own progress (pitch and swing) or a running phase (run).
-func _figure(foot: Vector2, h: float, kit: Dictionary, pose: String, t := 0.0, face := 1.0, label := "") -> void:
-	var main: Color = kit["main"]
-	var accent: Color = kit["accent"]
-	var pants: Color = kit["pants"]
-	var dark: Color = kit["dark"]
-	var crouch := pose in ["catch", "ump"]
-	_ellipse(foot, Vector2(h * 0.27, h * 0.07), Color(0, 0, 0, 0.34))
-	var hip := foot + Vector2(0, -h * (0.22 if crouch else 0.34))
-	var neck := hip + Vector2(0, -h * (0.24 if crouch else 0.28))
-	var stride := sin(t * TAU) * h * 0.12 if pose == "run" else 0.0
-	var feet := [foot + Vector2(-h * 0.1 - stride, 0), foot + Vector2(h * 0.1 + stride, 0)]
-	if crouch:
-		feet = [foot + Vector2(-h * 0.17, 0), foot + Vector2(h * 0.17, 0)]
-	if pose in ["stance", "swing"]:
-		feet = [foot + Vector2(-h * 0.15, 0), foot + Vector2(h * 0.13, -h * 0.01)]
-	for index in 2:
-		var side := -1.0 if index == 0 else 1.0
-		var knee := hip.lerp(feet[index], 0.5) + Vector2(side * h * (0.1 if crouch else 0.02), 0)
-		draw_polyline(PackedVector2Array([hip + Vector2(side * h * 0.07, 0), knee, feet[index]]), pants, h * 0.12, true)
-		_ellipse(feet[index] + Vector2(side * h * 0.02, -h * 0.02), Vector2(h * 0.07, h * 0.04), Color("#1a2233"))
-	var torso := PackedVector2Array([neck + Vector2(-h * 0.17, 0), neck + Vector2(h * 0.17, 0),
-		hip + Vector2(h * 0.14, 0), hip + Vector2(-h * 0.14, 0)])
-	draw_colored_polygon(torso, main)
-	draw_line(neck + Vector2(0, h * 0.02), hip, accent, maxf(1.0, h * 0.035), true)
-	draw_line(hip + Vector2(-h * 0.14, 0), hip + Vector2(h * 0.14, 0), dark, maxf(1.0, h * 0.04), true)
-	if pose == "catch":
-		draw_colored_polygon(PackedVector2Array([neck + Vector2(-h * 0.12, h * 0.02), neck + Vector2(h * 0.12, h * 0.02),
-			hip + Vector2(h * 0.1, -h * 0.03), hip + Vector2(-h * 0.1, -h * 0.03)]), dark)
-	var shoulders := [neck + Vector2(-h * 0.15, h * 0.03), neck + Vector2(h * 0.15, h * 0.03)]
-	var hands := _hands(pose, t, h, neck, hip, face)
-	for index in 2:
-		draw_line(shoulders[index], hands[index], main.darkened(0.08), h * 0.085, true)
-		draw_circle(hands[index], h * 0.045, Palette.SKIN, true, -1, true)
-	if pose in ["ready", "pitch", "catch"] and kit != UMPIRE_KIT:
-		draw_circle(hands[0], h * (0.08 if pose == "catch" else 0.06), LEATHER, true, -1, true)
-	if pose in ["stance", "swing"]:
-		var grip: Vector2 = hands[1]
-		var angle := -2.2 if pose == "stance" else lerpf(-2.2, 0.9, t)
-		var direction := Vector2.from_angle(angle) * Vector2(face, 1.0)
-		draw_line(grip, grip + direction * h * 0.5, BAT, maxf(2.0, h * 0.055), true)
-	var bow := h * 0.04 if pose == "slump" else 0.0
-	var head := neck + Vector2(0, -h * 0.14 + bow)
-	var radius := h * 0.165
-	draw_circle(head + Vector2(0, 1.5), radius + 1.5, Color(INK, 0.6), true, -1, true)
-	draw_circle(head, radius, Palette.SKIN, true, -1, true)
-	var cap := PackedVector2Array()
-	for step in 13:
-		cap.append(head + Vector2.from_angle(PI + PI * step / 12.0) * radius * 1.04)
-	draw_colored_polygon(cap, dark if crouch else main)
-	draw_line(head + Vector2(-radius * 0.2 * face, -radius * 0.1), head + Vector2(radius * 1.25 * face, -radius * 0.05),
-		dark, maxf(1.5, radius * 0.32), true)
-	if crouch:
-		for bar in 3:
-			var y := head.y + radius * (0.1 + bar * 0.25)
-			draw_line(Vector2(head.x - radius * 0.7, y), Vector2(head.x + radius * 0.7, y), Color(INK, 0.8), 1.2, true)
-	if not label.is_empty():
-		var font := get_theme_default_font()
-		var font_size := int(clampf(h * 0.3, 10.0, 18.0))
-		var badge := head + Vector2(0, -radius * 1.9)
-		draw_circle(badge, font_size * 0.72, accent, true, -1, true)
-		draw_circle(badge, font_size * 0.72, INK, false, 1.5, true)
-		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(font, badge + Vector2(-width * 0.5, font_size * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
-
-
-func _hands(pose: String, t: float, h: float, neck: Vector2, hip: Vector2, face: float) -> Array:
-	match pose:
-		"pitch":
-			if t < 0.5:
-				var lift := t * 2.0
-				return [neck + Vector2(-h * 0.12, h * 0.12 - lift * h * 0.1), neck + Vector2(h * 0.26, -h * 0.02 - lift * h * 0.2)]
-			var follow := (t - 0.5) * 2.0
-			return [neck + Vector2(-h * 0.2, h * 0.18), neck + Vector2(h * 0.26 - follow * h * 0.42, -h * 0.22 + follow * h * 0.42)]
-		"stance":
-			return [neck + Vector2(h * 0.08 * face, h * 0.02), neck + Vector2(h * 0.13 * face, -h * 0.01)]
-		"swing":
-			var reach := Vector2.from_angle(lerpf(-2.4, 0.6, t)) * h * 0.2
-			return [neck + Vector2(0, h * 0.12) + reach * Vector2(face, 1.0) * 0.8, neck + Vector2(0, h * 0.1) + reach * Vector2(face, 1.0)]
-		"slump":
-			return [hip + Vector2(-h * 0.17, -h * 0.02), hip + Vector2(h * 0.17, -h * 0.02)]
-		"catch":
-			return [neck + Vector2(-h * 0.04, h * 0.14), hip + Vector2(h * 0.18, -h * 0.02)]
-		"ump":
-			return [hip + Vector2(-h * 0.16, h * 0.02), hip + Vector2(h * 0.16, h * 0.02)]
-		"run":
-			var swing := sin(t * TAU) * h * 0.13
-			return [neck + Vector2(-h * 0.18 + swing, h * 0.18), neck + Vector2(h * 0.18 + swing, h * 0.18)]
-	return [hip + Vector2(-h * 0.2, -h * 0.07), hip + Vector2(h * 0.2, -h * 0.07)]
+	canvas.draw_colored_polygon(points, color)

@@ -29,6 +29,12 @@ func _ready() -> void:
 	%PlayHighlight.add_theme_font_override("font", Tokens.title_font(%PlayHighlight.get_theme_default_font()))
 	%EventBadge.resized.connect(func() -> void: %EventBadge.pivot_offset = %EventBadge.size * 0.5)
 	$Stadium.gui_input.connect(_stage_input)
+	# PB-ART-004-R1: replay moments go to the sound table; with no sound files they stay silent.
+	%RunnerField.sound_event.connect(func(event: String) -> void: Presentation.current().play_event(event))
+	tree_exiting.connect(_stop_loops)
+	visibility_changed.connect(func() -> void:
+		if not is_visible_in_tree():
+			_stop_loops())
 
 
 func reset() -> void:
@@ -45,6 +51,16 @@ func reset() -> void:
 
 func set_kits(kits: Dictionary) -> void:
 	%RunnerField.set_kits(kits)
+	# A match is starting: crowd bed and music, when their files are configured.
+	Presentation.current().play_event("crowd_ambience")
+	Presentation.current().play_event("bgm_match")
+
+
+func _stop_loops() -> void:
+	var presentation := Presentation.current()
+	if presentation != null:
+		presentation.stop_loop("ambience")
+		presentation.stop_loop("bgm")
 
 
 func clear_motion() -> void:

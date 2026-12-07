@@ -121,6 +121,10 @@ func render(game: Practice, elapsed: float, feedback: float, swing_time: float) 
 	_feedback = feedback
 	_swing_time = swing_time
 	_update_actors()
+	if _catcher != null and not game.pitch.is_empty():
+		# PB-ART-004-R1: the catcher reaches for every pitch that is not put in play.
+		var in_play: bool = game.last.get("kind") in ["foul", "ball_in_play"]
+		_catcher.receive(-1.0 if in_play else elapsed - game.preparation() - float(game.pitch["flight"]))
 	queue_redraw()
 
 

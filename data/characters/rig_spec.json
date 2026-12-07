@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "_units": "Rig pixels at reference scale 1.0. Origin is the ground point under the character, +x right, +y down. Total height with headwear is about 500.",
+  "reference_height": 500,
+  "bones": [
+    ["root", ""], ["pelvis", "root"], ["spine", "pelvis"], ["head", "spine"],
+    ["arm_upper_r", "spine"], ["arm_lower_r", "arm_upper_r"], ["hand_r", "arm_lower_r"],
+    ["arm_upper_l", "spine"], ["arm_lower_l", "arm_upper_l"], ["hand_l", "arm_lower_l"],
+    ["leg_upper_r", "pelvis"], ["leg_lower_r", "leg_upper_r"], ["foot_r", "leg_lower_r"],
+    ["leg_upper_l", "pelvis"], ["leg_lower_l", "leg_upper_l"], ["foot_l", "leg_lower_l"]
+  ],
+  "views": {
+    "front": {
+      "_facing": "Faces the camera. The character's right side is on the screen's left.",
+      "rest": {
+        "root": [0, 0], "pelvis": [0, -150], "spine": [0, -6], "head": [0, -100],
+        "arm_upper_r": [-58, -92], "arm_lower_r": [0, 60], "hand_r": [0, 54],
+        "arm_upper_l": [58, -92], "arm_lower_l": [0, 60], "hand_l": [0, 54],
+        "leg_upper_r": [-24, 6], "leg_lower_r": [0, 63], "foot_r": [0, 62],
+        "leg_upper_l": [24, 6], "leg_lower_l": [0, 63], "foot_l": [0, 62]
+      },
+      "bend": {"arm_r": -1, "arm_l": 1, "leg_r": -1, "leg_l": 1},
+      "mirror_left": true,
+      "order": ["leg_upper_r", "leg_lower_r", "foot_r", "leg_upper_l", "leg_lower_l", "foot_l", "pelvis", "torso",
+        "bat", "arm_upper_r", "arm_lower_r", "arm_upper_l", "arm_lower_l", "glove", "head", "headwear"]
+    },
+    "back": {
+      "_facing": "Faces away from the camera, toward the pitcher. The character's right side is on the screen's right.",
+      "rest": {
+        "root": [0, 0], "pelvis": [0, -150], "spine": [0, -6], "head": [0, -100],
+        "arm_upper_r": [58, -92], "arm_lower_r": [0, 60], "hand_r": [0, 54],
+        "arm_upper_l": [-58, -92], "arm_lower_l": [0, 60], "hand_l": [0, 54],
+        "leg_upper_r": [24, 6], "leg_lower_r": [0, 63], "foot_r": [0, 62],
+        "leg_upper_l": [-24, 6], "leg_lower_l": [0, 63], "foot_l": [0, 62]
+      },
+      "bend": {"arm_r": 1, "arm_l": -1, "leg_r": 1, "leg_l": -1},
+      "mirror_left": true,
+      "order": ["leg_upper_r", "leg_lower_r", "foot_r", "leg_upper_l", "leg_lower_l", "foot_l", "pelvis", "torso",
+        "arm_upper_r", "arm_lower_r", "arm_upper_l", "arm_lower_l", "glove", "head", "headwear", "bat"]
+    },
+    "side": {
+      "_facing": "Profile facing screen right. The right limbs are the near limbs. Flip the node to face left.",
+      "rest": {
+        "root": [0, 0], "pelvis": [0, -150], "spine": [0, -6], "head": [6, -100],
+        "arm_upper_r": [4, -90], "arm_lower_r": [0, 60], "hand_r": [0, 54],
+        "arm_upper_l": [-6, -90], "arm_lower_l": [0, 60], "hand_l": [0, 54],
+        "leg_upper_r": [6, 6], "leg_lower_r": [0, 63], "foot_r": [0, 62],
+        "leg_upper_l": [-6, 6], "leg_lower_l": [0, 63], "foot_l": [0, 62]
+      },
+      "bend": {"arm_r": -1, "arm_l": -1, "leg_r": 1, "leg_l": 1},
+      "mirror_left": false,
+      "far": ["arm_upper_l", "arm_lower_l", "leg_upper_l", "leg_lower_l", "foot_l", "glove"],
+      "order": ["arm_upper_l", "arm_lower_l", "glove", "leg_upper_l", "leg_lower_l", "foot_l", "leg_upper_r",
+        "leg_lower_r", "foot_r", "pelvis", "torso", "head", "headwear", "bat", "arm_upper_r", "arm_lower_r"]
+    }
+  },
+  "_parts": "Canvas size and pivot in rig pixels. The pivot is the bone origin: the joint nearest the body. A missing left-limb file reuses the right one: mirrored in front and back views, as is (tinted as the far limb) in the side view.",
+  "parts": {
+    "head": {"bone": "head", "canvas": [280, 280], "pivot": [140, 262], "joint": "neck"},
+    "headwear": {"bone": "head", "canvas": [280, 280], "pivot": [140, 262], "joint": "neck",
+      "variants": ["cap", "helmet", "catcher_helmet"]},
+    "torso": {"bone": "spine", "canvas": [160, 140], "pivot": [80, 124], "joint": "waist",
+      "variants": ["torso", "torso_catcher"]},
+    "pelvis": {"bone": "pelvis", "canvas": [120, 80], "pivot": [60, 20], "joint": "belt"},
+    "arm_upper_r": {"bone": "arm_upper_r", "canvas": [48, 88], "pivot": [24, 16], "joint": "shoulder", "tip": [24, 76]},
+    "arm_lower_r": {"bone": "arm_lower_r", "canvas": [44, 88], "pivot": [22, 14], "joint": "elbow", "tip": [22, 68]},
+    "arm_upper_l": {"bone": "arm_upper_l", "canvas": [48, 88], "pivot": [24, 16], "joint": "shoulder", "tip": [24, 76], "mirror": "arm_upper_r"},
+    "arm_lower_l": {"bone": "arm_lower_l", "canvas": [44, 88], "pivot": [22, 14], "joint": "elbow", "tip": [22, 68], "mirror": "arm_lower_r"},
+    "leg_upper_r": {"bone": "leg_upper_r", "canvas": [58, 96], "pivot": [29, 16], "joint": "hip", "tip": [29, 79]},
+    "leg_lower_r": {"bone": "leg_lower_r", "canvas": [52, 96], "pivot": [26, 14], "joint": "knee", "tip": [26, 76],
+      "variants": ["leg_lower_r", "leg_lower_r_catcher"]},
+    "leg_upper_l": {"bone": "leg_upper_l", "canvas": [58, 96], "pivot": [29, 16], "joint": "hip", "tip": [29, 79], "mirror": "leg_upper_r"},
+    "leg_lower_l": {"bone": "leg_lower_l", "canvas": [52, 96], "pivot": [26, 14], "joint": "knee", "tip": [26, 76], "mirror": "leg_lower_r",
+      "variants": ["leg_lower_l", "leg_lower_l_catcher"]},
+    "foot_r": {"bone": "foot_r", "canvas": [90, 40], "pivot": [45, 12], "joint": "ankle"},
+    "foot_l": {"bone": "foot_l", "canvas": [90, 40], "pivot": [45, 12], "joint": "ankle", "mirror": "foot_r"},
+    "glove": {"bone": "hand_l", "canvas": [76, 76], "pivot": [38, 38], "joint": "palm"},
+    "bat": {"bone": "hand_r", "canvas": [36, 250], "pivot": [18, 212], "joint": "grip", "tip": [18, 14]}
+  },
+  "_side_pivots": "Side-view canvases whose pivot differs from the front and back template.",
+  "side_parts": {
+    "torso": {"canvas": [130, 140], "pivot": [62, 124]},
+    "pelvis": {"canvas": [110, 80], "pivot": [52, 20]},
+    "foot_r": {"canvas": [90, 40], "pivot": [32, 12]},
+    "foot_l": {"canvas": [90, 40], "pivot": [32, 12]}
+  },
+  "roles": {
+    "pitcher": {"view": "front", "headwear": "cap", "props": ["glove"], "idle": "front/set"},
+    "fielder": {"view": "front", "headwear": "cap", "props": ["glove"], "idle": "front/ready"},
+    "catcher": {"view": "back", "headwear": "catcher_helmet", "props": ["glove"], "idle": "back/crouch",
+      "variants": {"torso": "torso_catcher", "leg_lower_r": "leg_lower_r_catcher", "leg_lower_l": "leg_lower_l_catcher"}},
+    "batter": {"view": "back", "headwear": "helmet", "props": ["bat"], "idle": "back/stance"},
+    "runner": {"view": "side", "headwear": "helmet", "props": [], "idle": "side/lead"},
+    "umpire": {"view": "back", "headwear": "cap", "props": [], "idle": "back/umpire"}
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "_about": "PB-ART-004-R1 sound hookup. Each event names the files to play (one is picked at random), a channel and a volume. With no files an event plays its synthesized fallback cue, or nothing when fallback is empty, so the current sound stays as it is until assets are added. mute silences an event. Loops (bgm, ambience) only play from files. Paths are res:// files such as res://assets/audio/match/bat_crack_01.ogg.",
+  "channels": {
+    "sfx": {"bus": "Master", "voices": 6},
+    "crowd": {"bus": "Master", "voices": 2},
+    "ambience": {"bus": "Master", "loop": true},
+    "bgm": {"bus": "Master", "loop": true}
+  },
+  "events": {
+    "swing": {"channel": "sfx", "files": [], "fallback": "swing", "volume_db": 0.0},
+    "miss": {"channel": "sfx", "files": [], "fallback": "miss", "volume_db": 0.0},
+    "contact": {"channel": "sfx", "files": [], "fallback": "contact", "volume_db": 0.0},
+    "good": {"channel": "sfx", "files": [], "fallback": "good", "volume_db": 0.0},
+    "perfect": {"channel": "sfx", "files": [], "fallback": "perfect", "volume_db": 0.0},
+    "hit": {"channel": "sfx", "files": [], "fallback": "hit", "volume_db": 0.0},
+    "home_run": {"channel": "sfx", "files": [], "fallback": "home_run", "volume_db": 0.0},
+    "pitch_release": {"channel": "sfx", "files": [], "fallback": "", "volume_db": -6.0},
+    "bat_contact": {"channel": "sfx", "files": [], "fallback": "", "volume_db": 0.0, "pitch_jitter": 0.05},
+    "mitt_catch": {"channel": "sfx", "files": [], "fallback": "", "volume_db": -2.0},
+    "glove_catch": {"channel": "sfx", "files": [], "fallback": "", "volume_db": -4.0},
+    "throw": {"channel": "sfx", "files": [], "fallback": "", "volume_db": -8.0},
+    "run_scored": {"channel": "crowd", "files": [], "fallback": "", "volume_db": -2.0},
+    "crowd_cheer": {"channel": "crowd", "files": [], "fallback": "", "volume_db": -4.0},
+    "crowd_roar": {"channel": "crowd", "files": [], "fallback": "", "volume_db": 0.0},
+    "home_run_fanfare": {"channel": "sfx", "files": [], "fallback": "", "volume_db": -2.0},
+    "strikeout_call": {"channel": "sfx", "files": [], "fallback": "", "volume_db": -4.0},
+    "crowd_ambience": {"channel": "ambience", "files": [], "fallback": "", "volume_db": -14.0},
+    "bgm_match": {"channel": "bgm", "files": [], "fallback": "", "volume_db": -12.0}
+  }
+}

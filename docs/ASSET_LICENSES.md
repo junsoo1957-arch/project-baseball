@@ -47,3 +47,8 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 
 - `assets/characters/lobby_batter_ux_r1.webp`와 `assets/stadiums/lobby_ux_r1.webp`는 이 작업에서 개별적으로 생성한 정적 로비 아트다. `assets/ui/lobby_collection.svg`는 이 프로젝트용 원본이다.
 - 경기 화면의 스프라이트 교체 및 외부 폰트 추가는 없다.
+
+## PB-ART-004-R1
+
+- `assets/characters/rig/temp_sd/`의 부품 PNG와 마스크는 `tools/build_temp_rig_parts.py`가 코드로 그린 프로젝트용 원본 임시 리소스다. 외부 이미지·글꼴·오디오는 추가하지 않았다.
+- 비교판 `docs/pb-art-004-r1/`의 글자는 프로젝트의 기존 글꼴 `assets/fonts/diamond_sans_korean.otf`로 썼다.

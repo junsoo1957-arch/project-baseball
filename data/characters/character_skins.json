@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "_about": "PB-ART-004-R1 character art sets. A skin is a folder of rig parts that follows data/characters/rig_spec.json. Parts missing from a skin fall back to the default skin, so final art can replace the temporary set one part at a time without code changes. players maps a player's original id (never a card instance id) to a skin; roles maps a rig role to a skin.",
+  "default_skin": "temp_sd",
+  "skins": {
+    "temp_sd": {
+      "root": "res://assets/characters/rig/temp_sd",
+      "scale": 0.5,
+      "final": false,
+      "label": "PB-ART-004-R1 temporary SD parts (not a final design)"
+    }
+  },
+  "players": {},
+  "roles": {}
+}

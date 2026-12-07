@@ -3,6 +3,7 @@ extends Node
 const LOCALE := "res://data/ui/ko.json"
 const SETTINGS := "user://presentation.cfg"
 const Click = preload("res://assets/audio/bat_contact.wav")
+const SoundEvents = preload("res://scripts/ui/sound_events.gd")
 const SoundBank := {
 	"swing": [150.0, 0.08, -45.0], "miss": [225.0, 0.11, -150.0],
 	"hit": [545.0, 0.13, 125.0], "contact": [440.0, 0.09, -180.0],
@@ -14,6 +15,9 @@ const SoundBank := {
 }
 var options := {"sound": true, "vibration": true, "shake": true, "effects": true}
 var _audio: AudioStreamPlayer
+## PB-ART-004-R1: players for sound files from data/audio/sound_events.json, by channel.
+var _voices: Dictionary = {}
+var _loops: Dictionary = {}
 var _streams: Dictionary = {}
 var _copy: Dictionary = {}
 
@@ -57,6 +61,7 @@ func save_option(key: String, value: bool) -> bool:
 	options[key] = value
 	if key == "sound" and not value:
 		_audio.stop()
+		stop_loops()
 	return true
 
 
@@ -79,6 +84,13 @@ func _attach_click(node: Node) -> void:
 func play(cue: String) -> void:
 	if not options["sound"] or DisplayServer.get_name() == "headless":
 		return
+	# PB-ART-004-R1: a cue with sound files (or muted) in the event table no longer uses the synthesizer.
+	var event := SoundEvents.resolve(cue, randi())
+	if SoundEvents.entry(cue).get("mute", false):
+		return
+	if not event.is_empty() and not event["path"].is_empty():
+		_play_file(event)
+		return
 	if cue == "click":
 		if _audio.playing:
 			return
@@ -88,6 +100,63 @@ func play(cue: String) -> void:
 			_streams[cue] = _synth(cue)
 		_audio.stream = _streams[cue]
 	_audio.play()
+
+
+## PB-ART-004-R1 named match sound (bat_contact, mitt_catch, crowd_roar, bgm_match...). Plays the event's file,
+## else its synthesized fallback cue, else nothing. Loop channels (bgm, ambience) keep one stream running.
+func play_event(name: String) -> void:
+	if not options["sound"] or DisplayServer.get_name() == "headless":
+		return
+	var event := SoundEvents.resolve(name, randi())
+	if event.is_empty():
+		return
+	if not event["path"].is_empty():
+		_play_file(event)
+	elif not event["loop"] and (SoundBank.has(event["fallback"]) or event["fallback"] == "click"):
+		play(event["fallback"])
+
+
+func stop_loop(channel: String) -> void:
+	if _loops.has(channel):
+		_loops[channel].stop()
+
+
+func stop_loops() -> void:
+	for channel in _loops:
+		_loops[channel].stop()
+
+
+func _play_file(event: Dictionary) -> void:
+	var stream := SoundEvents.stream(event["path"])
+	if stream == null:
+		return
+	var channel: String = event["channel"]
+	var player: AudioStreamPlayer
+	if event["loop"]:
+		if not _loops.has(channel):
+			_loops[channel] = AudioStreamPlayer.new()
+			add_child(_loops[channel])
+		player = _loops[channel]
+		if player.playing and player.stream == stream:
+			return
+	else:
+		var pool: Array = _voices.get(channel, [])
+		if pool.is_empty():
+			for index in maxi(1, int(SoundEvents.channel(channel).get("voices", 2))):
+				var voice := AudioStreamPlayer.new()
+				add_child(voice)
+				pool.append(voice)
+			_voices[channel] = pool
+		player = pool[0]
+		for voice in pool:
+			if not voice.playing:
+				player = voice
+				break
+	player.stream = stream
+	player.bus = event["bus"]
+	player.volume_db = event["volume_db"]
+	player.pitch_scale = 1.0 + randf_range(-1.0, 1.0) * float(event["pitch_jitter"])
+	player.play()
 
 
 func vibrate(duration: int = 25) -> void:

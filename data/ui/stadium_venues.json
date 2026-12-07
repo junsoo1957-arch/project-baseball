@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "_about": "PB-ART-004-R1 broadcast stage backgrounds. Anchors are shares of the background image (0..1). visible is the share of the image width and height that must stay on screen; top_bias places any spare height (0 top, 1 bottom). figures are character heights as shares of the drawn image height; depth lerps the scale from far_scale at far_y to 1.0 at near_y. A portrait background only needs a new entry with its own anchors.",
+  "broadcast": "dome_wide",
+  "venues": {
+    "dome_wide": {
+      "label": "Indoor dome, wide (temporary landscape source)",
+      "texture": "res://assets/stadiums/indoor_wide.webp",
+      "visible": [0.5, 0.5],
+      "top_bias": 0.72,
+      "backdrop_tint": "#3a5271",
+      "bases": [[0.729, 0.733], [0.5, 0.662], [0.274, 0.733], [0.5, 0.868]],
+      "fielders": {
+        "LF": [0.31, 0.615], "CF": [0.5, 0.588], "RF": [0.69, 0.615],
+        "3B": [0.288, 0.7], "1B": [0.712, 0.7], "SS": [0.405, 0.656], "2B": [0.595, 0.656],
+        "P": [0.5, 0.716], "C": [0.5, 0.94]
+      },
+      "batter_box": [0.462, 0.872],
+      "umpire": [0.514, 0.99],
+      "fence_y": 0.47,
+      "figures": {"fielder": 0.085, "pitcher": 0.1, "catcher": 0.1, "batter": 0.12, "runner": 0.09, "umpire": 0.1},
+      "depth": {"far_y": 0.58, "near_y": 0.94, "far_scale": 0.82}
+    }
+  }
+}
