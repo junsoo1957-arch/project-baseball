@@ -543,3 +543,15 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/league_series_test.gd -- --stress` | PASS · 새 테스트 프로필에서 도중 중단 1경기와 무한 진행 9,089경기, 총 101시즌·9,090경기. 저장 실패 롤백, GOLD·XP 정합성, 100개 보관 시즌과 현재 정산의 재로딩, 중복 보상 차단 확인 |
 | 별도 Godot 프로세스에서 101시즌 체크포인트 복사본 재실행 | PASS · 같은 시즌을 다시 저장하고 다음 시즌으로 넘겨도 정산 GOLD 유지. 이력 101개, 시즌 102 첫 경기 정상 저장 |
 | Android APK 설치 및 실기기 검증 | NOT RUN · 이번 작업 범위에서 보류 |
+
+## PB-ART-002 경기 화면 사전 설계
+
+2026-12-07 · Linux x86_64, Godot 4.7.2. 기준 `pb-integration-003` `9ca1da2`. 분석·설계 작업이며 게임 코드를 바꾸지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `xvfb-run -a -s "-screen 0 1200x1900x24" godot --path . --rendering-driver opengl3 --script res://tests/match_capture.gd -- --capture-dir=... --prefix=current` | PASS · 자동 관전(시작, 2루타 연출 중, 360×800, 1068×1280, 기록 펼침, 종료)과 직접 타격(준비, 투구, 접촉, 결과, 360×800, 1068×1280) 12장. 비교판은 `docs/pb-art-002/current-sheet-*.jpg` |
+| `godot --headless --path . --check-only --script res://tests/match_capture.gd` | PASS · 종료 코드 0 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 49개 `--check-only` 및 실행 | PASS · 49개 모두 종료 코드 0 |
+| `godot --headless --path . --quit-after 3`, `git diff --check` | PASS · 오류·경고 없음 |
+| 설계안의 구현, 연출 켬·끔 결과 동일성, 실기기 프레임률 | NOT RUN · 설계 단계. 구현 단계 검증 항목은 설계 문서 7.8에 있다 |
