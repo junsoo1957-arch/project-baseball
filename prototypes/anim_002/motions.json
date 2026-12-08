@@ -1,0 +1,607 @@
+{
+ "schema_version": 1,
+ "_note": "PB-ANIM-002 prototype key poses (display prototype only, not used by matches). Fields as in rig_clips.json plus turn/hips (degrees about the vertical axis), squash (+ squash, - stretch), batlen (bat drawing length 0..1 when it points into or out of the screen), ease and power for the segment that ends at the key. lag delays a bone so joints break in sequence.",
+ "pitcher": {
+  "view": "front",
+  "length": 1.9,
+  "events": {
+   "lift": 0.56,
+   "plant": 0.94,
+   "release": 1.03,
+   "finish": 1.16
+  },
+  "lag": {
+   "spine": 0.006,
+   "turn": 0.014,
+   "hand_r": 0.03,
+   "hand_l": 0.012,
+   "head": -0.01
+  },
+  "keys": [
+   {
+    "t": 0.0,
+    "pose": "set",
+    "hand_r": [
+     -6,
+     -192
+    ],
+    "hand_l": [
+     10,
+     -194
+    ],
+    "glove": -30,
+    "foot_r": [
+     -30,
+     -19
+    ],
+    "foot_l": [
+     30,
+     -19
+    ],
+    "turn": 0,
+    "hips": 0
+   },
+   {
+    "t": 0.2,
+    "ease": "inout",
+    "pose": "gather",
+    "pelvis": [
+     -5,
+     -3
+    ],
+    "spine": -3,
+    "hand_r": [
+     -2,
+     -228
+    ],
+    "hand_l": [
+     12,
+     -230
+    ],
+    "glove": -10,
+    "foot_r": [
+     -30,
+     -19
+    ],
+    "foot_l": [
+     36,
+     -26
+    ],
+    "turn": -18,
+    "hips": -12,
+    "over": []
+   },
+   {
+    "t": 0.56,
+    "ease": "out",
+    "power": 2.2,
+    "pose": "leg lift",
+    "pelvis": [
+     -12,
+     -20
+    ],
+    "spine": -14,
+    "head": 6,
+    "hand_r": [
+     2,
+     -246
+    ],
+    "hand_l": [
+     16,
+     -248
+    ],
+    "glove": 0,
+    "foot_l": [
+     -16,
+     -186
+    ],
+    "foot_l_angle": 20,
+    "bend": {
+     "leg_l": -1
+    },
+    "turn": -62,
+    "hips": -70,
+    "over": [
+     "leg_l"
+    ]
+   },
+   {
+    "t": 0.66,
+    "ease": "linear",
+    "pose": "balance",
+    "pelvis": [
+     -10,
+     -19
+    ],
+    "spine": -12,
+    "hand_r": [
+     0,
+     -244
+    ],
+    "hand_l": [
+     14,
+     -246
+    ],
+    "foot_l": [
+     -12,
+     -182
+    ],
+    "turn": -64,
+    "hips": -72,
+    "over": [
+     "leg_l"
+    ]
+   },
+   {
+    "t": 0.86,
+    "ease": "inout",
+    "power": 2.4,
+    "pose": "drive",
+    "pelvis": [
+     12,
+     14
+    ],
+    "spine": 2,
+    "head": 0,
+    "hand_r": [
+     -48,
+     -200
+    ],
+    "hand_l": [
+     92,
+     -236
+    ],
+    "glove": 60,
+    "foot_l": [
+     46,
+     -56
+    ],
+    "foot_l_angle": 10,
+    "turn": -52,
+    "hips": -28,
+    "bend": {
+     "leg_l": 1
+    },
+    "over": [
+     "leg_l"
+    ]
+   },
+   {
+    "t": 0.94,
+    "ease": "out",
+    "power": 2.0,
+    "pose": "plant / cock",
+    "pelvis": [
+     18,
+     30
+    ],
+    "spine": 8,
+    "hand_r": [
+     -66,
+     -322
+    ],
+    "hand_l": [
+     96,
+     -232
+    ],
+    "glove": 80,
+    "foot_l": [
+     70,
+     10
+    ],
+    "foot_l_angle": 0,
+    "foot_r": [
+     -38,
+     -12
+    ],
+    "foot_r_angle": -20,
+    "bend": {
+     "leg_l": 1
+    },
+    "turn": -38,
+    "hips": 22,
+    "squash": 0.07,
+    "over": []
+   },
+   {
+    "t": 1.03,
+    "ease": "in",
+    "power": 3.0,
+    "pose": "release",
+    "pelvis": [
+     20,
+     34
+    ],
+    "spine": 20,
+    "head": 6,
+    "hand_r": [
+     -30,
+     -318
+    ],
+    "hand_l": [
+     70,
+     -186
+    ],
+    "glove": 30,
+    "foot_r": [
+     -30,
+     -26
+    ],
+    "foot_r_angle": -40,
+    "turn": 42,
+    "hips": 48,
+    "squash": -0.06
+   },
+   {
+    "t": 1.16,
+    "ease": "out",
+    "power": 3.0,
+    "pose": "follow-through",
+    "pelvis": [
+     22,
+     40
+    ],
+    "spine": 30,
+    "head": 8,
+    "hand_r": [
+     74,
+     -150
+    ],
+    "hand_l": [
+     36,
+     -176
+    ],
+    "glove": 10,
+    "foot_r": [
+     -12,
+     -74
+    ],
+    "foot_r_angle": -30,
+    "bend": {
+     "arm_r": 1
+    },
+    "turn": 66,
+    "hips": 60,
+    "squash": 0.04
+   },
+   {
+    "t": 1.42,
+    "ease": "out",
+    "power": 2.2,
+    "pose": "recover",
+    "pelvis": [
+     10,
+     14
+    ],
+    "spine": 6,
+    "head": 0,
+    "hand_r": [
+     12,
+     -170
+    ],
+    "hand_l": [
+     40,
+     -200
+    ],
+    "glove": -10,
+    "foot_r": [
+     -30,
+     -10
+    ],
+    "foot_r_angle": 0,
+    "foot_l": [
+     52,
+     -10
+    ],
+    "bend": {
+     "arm_r": -1
+    },
+    "turn": 12,
+    "hips": 10,
+    "squash": 0.0
+   },
+   {
+    "t": 1.9,
+    "ease": "inout",
+    "pose": "set",
+    "pelvis": [
+     0,
+     0
+    ],
+    "spine": 0,
+    "head": 0,
+    "hand_r": [
+     -6,
+     -192
+    ],
+    "hand_l": [
+     10,
+     -194
+    ],
+    "glove": -30,
+    "foot_r": [
+     -30,
+     -19
+    ],
+    "foot_l": [
+     30,
+     -19
+    ],
+    "bend": {
+     "leg_l": 1,
+     "arm_r": -1
+    },
+    "turn": 0,
+    "hips": 0
+   }
+  ]
+ },
+ "batter": {
+  "view": "back",
+  "length": 1.6,
+  "events": {
+   "load": 0.3,
+   "stride": 0.46,
+   "launch": 0.52,
+   "contact": 0.56,
+   "finish": 0.72
+  },
+  "lag": {
+   "spine": 0.004,
+   "turn": 0.01,
+   "hand_r": 0.008,
+   "hand_l": 0.008,
+   "bat": 0.014,
+   "batlen": 0.014,
+   "head": -0.01
+  },
+  "keys": [
+   {
+    "t": 0.0,
+    "pose": "stance",
+    "pelvis": [
+     0,
+     12
+    ],
+    "hand_r": [
+     38,
+     -274
+    ],
+    "hand_l": [
+     26,
+     -266
+    ],
+    "bat": -8,
+    "foot_r": [
+     46,
+     -19
+    ],
+    "foot_l": [
+     -50,
+     -19
+    ],
+    "bend": {
+     "arm_r": -1
+    },
+    "turn": 0,
+    "hips": 0
+   },
+   {
+    "t": 0.3,
+    "ease": "inout",
+    "power": 2.0,
+    "pose": "load",
+    "pelvis": [
+     16,
+     18
+    ],
+    "spine": -6,
+    "head": 3,
+    "hand_r": [
+     74,
+     -298
+    ],
+    "hand_l": [
+     62,
+     -292
+    ],
+    "bat": -40,
+    "foot_l": [
+     -38,
+     -66
+    ],
+    "foot_l_angle": -16,
+    "turn": -30,
+    "hips": -20
+   },
+   {
+    "t": 0.46,
+    "ease": "out",
+    "power": 2.0,
+    "pose": "stride",
+    "pelvis": [
+     -2,
+     24
+    ],
+    "spine": -2,
+    "hand_r": [
+     72,
+     -292
+    ],
+    "hand_l": [
+     60,
+     -286
+    ],
+    "bat": -46,
+    "foot_l": [
+     -84,
+     -19
+    ],
+    "foot_l_angle": 0,
+    "turn": -26,
+    "hips": 20,
+    "squash": 0.06
+   },
+   {
+    "t": 0.52,
+    "ease": "in",
+    "power": 2.4,
+    "pose": "launch",
+    "pelvis": [
+     -8,
+     24
+    ],
+    "spine": 6,
+    "head": 0,
+    "hand_r": [
+     62,
+     -246
+    ],
+    "hand_l": [
+     50,
+     -240
+    ],
+    "bat": -205,
+    "batlen": 0.6,
+    "turn": 8,
+    "hips": 54,
+    "squash": 0.06
+   },
+   {
+    "t": 0.56,
+    "ease": "in",
+    "power": 2.0,
+    "pose": "contact",
+    "pelvis": [
+     -14,
+     20
+    ],
+    "spine": 12,
+    "hand_r": [
+     46,
+     -232
+    ],
+    "hand_l": [
+     36,
+     -236
+    ],
+    "bat": -268,
+    "batlen": 1.0,
+    "turn": 50,
+    "hips": 72,
+    "foot_r": [
+     40,
+     -26
+    ],
+    "foot_r_angle": 18,
+    "squash": -0.05
+   },
+   {
+    "t": 0.61,
+    "ease": "linear",
+    "pose": "extension",
+    "pelvis": [
+     -16,
+     18
+    ],
+    "spine": 14,
+    "hand_r": [
+     6,
+     -252
+    ],
+    "hand_l": [
+     -6,
+     -254
+    ],
+    "bat": -338,
+    "batlen": 0.6,
+    "turn": 78,
+    "hips": 80,
+    "squash": -0.02
+   },
+   {
+    "t": 0.72,
+    "ease": "out",
+    "power": 2.6,
+    "pose": "finish",
+    "pelvis": [
+     -16,
+     14
+    ],
+    "spine": 10,
+    "head": -4,
+    "hand_r": [
+     -44,
+     -296
+    ],
+    "hand_l": [
+     -56,
+     -288
+    ],
+    "bat": -418,
+    "batlen": 1.0,
+    "turn": 92,
+    "hips": 84,
+    "foot_r": [
+     34,
+     -32
+    ],
+    "foot_r_angle": 28,
+    "squash": 0.0
+   },
+   {
+    "t": 1.0,
+    "ease": "out",
+    "power": 2.0,
+    "pose": "hold finish",
+    "pelvis": [
+     -14,
+     13
+    ],
+    "spine": 8,
+    "hand_r": [
+     -48,
+     -292
+    ],
+    "hand_l": [
+     -60,
+     -284
+    ],
+    "bat": -410,
+    "turn": 88,
+    "hips": 82
+   },
+   {
+    "t": 1.6,
+    "ease": "inout",
+    "pose": "stance",
+    "pelvis": [
+     0,
+     12
+    ],
+    "spine": 0,
+    "head": 0,
+    "hand_r": [
+     38,
+     -274
+    ],
+    "hand_l": [
+     26,
+     -266
+    ],
+    "bat": -368,
+    "foot_r": [
+     46,
+     -19
+    ],
+    "foot_l": [
+     -50,
+     -19
+    ],
+    "foot_r_angle": 0,
+    "turn": 0,
+    "hips": 0
+   }
+  ]
+ }
+}

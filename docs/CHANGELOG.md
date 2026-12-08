@@ -1,5 +1,14 @@
 # 변경 이력
 
+## PB-ANIM-002 · 2026-12-08
+
+- Build 26 검수에서 투구·타격 동작이 어색하다는 지적에 따라 분석, 구현 방식 비교, 독립 프로토타입을 만들었다. 자세한 내용은 `docs/PB-ANIM-002_MOTION_REDESIGN.md`.
+- 프로토타입 화면 `prototypes/anim_002/motion_prototype.tscn`(실전 구도·투수·타자·기존 대비 비교, 1배속·0.25배속·일시 정지). 키별 가감속 곡선, 관절별 지연, IK 목표 보간, 몸통·골반 회전 채널, 스쿼시, 배트 단축, 배트 스미어, 히트스톱, 화면 흔들림, 타구 추적 카메라.
+- 동작 데이터 `prototypes/anim_002/motions.json`, 키 포즈 시트 도구 `prototypes/anim_002/render_strip.gd`.
+- 경기·직접 타격·연습·자동 경기 코드와 기존 리그·클립은 바꾸지 않았다. 판정, 확률, 입력 타이밍, 저장 데이터, versionCode 26 그대로다.
+- Android 내보내기 제외 필터에 `prototypes/*`를 추가하고, `tests/android_artifact.py`가 `prototypes/`가 패키지에 들어가면 실패하도록 했다.
+- 참고 영상(YouTube)과 참고 게임 화면은 작업 환경에서 접근하지 못해 분석하지 않았다. 필요한 참고 자료를 문서에 요청했다.
+
 ## PB-INTEGRATION-006 · 2026-12-08
 
 - PB-DEV-001과 PB-ANIM-001을 담은 실기기 검수용 통합 빌드를 준비했다(로컬 브랜치 `pb-integration-006`).

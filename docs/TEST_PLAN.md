@@ -837,3 +837,24 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 실기기 업데이트 설치·검수 | NOT RUN · APK 빌드 뒤 HANDOFF 순서로 진행 |
 
 전체 이력 번들의 빈 저장소 복원, SHA-256 검증, HANDOFF Termux 명령 모의 실행은 이 커밋 뒤에 실행했다. 결과는 전달 ZIP의 `README.md`에 있다.
+
+## PB-ANIM-002 야구 애니메이션 품질 재설계(독립 프로토타입)
+
+2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-002-motion-redesign`, 기준 `422b6d0`(Build 26). 새 파일은 `prototypes/anim_002/`와 문서뿐이다. 경기·직접 타격·연습·자동 경기 코드, 리그·클립, 판정·확률, 입력 타이밍, 저장 구조, versionCode는 바꾸지 않았다. 바꾼 기존 파일은 내보내기 제외 필터(`prototypes/*` 추가)와 패키지 검사의 제외 목록뿐이다. 이번 작업은 테스트 개수보다 움직임 품질 검수가 목적이라 새 자동 테스트는 추가하지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| 참고 영상 `https://www.youtube.com/watch?v=EPvLkhZliks` 접근 | BLOCKED · 작업 환경 네트워크 정책이 youtube.com을 차단(프록시 403·호스트 조회 실패). 영상 분석은 하지 않았고, 문서에 필요한 참고 자료를 요청했다 |
+| 참고 게임(게임빌 2011~2013 프로야구, 프로야구 슈퍼스타즈) 플레이 화면 확인 | NOT RUN · 접근 가능한 화면 자료가 없다 |
+| `godot --headless --path . --check-only --script res://prototypes/anim_002/<motion_prototype\|proto_motion\|render_strip>.gd`, `motions.json` 파싱 | PASS · 오류 없음 |
+| 프로토타입 녹화: 임시 `override.cfg`(창 720×1280) + `godot --path . --rendering-driver opengl3 --write-movie <out>.avi --fixed-fps 60 --quit-after <N> res://prototypes/anim_002/motion_prototype.tscn -- --mode=<game\|pitcher\|batter\|compare> --speed=<1\|0.25>`, 녹화 뒤 `override.cfg` 삭제 | PASS · 8개 영상 720×1280 60fps. 프레임 시트로 확인: 투수 무릎이 가슴 높이까지 올라가고 착지·코킹·릴리스·팔로스루 실루엣이 구분된다. 타자 배트가 한 방향으로만 돌고(역회전 없음), 임팩트 프레임에서 배트 끝이 공 위치와 일치하며 히트스톱·번쩍임·충격 링·흔들림·추적 카메라가 순서대로 나온다 |
+| 기존 화면 녹화: 같은 임시 창 설정으로 `--fixed-fps 30 --write-movie ... --script res://tests/pitch_motion_capture.gd -- --mode=direct --pitches=2` | PASS · 196프레임(6.5초), `PITCH_START frame=0`, `frame=80` |
+| `ffmpeg`로 MP4(H.264)·GIF 변환, 기존·프로토타입 나란히 비교(1배속, 0.25배속) | PASS · 전달 ZIP에만 포함(저장소 미포함) |
+| 키 포즈 시트 `godot ... --script res://prototypes/anim_002/render_strip.gd -- --who=<pitcher\|batter> --times=... [--before] --labels` | PASS · `docs/pb-anim-002/`의 시트 5장 |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체, `--check-only` 포함) | PASS · `TOTAL pass=58 fail=0` |
+| Android 워크플로의 "Run project checks and headless tests" 단계를 파일에서 꺼내 `bash -e`로 실행 | PASS · 종료 코드 0 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1\|4>` | PASS · 시드 11 `7:1` 80타석 `1bbc33c45bb047c4`, 12 `5:0` 69타석 `38b05bd41970ea83`, 13 `1:5` 65타석 `73fb08dd2e7a4781`. 1배속·4배속 모두 Build 26과 같은 다이제스트 |
+| `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → `assets/` 아래로 옮긴 ZIP과 `aapt` 대용 스크립트(저장소 밖)로 `python3 tests/android_artifact.py --apk ... --aapt ...`(커밋 전 실행) | PASS · `Verified 0.0.23-dev (26), 422b6d0..., 61 art resources, 6 character settings, 171 character images, 14 character scripts`. 826개 항목, `prototypes/`·`tests/` 0개. 검사 뒤 생성된 빌드 정보 파일은 지웠다 |
+| `git diff --check` | PASS |
+| 프로토타입의 실기기(Android) 실행 | NOT RUN · 프로토타입은 APK에서 제외했다. 시각 검수는 전달 영상으로 한다 |
+| 사용자 시각 승인 | 대기 · 승인 전 경기 통합 금지 |

@@ -42,7 +42,7 @@ CHARACTER_SCRIPTS = sorted(
                  ROOT / "scripts/ui/sound_events.gd", ROOT / "scripts/ui/batting_screen.gd"])
 CHARACTER_SHADERS = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/ui/characters").glob("*.gdshader"))
 # Source art, tools, tests (with the demo skins) and docs stay out of the APK.
-EXCLUDED = ("art_source/", "tools/", "tests/", "docs/")
+EXCLUDED = ("art_source/", "tools/", "tests/", "docs/", "prototypes/")
 
 
 def match(pattern, source):
