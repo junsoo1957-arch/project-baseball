@@ -44,6 +44,14 @@ var _elapsed := 0.0
 var _feedback := 0.0
 var _swing_time := -1.0
 var _idle_clock := 0.0
+## PB-ANIM-001: seconds until the screen starts the next pitch by itself, or negative when it waits for input.
+## Display only: the judge and the input window keep their own clock.
+var next_pitch_in := -1.0
+const LEAD_IN := .45
+var _windup_span := 0.0
+var _pending_span := 0.0
+var _pitch_clock := 0.0
+var _mitt := Vector2.INF
 
 
 func _ready() -> void:
@@ -89,7 +97,17 @@ func _update_actors() -> void:
 	var flight := float(_game.pitch["flight"])
 	var prep := _game.preparation()
 	var since_release := _elapsed - prep
-	var pitch_pose := Timeline.RELEASE * clampf(_elapsed / prep, 0, 1) + maxf(0, since_release)
+	var pitch_pose := Timeline.RELEASE + since_release
+	if since_release < 0:
+		pitch_pose = windup_clock(-since_release, _windup_span if _windup_span > 0 else prep)
+	elif next_pitch_in >= 0 and pitch_pose >= Timeline.SET_RETURN:
+		# Start the next windup once the follow-through is back in the set, at most LEAD_IN before the pitch.
+		var to_release := next_pitch_in + prep
+		if _pending_span <= 0 and to_release <= prep + LEAD_IN:
+			_pending_span = to_release
+		if _pending_span > 0:
+			pitch_pose = windup_clock(to_release, _pending_span)
+	_pitch_clock = pitch_pose
 	var load_weight := clampf(1.0 + (since_release - flight) / .28, 0, 1)
 	var bat_pose := lerpf(.79, 1.42, load_weight)
 	var reach := Vector2.ZERO
@@ -119,6 +137,32 @@ func _update_actors() -> void:
 	_actors.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## Maps the seconds left before release to the delivery clip, from the set at `span` seconds out to RELEASE at 0.
+static func windup_clock(to_release: float, span: float) -> float:
+	return Timeline.RELEASE * clampf(1.0 - to_release / span, 0, 1)
+
+
+## Called when a pitch starts. A windup already begun in the previous pitch's feedback carries on at its own rate,
+## so the ball still leaves the hand exactly at the judge's release time.
+func begin_pitch(lead: bool) -> void:
+	_windup_span = _pending_span if lead else 0.0
+	_pending_span = 0.0
+	next_pitch_in = -1.0
+
+
+## How far the pitcher's arm has come from the hand break to release (0..1), for the batter's timing.
+func windup_share() -> float:
+	if _actors == null:
+		return clampf(_elapsed / maxf(.01, _game.preparation()), 0, 1) if _game != null else 0.0
+	return clampf(inverse_lerp(Timeline.HAND_BREAK, Timeline.RELEASE, _pitch_clock), 0, 1) \
+		if _elapsed < _game.preparation() else 1.0
+
+
+## True while the pitcher holds the ball outside the glove before release.
+func ball_in_hand() -> bool:
+	return _actors != null and _pitch_clock >= Timeline.HAND_BREAK and _pitch_clock < Timeline.RELEASE
+
+
 ## PB-CHAR-ASSET-002: poses the character batter from the same clock, input and recorded result as the judge.
 func _update_batter() -> void:
 	if _batter == null:
@@ -137,7 +181,8 @@ func _update_batter() -> void:
 		"playback": Batter.playback_time(_swing_time, _active_hitstop()) if _swing_time >= 0.0 else -1.0,
 		"kind": last.get("kind", ""), "outcome": last.get("outcome", ""),
 		"input_time": float(last.get("flight_time", flight)), "feedback": _feedback, "idle": _idle_clock,
-		"target": _game.pitch.get("target", Vector2.ZERO), "contact": contact})
+		"target": _game.pitch.get("target", Vector2.ZERO), "contact": contact,
+		"windup": windup_share()})
 
 
 ## PB-CHAR-ASSET-002: dresses the direct batter as the player at bat (original player id) in the batting kit.
@@ -200,8 +245,17 @@ func render(game: Practice, elapsed: float, feedback: float, swing_time: float) 
 	if _catcher != null and not game.pitch.is_empty():
 		# PB-ART-004-R1: the catcher reaches for every pitch that is not put in play.
 		var in_play: bool = game.last.get("kind") in ["foul", "ball_in_play"]
-		_catcher.receive(-1.0 if in_play else elapsed - game.preparation() - float(game.pitch["flight"]))
+		# PB-ANIM-001: the mitt closes on the ball where it is last drawn, at the end of the late swing window.
+		var flight := float(game.pitch["flight"])
+		_catcher.receive(-1.0 if in_play else elapsed - game.preparation() - catch_seconds(),
+			_crossing() + Vector2(game.sample(flight)["offset"]) * _zone_unit())
+		_mitt = _catcher.mitt() if not in_play else Vector2.INF
 	_refresh()
+
+
+## Pitch time at which the ball reaches the catcher's mitt: the judge's last swing moment.
+func catch_seconds() -> float:
+	return float(_game.pitch["flight"]) + _game.windows()[2]
 
 
 func _art() -> Rect2:
@@ -285,7 +339,7 @@ func _draw() -> void:
 	draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
 	if _actors != null:
 		draw_texture_rect(_actors.get_texture(), Rect2(Vector2.ZERO, size), false)
-		if _game != null and _game.phase == Practice.Phase.PREPARING:
+		if _game != null and ball_in_hand():
 			_ball(_actors.screen_point(_actors.pitcher.release_point()), size.y * .007)
 	else:
 		_draw_players()
@@ -382,8 +436,13 @@ func contact_position(event: Dictionary) -> Vector2:
 
 func project_ball(time: float, offset: Vector2) -> Vector2:
 	var depth: float = _game.sample(time)["depth"]
-	var extension := maxf(0.0, time - float(_game.pitch["flight"]))
-	return _release().lerp(_crossing(), depth) + offset * _zone_unit() + Vector2(0, extension * .55 * size.y)
+	var flight := float(_game.pitch["flight"])
+	var extension := maxf(0.0, time - flight)
+	var at_plate := _release().lerp(_crossing(), depth) + offset * _zone_unit()
+	if extension > 0.0 and _mitt.is_finite():
+		# PB-ANIM-001: past the plate the ball carries into the catcher's mitt, reaching it as the late window ends.
+		return at_plate.lerp(_mitt, clampf(extension / maxf(.01, catch_seconds() - flight), 0, 1))
+	return at_plate + Vector2(0, extension * .55 * size.y)
 
 
 func _draw_zone_and_ball() -> void:
@@ -404,7 +463,9 @@ func _draw_zone_and_ball() -> void:
 		if kind in ["foul", "ball_in_play"]:
 			_draw_hit()
 		elif kind == "swinging_strike" and _feedback < .27:
-			_draw_flight(float(_game.last["flight_time"]) + _feedback)
+			var time := float(_game.last["flight_time"]) + _feedback
+			if _catcher == null or time < catch_seconds():
+				_draw_flight(time)
 
 
 func _draw_flight(time: float) -> void:

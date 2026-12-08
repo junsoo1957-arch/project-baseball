@@ -5,19 +5,29 @@ const RELEASE := .96
 const CONTACT := 1.49
 const DURATION := 2.60
 
-# time, hips, yaw, lean, lead shoe, rear shoe, glove, throwing wrist
-# World-facing pitcher advances along +Z.
+# time, hips, shoulder yaw, lean, lead shoe, rear shoe, glove, throwing wrist, hip yaw
+# World-facing pitcher advances along +Z. Negative yaw closes the glove side toward the plate.
+# PB-ANIM-001: set -> rocker -> balanced leg lift -> drift and hand break -> long stride with the hips opening
+# ahead of the shoulders -> arm cocked -> release in front of the body -> deceleration -> rear leg comes through
+# -> fielding position -> steps back to the set, which is held from SET_RETURN.
+const SET_RETURN := 1.92
+const HAND_BREAK := .46
 const PITCH := [
-	[0.00, Vector3(0,.55,0), -.12, .00, Vector3(.22,0,.12),Vector3(-.22,0,-.12),Vector3(.11,.95,.25),Vector3(-.08,.96,.22)],
-	[.31, Vector3(-.045,.58,-.07), -.32, -.04, Vector3(.17,.38,.20),Vector3(-.22,0,-.12),Vector3(.10,1.06,.25),Vector3(-.06,1.06,.22)],
-	[.54, Vector3(-.09,.57,-.08), -.66, -.08, Vector3(.12,.51,.23),Vector3(-.22,0,-.12),Vector3(.19,1.13,.27),Vector3(-.37,.90,-.16)],
-	[.74, Vector3(-.05,.51,.07), -.83, -.11, Vector3(.20,.07,.52),Vector3(-.22,0,-.12),Vector3(.32,1.09,.54),Vector3(-.57,1.28,-.23)],
-	[.86, Vector3(0,.49,.20), -.42, -.04, Vector3(.23,0,.64),Vector3(-.22,0,-.12),Vector3(.24,1.01,.47),Vector3(-.61,1.53,-.09)],
-	[RELEASE, Vector3(0,.51,.31), .15, .24, Vector3(.23,0,.64),Vector3(-.22,0,-.12),Vector3(.16,.94,.42),Vector3(-.33,1.61,.55)],
-	[1.07, Vector3(.07,.46,.44), .52, .39, Vector3(.23,0,.64),Vector3(-.20,.13,.04),Vector3(.27,.75,.39),Vector3(.22,.93,.92)],
-	[1.24, Vector3(.08,.48,.48), .48, .29, Vector3(.23,0,.64),Vector3(-.16,.18,.41),Vector3(.28,.71,.54),Vector3(.32,.62,.65)],
-	[1.57, Vector3(.05,.54,.50), .08, .04, Vector3(.23,0,.64),Vector3(-.17,0,.40),Vector3(.23,.83,.70),Vector3(-.16,.76,.67)],
-	[2.60, Vector3(0,.55,0), -.12, .00, Vector3(.22,0,.12),Vector3(-.22,0,-.12),Vector3(.11,.95,.25),Vector3(-.08,.96,.22)]
+	[0.00, Vector3(0,.55,0), -.12, .00, Vector3(.22,0,.12),Vector3(-.22,0,-.12),Vector3(.11,.95,.25),Vector3(-.08,.96,.22), -.12],
+	[.16, Vector3(.02,.55,-.035), -.30, -.02, Vector3(.20,.10,.06),Vector3(-.22,0,-.12),Vector3(.07,1.00,.21),Vector3(-.05,1.00,.19), -.36],
+	[.38, Vector3(-.03,.60,-.06), -1.08, -.10, Vector3(.07,.52,.10),Vector3(-.22,0,-.12),Vector3(.03,1.06,.16),Vector3(-.07,1.05,.12), -1.02],
+	[HAND_BREAK, Vector3(-.03,.60,-.03), -1.10, -.10, Vector3(.08,.50,.15),Vector3(-.22,0,-.12),Vector3(.08,1.06,.20),Vector3(-.13,1.00,.06), -1.02],
+	[.60, Vector3(-.01,.55,.10), -1.02, -.08, Vector3(.15,.28,.40),Vector3(-.22,0,-.12),Vector3(.24,1.06,.40),Vector3(-.40,.86,-.20), -.80],
+	[.74, Vector3(.02,.47,.30), -.84, -.03, Vector3(.24,0,.76),Vector3(-.22,0,-.12),Vector3(.30,1.10,.64),Vector3(-.58,1.14,-.30), -.20],
+	[.85, Vector3(.03,.47,.38), -.34, .10, Vector3(.24,0,.76),Vector3(-.21,.01,-.10),Vector3(.30,.98,.56),Vector3(-.52,1.30,-.20), .22],
+	[RELEASE, Vector3(.04,.48,.45), .30, .36, Vector3(.24,0,.76),Vector3(-.20,.03,-.07),Vector3(.22,.88,.42),Vector3(-.28,1.40,.82), .48],
+	[1.06, Vector3(.08,.44,.53), .62, .50, Vector3(.24,0,.76),Vector3(-.18,.16,.10),Vector3(.26,.80,.36),Vector3(.22,.82,.88), .62],
+	[1.22, Vector3(.07,.46,.57), .56, .34, Vector3(.24,0,.76),Vector3(-.14,.12,.46),Vector3(.30,.74,.48),Vector3(.30,.62,.64), .50],
+	[1.42, Vector3(.04,.51,.58), .10, .14, Vector3(.24,0,.76),Vector3(-.21,0,.52),Vector3(.20,.92,.80),Vector3(-.14,.90,.76), .06],
+	[1.62, Vector3(.02,.53,.42), -.02, .06, Vector3(.24,0,.76),Vector3(-.22,.10,.18),Vector3(.16,.94,.58),Vector3(-.10,.94,.54), -.04],
+	[1.78, Vector3(0,.55,.12), -.08, .02, Vector3(.22,.10,.34),Vector3(-.22,0,-.12),Vector3(.12,.95,.34),Vector3(-.08,.96,.30), -.10],
+	[SET_RETURN, Vector3(0,.55,0), -.12, .00, Vector3(.22,0,.12),Vector3(-.22,0,-.12),Vector3(.11,.95,.25),Vector3(-.08,.96,.22), -.12],
+	[2.60, Vector3(0,.55,0), -.12, .00, Vector3(.22,0,.12),Vector3(-.22,0,-.12),Vector3(.11,.95,.25),Vector3(-.08,.96,.22), -.12]
 ]
 
 # Time, hips, yaw, lean, planted shoe, stride shoe, handle grip, bat direction.

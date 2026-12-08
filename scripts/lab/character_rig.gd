@@ -43,10 +43,13 @@ func contact_point() -> Vector3:
 
 
 func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
-		left_hand: Vector3, right_hand: Vector3, bat_axis: Vector3 = Vector3.ZERO) -> void:
+		left_hand: Vector3, right_hand: Vector3, bat_axis: Vector3 = Vector3.ZERO, hip_turn: float = INF) -> void:
 	var torso := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean)
 	var facing := Basis(Vector3.UP, turn)
-	var hips_facing := Basis(Vector3.UP, lerpf(0.0 if _throwing else PI, turn, .72))
+	# PB-ANIM-001: a separate hip yaw lets the pitcher's hips open ahead of the shoulders.
+	var separate_hips := is_finite(hip_turn)
+	var hips_facing := Basis(Vector3.UP, hip_turn if separate_hips else lerpf(0.0 if _throwing else PI, turn, .72))
+	var knee_facing := hips_facing if separate_hips else facing
 	_place(&"Torso", hips, torso)
 	_place(&"Head", hips + torso * Vector3(0, .45, .035), Basis(Vector3.UP, lerpf(0.0 if _throwing else 2.48, turn, .36)) * Basis(Vector3.RIGHT, lean * .36))
 	if bat_axis.length_squared() > DIRECTION_EPSILON:
@@ -71,7 +74,7 @@ func pose(hips: Vector3, turn: float, lean: float, feet: Array[Vector3],
 
 		var hip := hips + hips_facing * Vector3(.15 * side, -.029, 0)
 		var ankle := feet[index] + Vector3.UP * .11
-		var knee := _joint(hip, ankle, .32, .28, facing.z + facing.x * side * .23)
+		var knee := _joint(hip, ankle, .32, .28, knee_facing.z + knee_facing.x * side * .23)
 		_limb("Thigh" + suffix, hip, knee, facing.z)
 		_limb("Shin" + suffix, knee, ankle, facing.z)
 		_place("Shoe" + suffix, feet[index], hips_facing)

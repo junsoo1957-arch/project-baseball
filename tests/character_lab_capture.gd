@@ -4,7 +4,8 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --script res://tests/character_lab_capture.gd -- <dir> [player_id]
 
 const SHOTS := [["menu", "", 10], ["running", "running", 150], ["fielding", "fielding", 120], ["effects-contact", "effects", 37],
-	["effects-home-run", "effects", 120], ["auto", "auto", 140], ["home-run", "home_run", 0]]
+	["effects-home-run", "effects", 120], ["pitch-bat", "pitch_bat", 34], ["broadcast", "broadcast", 24], ["auto", "auto", 140],
+	["home-run", "home_run", 0]]
 
 var _dir := ""
 var _player := "signature-crimson-blade"

@@ -9,6 +9,8 @@ const Skins := preload("res://scripts/ui/characters/character_skins.gd")
 const Lab := preload("res://scripts/ui/dev/character_lab.gd")
 const RecruitPack := preload("res://scripts/services/recruit_pack.gd")
 const ENCORE := "signature-crimson-blade"
+## Sandbox match seed for the home-run demo (the character's first at-bat has a strike in the zone).
+const HOME_RUN_MATCH_SEED := 11
 
 var _failures := 0
 var _main: Control
@@ -35,7 +37,7 @@ func _run() -> void:
 	await _test_lab()
 	Skins.reset()
 	if _failures == 0:
-		print("PB-DEV-001 character lab: Encore link, data-driven menu, six scenarios, home-run demo, release gate and save isolation passed.")
+		print("PB-DEV-001 character lab: Encore link, data-driven menu, eight scenarios (with the PB-ANIM-001 pitch and broadcast loops), home-run demo, release gate and save isolation passed.")
 	quit(1 if _failures else 0)
 
 
@@ -148,6 +150,7 @@ func _test_lab() -> void:
 		_check(lab.available(id), "Encore must offer %s" % id)
 	await _test_stage(lab)
 	await _test_effects(lab)
+	await _test_motion_loops(lab)
 	await _test_matches(lab)
 	lab.select_character("signature-frost-ace")
 	_check(not lab.available("direct") and not lab.open_scenario("direct") and lab.available("fielding"),
@@ -222,6 +225,47 @@ func _test_effects(lab: Control) -> void:
 	_check(lab._step >= 2, "Close-up must loop through contact, home run and whiff: step %d" % lab._step)
 
 
+## PB-ANIM-001 repeat checks: the direct view pitches again and again with the windup lead-in, swings on time
+## and takes (in memory only); the broadcast loop carries each windup into the next play.
+func _test_motion_loops(lab: Control) -> void:
+	lab.set_speed(1.0)
+	_check(lab.open_scenario("pitch_bat"), "Pitch and swing loop must open")
+	await _frames(3)
+	var field: Control = lab.stage_field()
+	_check(field.batter().skin_id == "encore", "Pitch loop batter must wear Encore")
+	var kinds := {}
+	var leads := 0
+	var span := 0.0
+	for step in 900:
+		lab._update_pitch_loop(1.0 / 30.0)
+		if lab._pitching != null:
+			kinds[lab._pitching.last.get("kind", "")] = true
+		if lab._elapsed < .05 and field._windup_span > 0.0 and field._windup_span != span:
+			span = field._windup_span
+			leads += 1
+	_check(lab._step >= 6, "Pitch loop must keep pitching: %d" % lab._step)
+	_check(leads >= 4, "Each next pitch must start from the lead-in windup: %d" % leads)
+	_check(kinds.has("ball_in_play") or kinds.has("foul"), "Pitch loop must swing on time: %s" % [kinds.keys()])
+	_check(kinds.has("ball") or kinds.has("called_strike"), "Pitch loop must take pitches: %s" % [kinds.keys()])
+	_check(lab.open_scenario("broadcast"), "Broadcast loop must open")
+	await _frames(3)
+	var stage: Control = lab.stage_field()
+	var carried := 0
+	var plays := 0
+	var last_play := -1
+	var deadline := Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < deadline and plays < 6:
+		await process_frame
+		if stage._play != last_play and stage.is_replaying():
+			last_play = stage._play
+			plays += 1
+			carried += int(stage._lead_from > 0.0)
+	_check(plays >= 4 and carried >= plays - 1, "Broadcast loop must carry the windup into each play: %d of %d" % [carried, plays])
+	_check(stage._event.get("batter_id", "") == Lab.HERO and stage._actors["batter"].skin_id == "encore",
+		"Broadcast loop must bat Encore")
+	lab.close_scenario()
+
+
 func _test_matches(lab: Control) -> void:
 	_check(lab.open_scenario("auto"), "Auto match must open")
 	var screen: Control = lab.match_screen()
@@ -241,6 +285,10 @@ func _test_matches(lab: Control) -> void:
 	_check(lab.scenario.is_empty() and lab._layout.visible, "Closing the match must return to the lab")
 	_check(lab.open_scenario("home_run"), "Home-run demo must open")
 	screen = lab.match_screen()
+	# The sandbox match draws a fresh seed. Fix it, as direct_batting_capture.gd does, so the character's first
+	# at-bat always sees a strike to swing at (with a fresh seed it can walk on four balls and miss the window).
+	screen._game.match_seed = HOME_RUN_MATCH_SEED
+	screen._game._rng.seed = HOME_RUN_MATCH_SEED
 	var shown := false
 	var direct_skin := ""
 	for frame in 30 * 60:

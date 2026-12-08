@@ -45,6 +45,22 @@ var _fired: Dictionary = {}
 var _feet: Array = []
 var _release_point := Vector2.ZERO
 var _throw_point := Vector2.ZERO
+## PB-ANIM-001: seconds until the play screen shows its next play, or negative while it waits (4x, an offer, the
+## end). Display only: the pitcher winds up and the batter loads ahead of the next play; the pace is unchanged.
+var next_play_in: Callable
+## Longest windup shown before a play, and the share of a release-to-release cycle left for the follow-through.
+const MAX_LEAD := 0.9
+const FOLLOW_SHARE := 0.45
+## Pitch clip time from which the next batter starts his load.
+const LOAD_FROM := 0.48
+var _pitch_clip := -1.0
+var _lead_from := -1.0
+var _lead_span := 0.0
+var _follow_rate := 0.0
+var _last_release := 0.06
+var _bat_from := 0.0
+var _lead_lost_at := -1.0
+const LEAD_GRACE := 0.25
 ## {"away"|"home": {"players": {card_id: player_id}, "positions": {position: card_id}}} from MatchDirector.roster().
 var _roster: Dictionary = {}
 var _at_bat := ""
@@ -139,6 +155,7 @@ func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels
 	var consecutive := _match_id == match_id and _play + 1 == play
 	var new_play := _match_id != match_id or play != _play
 	var previous := _bases
+	var shown_clip := _pitch_clip
 	super.show_snapshot(match_id, play, bases, labels, event, animate_seconds)
 	if stadium_view:
 		set_process(true)
@@ -151,6 +168,13 @@ func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels
 	_seed = absi(hash("%s:%d" % [match_id, play]))
 	_seconds = 0.0
 	_duration = animate_seconds
+	# A windup already under way carries on into this play's release.
+	_lead_from = shown_clip if shown_clip >= 0.0 and shown_clip < _release_clip() else -1.0
+	_bat_from = _load_clip(shown_clip) if _lead_from >= 0.0 else 0.0
+	_lead_span = 0.0
+	_lead_lost_at = -1.0
+	_follow_rate = 0.0
+	_last_release = _moment(RELEASE)
 	_fired.clear()
 	set_process(true)
 	_refresh_stage()
@@ -312,11 +336,14 @@ func _place_fielders(field: Rect2, progress: float) -> void:
 		var idle_offset := float(absi(hash(position)) % 97) / 97.0
 		if position == "P":
 			_put(rig, field, anchor, "pitcher")
-			if replaying and _seconds < _moment(RELEASE) + 0.8:
-				rig.pose("pitch", Library.event_time("front/pitch", "release") + _seconds - _moment(RELEASE))
-				rig.set_expression("focus")
-				if progress < RELEASE:
+			_pitch_clip = _pitcher_clip()
+			if _pitch_clip >= 0.0:
+				if replaying and progress < RELEASE:
+					# The pitched ball starts exactly where the hand is on the release frame.
+					rig.pose("pitch", _release_clip())
 					_release_point = rig.bone_point("hand_r")
+				rig.pose("pitch", _pitch_clip)
+				rig.set_expression("focus" if not replaying or progress < CONTACT else _pitcher_mood(outcome))
 			else:
 				rig.pose("set", _clock)
 				rig.set_expression(_pitcher_mood(outcome) if replaying else "")
@@ -350,6 +377,58 @@ func _place_fielders(field: Rect2, progress: float) -> void:
 				_throw_point = rig.bone_point("hand_r")
 
 
+func _release_clip() -> float:
+	return Library.event_time("front/pitch", "release")
+
+
+func _next_play_in() -> float:
+	return float(next_play_in.call()) if next_play_in.is_valid() else -1.0
+
+
+## PB-ANIM-001: the pitch clip time to show, or -1 for the set. In a replay the windup reaches the release at the
+## replay's RELEASE share and the follow-through is fitted into the cycle; between plays the next windup starts
+## from the set so that it reaches its release when the next play's replay does.
+func _pitcher_clip() -> float:
+	var release := _release_clip()
+	var length := Library.clip_length("front/pitch")
+	var next_in := _next_play_in()
+	if is_replaying():
+		var at := _moment(RELEASE)
+		if _seconds < at:
+			var from := _lead_from if _lead_from >= 0.0 else release - at
+			return lerpf(from, release, _seconds / maxf(at, 0.001))
+		if _follow_rate <= 0.0:
+			_follow_rate = 1.0
+			if next_in >= 0.0:
+				_follow_rate = maxf(1.0, (length - release) / maxf(0.15, FOLLOW_SHARE * (next_in + _last_release)))
+		var follow := release + (_seconds - at) * _follow_rate
+		if follow < length:
+			return follow
+	if next_in < 0.0:
+		# The play screen is about to show the play (or has stopped): hold a windup briefly, then go back to the set.
+		if _lead_span > 0.0 and _pitch_clip >= 0.0 and _pitch_clip < release:
+			if _lead_lost_at < 0.0:
+				_lead_lost_at = _clock
+			if _clock - _lead_lost_at < LEAD_GRACE:
+				return _pitch_clip
+		_lead_span = 0.0
+		return -1.0
+	_lead_lost_at = -1.0
+	var to_release := next_in + _last_release
+	if _lead_span <= 0.0:
+		if to_release > MAX_LEAD:
+			return -1.0
+		_lead_span = to_release
+	return release * clampf(1.0 - to_release / _lead_span, 0.0, 1.0)
+
+
+## Swing clip time of the next batter's load for a pitch clip time: up to the stride as the pitcher comes through.
+func _load_clip(pitch_clip: float) -> float:
+	if pitch_clip < 0.0:
+		return 0.0
+	return Library.event_time("back/swing", "stride", 0.3) * smoothstep(LOAD_FROM, _release_clip(), pitch_clip)
+
+
 ## The pitcher's face once the ball is in play: pleased by outs, rattled by extra-base hits and home runs.
 func _pitcher_mood(outcome: String) -> String:
 	if outcome in ["strikeout", "out"]:
@@ -377,8 +456,13 @@ func _place_batter(field: Rect2, progress: float) -> void:
 			return
 	_put(rig, field, _venue["batter_box"], "batter")
 	if not is_replaying():
-		rig.pose("stance", _clock)
-		rig.set_expression("")
+		var loading := _load_clip(_pitch_clip)
+		if loading > 0.0:
+			rig.pose("swing", loading)
+			rig.set_expression("focus")
+		else:
+			rig.pose("stance", _clock)
+			rig.set_expression("")
 		return
 	var outcome: String = _event["outcome"]
 	var contact := _moment(CONTACT)
@@ -387,13 +471,17 @@ func _place_batter(field: Rect2, progress: float) -> void:
 		rig.set_expression("focus")
 	else:
 		rig.set_expression("upset" if outcome in ["strikeout", "out"] else ("joy" if outcome != "walk" else ""))
-	if _swings() and _seconds >= swing_from:
+	if _swings() and (_seconds >= swing_from or _bat_from > 0.0):
 		if outcome in ["strikeout", "out"] and _seconds > contact + 0.45:
 			rig.pose("slump", _seconds - contact - 0.45)
 		else:
-			rig.pose("swing", _seconds - swing_from)
+			# A batter who loaded before the play holds the load until the swing clock passes it.
+			rig.pose("swing", maxf(_seconds - swing_from, _bat_from))
 	elif outcome == "strikeout" and _seconds > contact + 0.2:
 		rig.pose("slump", _seconds - contact - 0.2)
+	elif _bat_from > 0.0 and _seconds < contact:
+		# A take: the load eases back into the stance as the pitch arrives.
+		rig.pose("swing", _bat_from * (1.0 - smoothstep(0.0, contact, _seconds)))
 	else:
 		rig.pose("stance", _clock)
 

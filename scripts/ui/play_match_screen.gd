@@ -409,6 +409,9 @@ func _refresh_runner_field(state: Dictionary) -> void:
 	var duration := 0.0
 	if not _finishing and _game.speed < 4 and _director.is_playing() and is_visible_in_tree():
 		duration = float(_director.current().get("motion", 0.0))
+	var stage := _view.get_node("%RunnerField")
+	if "next_play_in" in stage and not stage.next_play_in.is_valid():
+		stage.next_play_in = _next_play_in
 	_view.get_node("%RunnerField").set_matchup(state.get("batter_id", ""), state.get("pitcher_id", ""))
 	_view.get_node("%RunnerField").show_snapshot(state["match_id"], _game.plate_appearances, state["bases"], labels, event, duration)
 
@@ -429,6 +432,14 @@ func _present(state: Dictionary) -> void:
 	if not cue.is_empty():
 		_view.play_cue(cue, _director.describe(_game, _catalog, cue))
 	%Hud.show_state(state, _game.score(Match.TeamSide.AWAY), _game.score(Match.TeamSide.HOME), _director.motion_left())
+
+
+## PB-ANIM-001: seconds until the timer shows the next play, or -1 while nothing animates or the screen waits.
+## Read by the broadcast stage for its windup only; the timer itself is unchanged.
+func _next_play_in() -> float:
+	if _finishing or _game == null or _game.speed >= 4 or _timer.is_stopped() or not _game.pending_offer().is_empty():
+		return -1.0
+	return _timer.time_left
 
 
 func _pace_seconds() -> float:

@@ -794,3 +794,27 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check` | PASS |
 | 출시(release) 템플릿으로 내보낸 APK에서 메뉴가 숨겨지는지 | NOT RUN · 이 환경에 내보내기 템플릿이 없다. `developer_enabled`를 false로 둔 테스트로 같은 경로를 확인했다 |
 | Android 실기기 Lab 검수(디버그 APK) | NOT RUN · 사용자가 브랜치를 GitHub에 올리고 APK를 빌드한 뒤 HANDOFF 순서로 진행한다 |
+
+## PB-ANIM-001 투구·타격 애니메이션 개선
+
+2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-001-pitch-bat-motion`, 기준 `8f64a49`. 기준 결과는 같은 커밋의 별도 작업 트리(저장소 밖)에서 같은 명령으로 측정했다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/pitch_motion_test.gd`(새 테스트) | 1차 FAIL → 수정 → PASS. <br>· 1차 실패 1: 결과 표시가 끝나는 프레임에 다음 투구까지 남은 시간이 0 아래로 내려가 리드인이 끊겼다. 화면과 테스트에서 0으로 하한을 두었다 <br>· 1차 실패 2: 세트 복귀 비교를 정확히 같은 값으로 해서 부동소수 오차로 실패했다. 근사 비교로 바꿨다 <br>· 1차 실패 3: 중계 무대가 리플레이를 시작하기 전에 투구 클립 시각을 다시 계산해 리드인이 사라졌다. 이전 시각을 먼저 저장하고, 0.25초 유예(`LEAD_GRACE`)를 두었다 <br>· 최종 출력 `PB-ANIM-001 pitch delivery, lead-in and release sync passed.` |
+| 위 테스트의 검사 내용 | · 3D 투구 키: 다리 들기 정점, 스트라이드, 골반-어깨 분리, 몸 앞쪽 릴리스, 뒷다리 넘어오기, 세트 복귀 <br>· 직접 타격 60fps 두 투구 연속(지켜보기, 빠른 헛스윙): 클립이 뒤로 가지 않음, 리드인 시작, 핸드 브레이크 뒤 손의 공, 릴리스 클립 시각 = 0.96, 릴리스 프레임 손 위치 = 궤적 시작점(0.5px 미만), 지켜본 공이 판정 순간 포수 미트에서 3px 안 <br>· 중계 1배속 주기(모션 0.574초, 간격 0.7초): 클립 연속성, 다음 플레이로 와인드업 연결, 릴리스 프레임 손 = 공 시작점, 다음 플레이가 없으면 세트 대기 |
+| `godot --headless --path . --script res://tests/character_lab_test.gd` | 1차 FAIL → 수정 → PASS. 1차 실패: 포수 미트 높이를 고치며 `front/pitch` 0.86초 키의 글러브가 어깨에 너무 가까워져 `character_rig_test`의 IK 오차(1.73px)가 났다. 키를 `[92,-208]`로 옮겼다. 새 두 항목(투구·타격 반복, 중계 투구 반복)과 기존 저장 데이터 불변(프로필 파일 해시, 저장 데이터 전체, GOLD, 카드, 시그니처 풀, 스킨 표) 검사 통과 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(`--check-only` 포함) | 1차 `fail=2`(위 IK 오차, 실행 도중 테스트 파일 수정) → 수정 후 PASS · `TOTAL pass=58 fail=0` |
+| Android 워크플로의 "Run project checks and headless tests" 단계를 파일에서 꺼내 `bash -e`로 실행 | PASS · 종료 코드 0. 추가한 `pitch_motion_test`(60초 제한) 포함 |
+| 직접 타격 판정 다이제스트 5개 조건(`direct_batting_capture.gd`, 기준과 변경 후 같은 명령) | PASS · 모두 같다. <br>· `--appearances=6 --offsets=-0.12,0,take,0.04,-0.03,0.09,0.01` `9fb12c1578a5621b`(앙코르 스킨 포함 2회) <br>· `--match-seed=12 --offsets=-0.2,-0.06,-0.015,0.015,0.06,0.2,take` `43a7b733734c8f4e` <br>· `--match-seed=12 --offsets=0,0,0,0.03,-0.03` `3d91665ad459976d` <br>· `--appearances=4 --seek-home-run --offsets=0,0,take,0.03` `31186dbe2f8b0d43`(홈런 4) |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1\|2\|4>`(기준과 변경 후) | PASS · 시드 11 `7:1` 80타석 `1bbc33c45bb047c4`, 시드 12 `5:0` 69타석 `38b05bd41970ea83`, 시드 13 `1:5` 65타석 `73fb08dd2e7a4781`. 모든 배속에서 점수·타석·다이제스트가 기준과 같다. 평균 1배속 69.6초, 2배속 34.8초, 4배속 12.7초로 같다. 시드 12만 1배속 65.7→65.8초, 4배속 12.4→12.3초로 0.1초 차이가 났다. 이 측정은 실제 경과 시간(`Time.get_ticks_usec`)이라 생기는 흔들림이다. 4배속 재측정은 12.4초로 기준과 같았다 |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --script res://tests/pitch_motion_capture.gd -- --mode=<direct\|practice> [--take] --pitch=2 --stills=<dir> --at=...` | PASS · 기준 커밋과 같은 프레임 캡처. [direct-before-after.jpg](pb-anim-001/direct-before-after.jpg), [practice-before-after.jpg](pb-anim-001/practice-before-after.jpg), [catch-and-swing.jpg](pb-anim-001/catch-and-swing.jpg). 음수 프레임(리드인 구간)은 도구가 투구 시작 전 프레임을 저장하지 않아 이미지에 없다. 리드인은 `pitch_motion_test`에서 확인했다 |
+| 중계 2D 클립 시트(저장소 밖 도구) | PASS · [broadcast-pitch-clip.jpg](pb-anim-001/broadcast-pitch-clip.jpg) |
+| `xvfb-run ... --script res://tests/character_lab_capture.gd -- <dir>` | PASS · 9장 캡처(새 두 항목 포함). [lab-loops.jpg](pb-anim-001/lab-loops.jpg) |
+| 자동 경기 시드 11 화면 녹화(`--write-movie`, 20초, 기준과 변경 후) | PASS · 저장소 밖에 두고 프레임을 뽑아 확인했다. 중계 투수 와인드업이 리플레이 전에 시작되고 팔로스루 뒤 세트로 돌아온다. 변경 후 녹화는 `front/pitch` 0.86초 글러브 키 수정(IK 오차) 직전 빌드다. 그 수정 뒤에는 클립 시트와 체험 메뉴 캡처로 확인했다 |
+| `git diff --check` | PASS |
+| `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → 패키지를 `assets/` 아래로 옮긴 ZIP과 `aapt` 대용 스크립트(저장소 밖)로 `python3 tests/android_artifact.py --apk ... --aapt ...` | 1차 FAIL → 원인 확인 → PASS. <br>· 1차: `Embedded build provenance differs from checkout`. 워크플로처럼 내보내기 전에 `python3 tests/android_artifact.py`(인수 없음)로 빌드 정보(`data/ui/android_build.json`, Git 추적 제외)를 현재 커밋으로 기록하지 않아, 이전 작업의 커밋 값이 들어갔다 <br>· 커밋 후 기록 → 내보내기 → 검사: `Verified 0.0.23-dev (25), <PB-ANIM-001 커밋>, 61 art resources, 6 character settings, 171 character images, 14 character scripts`. 826개 항목, `tests/` 없음. `motion_timeline.gdc`, `catcher_foreground.gdc`, `character_lab.gdc` 포함 |
+| 번들 복원본에서 워크플로 테스트 단계 실행(1차) | FAIL → 원인 확인 → 수정. <br>· `character_lab_test`가 `Home-run demo must reach the direct batting cut-in (home runs 0)`로 실패했다. 원본 작업 트리에서도 반복 실행하면 간헐적으로 실패했다(디버그 출력으로 확인한 12회 중 1회) <br>· 원인: 체험 경기가 매번 새 난수 시드(`fixed_seed` 없음)로 시작한다. 캐릭터의 첫 타석에서 볼 4개로 걸어 나가면 스윙할 공이 없고, 다음 타석 전에 테스트의 1800프레임 제한이 끝난다. PB-DEV-001 테스트부터 있던 문제이며, PB-ANIM-001 표시 변경과는 관계없다 <br>· 수정(테스트만): `direct_batting_capture.gd`처럼 경기 시드를 11로 고정했다(`HOME_RUN_MATCH_SEED`). 확인용 출력으로 세 번 모두 같은 타석(5번째 타석, 볼카운트 1-0)에서 스윙하는 것을 확인한 뒤 출력을 지웠다. 이후 6회 연속 PASS. 체험 메뉴 자체(실사용 시 새 시드)는 바꾸지 않았다 |
+| Android versionCode | 변경하지 않음(25) |
+| Android 실기기 확인(디버그 APK) | NOT RUN · 원격 푸시와 APK 빌드는 승인 전이다. HANDOFF 순서로 진행한다 |
+| 출시(release) 템플릿 APK | NOT RUN · 이 환경에 내보내기 템플릿이 없다 |

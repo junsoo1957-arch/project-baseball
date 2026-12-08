@@ -18,6 +18,9 @@ const Field = preload("res://scripts/ui/batting_field.gd")
 const Effect = preload("res://scripts/ui/batting_effect.gd")
 const Growth = preload("res://scripts/domain/player_growth.gd")
 const CutIn = preload("res://scripts/ui/match/highlight_overlay.gd")
+const Palette = preload("res://scripts/ui/match/team_palette.gd")
+## PB-ANIM-001: practice faces the usual test opponent's colours (display only).
+const PRACTICE_OPPONENT := "test-silver-ridge"
 ## PB-ART-003: live matches use the same wide dome as the spectator stage, enlarged about home plate.
 const LIVE_STADIUM := 2
 const LIVE_ZOOM := 1.75
@@ -37,6 +40,7 @@ var _stats := {"pitches": 0, "swings": 0, "misses": 0, "contacts": 0,
 	"perfect": 0, "hits": 0, "home_runs": 0, "appearances": 0}
 var _pitch_start := 0
 var _resolved_at := 0
+var _auto_next := false
 var _effect: Effect
 var _preview_only := false
 
@@ -47,6 +51,7 @@ var _recorded := false
 var presentation: Dictionary = {}
 var _cut_in: Control
 var _leaving := false
+var _club_id := ""
 var _app_suspended := false
 var _focus_lost := false
 var _swing_busy := false
@@ -97,11 +102,12 @@ func _ready() -> void:
 
 func setup(club: Club, catalog: Catalog, growth: Growth) -> void:
 	_config = JSON.parse_string(FileAccess.get_file_as_string(Practice.CONFIG))
+	_club_id = club.club_id
 	for id in club.card_ids():
 		var card := club.find_card(id)
 		var player := catalog.find_player(card.player_id)
 		if player["role"] == "batter":
-			_batters.append({"name": tr(str(player["name"])), "card_id": id,
+			_batters.append({"name": tr(str(player["name"])), "card_id": id, "player_id": card.player_id,
 				"skills": growth.effective_skills(player, card.level, id, club.club_id)})
 			%Batter.add_item(tr("%s · Lv %d · %s") % [tr(str(player["name"])), card.level, id.right(6)])
 	for id in catalog.player_ids():
@@ -245,7 +251,17 @@ func _start() -> void:
 		return
 	%Setup.hide()
 	%Play.show()
+	_dress_practice(batter)
 	_next()
+
+
+## PB-ANIM-001: practice uses the match's live view: the same pitcher, catcher and the selected card's own
+## character batter in club colours, at the chosen park. Display only.
+func _dress_practice(batter: Dictionary) -> void:
+	var kits := Palette.match_kits(_club_id, true, PRACTICE_OPPONENT, false)
+	%Field.set_venue(%StadiumChoice.selected, LIVE_ZOOM)
+	%Field.dress(kits["home"], kits["away"])
+	%Field.set_batter(str(batter.get("player_id", "")), kits["home"])
 
 
 func _new_appearance() -> bool:
@@ -268,6 +284,8 @@ func _next() -> void:
 	_recorded = false
 	_effect.clear()
 	_pitch_start = int(clock.call())
+	%Field.begin_pitch(_auto_next)
+	_auto_next = false
 	%Message.remove_theme_color_override("font_color")
 	if live_only:
 		%ResultBadge.hide()
@@ -287,10 +305,13 @@ func _process(_delta: float) -> void:
 	_game.advance(elapsed)
 	_record(now)
 	var feedback := _seconds(now - _resolved_at) if _recorded else 0.0
+	var next_at := _auto_next_delay()
+	%Field.next_pitch_in = maxf(0.0, next_at - feedback) if _recorded and next_at >= 0 else -1.0
 	_render(elapsed, feedback)
 	if _recorded:
 		if _ticket.is_empty() and not _preview_only:
 			if feedback >= PRACTICE_NEXT_DELAY:
+				_auto_next = true
 				_next()
 				if _recorded:
 					set_process(false)
@@ -302,11 +323,22 @@ func _process(_delta: float) -> void:
 					else:
 						set_process(false)
 				else:
+					_auto_next = true
 					_next()
 					if _recorded:
 						set_process(false)
 		elif feedback >= maxf(0.75, _ceremony_seconds()):
 			set_process(false)
+
+
+## PB-ANIM-001: feedback seconds at which _process starts the next pitch by itself, or -1. The pitcher's next
+## windup is drawn ahead of it; the delays themselves are unchanged.
+func _auto_next_delay() -> float:
+	if _ticket.is_empty() and not _preview_only:
+		return PRACTICE_NEXT_DELAY
+	if bool(_request.get("continuous_batting", false)) and not _ticket.is_empty() and _game.phase != Practice.Phase.COMPLETE:
+		return maxf(PRACTICE_NEXT_DELAY, _ceremony_seconds())
+	return -1.0
 
 
 ## PB-CHAR-ASSET-002: a home run keeps the screen for the batter's ceremony and cut-in. Display only: the result is

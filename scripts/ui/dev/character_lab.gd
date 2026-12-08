@@ -9,6 +9,11 @@ extends Control
 ##   running   - broadcast stage: single, first to third on a double, scoring, home run trot
 ##   fielding  - broadcast stage: plays hit to the character's position (pitching and catching for P and C)
 ##   effects   - close-up of the direct batter with the skin's contact, home run (with cut-in) and whiff effects
+##   pitch_bat - PB-ANIM-001 repeat check of the direct batting view (practice and live match share it): the real
+##               batting field and pitch judge, pitch after pitch with the windup lead-in, alternating swings on time
+##               and takes (catcher receives); the character bats when it is a batter. 1x and 1/4x.
+##   broadcast - PB-ANIM-001 repeat check of the automatic match stage at the 1x routine play pace: windup, release,
+##               swing, catch and the next windup; the character pitches (pitcher) or bats (batter).
 ## Isolation: clubs are built in memory from the catalog (TestClubLoader + create_card); the play screen's
 ## match_completed signal is never connected and no growth, tactics or profile store reaches this screen, so the
 ## player collection, GOLD, XP, season records and recruit odds cannot change. Nothing is written to user://.
@@ -24,9 +29,10 @@ const CutIn := preload("res://scripts/ui/match/highlight_overlay.gd")
 const Palette := preload("res://scripts/ui/match/team_palette.gd")
 const Clubhouse := preload("res://scripts/ui/clubhouse_theme.gd")
 
-const SCENARIOS := ["auto", "direct", "home_run", "running", "fielding", "effects"]
+const SCENARIOS := ["auto", "direct", "home_run", "running", "fielding", "effects", "pitch_bat", "broadcast"]
 const LABELS := {"auto": "자동 관전", "direct": "직접 타격", "home_run": "홈런 컷인 (실전)",
-	"running": "주루", "fielding": "수비", "effects": "전용 이펙트 (근접)"}
+	"running": "주루", "fielding": "수비", "effects": "전용 이펙트 (근접)", "pitch_bat": "투구·타격 반복",
+	"broadcast": "중계 투구 반복"}
 ## Scenarios in which the character bats.
 const BATTING := ["direct", "home_run", "running", "effects"]
 const LAB_CLUB := "dev-character-lab"
@@ -54,6 +60,17 @@ const EFFECT_TAKES := [["타격 · 접촉 이펙트", "ball_in_play", "single"],
 	["헛스윙 · 헛스윙 이펙트", "swinging_strike", ""]]
 const PREPARATION := 0.7
 const FLIGHT := 0.45
+const BattingField := preload("res://scripts/ui/batting_field.gd")
+const Practice := preload("res://scripts/domain/batting_practice.gd")
+## Pitch loop: swing on time or take, in turn; the next pitch follows after the practice delay (BattingScreen).
+const PITCH_LOOP := ["swing", "take", "swing", "swing", "take"]
+const NEXT_PITCH := 1.25
+const LIVE_STADIUM := 2
+const LIVE_ZOOM := 1.75
+## Broadcast loop at the 1x routine pace of data/ui/match_presentation.json: motion seconds and play interval.
+const LOOP_MOTION := 0.574
+const LOOP_CYCLE := 0.7
+const LOOP_OUTCOMES := ["strikeout", "out", "strikeout", "out"]
 
 var catalog: Object
 var scenario := ""
@@ -79,6 +96,9 @@ var _step := 0
 var _loops := 0
 var _match := ""
 var _cut_in_played := false
+var _pitching: Practice
+var _elapsed := 0.0
+var _resolved := -1.0
 
 
 ## Debug builds only; false (and nothing built) otherwise.
@@ -196,6 +216,10 @@ func open_scenario(id: String) -> bool:
 			_open_field(id)
 		"effects":
 			_open_effects()
+		"pitch_bat":
+			_open_pitch_loop()
+		"broadcast":
+			_open_field(id)
 	_status.text = LABELS[id]
 	set_process(true)
 	return true
@@ -215,6 +239,7 @@ func close_scenario() -> void:
 	_field = null
 	_batter = null
 	_cut_in = null
+	_pitching = null
 	if _layout != null:
 		_layout.show()
 
@@ -223,7 +248,7 @@ func set_speed(value: float) -> void:
 	speed = value
 	_clock = 0.0
 	_step = 0
-	if scenario in ["running", "fielding"]:
+	if scenario in ["running", "fielding", "broadcast"]:
 		_open_field(scenario)
 
 
@@ -417,7 +442,10 @@ func _open_field(id: String) -> void:
 	_field.set_kits(Palette.match_kits(LAB_CLUB, true, OPPONENT, false))
 	var positions := {_stage_position(item): HERO}
 	_field.set_roster({side: {"players": {HERO: selected}, "positions": positions}, "away": {"players": {}, "positions": {}}})
-	_field.batting_half = 1 if id == "running" else 0
+	_field.batting_half = 1 if id == "running" or (id == "broadcast" and item.get("role", "") == "batter") else 0
+	if id == "broadcast":
+		# The stage winds the pitcher up ahead of the next play, as the play screen's timer lets it.
+		_field.next_play_in = func() -> float: return _clock if scenario == "broadcast" else -1.0
 	_loops += 1
 	_match = "lab-%s-%s-%d" % [id, selected, _loops]
 	_step = 0
@@ -433,6 +461,16 @@ func _labels() -> Dictionary:
 
 
 func _next_play() -> void:
+	if scenario == "broadcast":
+		var batting: bool = entry().get("role", "") == "batter"
+		var outcome: String = LOOP_OUTCOMES[_step % LOOP_OUTCOMES.size()]
+		_step += 1
+		_status.text = "중계 투구 반복 %d · %s · %s" % [_step, {"strikeout": "삼진 (포구)", "out": "타구 아웃"}[outcome],
+			"타격" if batting else "투구"]
+		_show_play(_field._play + 1, outcome, HERO if batting else "lab-batter", "lab-pitcher" if batting else HERO,
+			EMPTY, EMPTY, [], LOOP_MOTION / speed)
+		_clock = LOOP_CYCLE / speed
+		return
 	if scenario == "running":
 		if _step >= RUN_PLAYS.size():
 			_open_field("running")
@@ -464,13 +502,76 @@ func _next_play() -> void:
 
 
 func _show_play(play: int, outcome: String, batter: String, pitcher: String, before: Array, after: Array,
-		scorers: Array) -> void:
+		scorers: Array, seconds := PLAY_SECONDS / speed) -> void:
 	var event := {"outcome": outcome, "half": _field.batting_half, "batter_id": batter, "pitcher_id": pitcher,
 		"bases_before": PackedStringArray(before), "bases_after": PackedStringArray(after),
 		"scorers": PackedStringArray(scorers), "half_ended": false}
 	_field.set_matchup(batter, pitcher)
-	_field.show_snapshot(_match, play, PackedStringArray(after), _labels(), event, PLAY_SECONDS / speed)
-	_clock = PLAY_SECONDS / speed + PLAY_GAP
+	_field.show_snapshot(_match, play, PackedStringArray(after), _labels(), event, seconds)
+	_clock = seconds + PLAY_GAP
+
+
+# --- Pitch and swing loop (direct batting view) ------------------------------------------------------------------
+
+func _open_pitch_loop() -> void:
+	var kits := Palette.match_kits(LAB_CLUB, true, OPPONENT, false)
+	_field = BattingField.new()
+	_field.name = "LabBattingField"
+	_field.live_framing = true
+	_field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.add_child(_field)
+	_field.set_venue(LIVE_STADIUM, LIVE_ZOOM)
+	_field.dress(kits["home"], kits["away"])
+	if entry().get("role", "") == "batter":
+		_field.set_batter(selected, kits["home"])
+	_step = 0
+	_loops += 1
+	_new_pitch(false)
+
+
+## Starts the next pitch of the loop; a finished at-bat starts a fresh one (in memory only).
+func _new_pitch(lead: bool) -> void:
+	if _pitching == null or _pitching.phase == Practice.Phase.COMPLETE:
+		_pitching = Practice.new()
+		var config: Variant = JSON.parse_string(FileAccess.get_file_as_string(Practice.CONFIG))
+		var type: String = Practice.PITCH_TYPES[_loops % Practice.PITCH_TYPES.size()]
+		_loops += 1
+		_pitching.begin(config, {"seed": 7 + _loops, "pitch_type": type, "card_id": "lab-card",
+			"batter_skills": {"contact": 60, "power": 60, "discipline": 60},
+			"pitcher_skills": {"velocity": 60, "control": 60, "stamina": 60},
+			"match_state": {"outs": 0, "bases": ["", "", ""]}, "tactic": "contact"})
+	if not _pitching.next_pitch():
+		_pitching = null
+		return
+	_field.begin_pitch(lead)
+	_elapsed = 0.0
+	_resolved = -1.0
+
+
+func _update_pitch_loop(delta: float) -> void:
+	if _pitching == null:
+		_new_pitch(false)
+		if _pitching == null:
+			return
+	_elapsed += delta * speed
+	_pitching.advance(_elapsed)
+	var mode: String = PITCH_LOOP[_step % PITCH_LOOP.size()]
+	var flight := float(_pitching.pitch["flight"])
+	if mode == "swing" and _pitching.phase == Practice.Phase.FLIGHT and _pitching.last.is_empty() \
+			and _elapsed - _pitching.preparation() >= flight:
+		_pitching.swing(_elapsed)
+	if _resolved < 0.0 and not _pitching.last.is_empty():
+		_resolved = _elapsed
+	var feedback := _elapsed - _resolved if _resolved >= 0.0 else 0.0
+	_field.next_pitch_in = maxf(0.0, NEXT_PITCH - feedback) if _resolved >= 0.0 else -1.0
+	var swung: bool = _resolved >= 0.0 and not str(_pitching.last.get("timing", "")).is_empty()
+	_field.render(_pitching, _elapsed, feedback, feedback if swung else -1.0)
+	var kind: String = _pitching.last.get("kind", "")
+	_status.text = "투구·타격 반복 %d구 · %s · %s%s" % [_step + 1, tr(_pitching.pitch["type"].to_upper()),
+		"제때 스윙" if mode == "swing" else "지켜보기", "" if kind.is_empty() else " → " + kind]
+	if _resolved >= 0.0 and feedback >= NEXT_PITCH:
+		_step += 1
+		_new_pitch(true)
 
 
 # --- Close-up effects -------------------------------------------------------------------------------------------
@@ -572,7 +673,10 @@ func _process(delta: float) -> void:
 	match scenario:
 		"home_run":
 			_drive_home_run()
-		"running", "fielding":
+		"pitch_bat":
+			if is_instance_valid(_field) and _field.size.y >= 2.0:
+				_update_pitch_loop(delta)
+		"running", "fielding", "broadcast":
 			if not is_instance_valid(_field) or _field.size.y < 2.0:
 				return
 			_clock -= delta

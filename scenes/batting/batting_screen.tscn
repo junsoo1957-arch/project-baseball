@@ -186,6 +186,7 @@ size_flags_vertical = 3
 clip_contents = true
 mouse_filter = 2
 script = ExtResource("2")
+live_framing = true
 
 [node name="Message" type="Label" parent="Layout/Play"]
 unique_name_in_owner = true

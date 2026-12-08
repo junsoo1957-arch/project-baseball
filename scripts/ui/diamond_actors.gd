@@ -54,7 +54,7 @@ func arrange(field_size: Vector2, mound: Vector2, crossing: Vector2) -> void:
 
 func animate(pitch_time: float, bat_time: float, reach := Vector2.ZERO, follow_lift := 0.0) -> void:
 	var p := Timeline.pose_at(Timeline.PITCH, pitch_time)
-	pitcher.pose(p[0], p[1], p[2], [p[3], p[4]], p[5], p[6])
+	pitcher.pose(p[0], p[1], p[2], [p[3], p[4]], p[5], p[6], Vector3.ZERO, p[7])
 	var b := Timeline.pose_at(Timeline.BAT, bat_time)
 	if reach != Vector2.ZERO:
 		# Move the hands in the camera plane while leaving the planted shoes fixed.

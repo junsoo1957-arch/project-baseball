@@ -156,10 +156,10 @@ func update(state: Dictionary) -> void:
 	_state = state
 	var swing := _clip("swing")
 	var contact := _contact_time()
-	var launch := Library.event_time(swing, "launch", contact * 0.85)
 	var flight := float(state.get("flight", 0.0))
 	var since_release := float(state.get("elapsed", 0.0)) - float(state.get("preparation", 0.0))
 	var load_weight := clampf(1.0 + (since_release - flight) / LOAD_SECONDS, 0.0, 1.0)
+	var windup := float(state.get("windup", 1.0 if since_release >= 0.0 else 0.0))
 	var playback := float(state.get("playback", -1.0))
 	var kind: String = state.get("kind", "")
 	var reach := Vector2.ZERO
@@ -167,9 +167,9 @@ func update(state: Dictionary) -> void:
 	if playback >= 0.0:
 		match kind:
 			"swinging_strike":
-				var at_input := clampf(1.0 + (float(state.get("input_time", flight)) - flight) / LOAD_SECONDS, 0.0, 1.0)
+				var at_input := approach_time(1.0, float(state.get("input_time", flight)), flight)
 				if playback < WHIFF_BLEND:
-					rig.pose(swing, lerpf(launch * at_input, contact, smoothstep(0.0, WHIFF_BLEND, playback)))
+					rig.pose(swing, lerpf(at_input, contact, smoothstep(0.0, WHIFF_BLEND, playback)))
 				else:
 					rig.pose(_clip("whiff"), playback - WHIFF_BLEND)
 			_:
@@ -182,10 +182,10 @@ func update(state: Dictionary) -> void:
 				reach = offset * (1.0 - smoothstep(0.01, 0.38, playback))
 				turn_share = 1.0 - smoothstep(0.02, 0.2, playback)
 	elif not kind.is_empty():
-		var at_end := clampf(1.0 + (float(state.get("input_time", flight)) - flight) / LOAD_SECONDS, 0.0, 1.0)
-		rig.pose(swing, launch * at_end * (1.0 - smoothstep(0.0, 0.3, float(state.get("feedback", 0.0)))))
-	elif load_weight > 0.0 and since_release >= 0.0:
-		rig.pose(swing, launch * load_weight)
+		var at_end := approach_time(1.0, float(state.get("input_time", flight)), flight)
+		rig.pose(swing, at_end * (1.0 - smoothstep(0.0, 0.3, float(state.get("feedback", 0.0)))))
+	elif windup > 0.0 or since_release >= 0.0:
+		rig.pose(swing, approach_time(windup, since_release, flight))
 		reach = Vector2(state.get("target", Vector2.ZERO)) * _zone_unit * load_weight * 0.35
 	else:
 		rig.pose(_clip("ready"), float(state.get("idle", 0.0)))
@@ -193,6 +193,20 @@ func update(state: Dictionary) -> void:
 	_track(playback, kind)
 	_fx.queue_redraw()
 	queue_redraw()
+
+
+## PB-ANIM-001: swing-clip time before the input. The batter gathers to the clip's load (hands back, lead foot up)
+## while the pitcher's arm comes through (windup 0..1 from the hand break to release), waits there, then strides
+## and reaches launch over the last LOAD_SECONDS before the ball reaches the plate. Display only.
+func approach_time(windup: float, since_release: float, flight: float) -> float:
+	var swing := _clip("swing")
+	var contact := _contact_time()
+	var launch := Library.event_time(swing, "launch", contact * 0.85)
+	var gathered := minf(Library.event_time(swing, "load", launch * 0.45), launch)
+	var load_weight := clampf(1.0 + (since_release - flight) / LOAD_SECONDS, 0.0, 1.0)
+	if since_release < 0.0:
+		return gathered * smoothstep(0.0, 1.0, windup)
+	return lerpf(gathered, launch, load_weight)
 
 
 ## Puts the sweet spot on an offset ball: the bat turns part of the way toward it (TURN_SHARE), the hands carry it
