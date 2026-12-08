@@ -1,7 +1,9 @@
 extends SceneTree
 ## PB-CHAR-ASSET-001: Encore's official art (assets/characters/rig/encore, cut by tools/build_encore_skin.py) is
-## complete for every role she plays, never borrows temporary parts, keeps her look (no headwear, painted near arm
-## in profile) and moves on the shared skeleton. Display only: no engine, stats, probability, reward or save code.
+## complete for every role she plays, never borrows temporary parts, keeps her look (no headwear) and moves on the
+## shared skeleton. R2: her profile body, limbs, boot and four side faces come from the additional parts sheet with
+## connected joints, the coat tails and back hair are layers of their own. Display only: no engine, stats,
+## probability, reward or save code.
 
 const Library := preload("res://scripts/ui/characters/rig_library.gd")
 const Skins := preload("res://scripts/ui/characters/character_skins.gd")
@@ -25,10 +27,11 @@ func _run() -> void:
 	_test_files()
 	_test_rig()
 	_test_face()
+	_test_r2_sources()
 	_test_fallback_rule()
 	Skins.reset()
 	if _failures == 0:
-		print("PB-CHAR-ASSET-001 Encore skin: complete parts, no temporary fallback, masks, pivots, one mouth per face and rig motion passed.")
+		print("PB-CHAR-ASSET-001 Encore skin: complete parts, no temporary fallback, masks, pivots, one mouth per face, R2 profile parts, joints and rig motion passed.")
 	quit(1 if _failures else 0)
 
 
@@ -72,8 +75,13 @@ func _test_sheets() -> void:
 	var front := Skins.sheet("encore", "front", "stage", "fielder")
 	for expression in Library.expressions():
 		_check(front["regions"].has("head_" + expression), "Front expression %s missing" % expression)
-	for name in ["back_deco", "front_deco", "glove"]:
+	# R2: the coat tails hang behind the legs (tail layer) instead of the squashed front flaps.
+	for name in ["back_deco", "tail", "glove"]:
 		_check(front["regions"].has(name), "Front fielder lacks %s" % name)
+	_check(not front["regions"].has("front_deco"), "Front still draws the old coat flaps over the legs")
+	var side := Skins.sheet("encore", "side", "stage", "runner")
+	for name in ["head_focus", "head_joy", "head_upset", "front_deco", "arm_lower_r", "arm_lower_l"]:
+		_check(side["regions"].has(name), "Side runner lacks %s" % name)
 	var back := Skins.sheet("encore", "back", "stage", "batter")
 	_check(back["regions"].has("bat") and back["tips"].has("bat"), "Batter lacks the cello bat or its tip")
 	var bat_length: float = (back["pivots"]["bat"] - back["tips"]["bat"]).length() / back["scales"]["bat"]
@@ -129,21 +137,27 @@ func _test_rig() -> void:
 	var runner := Rig.new()
 	root.add_child(runner)
 	runner.setup("runner", "encore")
-	# R1: the painted near arm is its own part and swings part of the run (about 11 degrees each way around where it
-	# is painted); the rig forearm stays hidden because the painted arm includes the fist.
+	# R2: the profile arm is a sleeve and a forearm with the fist on the full skeleton swing; the sleeve draws over its
+	# forearm and the coat's epaulette over the sleeve, so the epaulette stays on the shoulder.
+	_check(runner.sprite("arm_upper_r").z_index == 1 and runner.sprite("front_deco").z_index == 2
+		and runner.sprite("arm_lower_r").z_index == 0, "Side layers: sleeve over forearm, epaulette over sleeve")
 	var turns := []
 	for step in 8:
 		runner.pose("side/run", Library.clip_length("side/run") * step / 8.0)
-		_check(runner.sprite("arm_upper_r").visible and not runner.sprite("arm_lower_r").visible,
-			"Runner's painted near arm visibility wrong")
+		for slot in ["arm_upper_r", "arm_lower_r", "arm_upper_l", "arm_lower_l", "front_deco"]:
+			_check(runner.sprite(slot).visible, "Runner's %s hidden at step %d" % [slot, step])
 		turns.append(rad_to_deg(runner.sprite("arm_upper_r").transform.get_rotation()
 			- runner.sprite("torso").transform.get_rotation()))
-	_check(runner.art_name("arm_upper_r") == "arm_upper_r" and runner.sheet()["sources"]["arm_upper_r"].contains("encore/side"),
-		"Runner's near arm is not the painted side arm")
-	_check(turns.max() - turns.min() > 15.0 and turns.max() < 16.0 and turns.min() > -16.0,
-		"Runner's near arm swing out of range: %s" % [turns])
-	_check(runner.sprite("arm_upper_l").visible and runner.sheet()["sources"]["arm_upper_l"].contains("encore/side/arm_upper_l"),
-		"Runner's far arm should still swing with the sleeve part")
+		_check_chain(runner, [["arm_upper_r", 60.0], ["arm_lower_r", 54.0]], "near arm", step)
+		_check_chain(runner, [["arm_upper_l", 60.0], ["arm_lower_l", 54.0]], "far arm", step)
+		_check_chain(runner, [["leg_upper_r", 63.0], ["leg_lower_r", 62.0], ["foot_r", 0.0]], "near leg", step)
+		_check_chain(runner, [["leg_upper_l", 63.0], ["leg_lower_l", 62.0], ["foot_l", 0.0]], "far leg", step)
+	_check(turns.max() - turns.min() > 60.0, "Runner's near arm does not swing with the skeleton: %s" % [turns])
+	for slot in ["arm_upper_r", "arm_lower_r", "arm_upper_l", "arm_lower_l", "leg_upper_r", "foot_r", "torso", "head"]:
+		_check(runner.sheet()["sources"][slot].contains("encore/side/"), "Runner's %s is not Encore's side art" % slot)
+	runner.set_expression("joy")
+	_check(runner.art_name("head") == "head_joy", "Side expression not shown")
+	runner.set_expression("")
 	var fielder := Rig.new()
 	root.add_child(fielder)
 	fielder.setup("fielder", "encore")
@@ -188,6 +202,71 @@ func _test_face() -> void:
 					if color.a > 0.5 and color.get_luminance() < 0.67:
 						inked += 1
 		_check(inside > 50 and inked == 0, "Front %s has a second line under the mouth: %d dark pixels" % [name, inked])
+
+
+## R2: no gap along a limb: every point on the bones from the first joint to the last is covered by an opaque pixel
+## of one of the limb's parts (shoulder, elbow and hand; hip, knee and ankle). Lengths are rig px along each bone.
+func _check_chain(rig: Node2D, chain: Array, label: String, step: int) -> void:
+	var sprites := []
+	for link in chain:
+		sprites.append(rig.sprite(link[0]))
+	for index in chain.size():
+		var sprite: Sprite2D = sprites[index]
+		var length: float = chain[index][1]
+		var start := sprite.transform * Vector2.ZERO
+		var end := start + sprite.transform.basis_xform(Vector2.DOWN).normalized() * length
+		if index + 1 < chain.size():
+			end = (sprites[index + 1] as Sprite2D).transform * Vector2.ZERO
+		var samples := int(maxf(1.0, length / 3.0))
+		for i in samples + 1:
+			var point := start.lerp(end, i / float(samples))
+			var covered := false
+			for other in sprites:
+				if (other as Sprite2D).is_pixel_opaque((other as Sprite2D).transform.affine_inverse() * point):
+					covered = true
+					break
+			_check(covered, "Runner's %s has a gap at step %d near %s" % [label, step, point])
+			if not covered:
+				return
+
+
+## R2: the additional parts sheet is a real RGBA file; parts are only ever resampled down, and the cut parts have a
+## clean matte (transparent border, a thin anti-aliased edge).
+func _test_r2_sources() -> void:
+	var sheet := Image.load_from_file(ProjectSettings.globalize_path("res://art_source/encore/encore_parts_sheet_r2.png"))
+	_check(sheet != null and sheet.get_size() == Vector2i(1536, 1024) and sheet.detect_alpha() != Image.ALPHA_NONE,
+		"R2 parts sheet missing or without alpha")
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art_source/encore/encore_recipe.json"))
+	var from_r2 := 0
+	for name in recipe["parts"]:
+		if name.begins_with("_") or recipe["parts"][name].has("like"):
+			continue
+		var spec: Dictionary = recipe["parts"][name]
+		var k: Variant = spec["k"]
+		var largest: float = maxf(k[0], k[1]) if k is Array else float(k)
+		_check(largest * float(recipe["scale"]) <= 1.05, "%s is upscaled (x%.2f)" % [name, largest * float(recipe["scale"])])
+		if spec.get("sheet", "") != "encore_parts_sheet_r2.png":
+			continue
+		from_r2 += 1
+		var image := (load(ROOT.path_join(name + ".png")) as Texture2D).get_image()
+		if image.is_compressed():
+			image.decompress()
+		var solid := 0
+		var soft := 0
+		var border := 0.0
+		for y in image.get_height():
+			for x in image.get_width():
+				var alpha := image.get_pixel(x, y).a
+				if alpha > 0.02:
+					solid += 1
+					if alpha < 0.98:
+						soft += 1
+				if x == 0 or y == 0 or x == image.get_width() - 1 or y == image.get_height() - 1:
+					border = maxf(border, alpha)
+		# side/front_deco is the torso's own epaulette pixels drawn again on top: its cut edge lies on the same coat.
+		_check(name == "side/front_deco" or border <= 0.05, "%s touches its image border (alpha %.2f)" % [name, border])
+		_check(solid > 0 and soft / float(solid) < 0.25, "%s has a wide soft halo: %d of %d pixels" % [name, soft, solid])
+	_check(from_r2 >= 14, "Too few parts from the R2 sheet: %d" % from_r2)
 
 
 ## The no-fallback rule leaves a missing part out instead of borrowing the temporary one.

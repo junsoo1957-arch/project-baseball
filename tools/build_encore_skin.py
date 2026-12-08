@@ -1,13 +1,14 @@
 """Cut Encore's rig parts from her approved art sheets (PB-CHAR-ASSET-001).
 
 Sources (kept out of the Godot import by art_source/encore/.gdignore):
-  art_source/encore/encore_parts_sheet.png   parts sheet, RGBA with a real alpha matte (all parts come from here)
+  art_source/encore/encore_parts_sheet.png   parts sheet, RGBA with a real alpha matte (the recipe's "sheet")
+  art_source/encore/encore_parts_sheet_r2.png  additional parts (side body, limbs, side heads, hair, coat tails;
+                                               PB-CHAR-ASSET-001-R2), named by a part's own "sheet" key
   art_source/encore/encore_design_sheet.png  approved design sheet (reference only)
-Recipe: art_source/encore/encore_recipe.json. Every part names a rectangle of the parts sheet, how to select its
+Recipe: art_source/encore/encore_recipe.json. Every part names a rectangle of a parts sheet, how to select its
 pixels (connected piece, keep/cut polygons, colour classes), optional overlays (the expression faces), its pivot and
 tip in sheet pixels and its size in rig pixels per sheet pixel. Nothing is drawn by hand: pixels are only selected,
-rotated, resampled down and, for kit areas, turned to neutral grey with their shading. The one exception is
-the "fill" backing under a limb cut out of a painted body (blended edge pixels, PB-CHAR-ASSET-001-R1).
+rotated, resampled down and, for kit areas, turned to neutral grey with their shading.
 
 Output: assets/characters/rig/encore/<view>/<part>.png, <part>_mask.png (R main, G accent, B pants) and skin.json
 (pivots and tips in PNG pixels, show rules, rig layering and partial-swing settings). Usage:
@@ -170,32 +171,12 @@ def select(sheet, spec):
             for name in rule["classes"]:
                 hit |= found[name]
             alpha *= ~(area & hit)
-    if "fill" in spec:
-        rgb, alpha = fill_rows(rgb, alpha, polygon_mask(size, spec["fill"], origin))
     if spec.get("seeds_last"):
         # After colour drops: keep only the pieces connected to the seeds (no stray outline bits).
         alpha *= component(alpha, spec["seeds"], origin)
     for layer in spec.get("overlays", []):
         rgb, alpha = overlay(sheet, rgb, alpha, layer, origin)
     rgb = bleed(rgb, alpha)
-    return rgb, alpha
-
-
-def fill_rows(rgb, alpha, area):
-    """Backing under a limb cut out as its own part: each row of the area takes the mean colour of the coat cloth
-    (navy class) of the body in that row, or the nearest rows that have some. It shows only as a thin strip while the
-    limb swings a little (see the recipe's "rig.follow"); the kit mask then treats it as coat."""
-    rgb = rgb.copy()
-    alpha = alpha.copy()
-    cloth = classes(rgb)["navy"] & (alpha > 0.9) & ~area
-    rows = [y for y in range(area.shape[0]) if cloth[y].sum() >= 3]
-    for y in np.nonzero(area.any(axis=1))[0]:
-        near = sorted(rows, key=lambda row: abs(row - y))[:5]
-        if not near:
-            continue
-        colour = np.concatenate([rgb[row][cloth[row]] for row in near]).mean(axis=0)
-        rgb[y, area[y]] = colour
-        alpha[y, area[y]] = 1.0
     return rgb, alpha
 
 
@@ -296,7 +277,7 @@ def transform(rgb, alpha, mask, spec, out_scale):
 
 
 def build(recipe, out, report):
-    sheet = Sheet(SOURCE / recipe["sheet"], recipe)
+    sheets = {}
     scale = float(recipe["scale"])
     settings = {"pivots": {}, "tips": {}, "show": recipe.get("show", {})}
     if recipe.get("rig"):
@@ -307,7 +288,10 @@ def build(recipe, out, report):
             continue
         spec = dict(recipe["parts"][spec["like"]], **{k: v for k, v in spec.items() if k != "like"}) if "like" in spec else spec
         view, part = name.split("/")
-        rgb, alpha = select(sheet, spec)
+        file = spec.get("sheet", recipe["sheet"])
+        if file not in sheets:
+            sheets[file] = Sheet(SOURCE / file, recipe)
+        rgb, alpha = select(sheets[file], spec)
         rgb, mask = kit_mask(rgb, alpha, spec, spec["rect"][:2], recipe)
         color, kit, point, factor = transform(rgb, alpha, mask, spec, scale)
         folder = out / view
@@ -323,6 +307,14 @@ def build(recipe, out, report):
         upscale = max(factor)
         lines.append(f"{name:28s} {color.size[0]:4d}x{color.size[1]:<4d} resample x{factor[0]:.2f}/{factor[1]:.2f}"
                      f"{'  UPSCALED' if upscale > 1.05 else ''}")
+    # A part dropped from the recipe leaves no stale image behind (the folder is entirely generated here).
+    built = {f"{name}.png" for name in settings["pivots"]} | {f"{name}_mask.png" for name in settings["pivots"]}
+    for view in ("front", "back", "side"):
+        for file in sorted((out / view).glob("*.png")) if (out / view).exists() else []:
+            if f"{view}/{file.name}" not in built:
+                file.unlink()
+                Path(str(file) + ".import").unlink(missing_ok=True)
+                lines.append(f"removed {view}/{file.name}")
     (out / "skin.json").write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     text = "\n".join(lines)
     print(text)
@@ -330,16 +322,17 @@ def build(recipe, out, report):
         Path(report).write_text(text + "\n", encoding="utf-8")
 
 
-def source_map(recipe, path):
-    """The parts sheet with every part's rectangle and name drawn on it, for art review."""
-    sheet = Image.open(SOURCE / recipe["sheet"]).convert("RGBA")
+def source_map(recipe, path, file=""):
+    """A parts sheet with the rectangle and name of every part cut from it drawn on it, for art review."""
+    file = file or recipe["sheet"]
+    sheet = Image.open(SOURCE / file).convert("RGBA")
     back = Image.new("RGBA", sheet.size, (92, 112, 96, 255))
     back.alpha_composite(sheet)
     draw = ImageDraw.Draw(back)
     colors = {"front": (255, 214, 64, 255), "back": (96, 200, 255, 255), "side": (255, 120, 200, 255)}
     seen = {}
     for name, spec in recipe["parts"].items():
-        if name.startswith("_") or "like" in spec:
+        if name.startswith("_") or "like" in spec or spec.get("sheet", recipe["sheet"]) != file:
             continue
         rect = tuple(spec["rect"])
         view = name.split("/")[0]
@@ -359,10 +352,11 @@ def main():
     parser.add_argument("--out", default=str(ROOT / "assets/characters/rig/encore"))
     parser.add_argument("--report", default="")
     parser.add_argument("--source-map", default="")
+    parser.add_argument("--sheet", default="", help="with --source-map: which parts sheet (default: the recipe's)")
     args = parser.parse_args()
     recipe = json.loads(RECIPE.read_text(encoding="utf-8"))
     if args.source_map:
-        source_map(recipe, args.source_map)
+        source_map(recipe, args.source_map, args.sheet)
         return
     build(recipe, Path(args.out), args.report)
 

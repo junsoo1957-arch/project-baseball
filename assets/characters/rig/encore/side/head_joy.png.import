@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1if1wepix154"
-path="res://.godot/imported/front_deco_mask.png-ab57aef41c4359dc6f50a16e6ad82140.ctex"
+uid="uid://l8vyssvt16jg"
+path="res://.godot/imported/head_joy.png-01d981c486cb688aa67b60d8eab87309.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/rig/encore/front/front_deco_mask.png"
-dest_files=["res://.godot/imported/front_deco_mask.png-ab57aef41c4359dc6f50a16e6ad82140.ctex"]
+source_file="res://assets/characters/rig/encore/side/head_joy.png"
+dest_files=["res://.godot/imported/head_joy.png-01d981c486cb688aa67b60d8eab87309.ctex"]
 
 [params]
 

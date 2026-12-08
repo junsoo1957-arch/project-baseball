@@ -186,10 +186,10 @@ static func show_rules(skin_id: String) -> Dictionary:
 
 
 ## PB-CHAR-ASSET-001-R1: the skin chain's rig settings from skin.json "rig", the first skin to name an entry winning:
-## "on_top" (view: [slots] drawn above every other part) and "follow" ("view/slot": [share, centre degrees] of its
-## bone's swing).
+## "on_top" (view: [slots] drawn above every other part, or {slot: level} for layers above one another). R2 dropped
+## "follow" (a painted arm turning part of its bone's swing): the profile arm now has its own sleeve and forearm.
 static func rig_rules(skin_id: String) -> Dictionary:
-	var rules := {"on_top": {}, "follow": {}}
+	var rules := {"on_top": {}}
 	for skin in chain(skin_id):
 		for root in [manifest()["skins"][skin].get("stage", {}).get("root", ""), manifest()["skins"][skin]["root"]]:
 			if not String(root).is_empty():
@@ -409,7 +409,7 @@ static func _search(skin_id: String, view: String, tier: String, name: String) -
 
 
 ## Per-folder art settings from <root>/skin.json: pivots, tips ("view/name": [x, y] in that folder's PNG pixels)
-## show ("slot": [clips]) and rig ("on_top", "follow").
+## show ("slot": [clips]) and rig ("on_top").
 static func _settings(root: String) -> Dictionary:
 	if not _meta.has(root):
 		var parsed: Variant = null

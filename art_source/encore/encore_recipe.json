@@ -14,38 +14,6 @@
  "highlight": 0.3,
  "show": {
   "headwear": [],
-  "arm_upper_r": [
-   "front/idle",
-   "front/set",
-   "front/pitch",
-   "front/ready",
-   "front/catch",
-   "front/throw",
-   "front/run",
-   "back/stance",
-   "back/swing",
-   "back/slump",
-   "back/crouch",
-   "back/catch",
-   "back/umpire",
-   "side/run",
-   "side/lead"
-  ],
-  "arm_lower_r": [
-   "front/idle",
-   "front/set",
-   "front/pitch",
-   "front/ready",
-   "front/catch",
-   "front/throw",
-   "front/run",
-   "back/stance",
-   "back/swing",
-   "back/slump",
-   "back/crouch",
-   "back/catch",
-   "back/umpire"
-  ],
   "pelvis": [
    "front/idle",
    "front/set",
@@ -524,25 +492,6 @@
     }
    ]
   },
-  "front/back_deco": {
-   "rect": [
-    318,
-    378,
-    472,
-    562
-   ],
-   "seeds": [
-    [
-     395,
-     470
-    ]
-   ],
-   "k": 1.6,
-   "pivot": [
-    394,
-    561
-   ]
-  },
   "front/torso": {
    "rect": [
     186,
@@ -568,79 +517,6 @@
      ]
     }
    }
-  },
-  "front/front_deco": {
-   "rect": [
-    186,
-    598,
-    322,
-    674
-   ],
-   "seeds": [
-    [
-     200,
-     630
-    ],
-    [
-     305,
-     630
-    ]
-   ],
-   "k": [
-    1.9,
-    1.3
-   ],
-   "pivot": [
-    254,
-    600
-   ],
-   "kit": {
-    "main": {
-     "classes": [
-      "navy"
-     ]
-    }
-   },
-   "cut": [
-    [
-     [
-      232,
-      600
-     ],
-     [
-      268,
-      600
-     ],
-     [
-      276,
-      611
-     ],
-     [
-      284,
-      630
-     ],
-     [
-      287,
-      664
-     ],
-     [
-      220,
-      664
-     ],
-     [
-      220,
-      640
-     ],
-     [
-      224,
-      620
-     ],
-     [
-      229,
-      606
-     ]
-    ]
-   ]
   },
   "front/pelvis": {
    "rect": [
@@ -1364,405 +1240,112 @@
    "like": "front/bat"
   },
   "side/head": {
+   "sheet": "encore_parts_sheet_r2.png",
    "rect": [
-    271,
-    12,
-    460,
-    300
+    26,
+    8,
+    398,
+    440
    ],
-   "k": 1.27,
-   "pivot": [
-    399.7,
-    164.3
-   ],
-   "drop": [
-    {
-     "area": [
-      [
-       [
-        271,
-        158
-       ],
-       [
-        460,
-        158
-       ],
-       [
-        460,
-        300
-       ],
-       [
-        271,
-        300
-       ]
-      ]
-     ],
-     "keep": [
-      "hair",
-      "red"
-     ],
-     "near": [
-      [
-       "gold",
-       [
-        "red"
-       ],
-       3
-      ],
-      [
-       "ink",
-       [
-        "hair",
-        "red"
-       ],
-       2
-      ]
-     ]
-    }
-   ],
-   "cut": [
-    [
-     [
-      398,
-      172
-     ],
-     [
-      460,
-      172
-     ],
-     [
-      460,
-      300
-     ],
-     [
-      398,
-      300
-     ]
-    ]
-   ]
-  },
-  "side/torso": {
-   "rect": [
-    271,
-    148,
-    460,
-    306
-   ],
-   "k": 1.27,
-   "pivot": [
-    395,
-    243
-   ],
-   "seeds_last": true,
    "seeds": [
     [
-     420,
+     200,
      200
     ]
    ],
-   "cut": [
-    [
-     [
-      413,
-      222
-     ],
-     [
-      460,
-      222
-     ],
-     [
-      460,
-      306
-     ],
-     [
-      340,
-      306
-     ],
-     [
-      340,
-      300
-     ],
-     [
-      387,
-      291
-     ],
-     [
-      394,
-      272
-     ],
-     [
-      401,
-      254
-     ],
-     [
-      407,
-      240
-     ],
-     [
-      411,
-      230
-     ]
-    ]
-   ],
-   "kit": {
-    "main": {
-     "classes": [
-      "navy"
-     ]
-    }
-   },
-   "fill": [
-    [
-     [
-      378,
-      184
-     ],
-     [
-      400,
-      184
-     ],
-     [
-      402,
-      197
-     ],
-     [
-      410,
-      199
-     ],
-     [
-      413,
-      212
-     ],
-     [
-      413,
-      232
-     ],
-     [
-      410,
-      244
-     ],
-     [
-      400,
-      248
-     ],
-     [
-      385,
-      248
-     ],
-     [
-      378,
-      240
-     ],
-     [
-      374,
-      222
-     ],
-     [
-      372,
-      204
-     ],
-     [
-      376,
-      198
-     ]
-    ]
+   "k": 0.66,
+   "pivot": [
+    277,
+    298
    ]
   },
   "side/pelvis": {
    "like": "front/pelvis"
   },
-  "side/leg_upper_r": {
-   "like": "front/leg_upper_r",
+  "side/glove": {
+   "like": "front/glove"
+  },
+  "side/bat": {
+   "like": "front/bat"
+  },
+  "side/head_focus": {
+   "sheet": "encore_parts_sheet_r2.png",
    "rect": [
-    638,
-    540,
-    673,
-    610
+    406,
+    8,
+    775,
+    440
    ],
-   "keep": [
+   "seeds": [
     [
-     [
-      638,
-      552
-     ],
-     [
-      642,
-      544
-     ],
-     [
-      649,
-      541
-     ],
-     [
-      656,
-      540
-     ],
-     [
-      663,
-      541
-     ],
-     [
-      670,
-      544
-     ],
-     [
-      673,
-      552
-     ],
-     [
-      673,
-      600
-     ],
-     [
-      670,
-      605
-     ],
-     [
-      664,
-      608
-     ],
-     [
-      656,
-      609
-     ],
-     [
-      648,
-      608
-     ],
-     [
-      642,
-      605
-     ],
-     [
-      638,
-      600
-     ]
+     580,
+     200
     ]
+   ],
+   "k": 0.66,
+   "pivot": [
+    654,
+    298
    ]
   },
-  "side/leg_lower_r": {
-   "like": "front/leg_lower_r"
-  },
-  "side/foot_r": {
+  "side/head_joy": {
+   "sheet": "encore_parts_sheet_r2.png",
    "rect": [
-    336,
-    302,
-    458,
-    366
+    785,
+    8,
+    1145,
+    440
    ],
-   "k": 1.27,
-   "pivot": [
-    386,
-    342
-   ],
-   "keep": [
+   "seeds": [
     [
-     [
-      336,
-      312
-     ],
-     [
-      384,
-      312
-     ],
-     [
-      386,
-      298
-     ],
-     [
-      421,
-      298
-     ],
-     [
-      421,
-      312
-     ],
-     [
-      458,
-      312
-     ],
-     [
-      458,
-      366
-     ],
-     [
-      336,
-      366
-     ]
+     960,
+     200
     ]
+   ],
+   "k": 0.66,
+   "pivot": [
+    1028,
+    298
    ]
   },
-  "side/arm_upper_r": {
+  "side/head_upset": {
+   "sheet": "encore_parts_sheet_r2.png",
    "rect": [
-    366,
-    170,
-    418,
-    252
+    1156,
+    8,
+    1532,
+    440
    ],
-   "keep": [
+   "seeds": [
     [
-     [
-      377,
-      178
-     ],
-     [
-      401,
-      178
-     ],
-     [
-      403,
-      196
-     ],
-     [
-      411,
-      198
-     ],
-     [
-      414,
-      212
-     ],
-     [
-      414,
-      232
-     ],
-     [
-      411,
-      245
-     ],
-     [
-      400,
-      249
-     ],
-     [
-      384,
-      249
-     ],
-     [
-      377,
-      241
-     ],
-     [
-      373,
-      222
-     ],
-     [
-      371,
-      204
-     ],
-     [
-      375,
-      198
-     ]
+     1340,
+     200
     ]
    ],
-   "k": 1.27,
+   "k": 0.66,
    "pivot": [
-    398.1,
-    172.1
+    1408,
+    299
+   ]
+  },
+  "side/torso": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    36,
+    446,
+    274,
+    802
    ],
-   "tip": [
-    396,
-    236
+   "seeds": [
+    [
+     190,
+     540
+    ]
+   ],
+   "k": 0.66,
+   "pivot": [
+    169,
+    614
    ],
    "kit": {
     "main": {
@@ -1772,35 +1355,353 @@
     }
    }
   },
+  "side/front_deco": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    126,
+    446,
+    218,
+    508
+   ],
+   "seeds": [
+    [
+     175,
+     470
+    ]
+   ],
+   "k": 0.66,
+   "pivot": [
+    169,
+    614
+   ],
+   "keep": [
+    [
+     [
+      148,
+      448
+     ],
+     [
+      206,
+      448
+     ],
+     [
+      213,
+      470
+     ],
+     [
+      212,
+      490
+     ],
+     [
+      209,
+      506
+     ],
+     [
+      134,
+      506
+     ],
+     [
+      131,
+      494
+     ],
+     [
+      138,
+      481
+     ],
+     [
+      146,
+      474
+     ]
+    ]
+   ]
+  },
+  "side/arm_upper_r": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    486,
+    476,
+    614,
+    650
+   ],
+   "seeds": [
+    [
+     555,
+     560
+    ]
+   ],
+   "k": 0.45,
+   "rotate": 9.3,
+   "pivot": [
+    561,
+    500
+   ],
+   "kit": {
+    "main": {
+     "classes": [
+      "navy"
+     ]
+    }
+   },
+   "cut": [
+    [
+     [
+      486,
+      636
+     ],
+     [
+      498,
+      635
+     ],
+     [
+      502,
+      630
+     ],
+     [
+      506,
+      627
+     ],
+     [
+      514,
+      624
+     ],
+     [
+      530,
+      621
+     ],
+     [
+      558,
+      622
+     ],
+     [
+      570,
+      625
+     ],
+     [
+      578,
+      628
+     ],
+     [
+      582,
+      633
+     ],
+     [
+      590,
+      636
+     ],
+     [
+      614,
+      636
+     ],
+     [
+      614,
+      650
+     ],
+     [
+      486,
+      650
+     ]
+    ]
+   ]
+  },
   "side/arm_lower_r": {
-   "like": "front/arm_lower_r"
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    650,
+    501,
+    766,
+    700
+   ],
+   "seeds": [
+    [
+     715,
+     600
+    ]
+   ],
+   "k": 0.44,
+   "rotate": 5.4,
+   "pivot": [
+    719,
+    545
+   ],
+   "kit": {
+    "main": {
+     "classes": [
+      "navy"
+     ]
+    }
+   }
   },
   "side/arm_upper_l": {
-   "like": "front/arm_upper_r"
+   "like": "side/arm_upper_r",
+   "cut": []
   },
   "side/arm_lower_l": {
-   "like": "front/arm_lower_r"
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    829,
+    506,
+    948,
+    694
+   ],
+   "seeds": [
+    [
+     890,
+     600
+    ]
+   ],
+   "k": 0.44,
+   "rotate": -7.4,
+   "pivot": [
+    878,
+    545
+   ],
+   "kit": {
+    "main": {
+     "classes": [
+      "navy"
+     ]
+    }
+   }
   },
-  "side/glove": {
-   "like": "front/glove"
+  "side/leg_upper_r": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    976,
+    471,
+    1123,
+    693
+   ],
+   "seeds": [
+    [
+     1050,
+     580
+    ]
+   ],
+   "k": 0.44,
+   "rotate": 6.4,
+   "pivot": [
+    1053,
+    512
+   ],
+   "kit": {
+    "pants": {
+     "classes": [
+      "white"
+     ]
+    }
+   }
   },
-  "side/bat": {
-   "like": "front/bat"
+  "side/leg_lower_r": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    1151,
+    491,
+    1272,
+    700
+   ],
+   "seeds": [
+    [
+     1214,
+     600
+    ]
+   ],
+   "k": 0.43,
+   "rotate": 4.7,
+   "pivot": [
+    1218,
+    525
+   ],
+   "kit": {
+    "pants": {
+     "classes": [
+      "white"
+     ]
+    }
+   }
+  },
+  "side/foot_r": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    1307,
+    552,
+    1528,
+    705
+   ],
+   "seeds": [
+    [
+     1420,
+     650
+    ]
+   ],
+   "k": 0.62,
+   "pivot": [
+    1385,
+    645
+   ]
+  },
+  "front/back_deco": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    96,
+    714,
+    462,
+    1016
+   ],
+   "seeds": [
+    [
+     280,
+     860
+    ]
+   ],
+   "k": 0.65,
+   "pivot": [
+    280,
+    1024
+   ]
+  },
+  "front/tail": {
+   "sheet": "encore_parts_sheet_r2.png",
+   "rect": [
+    520,
+    736,
+    1012,
+    1006
+   ],
+   "seeds": [
+    [
+     620,
+     850
+    ],
+    [
+     915,
+     850
+    ]
+   ],
+   "k": 0.58,
+   "pivot": [
+    767,
+    834
+   ],
+   "kit": {
+    "main": {
+     "classes": [
+      "navy"
+     ]
+    }
+   }
   }
  },
  "rig": {
-  "_note": "on_top: slots drawn above every other part in that view (back: hands over the long hair, on the cello grip). follow: [share, centre degrees] of the bone's swing a part follows (side: the painted near arm swings about 11 degrees each way over its backing during the run).",
+  "_note": "on_top: slots drawn above the others in a view, a list (level 1) or slot: level. back: hands over the long hair, on the cello grip. side (R2): the near sleeve over its forearm, the coat's epaulette (front_deco, the same pixels as the torso's) over the sleeve, so it stays on the shoulder while the arm swings.",
   "on_top": {
    "back": [
     "arm_lower_r",
     "arm_lower_l"
-   ]
-  },
-  "follow": {
-   "side/arm_upper_r": [
-    0.3,
-    40
-   ]
+   ],
+   "side": {
+    "arm_upper_r": 1,
+    "front_deco": 2
+   }
   }
  }
 }

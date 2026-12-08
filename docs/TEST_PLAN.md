@@ -693,3 +693,23 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 임시 스크립트로 `Skins.sheet("encore", view, "stage", role)` 크기·부품 수·빌드 시간 측정(1회) | 확인 · 후면 512×256 1194KB 14부품 10.0ms, 측면 512×256 1194KB 13부품 8.9ms, 정면 512×512 2389KB 19부품 12.9ms. 크기와 부품 수는 R1 전과 같다 |
 | 900프레임 렌더 성능 재측정 | NOT RUN · 시트 크기·부품 수·스프라이트 수가 같아 생략했다. 렌더 수치는 PB-CHAR-ASSET-001 측정값을 따른다 |
 | Android 빌드, 실기기 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
+
+## PB-CHAR-ASSET-001-R2 앙코르 추가 원화 적용
+
+2026-12-08 · Linux x86_64, Godot 4.7.2, Mesa llvmpipe(소프트웨어 GL). 기준 `acd512b`. 경기 엔진, 능력치, 저장, 보상은 변경하지 않았다. 상세 내용은 `docs/PB-CHAR-ASSET-001_ENCORE.md` §11에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| 첨부 원화 파일 확인(Pillow·NumPy, `sha256sum`) | PASS · 1536×1024 RGBA, 실제 알파. 부품 16개, 가장자리 4~5px 부드러운 경계, 머리 부품 내부 구멍은 곱슬 틈 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | PASS · `TOTAL pass=55 fail=0` |
+| `godot --headless --path . --script res://tests/encore_skin_test.gd` | PASS · 기존·R1 검사와 R2 검사. R2 검사는 다음과 같다. <br>· 측면 층(소매 1, 견장 2, 아래팔 0)과 측면 표정 3종 <br>· 주루 8프레임: 팔다리 부품 표시, 4개 사슬(가까운·먼 팔, 가까운·먼 다리)의 뼈 위 점이 모두 불투명 <br>· 앞팔 회전 폭 60° 초과, 측면 부품 출처 <br>· 정면 `tail`이 있고 `front_deco`가 없음 <br>· R2 원화 크기·알파, 전 부품 확대 없음(배율×0.5 ≤ 1.05) <br>· R2 부품 14장의 테두리 알파 0.05 이하(견장 층 제외)와 반투명 비율 25% 미만 |
+| 같은 테스트에서 아래팔 피벗을 일부러 어긋나게 해 다시 생성·실행한 뒤 되돌림 | 확인 · "near arm has a gap" FAIL. 되돌린 뒤 PASS. 관절 검사가 실제 틈을 잡는다 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 1배속 69.6초, 2배속 34.8초, 4배속 12.7초. 다이제스트 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`로 `acd512b`와 같음 |
+| `python3 tools/build_encore_skin.py`, `godot --headless --path . --import` | PASS · 색상 PNG 42장, 마스크 22장, `skin.json`. 리샘플 0.21~0.95배, 확대 없음. 다중 시트 지원 직후(레시피 변경 전) 출력이 R1과 바이트 단위로 같음을 확인 |
+| 임시 프레임 스크립트(저장소 밖, `acd512b` 작업 트리와 현재 트리에서 같은 설정)로 측면 주루 8프레임, 측면 표정 4종, 정면 대기·달리기 렌더 | 확인 · `docs/pb-char-asset-001-r2/` 비교 이미지 4장과 원화 부품 지도 |
+| 임시 스크립트로 `Skins.sheet("encore", view, "stage", role)` 5회 빌드 중앙값 | 확인 · 후면 512×256 896KB 14부품 9.2ms(전 9.3ms). 측면 512×512 1792KB 17부품 12.5ms(전 512×256 896KB 13부품 8.7ms, 표정 3장·견장 층 추가). 정면 512×512 1792KB 19부품 12.9ms(전 12.6ms). 메모리는 색상 RGBA8 + 마스크 RGB8 기준 |
+| 임시 스크립트로 앙코르 리그 6개(측면 3, 정면 2, 후면 1) 900프레임 렌더, 전후 교대로 3회씩 | 확인 · 수정 전 7.64·7.22·8.74ms, 수정 후 7.18·7.77·8.27ms/프레임. 차이는 측정 편차 안 |
+| `godot --path . --fixed-fps 30 --write-movie ...`로 `encore_capture.gd -- --loop=15`(수정 전 작업 트리와 현재 트리)와 `match_capture.gd -- --clip=72 --speed=1 --seed=11 --player-skin=test-ash:encore` 녹화(임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 인코딩 | PASS · 전후 나란히 15초, 수정 후 동작 15초, 실제 경기 72초. 7회 초 홈런 장면이 R1 영상과 같은 시점(약 61초)에 나온다. 저장소에는 넣지 않고 전달 ZIP에 포함했다 |
+| `git diff --check` | PASS |
+| 직접 타격 화면 적용 | NOT RUN · 사용자 지시에 따라 이번 결과 검수 뒤 별도 진행 |
+| Android 빌드, 실기기 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |

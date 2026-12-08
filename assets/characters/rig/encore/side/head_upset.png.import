@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnjj70ha8sa7n"
-path="res://.godot/imported/front_deco.png-2bd369f1ae3d8c6a00031470b263df27.ctex"
+uid="uid://bd1i74m3xwqcq"
+path="res://.godot/imported/head_upset.png-a4cda47bfdb70919043f65c56c394212.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/rig/encore/front/front_deco.png"
-dest_files=["res://.godot/imported/front_deco.png-2bd369f1ae3d8c6a00031470b263df27.ctex"]
+source_file="res://assets/characters/rig/encore/side/head_upset.png"
+dest_files=["res://.godot/imported/head_upset.png-a4cda47bfdb70919043f65c56c394212.ctex"]
 
 [params]
 

@@ -38,9 +38,6 @@ var _local: Dictionary = {}
 ## Per slot: the sprite's scale from atlas pixels to rig pixels.
 var _part_scale: Dictionary = {}
 var _kit: Dictionary = {}
-## Per slot: [share, centre] of its bone's swing it follows (a painted limb on a fixed body), from the skin's rig
-## rules. The part turns by share * (bone angle - centre), so it swings both ways around where it is painted.
-var _follow: Dictionary = {}
 
 
 ## Builds the character for a role ("batter", "pitcher", "catcher", "fielder", "runner", "umpire").
@@ -152,14 +149,15 @@ func _apply(sheet: Dictionary) -> void:
 	_sheet_key = sheet["key"]
 	_material.set_shader_parameter("mask_atlas", sheet["mask"])
 	var rules: Dictionary = sheet.get("rig", {})
-	var on_top: Array = rules.get("on_top", {}).get(view, [])
-	_follow.clear()
+	# A list of slots drawn above the others, or slot: level for several layers (R2: side sleeve over the forearm,
+	# the coat's epaulette over the sleeve).
+	var on_top: Variant = rules.get("on_top", {}).get(view, [])
 	for slot in _sprites:
 		_sprites[slot].texture = sheet["texture"]
-		_sprites[slot].z_index = 1 if slot in on_top else 0
-		var follow: Variant = rules.get("follow", {}).get(view + "/" + slot)
-		if follow is Array and follow.size() == 2:
-			_follow[slot] = Vector2(float(follow[0]), deg_to_rad(float(follow[1])))
+		if on_top is Dictionary:
+			_sprites[slot].z_index = int(on_top.get(slot, 0))
+		else:
+			_sprites[slot].z_index = 1 if slot in on_top else 0
 		_show_art(slot, _art_for(slot))
 	_update_visibility()
 
@@ -267,13 +265,7 @@ func _sync() -> void:
 	for slot in _sprites:
 		if _drawn[slot]:
 			var bone: String = Library.spec()["parts"][slot]["bone"]
-			var placed: Transform2D = _local[bone]
-			if _follow.has(slot):
-				var own: Transform2D = _bones[bone].transform
-				var share: Vector2 = _follow[slot]
-				var turn: float = _bones[bone].rest.get_rotation() + share.x * angle_difference(share.y, own.get_rotation())
-				placed = _local[Library.parent_of(bone)] * Transform2D(turn, own.origin)
-			_sprites[slot].transform = placed * _part_scale[slot]
+			_sprites[slot].transform = _local[bone] * _part_scale[slot]
 
 
 ## A bone's position in the parent canvas (after place()).
