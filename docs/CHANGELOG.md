@@ -1,5 +1,18 @@
 # 변경 이력
 
+## PB-INTEGRATION-005 · 2026-12-08
+
+- Android 실기기 검수용 빌드를 준비했다. 브랜치는 로컬 `pb-integration-005`이고, 기준은 `8be22ab`이다.
+- Android `versionCode`를 24에서 25로 올렸다. 버전 이름, 패키지 ID, ARM64, 고정 서명 방식은 그대로다.
+- Android 빌드 워크플로의 테스트 단계에 캐릭터 테스트 4개를 추가했다.
+  - `character_rig_test`, `character_skin_test`, `encore_skin_test`, `direct_batter_test`
+- `tests/android_artifact.py`가 서명된 APK 안의 캐릭터 자료를 검사한다.
+  - 대상: 설정 JSON, 리그·효과 텍스처, 캐릭터·중계 스크립트, 셰이더
+  - 원화 원본, 도구, 테스트, 문서가 들어가면 실패한다.
+- `tests/presentation_test.gd`의 빌드 번호 기대값을 25로 바꿨다. 이전 버전 코드 변경 때와 같은 방식이다. 이 테스트는 Android 워크플로에도 포함된다.
+- `HANDOFF.md`에 휴대폰 Termux로 이 브랜치를 GitHub에 반영하고 APK를 빌드하는 절차를 적었다. `docs/TASKS.md`를 갱신했다.
+- 게임 로직, 캐릭터 디자인, 저장 구조, 서명 키는 변경하지 않았다.
+
 ## PB-INTEGRATION-005-PREP · 2026-12-08
 
 - Android 안정 버전 `4b3a45c` 이후의 캐릭터 개발 7개 커밋(PB-ART-004-R1 ~ PB-CHAR-ASSET-002)을 최종 APK 빌드용으로 정리했다. 코드와 자료는 변경하지 않았다.

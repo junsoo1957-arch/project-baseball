@@ -751,3 +751,29 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 고정 서명 APK 빌드·인증서 지문 비교 | NOT RUN · 이 환경에 Android SDK, 내보내기 템플릿, 고정 서명 키가 없다. 원격 워크플로 실행은 사용자 승인 대상이다 |
 | Android 실기기 설치·업데이트·캐릭터 화면 검수 | NOT RUN · PB-INTEGRATION-005 대상 |
 | `git diff --check` | PASS |
+
+## PB-INTEGRATION-005 Android 최종 빌드 준비
+
+2026-12-08 · Linux x86_64, Godot 4.7.2, OpenJDK 21. 로컬 브랜치 `pb-integration-005`, 기준 `8be22ab`. 바꾼 것은 다음과 같다.
+- `versionCode` 25
+- Android 워크플로에 캐릭터 테스트 4개
+- APK 캐릭터 자료 검사
+- `presentation_test` 빌드 번호 기대값
+
+게임 로직, 캐릭터 디자인, 서명 키, 패키지 ID는 변경하지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | 1차 FAIL → 수정 → PASS. <br>· 1차: `presentation_test`가 설정 화면의 빌드 번호로 `24`를 기대해 실패했다(`TOTAL pass=55 fail=1`) <br>· 기대값을 25로 바꾼 뒤 `TOTAL pass=56 fail=0`. 이전 버전 코드 변경(`a1e6c5e` 등)과 같은 수정이다 |
+| `.github/workflows/android-build.yml`의 "Run project checks and headless tests" 단계를 파일에서 그대로 꺼내 `set -e`로 실행(가져오기 출력만 숨김) | PASS · 종료 코드 0. 추가한 캐릭터 테스트 4개 포함. 각 테스트는 로컬에서 약 1~1.5초 걸렸다(제한 60초) |
+| `python3 -c "import yaml; yaml.safe_load(...)"`로 워크플로 문법 확인 | PASS |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 1배속 69.6초, 2배속 34.8초, 4배속 12.7초. 다이제스트 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`로 이전과 같음 |
+| `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → 패키지를 APK처럼 `assets/` 아래로 옮긴 ZIP과 프리셋 값을 출력하는 `aapt` 대용 스크립트(저장소 밖)로 `python3 tests/android_artifact.py --apk ... --aapt ...` | PASS · `Verified 0.0.23-dev (25), ..., 61 art resources, 6 character settings, 171 character images, 13 character scripts`. 빌드 정보 JSON의 `version_code`는 25 |
+| 같은 방식으로 일부러 망가뜨린 ZIP 5종 | 모두 FAIL(종료 코드 1)로 잡았다. <br>· 앙코르 `skin.json` 누락 <br>· `batting_styles.json` 값 변경 <br>· 음표 고리 텍스처 손상 <br>· `direct_batter.gdc` 누락 <br>· `art_source/` 파일 포함 |
+| 서명·패키지 설정 대조 | PASS · 패키지 ID, ARM64, `package/signed=true`, `versionName`이 그대로다. 워크플로 서명 단계(PKCS12, 별칭, Secrets 이름)도 바뀌지 않았다 |
+| HANDOFF의 Termux 명령을 임시 `HOME`(`~/storage/downloads`에 전달 ZIP)에서 문서 그대로 실행. 대상은 2단계, 3-A(4b3a45c만 있는 기존 클론), 3-B(새 클론과 `remote set-url`), 4단계(`git rev-parse`) | 1차 FAIL → 수정 → PASS. <br>· 1차: 2단계의 `git bundle verify`가 저장소 밖에서 `need a repository to verify a bundle`로 실패했다 <br>· 2단계는 SHA-256 확인만 하고, 번들 검사는 3-A의 저장소 안으로 옮겼다 <br>· 다시 실행해 A·B 모두 최종 SHA가 나왔다. 푸시와 `gh`는 실행하지 않았다 |
+| `git diff --check` | PASS |
+| 실제 Android SDK 내보내기, 고정 서명, `aapt` 배지 확인, 인증서 지문 비교 | NOT RUN · 이 환경에 SDK, 내보내기 템플릿, 서명 키가 없다. 사용자가 브랜치를 GitHub에 올린 뒤 워크플로에서 실행한다 |
+| Android 실기기 업데이트 설치·검수 | NOT RUN · APK 빌드 뒤 진행 |
+
+전체 이력 번들의 빈 저장소 복원과 SHA-256 검증은 이 문서 커밋 뒤에 실행했다. 결과는 전달 ZIP의 `README.md`에 있다.

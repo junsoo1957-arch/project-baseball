@@ -26,6 +26,23 @@ ART = [
                                                  "navy", "pack", "settings", "tactics", "team", "violet")),
 ]
 
+# PB-ART-004-R1 ~ PB-CHAR-ASSET-002 character content, listed from the checkout so new skins are covered.
+CHARACTER_JSON = sorted(
+    path.relative_to(ROOT).as_posix()
+    for path in [*(ROOT / "data/characters").glob("*.json"), *(ROOT / "data/audio").glob("*.json"),
+                 *(ROOT / "assets/characters/rig").rglob("*.json")])
+CHARACTER_ART = sorted(
+    path.relative_to(ROOT).as_posix()
+    for folder in ("assets/characters/rig", "assets/characters/fx")
+    for pattern in ("*.png", "*.jpg") for path in (ROOT / folder).rglob(pattern))
+CHARACTER_SCRIPTS = sorted(
+    path.relative_to(ROOT).with_suffix("").as_posix()
+    for path in [*(ROOT / "scripts/ui/characters").glob("*.gd"), *(ROOT / "scripts/ui/match").glob("*.gd"),
+                 ROOT / "scripts/ui/sound_events.gd", ROOT / "scripts/ui/batting_screen.gd"])
+CHARACTER_SHADERS = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/ui/characters").glob("*.gdshader"))
+# Source art, tools, tests (with the demo skins) and docs stay out of the APK.
+EXCLUDED = ("art_source/", "tools/", "tests/", "docs/")
+
 
 def match(pattern, source):
     found = re.search(pattern, source, re.MULTILINE)
@@ -87,7 +104,34 @@ def verify(apk, aapt):
         for script in ("batter_sprite", "batting_field", "diamond_actors", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
-    print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(ART)} art resources")
+        verify_characters(archive, "assets/")
+    print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(ART)} art resources, "
+          f"{len(CHARACTER_JSON)} character settings, {len(CHARACTER_ART)} character images, "
+          f"{len(CHARACTER_SCRIPTS)} character scripts")
+
+
+def verify_characters(archive, prefix):
+    """Character rig settings, compiled art, scripts and shaders are packaged; source art and tools are not."""
+    names = set(archive.namelist())
+    for config in CHARACTER_JSON:
+        if prefix + config not in names:
+            raise SystemExit(f"Character settings missing: {config}")
+        if json.loads(archive.read(prefix + config)) != json.loads((ROOT / config).read_text(encoding="utf-8")):
+            raise SystemExit(f"Packaged character settings differ from checkout: {config}")
+    for resource in CHARACTER_ART:
+        descriptor = archive.read(prefix + resource + ".import").decode("utf-8")
+        target = match(r'^path(?:\.[a-z0-9_]+)?="res://([^"]+\.ctex)"$', descriptor)
+        if archive.open(prefix + target).read(4) != b"GST2":
+            raise SystemExit(f"Invalid compiled character texture: {resource}")
+    for script in CHARACTER_SCRIPTS:
+        if prefix + script + ".gdc" not in names or archive.getinfo(prefix + script + ".gdc").file_size <= 0:
+            raise SystemExit(f"Compiled character script missing or empty: {script}")
+    for shader in CHARACTER_SHADERS:
+        if not any(name.startswith(prefix + shader) for name in names):
+            raise SystemExit(f"Character shader missing: {shader}")
+    leaked = sorted(name for name in names if name.startswith(prefix) and name[len(prefix):].startswith(EXCLUDED))
+    if leaked:
+        raise SystemExit(f"Excluded content packaged: {leaked[:5]}")
 
 
 parser = argparse.ArgumentParser()

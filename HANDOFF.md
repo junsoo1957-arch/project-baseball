@@ -3,6 +3,68 @@
 점검일 2026-12-08 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
 기준은 오프라인 싱글플레이 프로토타입의 승인 GDD v0.2 P0다. 이후 구현된 P1 일부는 별도로 기록한다.
 
+## PB-INTEGRATION-005 Android 최종 빌드 준비 · 2026-12-08 (KST)
+
+- **브랜치**: 로컬 `pb-integration-005`. 기준은 PB-INTEGRATION-005-PREP `8be22ab`이고, 그 위에 이 작업의 커밋 하나를 더했다.
+  - 이 커밋의 정확한 SHA는 전달 ZIP의 `README.md`와 번들의 `pb-integration-005` 참조에 있다. 커밋이 자기 SHA를 담을 수 없어서 이 문서에는 적지 않았다.
+  - 원격 푸시와 main 병합은 하지 않았다.
+- **바꾼 것**(승인 사항만)
+  - `export_presets.cfg`의 `version/code`: 24 → 25
+    - `versionName`(`0.0.23-dev`), 패키지 ID `com.junsoo1957arch.projectbaseball`, ARM64, `package/signed=true`는 그대로다.
+    - 게임의 빌드 정보 화면은 버전 코드 25와 커밋으로 이전 APK와 구분된다.
+  - `.github/workflows/android-build.yml`의 테스트 단계: 캐릭터 테스트 4개를 추가했다(각 60초 제한).
+    - `character_rig_test`, `character_skin_test`, `encore_skin_test`, `direct_batter_test`
+    - 서명 단계(PKCS12, 별칭 `project-baseball-test`, Secrets `ANDROID_TEST_KEYSTORE_B64`·`ANDROID_TEST_KEYSTORE_PASSWORD`), 트리거, 내보내기 단계는 그대로다.
+  - `tests/android_artifact.py`의 APK 검사: 서명된 APK 안의 캐릭터 자료를 확인한다. 목록은 체크아웃에서 만들어서, 새 스킨도 자동으로 포함된다.
+    - 캐릭터 설정 JSON(`data/characters`, `data/audio`, `assets/characters/rig/**`)이 원본과 같은지
+    - 리그·효과 이미지의 압축 텍스처(GST2)
+    - 캐릭터·중계 스크립트 컴파일본, 구단 색 셰이더
+    - `art_source/`, `tools/`, `tests/`, `docs/`가 들어가지 않았는지
+- **바꾸지 않은 것**: 게임 로직, 캐릭터 디자인, 서명 키, 패키지 ID, 버전 이름, 저장 구조
+- **PREP에서 남긴 결정 사항의 처리**
+  - 1(버전 코드)과 3(워크플로 캐릭터 테스트)은 이번에 반영했다.
+  - 2(원격 반영)는 아래 Termux 절차대로 사용자가 이 브랜치만 올린다. main 병합은 별도 승인 대상이다.
+- **GitHub 반영과 APK 빌드**(휴대폰 Termux, 사용자가 직접 실행)
+  1. 다음 명령은 한 번만 실행한다. 전달 ZIP은 휴대폰 다운로드 폴더에 받는다.
+
+     ```sh
+     pkg install -y git unzip
+     termux-setup-storage
+     ```
+
+  2. 압축을 풀고 SHA-256을 확인한다. 끝에 `OK`가 나와야 한다.
+
+     ```sh
+     mkdir -p ~/pb005 && unzip -o ~/storage/downloads/PB-INTEGRATION-005-download.zip -d ~/pb005
+     cd ~/pb005/PB-INTEGRATION-005 && sha256sum -c PB-INTEGRATION-005.bundle.sha256
+     ```
+
+  3. 저장소에 브랜치를 넣는다.
+     - 기존 클론이 있으면 번들을 검사한 뒤 가져온다. `git bundle verify`는 저장소 안에서만 실행된다.
+
+       ```sh
+       cd ~/project-baseball && git bundle verify ~/pb005/PB-INTEGRATION-005/PB-INTEGRATION-005.bundle && git fetch ~/pb005/PB-INTEGRATION-005/PB-INTEGRATION-005.bundle pb-integration-005:pb-integration-005
+       ```
+
+     - 클론이 없으면:
+
+       ```sh
+       cd ~ && git clone -b pb-integration-005 ~/pb005/PB-INTEGRATION-005/PB-INTEGRATION-005.bundle project-baseball
+       cd ~/project-baseball && git remote set-url origin https://github.com/junsoo1957-arch/project-baseball.git
+       ```
+
+  4. `git rev-parse pb-integration-005`가 README의 SHA와 같은지 확인한다. 같으면 `git push -u origin pb-integration-005`로 이 브랜치만 올린다. main에는 올리지 않는다.
+  5. 다음 둘 중 하나로 빌드를 실행한다.
+     - GitHub 앱 또는 웹: **Actions → Android APK → Run workflow → Branch: pb-integration-005**
+     - Termux에 `gh`가 로그인되어 있으면: `gh workflow run android-build.yml --ref pb-integration-005`
+- **빌드 뒤 확인**
+  - 아티팩트 `project-baseball-android-arm64-debug`의 `.cert-sha256`이 기존 APK 인증서와 같은지 확인한다.
+  - `.build.json`의 `version_code`가 25이고 `commit`이 위 SHA인지 확인한다.
+  - 기존 앱을 지우지 않고 업데이트 설치한 뒤, PB-INTEGRATION-005-PREP 절의 실기기 검수 순서를 따른다.
+- **결과 기록**
+  - 전체 회귀, 프로젝트 검사, 패키지 검사, 번들 복원 결과는 [테스트 계획](docs/TEST_PLAN.md)의 PB-INTEGRATION-005 절에 있다.
+  - 실제 APK 빌드와 실기기 검수는 GitHub 반영 뒤 진행한다(NOT RUN).
+
 ## PB-INTEGRATION-005-PREP 누적 캐릭터 개발 통합 준비 · 2026-12-08 (KST)
 
 - **기준**
