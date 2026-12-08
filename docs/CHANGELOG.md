@@ -1,5 +1,12 @@
 # 변경 이력
 
+## PB-INTEGRATION-006 · 2026-12-08
+
+- PB-DEV-001과 PB-ANIM-001을 담은 실기기 검수용 통합 빌드를 준비했다(로컬 브랜치 `pb-integration-006`).
+- Android `versionCode`를 25에서 26으로 올렸다. 패키지 ID, `versionName`(`0.0.23-dev`), ARM64, 고정 서명 단계는 그대로다.
+- `tests/presentation_test.gd`의 설정 화면 빌드 번호 기대값을 26으로 바꿨다.
+- HANDOFF(Termux 반영·빌드 절차, 실기기 검수 순서), TASKS, TEST_PLAN을 갱신했다. 게임 기능과 디자인은 바꾸지 않았다. 3D 투수의 2D 교체는 후속 작업으로 보류했다.
+
 ## PB-ANIM-001 · 2026-12-08
 
 - 투구·타격·포구 애니메이션을 개선했다. 모두 표시 전용이며 판정 엔진, 확률, 투구 준비 시간, 타이밍 창, 입력 처리, 다음 투구 대기 시간, 자동 경기 진행 속도는 그대로다. 자세한 내용은 `docs/PB-ANIM-001_PITCH_BAT_MOTION.md`.

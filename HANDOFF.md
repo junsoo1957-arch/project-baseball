@@ -3,6 +3,66 @@
 점검일 2026-12-08 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
 기준은 오프라인 싱글플레이 프로토타입의 승인 GDD v0.2 P0다. 이후 구현된 P1 일부는 별도로 기록한다.
 
+## PB-INTEGRATION-006 개발자 체험 모드·애니메이션 통합 빌드 · 2026-12-08 (KST)
+
+- **승인**: PB-DEV-001(`8f64a49`)과 PB-ANIM-001(`72a60d1`) 구현 결과가 승인되었다(사용자, 2026-12-08).
+- **브랜치**: 로컬 `pb-integration-006`. 기준은 PB-ANIM-001 `72a60d1`이고, 그 위에 이 작업의 커밋 하나를 더했다.
+  - 이 커밋의 정확한 SHA는 전달 ZIP의 `README.md`와 번들의 `pb-integration-006` 참조에 있다. 커밋이 자기 SHA를 담을 수 없어서 이 문서에는 적지 않았다.
+  - 원격 푸시와 main 병합은 하지 않았다.
+- **바꾼 것**(승인 사항만)
+  - `export_presets.cfg`의 `version/code`: 25 → 26. Build 25 위에 업데이트로 설치된다.
+  - `tests/presentation_test.gd`: 설정 화면 빌드 번호 기대값 25 → 26(이전 버전 코드 변경과 같은 수정)
+- **바꾸지 않은 것**
+  - 패키지 ID `com.junsoo1957arch.projectbaseball`, `versionName` `0.0.23-dev`, ARM64, `package/signed=true`
+  - 워크플로 고정 서명 단계(PKCS12, 별칭 `project-baseball-test`, Secrets 이름), 트리거, 테스트 단계
+  - 게임 기능, 디자인, 저장 구조. 3D 투수의 2D 교체는 후속 작업으로 보류했다.
+- **이전 절의 보류 사항 처리**: PB-DEV-001 절의 "결정 필요"(Build 25와 같은 versionCode)와 PB-ANIM-001 절의 versionCode 보류는 이번 26으로 해결했다. 원격 반영은 아래 절차대로 사용자가 이 브랜치만 올린다.
+- **이 빌드에 들어 있는 것**: PB-INTEGRATION-005(Build 25) 이후의 PB-DEV-001 개발자 체험·검수 메뉴와 PB-ANIM-001 투구·타격·포구 애니메이션
+- **GitHub 반영과 APK 빌드**(휴대폰 Termux, 사용자가 직접 실행)
+  1. 처음 한 번만 실행한다. 전달 ZIP은 휴대폰 다운로드 폴더에 받는다.
+
+     ```sh
+     pkg install -y git unzip
+     termux-setup-storage
+     ```
+
+  2. 압축을 풀고 SHA-256을 확인한다. 끝에 `OK`가 나와야 한다.
+
+     ```sh
+     mkdir -p ~/pb006 && unzip -o ~/storage/downloads/PB-INTEGRATION-006-download.zip -d ~/pb006
+     cd ~/pb006/PB-INTEGRATION-006 && sha256sum -c PB-INTEGRATION-006.bundle.sha256
+     ```
+
+  3. 저장소에 브랜치를 넣는다.
+     - 기존 클론이 있으면 번들을 검사한 뒤 가져온다. `git bundle verify`는 저장소 안에서만 실행된다.
+
+       ```sh
+       cd ~/project-baseball && git bundle verify ~/pb006/PB-INTEGRATION-006/PB-INTEGRATION-006.bundle && git fetch ~/pb006/PB-INTEGRATION-006/PB-INTEGRATION-006.bundle pb-integration-006:pb-integration-006
+       ```
+
+     - 클론이 없으면:
+
+       ```sh
+       cd ~ && git clone -b pb-integration-006 ~/pb006/PB-INTEGRATION-006/PB-INTEGRATION-006.bundle project-baseball
+       cd ~/project-baseball && git remote set-url origin https://github.com/junsoo1957-arch/project-baseball.git
+       ```
+
+  4. `git rev-parse pb-integration-006`가 README의 SHA와 같은지 확인한다. 같으면 `git push -u origin pb-integration-006`로 이 브랜치만 올린다. main에는 올리지 않는다.
+  5. 다음 둘 중 하나로 빌드를 실행한다.
+     - GitHub 앱 또는 웹: **Actions → Android APK → Run workflow → Branch: pb-integration-006**
+     - Termux에 `gh`가 로그인되어 있으면: `gh workflow run android-build.yml --ref pb-integration-006`
+- **빌드 뒤 확인**
+  - 아티팩트 `project-baseball-android-arm64-debug`의 `.cert-sha256`이 Build 25 APK 인증서와 같은지 확인한다.
+  - `.build.json`의 `version_code`가 26이고 `commit`이 README의 SHA인지 확인한다.
+  - 기존 앱을 지우지 않고 업데이트 설치한다. 설정 화면에 `Android build 26`이 보이고, 로비의 GOLD·보관함·XP·리그 기록이 그대로인지 확인한다.
+- **실기기 검수 순서**
+  1. PB-DEV-001 절의 순서: 설정 → Developer tools → `DEV · 캐릭터 체험·검수`에서 앙코르를 고르고 자동 관전, 직접 타격, 홈런 컷인, 주루, 수비, 전용 이펙트를 차례로 본다.
+  2. PB-ANIM-001 절의 순서: 타격 연습, 직접 타격(수동), 자동 경기 1·2·4배속, 체험 메뉴의 `투구·타격 반복`·`중계 투구 반복`
+  3. 체험 메뉴를 나온 뒤 저장 데이터가 바뀌지 않았는지 다시 확인한다.
+- **결과 기록**
+  - 전체 회귀, 패키지 검사, 번들 복원 결과는 [테스트 계획](docs/TEST_PLAN.md)의 PB-INTEGRATION-006 절에 있다.
+  - 실제 APK 빌드와 실기기 검수는 GitHub 반영 뒤 진행한다(NOT RUN).
+
 ## PB-ANIM-001 투구·타격 애니메이션 개선 · 2026-12-08 (KST)
 
 - **브랜치**: 로컬 `claude/pb-anim-001-pitch-bat-motion`. 기준은 승인된 PB-DEV-001 `8f64a49`이고, 그 위에 이 작업의 커밋 하나를 더했다.

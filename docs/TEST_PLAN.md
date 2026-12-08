@@ -818,3 +818,22 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android versionCode | 변경하지 않음(25) |
 | Android 실기기 확인(디버그 APK) | NOT RUN · 원격 푸시와 APK 빌드는 승인 전이다. HANDOFF 순서로 진행한다 |
 | 출시(release) 템플릿 APK | NOT RUN · 이 환경에 내보내기 템플릿이 없다 |
+
+## PB-INTEGRATION-006 개발자 체험 모드·애니메이션 통합 빌드
+
+2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `pb-integration-006`, 기준 `72a60d1`(PB-ANIM-001). 바꾼 것은 `versionCode` 26과 `presentation_test` 빌드 번호 기대값뿐이다. 게임 기능, 디자인, 서명 설정, 패키지 ID는 변경하지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| 로컬 빌드 정보 파일 정리 | 이전 패키지 검사가 남긴 `data/ui/android_build.json`(Git 추적 제외, `version_code` 25)을 지웠다. 게임이 이 파일을 프리셋보다 먼저 읽기 때문에, 남겨 두면 로컬 테스트가 25를 표시한다. CI의 새 체크아웃과 같은 상태에서 테스트했다 |
+| `godot --headless --path . --script res://tests/presentation_test.gd` | PASS · 설정 화면에 `0.0.23-dev`와 빌드 26 표시 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(`--check-only` 포함) | PASS · `TOTAL pass=58 fail=0` |
+| Android 워크플로의 "Run project checks and headless tests" 단계를 파일에서 꺼내 `bash -e`로 실행 | PASS · 종료 코드 0 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1\|2\|4>` | PASS · 시드 11 `7:1` 80타석 `1bbc33c45bb047c4`, 12 `5:0` 69타석 `38b05bd41970ea83`, 13 `1:5` 65타석 `73fb08dd2e7a4781`(모든 배속 같음). 평균 1배속 69.6초, 2배속 34.8초, 4배속 12.7초로 PB-ANIM-001 기준 측정과 같다 |
+| `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → 패키지를 `assets/` 아래로 옮긴 ZIP과 `aapt` 대용 스크립트(저장소 밖)로 `python3 tests/android_artifact.py --apk ... --aapt ...`(커밋 뒤 실행) | PASS · `Verified 0.0.23-dev (26), <이 커밋>, 61 art resources, 6 character settings, 171 character images, 14 character scripts`. 빌드 정보 JSON의 `version_code`는 26. 826개 항목, `tests/` 없음. 검사 뒤 생성된 빌드 정보 파일은 지웠다 |
+| 서명·패키지 설정 대조(`git diff 72a60d1 -- export_presets.cfg .github`) | PASS · `version/code` 한 줄만 바뀌었다. 패키지 ID `com.junsoo1957arch.projectbaseball`, ARM64, `package/signed=true`, `versionName` `0.0.23-dev`, 워크플로 서명 단계(PKCS12, 별칭, Secrets 이름)가 그대로다 |
+| `git diff --check` | PASS |
+| 실제 Android SDK 내보내기, 고정 서명, `aapt` 배지 확인, 인증서 지문 비교 | NOT RUN · 이 환경에 SDK, 내보내기 템플릿, 서명 키가 없다. 사용자가 브랜치를 GitHub에 올린 뒤 워크플로에서 실행한다 |
+| Android 실기기 업데이트 설치·검수 | NOT RUN · APK 빌드 뒤 HANDOFF 순서로 진행 |
+
+전체 이력 번들의 빈 저장소 복원, SHA-256 검증, HANDOFF Termux 명령 모의 실행은 이 커밋 뒤에 실행했다. 결과는 전달 ZIP의 `README.md`에 있다.
