@@ -777,3 +777,20 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 실기기 업데이트 설치·검수 | NOT RUN · APK 빌드 뒤 진행 |
 
 전체 이력 번들의 빈 저장소 복원과 SHA-256 검증은 이 문서 커밋 뒤에 실행했다. 결과는 전달 ZIP의 `README.md`에 있다.
+
+## PB-DEV-001 개발자 전용 캐릭터 체험·검수 모드
+
+2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-dev-001-character-lab`, 기준 `f710b06`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/character_lab_test.gd` | 1차 FAIL → 수정 → PASS(로컬 약 21초). <br>· 1차 실패 1: 주루 득점 확인이 프레임 수(400) 기준이라, 제한 없는 headless 프레임에서는 실제 시간이 짧아 세 번째 플레이 전에 끝났다. 시간 기준(20초)으로 바꿨다 <br>· 1차 실패 2: 투수 항목 검사용 캐릭터를 스킨 표에 등록하지 않아 목록에 없었다. 테스트에서 표에 등록하도록 고쳤다(새 캐릭터 추가와 같은 경로) <br>· 실패한 1차 실행이 남긴 테스트 프로필 폴더 1개는 지웠다 |
+| 위 테스트의 검사 내용 | · 앙코르 원본 ID가 카탈로그·영입 시그니처 풀(비율 > 0)에 있는지, 카드 인스턴스 ID와 원본 ID가 분리되는지 <br>· 스킨 표 `encore`가 연결되고 카드 ID로는 스킨이 선택되지 않는지 <br>· 메뉴 목록이 스킨 표에서 만들어지고, 새로 등록한 ID가 나타나는지, 카탈로그에 없는 ID가 표시되는지 <br>· 체험 구단: 앙코르 1번 타자, SP·RP 투수 선발 <br>· 주루: 타석, 주자, 득점 / 수비: 1루 타구 처리 / 전용 이펙트: 근접 타자 스킨, 컷인 / 자동 관전: 체험 구단 출전, 결과 신호 미연결, 경기 종료 / 홈런 시연: 직접 타격 타자 스킨 `encore`, 홈런, 컷인 표시 <br>· 투수 캐릭터: 타격 항목 비활성화, 마운드에서 자기 스킨 <br>· `developer_enabled=false`: 메뉴 숨김, Lab 열기 거절 <br>· Lab 전후 비교: 프로필 파일 해시, 저장 데이터 전체, GOLD, 카드 목록, 시그니처 풀, 스킨 표 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(`--check-only` 포함) | PASS · `TOTAL pass=57 fail=0`(새 테스트 포함) |
+| Android 워크플로의 "Run project checks and headless tests" 단계를 파일에서 꺼내 `set -e`로 실행 | PASS · 종료 코드 0. 추가한 `character_lab_test`(90초 제한) 포함 |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 평균 1배속 69.6초, 2배속 34.8초, 4배속 12.7초로 이전과 같다. 다이제스트 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`가 이전과 같다. 시드 11 줄은 출력 필터(`tail -3`) 때문에 기록하지 못했다 |
+| `godot --headless --path . --export-pack "Android Debug" pack.zip` → 패키지를 `assets/` 아래로 옮긴 ZIP과 `aapt` 대용 스크립트(저장소 밖)로 `python3 tests/android_artifact.py --apk ... --aapt ...` | PASS · `Verified 0.0.23-dev (25), ..., 61 art resources, 6 character settings, 171 character images, 14 character scripts`. `scripts/ui/dev/character_lab.gdc`가 포함되고 `tests/`는 포함되지 않았다 |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --script res://tests/character_lab_capture.gd -- <dir>` | PASS · 7장 캡처. [docs/pb-dev-001/character-lab.jpg](pb-dev-001/character-lab.jpg). 홈런 시연은 1회 말 앙코르 첫 타석에서 컷인까지 진행했다. 테스트 프로필 폴더는 끝난 뒤 지웠다 |
+| `git diff --check` | PASS |
+| 출시(release) 템플릿으로 내보낸 APK에서 메뉴가 숨겨지는지 | NOT RUN · 이 환경에 내보내기 템플릿이 없다. `developer_enabled`를 false로 둔 테스트로 같은 경로를 확인했다 |
+| Android 실기기 Lab 검수(디버그 APK) | NOT RUN · 사용자가 브랜치를 GitHub에 올리고 APK를 빌드한 뒤 HANDOFF 순서로 진행한다 |

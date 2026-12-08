@@ -50,6 +50,9 @@ var _store: ProfileStore
 var _save_screen: Control
 var _balance_screen: Control
 var _art_preview: Control
+var _character_lab: Control
+## Developer tools (settings panel, character lab) exist only in debug builds; release exports hide and refuse them.
+var developer_enabled := OS.is_debug_build()
 var _play_screen: Control
 var _club: Club
 var _match_screen: Control
@@ -63,6 +66,7 @@ var _player_index: int = 0
 
 func _ready() -> void:
 	Clubhouse.button(%SettingsBack, "Neutral", preload("res://art/r5/icons/back.png"))
+	_apply_developer_gate()
 	_show_build_info()
 	child_entered_tree.connect(_safe_screen)
 	resized.connect(_resize_safe_screens)
@@ -467,7 +471,31 @@ func _show_home() -> void:
 
 
 func _toggle_developer() -> void:
+	if not developer_enabled:
+		_apply_developer_gate()
+		return
 	%DeveloperPanel.visible = not %DeveloperPanel.visible
+
+
+func _apply_developer_gate() -> void:
+	%Developer.visible = developer_enabled
+	if not developer_enabled:
+		%DeveloperPanel.hide()
+
+
+## PB-DEV-001: character lab. The catalog is read-only here and the profile store is never passed in.
+func _open_character_lab() -> void:
+	if not developer_enabled or not %DeveloperPanel.is_visible_in_tree() or is_instance_valid(_character_lab):
+		return
+	var lab: Control = preload("res://scripts/ui/dev/character_lab.gd").new()
+	lab.name = "CharacterLab"
+	if not lab.setup(_catalog):
+		lab.free()
+		return
+	_character_lab = lab
+	add_child(lab)
+	lab.back_requested.connect($Margins.show)
+	$Margins.hide()
 
 
 func _set_option(value: bool, id: String, button: CheckButton) -> void:

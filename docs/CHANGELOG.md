@@ -1,5 +1,25 @@
 # 변경 이력
 
+## PB-DEV-001 · 2026-12-08
+
+- 개발자 전용 캐릭터 체험·검수 화면(`scripts/ui/dev/character_lab.gd`)을 추가했다. 설정 → Developer tools → `DEV · 캐릭터 체험·검수`에서 연다.
+  - 캐릭터 목록은 `data/characters/character_skins.json`의 `players` 표에서 만든다. 새 캐릭터는 표에 추가하면 코드 변경 없이 나온다.
+  - 선수를 보유하지 않아도 고를 수 있다. 체험 카드와 구단은 메모리에서만 만든다.
+  - 검수 항목 여섯 개
+    - 자동 관전, 직접 타격, 홈런 컷인(실전)
+    - 주루, 수비(중계 무대)
+    - 전용 이펙트(근접)
+  - 주루·수비·이펙트는 1×와 ¼× 속도로 볼 수 있다.
+  - 홈런 컷인은 Lab이 캐릭터 타석에서 홈런 판정이 나오는 난수 시드를 고른 뒤, 정상 스윙 입력으로 친다.
+- 체험 경기는 결과 저장 신호(`match_completed`), 성장, 전술을 연결하지 않는다. 보관함, GOLD, XP, 시즌 기록, 영입 확률은 바뀌지 않는다.
+- `main.gd`에 `developer_enabled`(`OS.is_debug_build()`)를 추가했다. 출시 빌드에서는 Developer tools 버튼과 패널을 숨기고 Lab 열기 요청을 거절한다.
+- 앙코르 연결(원본 ID → 카탈로그 → 영입 시그니처 풀 → 카드 → 스킨)을 점검했다. 연결은 정상이다. 경기에는 카드를 보유하고 선발 라인업에 넣었을 때만 나온다.
+- 테스트
+  - `tests/character_lab_test.gd`를 추가하고 Android 워크플로 테스트 단계에 넣었다(90초 제한).
+  - 캡처 도구 `tests/character_lab_capture.gd`를 추가했다.
+  - `tests/android_artifact.py`의 캐릭터 스크립트 검사에 `scripts/ui/dev/*.gd`를 포함했다.
+- 게임 규칙과 확률, 캐릭터 디자인, 저장 구조, 서명, 버전 코드는 변경하지 않았다.
+
 ## PB-INTEGRATION-005 · 2026-12-08
 
 - Android 실기기 검수용 빌드를 준비했다. 브랜치는 로컬 `pb-integration-005`이고, 기준은 `8be22ab`이다.

@@ -3,6 +3,51 @@
 점검일 2026-12-08 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
 기준은 오프라인 싱글플레이 프로토타입의 승인 GDD v0.2 P0다. 이후 구현된 P1 일부는 별도로 기록한다.
 
+## PB-DEV-001 개발자 전용 캐릭터 체험·검수 모드 · 2026-12-08 (KST)
+
+- **브랜치**: 로컬 `claude/pb-dev-001-character-lab`. 기준은 PB-INTEGRATION-005 `f710b06`이고, 그 위에 이 작업의 커밋 하나를 더했다.
+  - 정확한 SHA는 전달 ZIP의 `README.md`와 번들의 같은 이름 참조에 있다.
+  - 원격 푸시와 main 병합은 하지 않았다.
+- **Build 25 실기기 결과(사용자 보고)**
+  - 업데이트 설치와 기존 데이터 유지는 확인되었다.
+  - 신규 2D 기본형 타자는 표시되었다. 앙코르 검수는 하지 못했다.
+- **원인 점검**: 연결은 정상이다.
+  - 연결 경로: 원본 ID `signature-crimson-blade` → 시그니처 카탈로그 → 영입 시그니처 풀(1%) → 카드 → 스킨 표 `encore`
+  - 앙코르 외형은 카드를 보유하고 선발 라인업에 넣었을 때만 경기에 나온다.
+  - 자세한 내용은 [PB-DEV-001 문서](docs/PB-DEV-001_CHARACTER_LAB.md) 1절에 있다.
+- **추가한 것**: 설정 → Developer tools → `DEV · 캐릭터 체험·검수`
+  - 스킨 표(`character_skins.json`의 `players`)에 있는 캐릭터를 보유 여부와 관계없이 고를 수 있다.
+  - 검수 항목: 자동 관전, 직접 타격, 홈런 컷인(실전), 주루, 수비, 전용 이펙트(근접)
+  - 체험 구단은 메모리에만 있다. 결과 저장 경로를 연결하지 않으므로 보관함·GOLD·XP·시즌 기록·영입 확률이 바뀌지 않는다.
+  - 출시 빌드(`OS.is_debug_build()`가 false)에서는 개발자 메뉴 전체를 숨기고 열기 요청을 거절한다.
+- **바꾸지 않은 것**: 게임 규칙과 확률, 캐릭터 디자인, 저장 구조, 서명 키, 패키지 ID, 버전 이름·코드(25)
+- **결정 필요**: 이 브랜치로 APK를 빌드하면 versionCode가 Build 25와 같다.
+  - 같은 코드라도 업데이트 설치는 된다. 빌드 정보 화면의 커밋으로 구분할 수 있다.
+  - 번호로 구분하려면 26으로 올려야 한다. 승인 범위 밖이라 바꾸지 않았다.
+- **GitHub 반영과 APK 빌드**(휴대폰 Termux, 사용자가 직접 실행). 앞 절의 1단계(`pkg install`, `termux-setup-storage`)는 이미 했다고 가정한다.
+  1. 전달 ZIP을 다운로드 폴더에 받고 압축을 푼다. SHA-256을 확인한다. 끝에 `OK`가 나와야 한다.
+
+     ```sh
+     mkdir -p ~/pbdev001 && unzip -o ~/storage/downloads/PB-DEV-001-download.zip -d ~/pbdev001
+     cd ~/pbdev001/PB-DEV-001 && sha256sum -c PB-DEV-001.bundle.sha256
+     ```
+
+  2. 기존 클론에서 번들을 검사하고 브랜치를 가져온다.
+
+     ```sh
+     cd ~/project-baseball && git bundle verify ~/pbdev001/PB-DEV-001/PB-DEV-001.bundle && git fetch ~/pbdev001/PB-DEV-001/PB-DEV-001.bundle claude/pb-dev-001-character-lab:claude/pb-dev-001-character-lab
+     ```
+
+  3. `git rev-parse claude/pb-dev-001-character-lab`가 README의 SHA와 같은지 확인한다.
+     - 같으면 `git push -u origin claude/pb-dev-001-character-lab`로 이 브랜치만 올린다. main에는 올리지 않는다.
+  4. **Actions → Android APK → Run workflow → Branch: claude/pb-dev-001-character-lab**로 빌드한다.
+     - `gh`가 있으면 `gh workflow run android-build.yml --ref claude/pb-dev-001-character-lab`
+- **실기기 검수 순서**(디버그 APK, 기존 앱 위에 업데이트 설치)
+  1. 설정 → Developer tools → `DEV · 캐릭터 체험·검수`를 연다. 목록에서 `크림슨 블레이드 · encore (1B)`를 고른다.
+  2. 자동 관전, 직접 타격, 홈런 컷인(실전)을 차례로 본다. 경기 화면의 "로비로 돌아가기"를 누르면 Lab으로 돌아온다(경기 중에도 가능, 결과는 저장되지 않는다).
+  3. 주루, 수비, 전용 이펙트를 `속도 1×`와 `속도 ¼×`로 본다.
+  4. 메인 로비의 GOLD, 보관함, 선수 XP, 리그 기록이 체험 전과 같은지 확인한다.
+
 ## PB-INTEGRATION-005 Android 최종 빌드 준비 · 2026-12-08 (KST)
 
 - **브랜치**: 로컬 `pb-integration-005`. 기준은 PB-INTEGRATION-005-PREP `8be22ab`이고, 그 위에 이 작업의 커밋 하나를 더했다.

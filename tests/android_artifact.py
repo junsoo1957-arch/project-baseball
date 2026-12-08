@@ -26,7 +26,7 @@ ART = [
                                                  "navy", "pack", "settings", "tactics", "team", "violet")),
 ]
 
-# PB-ART-004-R1 ~ PB-CHAR-ASSET-002 character content, listed from the checkout so new skins are covered.
+# PB-ART-004-R1 ~ PB-CHAR-ASSET-002 character content (PB-DEV-001: and the debug character lab), listed from the checkout so new skins are covered.
 CHARACTER_JSON = sorted(
     path.relative_to(ROOT).as_posix()
     for path in [*(ROOT / "data/characters").glob("*.json"), *(ROOT / "data/audio").glob("*.json"),
@@ -38,6 +38,7 @@ CHARACTER_ART = sorted(
 CHARACTER_SCRIPTS = sorted(
     path.relative_to(ROOT).with_suffix("").as_posix()
     for path in [*(ROOT / "scripts/ui/characters").glob("*.gd"), *(ROOT / "scripts/ui/match").glob("*.gd"),
+                 *(ROOT / "scripts/ui/dev").glob("*.gd"),
                  ROOT / "scripts/ui/sound_events.gd", ROOT / "scripts/ui/batting_screen.gd"])
 CHARACTER_SHADERS = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/ui/characters").glob("*.gdshader"))
 # Source art, tools, tests (with the demo skins) and docs stay out of the APK.
