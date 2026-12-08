@@ -12,7 +12,14 @@ const ActorStage = preload("res://scenes/batting/diamond_actors.tscn")
 const Timeline = preload("res://scripts/lab/motion_timeline.gd")
 const DiamondActors = preload("res://scripts/ui/diamond_actors.gd")
 const Catcher = preload("res://scripts/ui/match/catcher_foreground.gd")
+const DirectBatter = preload("res://scripts/ui/characters/direct_batter.gd")
 var _actors: DiamondActors
+## PB-CHAR-ASSET-002: the batter is the player's own Skeleton2D character in a world layer that follows the
+## field's shake and zoom; the zone and ball draw in a front layer above it so the character never hides the ball.
+var _world: Node2D
+var _batter: DirectBatter
+var _front: Control
+var _canvas: CanvasItem = self
 
 const RIG_MOUND := Vector2(.50, .43)
 const RELEASE := Vector2(.53, .28)
@@ -44,6 +51,20 @@ func _ready() -> void:
 		return
 	_actors = ActorStage.instantiate()
 	add_child(_actors)
+	_actors.show_batter(false)
+	_world = Node2D.new()
+	_world.name = "World"
+	add_child(_world)
+	_batter = DirectBatter.new()
+	_batter.name = "DirectBatter"
+	_world.add_child(_batter)
+	_batter.setup("", {})
+	_front = Control.new()
+	_front.name = "Front"
+	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_front)
+	_front.draw.connect(_draw_front)
 	_catcher = Catcher.new()
 	_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_catcher)
@@ -58,6 +79,7 @@ func _arrange_actors() -> void:
 	var ratio := minf(1.0, 720.0 / maxf(size.x, size.y))
 	_actors.size = Vector2i((size * ratio).round())
 	_actors.arrange(size, _mound(), _crossing())
+	_batter.arrange(_crossing(), _zone_unit(), size)
 	_update_actors()
 
 
@@ -97,6 +119,57 @@ func _update_actors() -> void:
 	_actors.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## PB-CHAR-ASSET-002: poses the character batter from the same clock, input and recorded result as the judge.
+func _update_batter() -> void:
+	if _batter == null:
+		return
+	_world.transform = _world_transform()
+	_batter.effects_enabled = Presentation.current().options["effects"]
+	if _game == null or _game.pitch.is_empty():
+		_batter.update({"elapsed": -1.0, "idle": _idle_clock})
+		return
+	var last: Dictionary = _game.last
+	var flight := float(_game.pitch["flight"])
+	var contact := _crossing()
+	if last.get("kind") in ["foul", "ball_in_play"]:
+		contact = contact_position(last) * size
+	_batter.update({"elapsed": _elapsed, "preparation": _game.preparation(), "flight": flight,
+		"playback": Batter.playback_time(_swing_time, _active_hitstop()) if _swing_time >= 0.0 else -1.0,
+		"kind": last.get("kind", ""), "outcome": last.get("outcome", ""),
+		"input_time": float(last.get("flight_time", flight)), "feedback": _feedback, "idle": _idle_clock,
+		"target": _game.pitch.get("target", Vector2.ZERO), "contact": contact})
+
+
+## PB-CHAR-ASSET-002: dresses the direct batter as the player at bat (original player id) in the batting kit.
+func set_batter(player_id: String, kit: Dictionary) -> void:
+	if _batter == null:
+		return
+	_batter.setup(player_id, kit)
+	if size.x >= 2 and size.y >= 2:
+		_batter.arrange(_crossing(), _zone_unit(), size)
+	_update_batter()
+
+
+func batter() -> DirectBatter:
+	return _batter
+
+
+## Seconds a home run's ceremony holds the screen (0 without a character batter).
+func ceremony_seconds() -> float:
+	return _batter.ceremony_seconds() if _batter != null else 0.0
+
+
+func batter_cut_in_art() -> Dictionary:
+	return _batter.cut_in_art() if _batter != null else {}
+
+
+func _refresh() -> void:
+	queue_redraw()
+	if _front != null:
+		_world.transform = _world_transform()
+		_front.queue_redraw()
+
+
 ## PB-ART-003: one park for the whole match. Re-pins the 3D actors to the new mound and plate.
 func set_venue(index: int, zoom: float) -> void:
 	stadium_index = index
@@ -110,6 +183,8 @@ func set_venue(index: int, zoom: float) -> void:
 func dress(offense: Dictionary, defense: Dictionary) -> void:
 	if _actors != null:
 		_actors.dress(offense, defense)
+	if _batter != null and not offense.is_empty():
+		_batter.rig.set_kit(offense)
 	if _catcher != null:
 		_catcher.kit = defense
 		_catcher.queue_redraw()
@@ -121,11 +196,12 @@ func render(game: Practice, elapsed: float, feedback: float, swing_time: float) 
 	_feedback = feedback
 	_swing_time = swing_time
 	_update_actors()
+	_update_batter()
 	if _catcher != null and not game.pitch.is_empty():
 		# PB-ART-004-R1: the catcher reaches for every pitch that is not put in play.
 		var in_play: bool = game.last.get("kind") in ["foul", "ball_in_play"]
 		_catcher.receive(-1.0 if in_play else elapsed - game.preparation() - float(game.pitch["flight"]))
-	queue_redraw()
+	_refresh()
 
 
 func _art() -> Rect2:
@@ -168,7 +244,9 @@ func _process(delta: float) -> void:
 		return
 	_idle_clock += delta
 	if _swing_time < 0.0 or _swing_time > .60:
-		queue_redraw()
+		if _batter != null and (_game == null or _game.pitch.is_empty() or _game.phase == Practice.Phase.PREPARING):
+			_update_batter()
+		_refresh()
 
 
 func _perfect_contact() -> bool:
@@ -211,8 +289,17 @@ func _draw() -> void:
 			_ball(_actors.screen_point(_actors.pitcher.release_point()), size.y * .007)
 	else:
 		_draw_players()
-	if _game != null:
+	if _game != null and _front == null:
 		_draw_zone_and_ball()
+
+
+func _draw_front() -> void:
+	if _game == null:
+		return
+	_canvas = _front
+	_front.draw_set_transform_matrix(_world_transform())
+	_draw_zone_and_ball()
+	_canvas = self
 func _draw_players() -> void:
 	var windup := 0.0
 	var follow := -1.0
@@ -303,14 +390,14 @@ func _draw_zone_and_ball() -> void:
 	var half := _game.zone_half() * _zone_unit()
 	var zone := Rect2(_crossing() - half, half * 2.0)
 	if _game.last.is_empty():
-		draw_rect(zone, Color(1.0, .95, .82, .08))
-		draw_rect(zone, LINE, false, 2.0)
+		_canvas.draw_rect(zone, Color(1.0, .95, .82, .08))
+		_canvas.draw_rect(zone, LINE, false, 2.0)
 	if _game.phase == Practice.Phase.FLIGHT:
 		var time := _elapsed - _game.preparation()
 		if _game.strike_hint() and time > float(_game.pitch["flight"]) * .55:
 			var target: Vector2 = _game.pitch["target"]
 			var color := Color("#b3fddc") if _game.in_zone(target) else Color("#ffbf88")
-			draw_arc(_crossing() + target * _zone_unit(), size.y * .014, 0, TAU, 24, color, 2.0, true)
+			_canvas.draw_arc(_crossing() + target * _zone_unit(), size.y * .014, 0, TAU, 24, color, 2.0, true)
 		_draw_flight(time)
 	elif not _game.last.is_empty() and _feedback < .75:
 		var kind: String = _game.last["kind"]
@@ -342,7 +429,7 @@ func _draw_hit() -> void:
 			var previous := time - index * .016
 			if previous <= 0.0:
 				continue
-			draw_circle(Trajectory.sample(origin, size.y, previous, path), size.y * (.015 - index * .002),
+			_canvas.draw_circle(Trajectory.sample(origin, size.y, previous, path), size.y * (.015 - index * .002),
 				Color(1.0, .78, .46, .26 - index * .049), true, -1, true)
 	_ball(Trajectory.sample(origin, size.y, time, path), size.y * lerpf(.020, .007, time / duration))
 
@@ -352,11 +439,11 @@ func _shadow(center: Vector2, radius: Vector2, opacity: float) -> void:
 		var points := PackedVector2Array()
 		for index in 16:
 			points.append(center + Vector2.from_angle(TAU * index / 16.0) * radius * (band / 3.0))
-		draw_colored_polygon(points, Color(.12, .11, .09, opacity * .35))
+		_canvas.draw_colored_polygon(points, Color(.12, .11, .09, opacity * .35))
 
 
 func _ball(position: Vector2, radius: float) -> void:
-	draw_circle(position, radius * 1.12, INK, true, -1, true)
-	draw_circle(position, radius, Color("#fff8e8"), true, -1, true)
-	draw_line(position - Vector2(radius * .55, radius * .35),
+	_canvas.draw_circle(position, radius * 1.12, INK, true, -1, true)
+	_canvas.draw_circle(position, radius, Color("#fff8e8"), true, -1, true)
+	_canvas.draw_line(position - Vector2(radius * .55, radius * .35),
 		position + Vector2(radius * .4, radius * .55), Color("#c14b40"), maxf(1.0, radius * .18), true)

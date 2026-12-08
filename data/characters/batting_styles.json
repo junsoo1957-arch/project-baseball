@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "_about": "PB-CHAR-ASSET-002 direct-batting presentation per skin. Display only: nothing here reaches the engine, odds, stats, rewards or saves. A skin without an entry uses default; an entry lists only what it changes. height: batter height as a share of the field height, at most max_width of the field width (tall folds). clips: back-view clips for ready, swing (with load, launch and contact events), whiff and home_run. trail: the swing streak drawn from the bat tip's path. flash: the contact flash. effects: textured effects; on = contact, whiff or home_run; at = contact (the ball), hands, tip (bat tip) or feet; start and seconds are seconds after the swing input (home_run: after the swing's finish); size is a share of the field height; scale [from, to]; fade [in, out] seconds; spin degrees per second; rise a share of the field height per second; offset [x, y] in field heights; flip mirrors the art; wipe seconds reveals the art from its far side like a stroke. ceremony_seconds: how long the home-run ceremony keeps the screen before the next step. cut_in: the home-run cut-in art: portrait (approved art), region [x, y, w, h] in its pixels, accent colour.",
+  "default": {
+    "height": 0.36,
+    "max_width": 0.62,
+    "clips": {"ready": "back/bat_ready", "swing": "back/bat_swing", "whiff": "back/bat_whiff", "home_run": "back/bat_homerun"},
+    "trail": {"color": "#fff4d6", "width": 0.016, "seconds": 0.16},
+    "flash": {"color": "#fffbe8", "alpha": 0.22, "seconds": 0.1},
+    "effects": [],
+    "ceremony_seconds": 2.9,
+    "cut_in": {}
+  },
+  "styles": {
+    "encore": {
+      "trail": {"color": "#ffd679", "width": 0.02, "seconds": 0.2},
+      "flash": {"color": "#fff1c2", "alpha": 0.26, "seconds": 0.1},
+      "effects": [
+        {"texture": "res://assets/characters/fx/encore/notes_trail.png", "on": "contact", "at": "hands", "start": 0.0,
+          "seconds": 0.62, "size": 0.2, "offset": [-0.03, -0.06], "flip": true, "wipe": 0.16, "fade": [0.02, 0.2]},
+        {"texture": "res://assets/characters/fx/encore/impact_flash.png", "on": "contact", "at": "contact", "start": 0.0,
+          "seconds": 0.26, "size": 0.15, "scale": [0.55, 1.25], "fade": [0.0, 0.14], "spin": 70},
+        {"texture": "res://assets/characters/fx/encore/note_ring.png", "on": "contact", "at": "contact", "start": 0.04,
+          "seconds": 0.5, "size": 0.12, "scale": [0.5, 1.6], "fade": [0.04, 0.3]},
+        {"texture": "res://assets/characters/fx/encore/dust_cloud.png", "on": "contact", "at": "feet", "start": 0.02,
+          "seconds": 0.7, "size": 0.07, "scale": [0.7, 1.15], "fade": [0.06, 0.4], "offset": [-0.03, -0.012],
+          "rise": 0.012},
+        {"texture": "res://assets/characters/fx/encore/dust_cloud.png", "on": "whiff", "at": "feet", "start": 0.08,
+          "seconds": 0.6, "size": 0.06, "scale": [0.7, 1.1], "fade": [0.06, 0.35], "offset": [-0.02, -0.01],
+          "rise": 0.01},
+        {"texture": "res://assets/characters/fx/encore/note_ring.png", "on": "home_run", "at": "feet", "start": 0.2,
+          "seconds": 2.2, "size": 0.16, "scale": [0.6, 1.25], "fade": [0.25, 0.5], "offset": [0.0, -0.035], "spin": 0},
+        {"texture": "res://assets/characters/fx/encore/notes_trail.png", "on": "home_run", "at": "tip", "start": 0.3,
+          "seconds": 2.0, "size": 0.16, "scale": [0.8, 1.0], "fade": [0.2, 0.5], "offset": [0.02, -0.02], "rise": 0.03,
+          "wipe": 0.35},
+        {"texture": "res://assets/characters/fx/encore/impact_flash.png", "on": "home_run", "at": "tip", "start": 0.32,
+          "seconds": 0.5, "size": 0.1, "scale": [0.4, 1.1], "fade": [0.0, 0.3], "spin": 90}
+      ],
+      "ceremony_seconds": 3.0,
+      "cut_in": {"portrait": "res://assets/characters/fx/encore/cut_in_portrait.jpg", "region": [0, 12, 398, 470],
+        "accent": "#ffd679"}
+    }
+  }
+}

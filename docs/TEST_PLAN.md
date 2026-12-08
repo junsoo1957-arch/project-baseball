@@ -713,3 +713,24 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check` | PASS |
 | 직접 타격 화면 적용 | NOT RUN · 사용자 지시에 따라 이번 결과 검수 뒤 별도 진행 |
 | Android 빌드, 실기기 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
+
+## PB-CHAR-ASSET-002 앙코르 직접 타격 화면 및 전용 연출
+
+2026-12-08 · Linux x86_64, Godot 4.7.2, Mesa llvmpipe(소프트웨어 GL). 기준 `fb57c1c`. 비교용 기준 트리는 `git worktree add`로 만든 `fb57c1c` 작업 트리이고, 측정 뒤 삭제했다. 캡처 도구 `tests/direct_batting_capture.gd`는 두 트리에 같은 파일을 두고 실행했다. 상세 내용은 `docs/PB-CHAR-ASSET-002_DIRECT_BATTING.md`에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| 첨부 시트 D 확인(Pillow·NumPy, `sha256sum`) | 확인 · 1536×1024 RGBA, 알파 23~253. 배경 안개 알파 50~150(평균 122), 그림 둘레 약 10px 번짐. 효과 4종 사용, 타격 포즈 8컷은 동작 참고, 표정·부품·전신은 미사용(문서 §1) |
+| `python3 tools/build_encore_effects.py`, `godot --headless --path . --import` | PASS · 효과 PNG 4장(236×128, 147×124, 182×128, 186×99)과 컷인 초상 JPG(398×630). 남색·잔디·밝은 흙 배경 합성 확인(`effects-extraction.jpg`). 음표 궤적·고리의 칸 경계 알파 127·84는 원화 칸 간격 문제로 기록 |
+| `python3 tests/check_project.py`, `tests/*_test.gd` 전체(CI와 같은 순서, `--check-only` 포함) | PASS · `TOTAL pass=56 fail=0` |
+| `godot --headless --path . --script res://tests/direct_batter_test.gd` | PASS · `Direct batter failures: 0`. 검사 항목은 다음과 같다. <br>· 연출 JSON 검증. 망가진 사본에서 오류 4개 <br>· 선수 원본 ID → `encore`, 카드 ID와 빈 ID → 기본 <br>· 존 중앙 컨택 배트 끝 오차 0.00px, 가장자리 최대 0.0% <br>· 클립 전 구간 왼손~손잡이 최대 20.6 리그 px(기준 24) <br>· 실제 직접 타격 화면: 3D 타자 숨김, 투수 표시, `_front` 층이 타자 위, 입력 전 효과 없음, 컨택 순간 배트 끝~공 2px 미만 <br>· 스킨 유무에 따른 판정·투구·RNG·버튼 열린 프레임이 같음 <br>· `update()` 중앙값 146µs, p95 274µs |
+| 판정·입력 타이밍 비교. `godot --headless --path . --script res://tests/direct_batting_capture.gd -- --appearances=6 --offsets=-0.12,0,take,0.04,-0.03,0.09,0.01 [--player-skin=test-cinder-01:encore]` 외 3개 조건. 투구마다 종류·타이밍·결과·컨택 위치·비행 시간·버튼 열린 프레임, 타석마다 이닝·아웃·점수·주자 | PASS · `fb57c1c`와 현재가 모두 같다. <br>· `9fb12c1578a5621b`(스킨 유무 모두) <br>· `--match-seed=12 --offsets=-0.2,-0.06,-0.015,0.015,0.06,0.2,take`: `cc5320f6870bcee3` <br>· `--match-seed=12 --offsets=0,0,0,0.03,-0.03`: `d87246dcc6132556` <br>· `--appearances=4 --seek-home-run --offsets=0,0,take,0.03`(홈런 4개): `31186dbe2f8b0d43` |
+| `godot --headless --path . --script res://tests/match_timing.gd -- --speed=<1|2|4>` | PASS · 1배속 69.6초, 2배속 34.8초, 4배속 12.7초. 다이제스트 11 `1bbc33c45bb047c4`, 12 `38b05bd41970ea83`, 13 `73fb08dd2e7a4781`로 `fb57c1c`와 같음. 자동 관전 화면 불변 |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 30 --script res://tests/direct_batting_capture.gd -- --capture-dir=... --size=<360x800|720x1280|1068x1280|720x1840> --appearances=1 --seek-home-run --until-home-run --player-skin=test-cinder-01:encore`, 두 트리 | 확인 · `aspect-ratios.jpg`, `before-after-homerun.jpg`. 720×1840에서 타자가 잘리던 문제를 발견해 `max_width`(0.62)로 고친 뒤 다시 캡처 |
+| 같은 명령에 `--seed=2 --pitch-stills`, 두 트리 | 확인 · `before-after-direct.jpg`: 같은 공(2구 정타 1루타)의 투구 준비·비행·컨택·팔로스루 |
+| 같은 명령에 `--perf`(720×1280, 홈런 타석), 두 트리에서 두 번씩 | 확인 · 프레임 평균 수정 전 15.48·15.90ms, 수정 후 15.49·15.95ms(약 63~65fps). 최대 메모리 정적 71.2→79.0MB, 텍스처 89.3→99.0MB, 비디오 97.2→106.8MB. 노드 1063→1109 |
+| 효과가 시야를 가리는지 | 확인 · 입력 전 효과 없음(테스트). 공·존은 효과 위 층. 컨택 섬광 0.1초, 알파 0.26. 컷인 띠는 판정 뒤 화면 높이 40% 위치. 캡처로 투수·공 가림 없음 확인 |
+| `--write-movie` 녹화(임시 `override.cfg`로 720×1280, 녹화 후 삭제), `ffmpeg` 540×960 H.264 | PASS · 직접 타격 4타석 33.9초, 일반 안타 10.0초, 안타 0.25배속 6.8초, 홈런 세리머니 11.7초. 저장소에는 넣지 않고 전달 ZIP에 포함 |
+| `git diff --check` | PASS |
+| 실제 자연 홈런 | BLOCKED · 고정 시드 37개에서 자연 홈런이 나오지 않았다. 홈런 캡처와 영상은 `--seek-home-run`(데모 전용 RNG 시드 탐색, 엔진 불변)으로 만들었다 |
+| Android 빌드, 실기기 FPS·메모리 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |

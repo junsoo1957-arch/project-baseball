@@ -38,6 +38,8 @@ var _local: Dictionary = {}
 ## Per slot: the sprite's scale from atlas pixels to rig pixels.
 var _part_scale: Dictionary = {}
 var _kit: Dictionary = {}
+## Upper-body shift added by reach(); pose() takes it off again.
+var _lean := Vector2.ZERO
 
 
 ## Builds the character for a role ("batter", "pitcher", "catcher", "fielder", "runner", "umpire").
@@ -239,6 +241,9 @@ func pose(clip_name: String, seconds: float) -> void:
 	var full := clip_name if clip_name.contains("/") else view + "/" + clip_name
 	if not _player.has_animation(full):
 		return
+	if _lean != Vector2.ZERO:
+		_bones["spine"].position -= _lean
+		_lean = Vector2.ZERO
 	var animation := _player.get_animation(full)
 	var time := fposmod(seconds, animation.length) if animation.loop_mode != Animation.LOOP_NONE \
 		else clampf(seconds, 0.0, animation.length)
@@ -256,12 +261,48 @@ func has_clip(clip_name: String) -> bool:
 	return _player.has_animation(clip_name if clip_name.contains("/") else view + "/" + clip_name)
 
 
-## Moves every part sprite onto its bone. Bones are walked parent first, so one pass covers the chain.
-func _sync() -> void:
+## PB-CHAR-ASSET-002: after pose(), moves the hands by `offset` (rig pixels, the character's own space) with the
+## arms re-solved by two-bone IK, turns the bat by `bat_turn` radians about the right hand (the left hand turns with
+## it, so both stay on the handle) and shifts the upper body by `lean`. Shoulder joints, elbow sides and the feet
+## stay as posed. The next pose() starts from the clip again.
+func reach(offset: Vector2, bat_turn := 0.0, lean := Vector2.ZERO) -> void:
+	if offset == Vector2.ZERO and is_zero_approx(bat_turn) and lean == Vector2.ZERO:
+		return
+	_chain()
+	var right: Vector2 = (_local["hand_r"] as Transform2D).origin
+	var left: Vector2 = (_local["hand_l"] as Transform2D).origin
+	var targets := {"arm_r": right + offset, "arm_l": right + offset + (left - right).rotated(bat_turn)}
+	if lean != Vector2.ZERO:
+		_bones["spine"].position += lean
+		_lean += lean
+		_chain()
+	var offsets := Library.rest(view)
+	for limb in ["arm_r", "arm_l"]:
+		var chain: Array = Library.LIMBS[limb]
+		var upper: Transform2D = _local[chain[0]]
+		var hand: Transform2D = _local[chain[2]]
+		var parent_angle: float = (_local[Library.parent_of(chain[0])] as Transform2D).get_rotation()
+		var lengths := Vector2(offsets[chain[1]].length(), offsets[chain[2]].length())
+		var elbow: Vector2 = (_local[chain[1]] as Transform2D).origin
+		var side := signf((elbow - upper.origin).cross(hand.origin - upper.origin))
+		var angles := Library.two_bone(upper.origin, targets[limb], lengths.x, lengths.y, side if side != 0.0 else 1.0)
+		var grip := hand.get_rotation() + bat_turn
+		_bones[chain[0]].rotation = angles.x - parent_angle
+		_bones[chain[1]].rotation = angles.y - angles.x
+		_bones[chain[2]].rotation = grip - angles.y
+	_sync()
+
+
+func _chain() -> void:
 	for bone_name in Library.bone_names():
 		var parent := Library.parent_of(bone_name)
 		var local: Transform2D = _bones[bone_name].transform
 		_local[bone_name] = local if parent.is_empty() else _local[parent] * local
+
+
+## Moves every part sprite onto its bone. Bones are walked parent first, so one pass covers the chain.
+func _sync() -> void:
+	_chain()
 	for slot in _sprites:
 		if _drawn[slot]:
 			var bone: String = Library.spec()["parts"][slot]["bone"]

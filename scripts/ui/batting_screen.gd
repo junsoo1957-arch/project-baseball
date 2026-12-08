@@ -177,6 +177,7 @@ func _dress_venue() -> void:
 		return
 	%Field.set_venue(LIVE_STADIUM, LIVE_ZOOM)
 	%Field.dress(presentation.get("kit", {}), presentation.get("defense", {}))
+	%Field.set_batter(str(presentation.get("player_id", "")), presentation.get("kit", {}))
 	_cut_in = CutIn.new()
 	_cut_in.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	%Field.add_child(_cut_in)
@@ -294,7 +295,7 @@ func _process(_delta: float) -> void:
 				if _recorded:
 					set_process(false)
 		elif bool(_request.get("continuous_batting", false)) and not _ticket.is_empty():
-			if feedback >= PRACTICE_NEXT_DELAY:
+			if feedback >= maxf(PRACTICE_NEXT_DELAY, _ceremony_seconds()):
 				if _game.phase == Practice.Phase.COMPLETE:
 					if bool(get_meta("ux007_result_accepted", false)):
 						_back()
@@ -304,8 +305,16 @@ func _process(_delta: float) -> void:
 					_next()
 					if _recorded:
 						set_process(false)
-		elif feedback >= 0.75:
+		elif feedback >= maxf(0.75, _ceremony_seconds()):
 			set_process(false)
+
+
+## PB-CHAR-ASSET-002: a home run keeps the screen for the batter's ceremony and cut-in. Display only: the result is
+## already recorded and submitted; only the wait before the next step grows.
+func _ceremony_seconds() -> float:
+	if not live_only or _game == null or _game.last.get("outcome") != "home_run" or not Presentation.current().options["effects"]:
+		return 0.0
+	return %Field.ceremony_seconds()
 
 
 func _swing() -> void:
@@ -509,6 +518,7 @@ func _show_contact(event: Dictionary) -> void:
 		var runs := 1 + bases.filter(func(runner: String) -> bool: return not runner.is_empty()).size()
 		var info := presentation.duplicate()
 		info["home_runs"] = int(info.get("home_runs", 0)) + 1
+		info["cut_in_art"] = %Field.batter_cut_in_art()
 		_cut_in.play({"kind": "home_run", "outcome": "home_run", "cut_in": true, "motion": 1.6, "hold": 2.8,
 			"runs": runs, "half": int(_request.get("match_state", {}).get("half", 1))}, info)
 

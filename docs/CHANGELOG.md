@@ -1,5 +1,28 @@
 # 변경 이력
 
+## PB-CHAR-ASSET-002 · 2026-12-08
+
+- 직접 타격 화면의 3D 타자를 Skeleton2D 캐릭터 타자 `DirectBatter`(`scripts/ui/characters/direct_batter.gd`)로 바꿨다.
+  - 선수 원본 ID로 스킨을 고르고, 근접 해상도로 입는다. 앙코르(`signature-crimson-blade`)는 `encore` 스킨을 입는다. 스킨이 없는 선수는 기본 스킨을 입는다.
+  - 공과 스트라이크 존은 타자 위 층(`_front`)에 그린다. 3D 타자와 그 그림자는 숨긴다(`DiamondActors.show_batter`).
+  - 판정, 입력 타이밍, 스트라이크 존 계산은 바꾸지 않았다.
+- 등 시점 타격 클립 4개(`back/bat_ready`, `bat_swing`, `bat_whiff`, `bat_homerun`)를 `rig_clips.json`에 추가했다.
+  - 시트 D의 타격 포즈 8컷을 동작 참고로만 썼다.
+  - 앙코르 `skin.json`과 레시피의 `show` 규칙에 새 클립을 추가했다.
+- `BallPlayerRig.reach()`를 추가했다.
+  - 클립 포즈 위에서 두 손을 함께 옮기고 배트를 돌린다. 2-뼈 IK로 팔꿈치 방향을 유지한다.
+  - 실제 공 위치에서 배트 끝이 공에 닿고, 두 손이 첼로 손잡이를 쥔 채 움직인다.
+- 선수별 타격 연출 자료 `data/characters/batting_styles.json`을 추가했다. 기본 스타일과 스킨별 덮어쓰기로 구성되고, 표시 전용이다.
+  - 모든 선수: 스윙 궤적과 컨택 섬광
+  - 앙코르: 금색 궤적, 음표 궤적, 섬광, 음표 고리, 먼지, 홈런 세리머니 효과, 홈런 컷인 초상
+- 효과 텍스처 4장과 컷인 초상은 `assets/characters/fx/encore/`에 있다. 시트 D(`art_source/encore/encore_direct_sheet.png`)에서 `tools/build_encore_effects.py`로 안개 배경을 걷어 내 추출했다.
+- 홈런 컷인
+  - 스킨에 컷인 그림이 있으면 직접 타격 홈런 컷인이 초상 패널을 쓴다(`HighlightOverlay._draw_art_cut_in`).
+  - 연출이 켜진 직접 타격 홈런은 세리머니 시간(앙코르 3.0초) 동안 다음 단계를 늦춘다. 이전에는 약 1.25초에 넘어가 컷인이 잘렸다.
+- `MatchDirector.describe()`가 선수 원본 ID(`player_id`)를 넘긴다.
+- 신규 테스트 `tests/direct_batter_test.gd`, 캡처·판정 비교·성능 도구 `tests/direct_batting_capture.gd`, 문서 `docs/PB-CHAR-ASSET-002_DIRECT_BATTING.md`, 이미지 `docs/pb-char-asset-002/`를 추가했다.
+- 경기 엔진, 확률, 능력치, 보상, 저장 구조, 사운드, 자동 관전 화면은 변경하지 않았다. 같은 스윙의 직접 타격 판정 다이제스트와 1·2·4배속 경기 시간은 `fb57c1c`와 같다.
+
 ## PB-CHAR-ASSET-001-R2 · 2026-12-08
 
 - 앙코르 추가 원화(`art_source/encore/encore_parts_sheet_r2.png`, 1536×1024 RGBA, 실제 알파)를 적용했다. 승인된 정면 얼굴·표정, 후면, 첼로, 색상은 그대로다.

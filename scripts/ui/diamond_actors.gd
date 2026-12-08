@@ -22,6 +22,14 @@ func _ready() -> void:
 	_shadows = [_shadow(.74), _shadow(.88)]
 
 
+## PB-CHAR-ASSET-002: the direct screen draws its batter as a 2D character; the 3D batter stays for the contact
+## anchor only and is hidden with its shadow.
+func show_batter(shown: bool) -> void:
+	batter.visible = shown
+	_shadows[1].visible = shown
+	render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func screen_point(point: Vector3) -> Vector2:
 	return _camera.unproject_position(point) * area / Vector2(size)
 

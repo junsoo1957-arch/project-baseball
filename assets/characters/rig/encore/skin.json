@@ -228,6 +228,10 @@
       "back/stance",
       "back/swing",
       "back/slump",
+      "back/bat_ready",
+      "back/bat_swing",
+      "back/bat_whiff",
+      "back/bat_homerun",
       "back/crouch",
       "back/catch",
       "back/umpire"

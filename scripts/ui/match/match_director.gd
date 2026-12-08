@@ -157,7 +157,9 @@ func describe(game: Object, catalog: Object, cue: Dictionary) -> Dictionary:
 	var record: Dictionary = team.get("records", {}).get(id, {})
 	var slot := 0 if game.speed == 1 else 1
 	var inning_change: Array = settings.get("inning_change", [0.0, 0.0])
-	return {"name": game.player_name(id), "portrait": CardView.portrait(player) if not player.is_empty() else null,
+	# PB-CHAR-ASSET-002: player_id (the original player, not the card instance) picks the direct batter's character.
+	return {"name": game.player_name(id), "player_id": card.get("player_id", ""),
+		"portrait": CardView.portrait(player) if not player.is_empty() else null,
 		"kit": kits.get("home" if side == 1 else "away", {}), "home_runs": int(record.get("home_runs", 0)),
 		"inning_change": float(inning_change[slot]), "inning": cue.get("inning", 1), "bottom": side == 1}
 
