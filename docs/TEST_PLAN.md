@@ -734,3 +734,20 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check` | PASS |
 | 실제 자연 홈런 | BLOCKED · 고정 시드 37개에서 자연 홈런이 나오지 않았다. 홈런 캡처와 영상은 `--seek-home-run`(데모 전용 RNG 시드 탐색, 엔진 불변)으로 만들었다 |
 | Android 빌드, 실기기 FPS·메모리 | NOT RUN · 이번 범위에서 APK를 만들지 않았다 |
+
+## PB-INTEGRATION-005-PREP 누적 캐릭터 개발 통합 준비
+
+2026-12-08 · Linux x86_64, Godot 4.7.2, OpenJDK 21. 대상은 `4b3a45c..9f4e573`(7개 커밋)과 이 준비 작업의 문서 커밋이다. 신규 기능, 원격 푸시, main 병합은 없다. 상세 내용은 `HANDOFF.md`의 PB-INTEGRATION-005-PREP 절에 있다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `git log 4b3a45c..HEAD`, `git merge-base --is-ancestor`, 작업 브랜치 6개 끝 커밋의 HEAD 포함 여부 | PASS · 7개 커밋이 직선으로 이어진다. PB-ART-004-R1 `86cc1f6`부터 PB-CHAR-ASSET-002 `9f4e573`까지다. 작업 브랜치 끝 커밋은 모두 HEAD에 포함된다. `4b3a45c`는 원격 `pb-integration-004`의 끝 커밋이다. 전체 커밋 수는 122개(`4b3a45c`까지 115개)다 |
+| `git diff --stat 4b3a45c HEAD -- scripts/domain scripts/services scripts/infrastructure data/config data/players project.godot .github` | PASS · 차이 0. `export_presets.cfg`는 `include_filter` 한 줄만 바뀌었다(PB-CHAR-002 수정) |
+| `git bundle create`(HEAD와 준비 브랜치, 전체 이력) → 빈 저장소 `git init` → `git fetch <bundle> 'refs/heads/*:refs/heads/*'` → 체크아웃 → `git fsck --full` | PASS · fsck 오류 0, 커밋 122개, 트리 해시가 원본과 같다 |
+| 복원본에서 CI와 같은 순서로 실행: `git show --check HEAD`, `python3 tests/check_project.py`, `godot --headless --editor --import`, `--quit-after 3`, `main.gd --check-only`, `tests/*_test.gd` 전체(`--check-only` 포함), `balance_report`·`tactics_report`·`match_intervention_report` | PASS · `TOTAL pass=56 fail=0`, check-only 실패 0. 보고 3개 모두 오류 0(`24 paired games, 0 errors` 등) |
+| 복원본에서 `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" android_pack.zip` → 저장소 밖 검사 스크립트 | PASS · 824개 파일. 검사 내용은 다음과 같다. <br>· `android_artifact.py`의 묶음 검사: 빌드 정보 JSON 일치, 아트 61개의 GST2 텍스처, 동작 연구 장면 2개, 설정 JSON 5개 일치, 지정 스크립트 컴파일본 <br>· 캐릭터 JSON 6개가 원본과 같음(`assets/characters/rig/encore/skin.json` 포함) <br>· 리그·효과 이미지 171개의 GST2 텍스처 <br>· 캐릭터·중계 스크립트 23개 컴파일본, 구단 색 셰이더 <br>· `art_source/`, `tests/`, `docs/`, `tools/` 포함 0건 |
+| 같은 방법으로 `4b3a45c` 내보내기 | 확인 · 462개 파일, 압축 전 15.58MB(현재 16.87MB). 기존 검사 항목은 통과했다. `sound_events`는 이후 추가된 스크립트라 실패로 나온 것이 정상이다 |
+| 서명·패키지 설정 대조(`export_presets.cfg`, `project.godot`, `.github/workflows/android-build.yml`) | PASS · 다음 값이 `4b3a45c`와 같다. <br>· 패키지 ID, `versionCode=24`, `0.0.23-dev`, ARM64, `package/signed=true` <br>· 워크플로 서명 단계: PKCS12, 별칭, Secrets 이름 <br>저장소는 공개 상태라 워크플로 실행 조건을 만족한다 |
+| 고정 서명 APK 빌드·인증서 지문 비교 | NOT RUN · 이 환경에 Android SDK, 내보내기 템플릿, 고정 서명 키가 없다. 원격 워크플로 실행은 사용자 승인 대상이다 |
+| Android 실기기 설치·업데이트·캐릭터 화면 검수 | NOT RUN · PB-INTEGRATION-005 대상 |
+| `git diff --check` | PASS |

@@ -1,7 +1,77 @@
 # PROJECT BASEBALL 인수인계
 
-점검일 2026-12-07 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
+점검일 2026-12-08 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
 기준은 오프라인 싱글플레이 프로토타입의 승인 GDD v0.2 P0다. 이후 구현된 P1 일부는 별도로 기록한다.
+
+## PB-INTEGRATION-005-PREP 누적 캐릭터 개발 통합 준비 · 2026-12-08 (KST)
+
+- **기준**
+  - Android 안정 버전: `4b3a45c`(PB-INTEGRATION-004 문서 커밋, 원격 `pb-integration-004`)
+  - 준비 브랜치: 로컬 `claude/pb-integration-005-prep`
+  - 이 브랜치는 PB-CHAR-ASSET-002 `9f4e573` 위에 이 준비 작업의 문서 커밋 하나를 더한다. 문서 커밋은 이 문서와 작업표·테스트 계획·변경 이력만 바꾼다.
+  - 원격 푸시와 main 병합은 하지 않았다.
+- **포함 이력**: `4b3a45c` 이후 7개 작업 커밋이 직선으로 이어진다. 병합 커밋은 없다.
+
+| 작업 | 커밋 | 내용 |
+| --- | --- | --- |
+| PB-ART-004-R1 | `86cc1f6` | 2D 뼈대 리그, 스킨, 구단 색 마스크, 구장·사운드 이벤트 |
+| PB-CHAR-001 | `1048c81` | 캐릭터 아트 디렉션 문서 |
+| PB-CHAR-002 | `76041db` | 선수별 스킨·소품·표정, 시트 캐시, 내보내기 포함 필터 수정 |
+| PB-CHAR-ASSET-001 | `738fd8c` | 앙코르 공식 원화 적용 |
+| PB-CHAR-ASSET-001-R1 | `acd512b` | 앙코르 얼굴·팔·관절 수정 |
+| PB-CHAR-ASSET-001-R2 | `fb57c1c` | 앙코르 추가 원화(측면·정면) |
+| PB-CHAR-ASSET-002 | `9f4e573` | 앙코르 직접 타격 타자·전용 연출·홈런 컷인 |
+
+- **바뀌지 않은 영역**: `4b3a45c..9f4e573` 사이에 다음 경로의 차이가 0줄이다.
+  - `scripts/domain/`, `scripts/services/`, `scripts/infrastructure/`
+  - `data/config/`, `data/players/`
+  - `project.godot`, `.github/`
+
+  따라서 경기 엔진, 확률, 저장 구조, 보상, 경제, 빌드 워크플로는 Android 안정 버전과 같다. 바뀐 것은 UI·연출 스크립트, 캐릭터 자료, 도구·테스트·문서, 그리고 `export_presets.cfg`의 `include_filter` 한 줄이다.
+- **번들**
+  - 전달 ZIP의 `PB-INTEGRATION-005-PREP.bundle`은 이 브랜치 HEAD까지의 **전체 이력**을 담는다. 그래서 빈 저장소에서 바로 복원된다.
+  - 담긴 참조는 준비 브랜치와 위 7개 작업 브랜치다. 각 작업 브랜치는 해당 작업의 최종 커밋을 가리킨다.
+  - SHA-256은 ZIP 안의 `.sha256` 파일에 있다. 번들이 이 문서 커밋을 포함하므로 번들 값을 이 문서에 적을 수 없다.
+- **복원 검증**(전체 이력 번들, 빈 저장소)
+  - 절차: `git init` → `git fetch <bundle> 'refs/heads/*:refs/heads/*'` → 체크아웃
+  - `git fsck --full` 오류 0, 커밋 수와 트리 해시가 원본과 같다.
+  - 복원본에서 CI와 같은 순서로 검증했다.
+    - 새 가져오기, 프로젝트 검사
+    - 회귀 56/56 PASS
+    - 통계 보고 3개
+  - 결과는 [테스트 계획](docs/TEST_PLAN.md)의 PB-INTEGRATION-005-PREP 절에 있다.
+- **Android 내보내기 설정**
+  - 이 컨테이너에는 Android SDK, 내보내기 템플릿, 고정 서명 키가 없다. 그래서 APK는 만들지 않았다.
+  - 대신 같은 프리셋 `"Android Debug"`로 `--export-pack`(ZIP)을 내보내 실제 포함 파일을 검사했다. 검사 내용은 다음과 같다.
+    - `tests/android_artifact.py`의 APK 검사 항목: 빌드 정보, 아트 61개, 설정 JSON, 컴파일 스크립트
+    - 캐릭터 자료: JSON 6개(`assets/characters/rig/encore/skin.json` 포함, 원본과 동일), 리그·효과 이미지 171개의 압축 텍스처, 캐릭터·중계 스크립트, 구단 색 셰이더
+    - 제외 대상: `art_source/`, `tests/`(데모 스킨 포함), `docs/`, `tools/`가 들어가지 않음
+  - 결과: 모두 통과했다. 압축 전 크기는 `4b3a45c` 15.58MB(462파일)에서 16.87MB(824파일)로 늘었다.
+- **고정 서명 빌드 호환성**(설정 대조)
+  - 패키지 `com.junsoo1957arch.projectbaseball`, `versionCode=24`, `versionName=0.0.23-dev`, ARM64 전용, `package/signed=true`가 `4b3a45c`와 같다.
+  - Android 워크플로(`.github/workflows/android-build.yml`)도 바뀌지 않았다. 서명 단계(PKCS12, 별칭 `project-baseball-test`, Secrets 2개)가 그대로다.
+  - 따라서 같은 Secrets로 빌드하면 인증서가 같아야 한다. 기존 앱을 지우지 않고 업데이트 설치할 수 있는 조건이다.
+  - 실제 인증서 지문 비교는 APK를 만든 뒤 해야 하며, 이번에는 하지 않았다(NOT RUN).
+  - 저장소는 공개 상태다. 워크플로의 `if: !private` 조건 때문에 저장소가 비공개로 바뀌면 빌드가 건너뛰어진다.
+- **최종 APK 빌드 전 결정할 것**(이번 작업에서 바꾸지 않음)
+  1. `versionCode`가 안정 버전과 같은 24다. 같은 코드의 업데이트 설치는 가능하지만, 기기에서 두 APK를 구분하려면 25 이상으로 올리는 편이 낫다. `project.godot`의 `config/version`과 프리셋 `version/name`을 함께 바꿔야 한다(`android_artifact.py`가 두 값의 일치를 검사).
+  2. 빌드 브랜치를 원격에 올리는 방법(새 브랜치 등록 또는 main 병합)과 시점. 사용자 승인이 필요하다.
+  3. Android 워크플로의 테스트 목록에 캐릭터 테스트 4개가 없다.
+     - 대상: `character_rig_test`, `character_skin_test`, `encore_skin_test`, `direct_batter_test`
+     - `android_artifact.py`도 캐릭터 자료를 검사하지 않는다.
+     - 이번 준비에서는 같은 검사를 로컬 패키지에 적용했다. 워크플로에 넣을지는 별도로 결정한다.
+- **최종 실기기 검수 순서**
+  1. 승인된 브랜치에서 **Actions → Android APK → Run workflow**로 APK를 만든다.
+  2. 아티팩트의 `.cert-sha256`을 기존 APK 인증서와 비교한다. `.build.json`의 커밋이 번들 HEAD와 같은지도 확인한다.
+  3. [PB-INTEGRATION-004 체크리스트](docs/PB-INTEGRATION-004_ANDROID.md)를 진행한다.
+  4. 다음 캐릭터 항목을 추가로 확인한다.
+     - 자동 관전: 선수별 외형, 앙코르 1루 수비·주루·홈런 표정
+     - 직접 타격: 앙코르 타자, 효과, 홈런 컷인과 3.0초 세리머니
+     - 1·2·4배속의 프레임과 터치 반응
+     - 메모리: 데스크톱 측정에서 약 10MB 늘었다
+- **남은 위험**
+  - 캐릭터 연출의 실기기 프레임은 아직 측정하지 않았다. 데스크톱 소프트웨어 렌더링 기준으로는 차이가 없었다.
+  - 앙코르 추가 원화 요청이 남아 있다. 목록은 `docs/PB-CHAR-ASSET-002_DIRECT_BATTING.md` §9에 있다.
 
 ## PB-INTEGRATION-004 · 2026-12-07 (KST)
 

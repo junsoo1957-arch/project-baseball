@@ -1,5 +1,14 @@
 # 변경 이력
 
+## PB-INTEGRATION-005-PREP · 2026-12-08
+
+- Android 안정 버전 `4b3a45c` 이후의 캐릭터 개발 7개 커밋(PB-ART-004-R1 ~ PB-CHAR-ASSET-002)을 최종 APK 빌드용으로 정리했다. 코드와 자료는 변경하지 않았다.
+- 전체 이력 Git 번들을 만들고 빈 저장소 복원을 검증했다. 복원본에서 CI 순서의 회귀 검사(56/56)를 실행했다. Android 프리셋 패키지 내보내기로 캐릭터 자료 포함과 제외 경로를 검사했다.
+- 고정 서명 설정(패키지, 버전, 워크플로 서명 단계)이 안정 버전과 같음을 확인했다.
+- `HANDOFF.md`와 `docs/TASKS.md`를 갱신했다.
+  - 캐릭터 작업 7건, 이 준비 작업, 다음 작업 PB-INTEGRATION-005(고정 서명 APK와 실기기 검수)를 기록했다.
+  - 최종 빌드 전 결정 사항(`versionCode`, 원격 브랜치, 워크플로 캐릭터 테스트)을 기록했다.
+
 ## PB-CHAR-ASSET-002 · 2026-12-08
 
 - 직접 타격 화면의 3D 타자를 Skeleton2D 캐릭터 타자 `DirectBatter`(`scripts/ui/characters/direct_batter.gd`)로 바꿨다.
