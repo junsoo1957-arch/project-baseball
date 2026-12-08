@@ -859,6 +859,23 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 프로토타입의 실기기(Android) 실행 | NOT RUN · 프로토타입은 APK에서 제외했다. 시각 검수는 전달 영상으로 한다 |
 | 사용자 시각 승인 | 대기 · 승인 전 경기 통합 금지 |
 
+## PB-ANIM-002-R2 명세·포즈 가이드 R2 개정
+
+2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-002-art-spec`. 가이드 도구(`prototypes/anim_002/art_guides.gd`, APK 제외)와 문서만 바꿨다. 게임 코드, 프로토타입 동작 데이터, 판정, 입력, 저장 구조, versionCode 26은 바꾸지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --check-only --script res://prototypes/anim_002/art_guides.gd` | PASS |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://prototypes/anim_002/art_guides.gd -- --out=<dir>` | PASS · `anchors.json`, 가이드 34장, 프로토타입 렌더 17장, 배치도 3장(R1과 동일). 17개 포즈 모두 좌우 여백 76px 이상(최소 B06 76/80, B09 100/90), 위 여백 277px 이상 |
+| `anchors.json` 고정 발 확인 | PASS · B01~B04 오른발 (46, 0), B05 (44, -2), B03~B09 왼발 (-134, 0). 왼다리가 닿도록 골반 자동 보정(B03~B09 3~9단위) |
+| 가이드 크기 검사(Pillow) | PASS · 가이드 34장·렌더 17장 모두 1024×1536 |
+| 가이드 육안 확인(R1·R2 비교, 타자·투수 모음) | PASS · 라벨 겹침 수정 뒤 확인 |
+| 참조 ZIP `unzip -tq`, 항목 수, `.uid`·`.import` 포함 여부 | PASS · 153개 항목, 오류 없음, 0개. SHA-256은 전달 README에 기록 |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체) | PASS · `TOTAL pass=58 fail=0` |
+| `git diff --check` | PASS |
+| GPT 원화 제작, 원화 가공·마스크, `keyframes.json`, 게임 연결 | NOT RUN · 원화 미승인. 코드 수정·경기 통합 금지 |
+| Android 패키지 검사 | NOT RUN · 게임 코드·내보내기 설정 변경 없음. 바뀐 파일은 APK 제외 폴더(`prototypes/`)와 문서뿐이다 |
+
 ## PB-ANIM-002-R2 앙코르 B01 원화 사전 검수
 
 2026-12-08 · Linux x86_64. 로컬 브랜치 `claude/pb-anim-002-art-spec`, 기준 R1 커밋. 문서와 검수 그림만 추가했다. 게임 코드, 프로토타입, 판정, 입력, 저장 구조, versionCode 26은 바꾸지 않았다.

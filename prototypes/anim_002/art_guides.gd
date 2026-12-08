@@ -1,9 +1,10 @@
 extends SceneTree
-## PB-ANIM-002-R1 art spec tool (not used by matches). From the approved prototype key poses (motions.json) it writes,
-## for each full-body key pose the art team draws:
-##   anchors.json  - feet, hands, bat and ball points in rig units (origin: the character's ground point, +x screen
-##                   right, +y down; 500 units = standing height), the bounding box and the master canvas pixels
-##   <id>_guide.png       - pose guide on the master canvas: gesture skeleton, anchor marks, ground and height lines
+## PB-ANIM-002 art spec tool (not used by matches). From the approved prototype key poses (motions.json), with the
+## R2 stance widths, it writes for each full-body key pose the art team draws:
+##   anchors.json  - feet, hands, bat and ball points in rig units (origin: the character's placement point, +x screen
+##                   right, +y down; 500 units = standing height), the bounding box and the drawing canvas pixels
+##   <id>_guide.png       - pose guide on the drawing canvas: gesture skeleton, anchor marks, the fixed foot,
+##                          ground and crown lines
 ##   <id>_guide_label.png - the same with Korean labels and coordinates
 ##   <id>_proto.png       - the prototype cut-out pose at the same scale (motion reference only)
 ## and rig layout diagrams (rest pose with bone pivots) for the Encore back and front views and the stage pitcher.
@@ -17,12 +18,33 @@ const Motion := preload("res://prototypes/anim_002/proto_motion.gd")
 const MOTIONS := "res://prototypes/anim_002/motions.json"
 const FONT := preload("res://assets/fonts/diamond_sans_korean.otf")
 
-## Master canvas: the GPT portrait size. SCALE pixels per rig unit, the ground point at GROUND.
+## Drawing canvas: the GPT portrait size at SCALE pixels per rig unit (Encore crown to sole about 900 px), ground
+## line at GROUND_Y. Each pose's placement point is moved sideways (in 10 px steps) to centre the pose on the canvas.
 const CANVAS := Vector2i(1024, 1536)
-const SCALE := 1.6
-const GROUND := Vector2(512, 1290)
+const SCALE := 2.0
+const GROUND_Y := 1420.0
+## Encore's crown above the ground (rig units), the guide's height line for the batter.
+const CROWN := 449.0
 ## Rig units under the ankle to the sole on flat ground (foot targets sit at y -19).
 const SOLE := 19.0
+
+## R2 stance (approved 2026-12-08): the batter's back (right) foot stays planted at (46, 0) through B05; the front
+## (left) foot lands at 40% of the height from it in B03 and stays there to B09. Stance width 30% of the height.
+## Values are left ankle IK targets (sole - 19). The pelvis is moved half the foot change and lowered a little.
+## (B02's raised foot keeps its height; only its sideways position follows the wider stance.)
+const R2_FOOT_L := {"B01_stance": [-89, -19], "B02_load": [-60, -64], "B03_stride": [-134, -19],
+	"B04_launch": [-134, -19], "B05_smear_in": [-134, -19], "B06_contact": [-134, -19], "B07_smear_out": [-134, -19],
+	"B08_extension": [-134, -19], "B09_finish": [-134, -19]}
+const R2_PELVIS_DROP := 8.0
+## R2: right after contact the cello heads toward the pitcher (into the screen), so it is drawn foreshortened; this
+## also keeps the widest pose inside the canvas margins.
+const R2_BATLEN := {"B07_smear_out": 0.62}
+## The foot the frame is registered by: planted through the pose and the ones next to it.
+const FIXED := {"B01_stance": "sole_r", "B02_load": "sole_r", "B03_stride": "sole_r", "B04_launch": "sole_r",
+	"B05_smear_in": "sole_r", "B06_contact": "sole_l", "B07_smear_out": "sole_l", "B08_extension": "sole_l",
+	"B09_finish": "sole_l", "P01_set": "sole_r", "P02_leg_lift": "sole_r", "P03_drive": "sole_r",
+	"P04_plant_cock": "sole_l", "P05_smear": "sole_l", "P06_release": "sole_l", "P07_follow": "sole_l",
+	"P08_field_ready": "sole_r"}
 
 const POSES := [
 	{"id": "B01_stance", "who": "batter", "t": 0.0, "name": "준비 자세"},
@@ -77,10 +99,11 @@ func _run() -> void:
 	_viewport.size = CANVAS
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_viewport)
-	var report := {"_about": "PB-ANIM-002-R1 key pose anchors. Rig units: origin at the character's ground point "
-		+ "(placement point), +x screen right, +y down, standing height 500. canvas_px: the same point on the "
-		+ "1024x1536 master canvas (1.6 px per rig unit, ground at 512,1290).",
-		"canvas": [CANVAS.x, CANVAS.y], "scale_px_per_unit": SCALE, "ground_px": [GROUND.x, GROUND.y], "poses": []}
+	var report := {"_about": "PB-ANIM-002-R2 key pose anchors. Rig units: origin at the character's placement "
+		+ "point, +x screen right, +y down, standing height 500. canvas_px: the same point on the 1024x1536 GPT "
+		+ "drawing canvas (2.0 px per rig unit, ground line y 1420, placement point at origin_px of each pose). "
+		+ "fixed: the planted foot the frame is registered by.",
+		"canvas": [CANVAS.x, CANVAS.y], "scale_px_per_unit": SCALE, "ground_y_px": GROUND_Y, "poses": []}
 	for spec in POSES:
 		report["poses"].append(await _pose(spec))
 	if not _measure:
@@ -100,7 +123,7 @@ func _make_rig(who: String) -> Node2D:
 		rig.setup("batter", "encore", Palette.kit(Color("#1f2d5a"), Color("#e7c15a")), "close")
 	else:
 		rig.setup("pitcher", "", Palette.kit(Color("#b02a2a"), Color("#ffe08a")), "stage")
-	rig.place(GROUND, 500.0 * SCALE)
+	rig.place(Vector2(CANVAS.x * 0.5, GROUND_Y), 500.0 * SCALE)
 	Motion.prepare(rig)
 	return rig
 
@@ -110,8 +133,38 @@ func _pose(spec: Dictionary) -> Dictionary:
 	var motion := Motion.new(_data[who])
 	var rig := _make_rig(who)
 	var state := motion.state_at(float(spec["t"]))
+	if R2_FOOT_L.has(spec["id"]):
+		var foot := Vector2(R2_FOOT_L[spec["id"]][0], R2_FOOT_L[spec["id"]][1])
+		state["pelvis"] = (state["pelvis"] as Vector2) + Vector2((foot.x - (state["foot_l"] as Vector2).x) * 0.5,
+			R2_PELVIS_DROP)
+		state["foot_l"] = foot
+		# Keep the front leg slightly bent: if its foot is out of reach, slide the pelvis toward the front foot and lower it.
+		var rest := Library.rest(motion.view)
+		var moved := 0
+		while moved < 40 and _out_of_reach(rest, state):
+			state["pelvis"] = (state["pelvis"] as Vector2) + Vector2(-1.0, 1.0)
+			moved += 1
+		if moved > 0:
+			print("%s pelvis moved %d units left and down to reach the feet" % [spec["id"], moved])
+		# Squash scales the body about the placement point and would slide the planted feet; the art draws the
+		# compression itself.
+		state["squash"] = 0.0
+	if R2_BATLEN.has(spec["id"]):
+		print("%s batlen %.2f -> %.2f" % [spec["id"], state["batlen"], R2_BATLEN[spec["id"]]])
+		state["batlen"] = R2_BATLEN[spec["id"]]
 	motion.pose_state(rig, state)
 	var solved := Motion.solve(motion.view, state)
+	# Centre the pose: render, move the placement point by half the margin difference, repeat (a pose cut off at
+	# one edge needs a second pass).
+	for _pass in 4:
+		await process_frame
+		await process_frame
+		var used_now := _viewport.get_texture().get_image().get_used_rect()
+		var shift := snappedf((CANVAS.x - used_now.position.x - used_now.end.x) * 0.5, 10.0)
+		if absf(shift) < 10.0:
+			break
+		rig.position.x += shift
+	var origin := rig.position
 	var points := {}
 	for joint in JOINTS:
 		points[joint] = rig.bone_point(joint)
@@ -136,31 +189,42 @@ func _pose(spec: Dictionary) -> Dictionary:
 	await process_frame
 	var image := _viewport.get_texture().get_image()
 	var used := image.get_used_rect()
-	var bbox := Rect2((Vector2(used.position) - GROUND) / SCALE, Vector2(used.size) / SCALE)
+	var bbox := Rect2((Vector2(used.position) - origin) / SCALE, Vector2(used.size) / SCALE)
 	var anchors := {}
 	for key in points:
 		var p: Vector2 = points[key]
-		anchors[key] = {"unit": [snappedf((p.x - GROUND.x) / SCALE, 0.1), snappedf((p.y - GROUND.y) / SCALE, 0.1)],
+		anchors[key] = {"unit": [snappedf((p.x - origin.x) / SCALE, 0.1), snappedf((p.y - origin.y) / SCALE, 0.1)],
 			"canvas_px": [roundi(p.x), roundi(p.y)]}
-	print("%s bbox units x %.0f..%.0f y %.0f..%.0f px %s" % [spec["id"], bbox.position.x, bbox.end.x,
-		bbox.position.y, bbox.end.y, used])
+	print("%s origin %s bbox units x %.0f..%.0f y %.0f..%.0f px %s margins L%d R%d T%d" % [spec["id"], origin,
+		bbox.position.x, bbox.end.x, bbox.position.y, bbox.end.y, used, used.position.x, CANVAS.x - used.end.x,
+		used.position.y])
 	if not _measure:
 		image.save_png(_out.path_join(spec["id"] + "_proto.png"))
 	rig.queue_free()
 	await process_frame
 	if not _measure:
-		await _guide(spec, points, false)
-		await _guide(spec, points, true)
+		await _guide(spec, points, origin, false)
+		await _guide(spec, points, origin, true)
 	return {"id": spec["id"], "who": who, "name": spec["name"], "prototype_time": spec["t"],
+		"origin_px": [roundi(origin.x), roundi(origin.y)], "fixed": FIXED[spec["id"]],
 		"turn_deg": snappedf(rad_to_deg(solved["c:turn"]), 1), "hips_deg": snappedf(rad_to_deg(solved["c:hips"]), 1),
 		"bbox_units": [snappedf(bbox.position.x, 1), snappedf(bbox.position.y, 1), snappedf(bbox.end.x, 1),
 			snappedf(bbox.end.y, 1)], "anchors": anchors}
 
 
-func _guide(spec: Dictionary, points: Dictionary, labels: bool) -> void:
+## Whether the front (left) leg, the one R2 moves, would have to stretch past 97% of its length to reach its foot.
+func _out_of_reach(rest: Dictionary, state: Dictionary) -> bool:
+	var pelvis: Vector2 = rest["pelvis"] + (state["pelvis"] as Vector2)
+	var hips := deg_to_rad(float(state.get("hips", 0.0)))
+	var hip: Vector2 = pelvis + Motion.turned(rest["leg_upper_l"], hips)
+	var reach: float = (rest["leg_lower_l"] as Vector2).length() + (rest["foot_l"] as Vector2).length()
+	return hip.distance_to(state["foot_l"] as Vector2) > reach * 0.97
+
+
+func _guide(spec: Dictionary, points: Dictionary, origin: Vector2, labels: bool) -> void:
 	var board := Node2D.new()
 	_viewport.add_child(board)
-	board.draw.connect(func() -> void: _draw_guide(board, spec, points, labels))
+	board.draw.connect(func() -> void: _draw_guide(board, spec, points, origin, labels))
 	board.queue_redraw()
 	await process_frame
 	await process_frame
@@ -170,19 +234,25 @@ func _guide(spec: Dictionary, points: Dictionary, labels: bool) -> void:
 	await process_frame
 
 
-func _draw_guide(board: Node2D, spec: Dictionary, points: Dictionary, labels: bool) -> void:
+func _draw_guide(board: Node2D, spec: Dictionary, points: Dictionary, origin: Vector2, labels: bool) -> void:
 	board.draw_rect(Rect2(Vector2.ZERO, CANVAS), Color(1, 1, 1, 1))
-	# 50-unit grid, ground line, standing-height line, centre line.
+	# 50-unit grid from the placement point, ground line, height line, safe margin.
 	for i in range(-12, 13):
-		var x := GROUND.x + i * 50 * SCALE
+		var x := origin.x + i * 50 * SCALE
 		board.draw_line(Vector2(x, 0), Vector2(x, CANVAS.y), Color(0, 0, 0, 0.06 if i % 2 else 0.12), 1.0)
-	for i in range(-18, 6):
-		var y := GROUND.y + i * 50 * SCALE
+	for i in range(-15, 2):
+		var y := GROUND_Y + i * 50 * SCALE
 		board.draw_line(Vector2(0, y), Vector2(CANVAS.x, y), Color(0, 0, 0, 0.06 if i % 2 else 0.12), 1.0)
-	board.draw_line(Vector2(0, GROUND.y), Vector2(CANVAS.x, GROUND.y), COLORS["ground"], 3.0)
-	board.draw_line(Vector2(0, GROUND.y - 500 * SCALE), Vector2(CANVAS.x, GROUND.y - 500 * SCALE),
+	board.draw_rect(Rect2(Vector2(40, 40), Vector2(CANVAS) - Vector2(80, 80)), Color(0.85, 0.3, 0.3, 0.35), false, 2.0)
+	board.draw_line(Vector2(0, GROUND_Y), Vector2(CANVAS.x, GROUND_Y), COLORS["ground"], 3.0)
+	var top := CROWN if spec["who"] == "batter" else 500.0
+	board.draw_line(Vector2(0, GROUND_Y - top * SCALE), Vector2(CANVAS.x, GROUND_Y - top * SCALE),
 		Color(0.5, 0.2, 0.6, 0.6), 2.0)
-	board.draw_line(Vector2(GROUND.x, GROUND.y - 12), Vector2(GROUND.x, GROUND.y + 12), COLORS["ground"], 3.0)
+	board.draw_line(Vector2(origin.x, GROUND_Y - 12), Vector2(origin.x, GROUND_Y + 12), COLORS["ground"], 3.0)
+	# The fixed (planted) foot: a ring the drawing is registered by.
+	var fixed: Vector2 = points[FIXED[spec["id"]]]
+	board.draw_arc(fixed, 26, 0, TAU, 40, Color.BLACK, 4.0)
+	board.draw_line(fixed + Vector2(-38, 0), fixed + Vector2(38, 0), Color.BLACK, 2.0)
 	for segment in SEGMENTS:
 		board.draw_line(points[segment[0]], points[segment[1]], COLORS[segment[2]], 7.0)
 	for side in ["r", "l"]:
@@ -205,10 +275,10 @@ func _draw_guide(board: Node2D, spec: Dictionary, points: Dictionary, labels: bo
 		Color.BLACK)
 	board.draw_string(FONT, Vector2(24, 96), "빨강 = 캐릭터의 오른쪽 팔다리, 파랑 = 왼쪽, 주황 = 배트, 초록 = 공 · 좌표는 리그 단위(키 500)", HORIZONTAL_ALIGNMENT_LEFT,
 		-1, 24, Color(0.2, 0.2, 0.2))
-	board.draw_string(FONT, Vector2(24, GROUND.y - 500 * SCALE - 8), "키 500 기준선", HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
-		Color(0.5, 0.2, 0.6))
-	board.draw_string(FONT, Vector2(700, GROUND.y + 30), "지면 · 기준점 (512, 1290)", HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
-		COLORS["ground"])
+	board.draw_string(FONT, Vector2(48, GROUND_Y - top * SCALE - 8), ("앙코르 정수리(발바닥에서 약 900px)"
+		if spec["who"] == "batter" else "키 500 기준선(1000px)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.5, 0.2, 0.6))
+	board.draw_string(FONT, Vector2(48, 132), "검은 고리 = 고정 발(%s) · 빨간 사각형 = 여백 40px 안전선" % (
+		"오른발" if FIXED[spec["id"]] == "sole_r" else "왼발"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.2, 0.2, 0.2))
 	var names := [["sole_r", "오른발 접지점"], ["sole_l", "왼발 접지점"], ["hand_r", "오른손(그립)"], ["hand_l", "왼손"],
 		["pelvis", "골반 중심"], ["bat_knob", "배트 손잡이 끝"], ["bat_sweet", "배트 타격점"], ["bat_end", "배트 끝"],
 		["ball", "공"], ["glove", "글러브"]]
@@ -221,11 +291,13 @@ func _draw_guide(board: Node2D, spec: Dictionary, points: Dictionary, labels: bo
 		var badge := p + Vector2(18, -18).rotated(number * 0.9)
 		board.draw_circle(badge, 13, Color.BLACK)
 		board.draw_string(FONT, badge + Vector2(-13, 7), str(number), HORIZONTAL_ALIGNMENT_CENTER, 26, 18, Color.WHITE)
-		var at := Vector2(24 + ((number - 1) % 2) * 500, 1380 + ((number - 1) / 2) * 32)
-		board.draw_circle(at + Vector2(0, -7), 12, Color.BLACK)
-		board.draw_string(FONT, at + Vector2(-12, 0), str(number), HORIZONTAL_ALIGNMENT_CENTER, 24, 17, Color.WHITE)
-		var text := "%s (%d, %d)" % [entry[1], roundi((p.x - GROUND.x) / SCALE), roundi((p.y - GROUND.y) / SCALE)]
-		board.draw_string(FONT, at + Vector2(22, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.BLACK)
+		var at := Vector2(64 + ((number - 1) % 3) * 320, 1470 + ((number - 1) / 3) * 24)
+		board.draw_circle(at + Vector2(0, -6), 10, Color.BLACK)
+		board.draw_string(FONT, at + Vector2(-10, 0), str(number), HORIZONTAL_ALIGNMENT_CENTER, 20, 15, Color.WHITE)
+		var text := "%s (%d, %d)" % [entry[1], roundi((p.x - origin.x) / SCALE), roundi((p.y - origin.y) / SCALE)]
+		board.draw_string(FONT, at + Vector2(16, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.BLACK)
+	board.draw_string(FONT, Vector2(48, 162), "지면선 y %d · 배치점 x %d · 좌표 = 배치점 기준 리그 단위(1단위 = 2px)"
+		% [roundi(GROUND_Y), roundi(origin.x)], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, COLORS["ground"])
 
 
 ## Rest pose with every bone pivot marked and named, at 2 px per rig unit (the Encore parts' resolution is 0.5).
