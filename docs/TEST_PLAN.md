@@ -858,3 +858,19 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check` | PASS |
 | 프로토타입의 실기기(Android) 실행 | NOT RUN · 프로토타입은 APK에서 제외했다. 시각 검수는 전달 영상으로 한다 |
 | 사용자 시각 승인 | 대기 · 승인 전 경기 통합 금지 |
+
+## PB-ANIM-002-R1 투구·타격 전신 키 포즈 아트 제작 명세
+
+2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-002-art-spec`, 기준 `c881737`. 문서와 도구만 추가했다(`prototypes/anim_002/art_guides.gd`, `tools/encore_part_atlas.py`). 게임 코드, 판정, 입력, 저장 구조, versionCode 26은 바꾸지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://prototypes/anim_002/art_guides.gd -- --out=<dir> --measure` | PASS · 17개 포즈의 그림 범위가 리그 단위 x -301~306, y -571~34. 1.6px/단위, 지면점 (512, 1290)이면 1024×1536 안에 모두 들어간다 |
+| 같은 명령(`--measure` 없이) | PASS · `anchors.json`, 가이드 PNG 34장(1024×1536 확인), 투명 배경 프로토타입 렌더 17장, 피벗 배치도 3장. 표 값은 `anchors.json`에서 옮겼다 |
+| `python3 tools/encore_part_atlas.py <dir>` | PASS · 후면 10, 정면 16, 측면 16 부품의 피벗·끝점 그림(`skin.json` 값) |
+| `godot --headless --path . --check-only --script res://prototypes/anim_002/art_guides.gd` | PASS |
+| 참조 ZIP 구성(142개 항목, 22MB), 가이드 크기 검사 | PASS · SHA-256은 전달 README에 기록 |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체) | PASS · `TOTAL pass=58 fail=0` |
+| `python3 tests/android_artifact.py` → `--export-pack "Android Debug"` → `python3 tests/android_artifact.py --apk ... --aapt ...`(커밋 전) | PASS · `Verified 0.0.23-dev (26), c881737..., 14 character scripts`. 826개 항목, `prototypes/`·`tools/`·`art_source/` 0개. 생성된 빌드 정보 파일은 지웠다 |
+| `git diff --check` | PASS |
+| GPT 원화 제작, 원화의 앵커 오차 검사, 키 프레임 게임 연결 | NOT RUN · 원화 제작은 사용자 작업이고, 원화 승인 전 구현 금지 |
