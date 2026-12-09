@@ -1,0 +1,273 @@
+{
+ "id": "generic",
+ "name": "임시 일반 선수 (절차 생성)",
+ "parts": {
+  "hair": {
+   "texture": "head.png",
+   "size": [
+    360,
+    439
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -117.11,
+    -452.961
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head"
+   ],
+   "layer": 4,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 14.0
+  },
+  "coat_back": {
+   "texture": "jersey_back.png",
+   "size": [
+    282,
+    303
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -101.152,
+    -286.738
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "layer": 0,
+   "slot": "back",
+   "kind": "twist",
+   "cell": 11.0
+  },
+  "coat_side": {
+   "texture": "jersey_side.png",
+   "size": [
+    184,
+    303
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -79.433,
+    -286.738
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "layer": 0,
+   "slot": "side",
+   "kind": "twist",
+   "cell": 11.0
+  },
+  "seat": {
+   "texture": "seat.png",
+   "size": [
+    228,
+    138
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -82.535,
+    -175.922
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "leg_upper_r",
+    "leg_upper_l"
+   ],
+   "layer": -3,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 11.0
+  },
+  "leg_r": {
+   "texture": "leg_r.png",
+   "size": [
+    244,
+    419
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -30.23,
+    -179.025
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_r",
+    "leg_lower_r",
+    "foot_r"
+   ],
+   "layer": -2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 10.0
+  },
+  "arm_r": {
+   "texture": "arm_r.png",
+   "size": [
+    94,
+    362
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -13.83,
+    -282.748
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "layer": 2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 9.0
+  },
+  "hand_r": {
+   "texture": "hand_r.png",
+   "size": [
+    80,
+    80
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -10.727,
+    -157.748
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "layer": 7,
+   "slot": "",
+   "kind": "hand",
+   "cell": 11.0
+  },
+  "leg_l": {
+   "texture": "leg_l.png",
+   "size": [
+    195,
+    414
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -120.213,
+    -176.809
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_l",
+    "leg_lower_l",
+    "foot_l"
+   ],
+   "layer": -2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 10.0
+  },
+  "arm_l": {
+   "texture": "arm_l.png",
+   "size": [
+    94,
+    362
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -98.05,
+    -282.748
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "layer": 2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 9.0
+  },
+  "hand_l": {
+   "texture": "hand_l.png",
+   "size": [
+    80,
+    80
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -94.947,
+    -157.748
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_lower_l"
+   ],
+   "layer": 7,
+   "slot": "",
+   "kind": "hand",
+   "cell": 11.0
+  },
+  "cello": {
+   "texture": "bat.png",
+   "size": [
+    115,
+    692
+   ],
+   "kind": "prop",
+   "px_per_unit": 2.256,
+   "grip_px": [
+    57.5,
+    625.344
+   ],
+   "axis": [
+    0.0,
+    -1.0
+   ],
+   "tip_px": [
+    57.5,
+    8.0
+   ],
+   "sweet_px": [
+    57.5,
+    98.24
+   ],
+   "layer": 6
+  }
+ },
+ "_about": "Built by tools/build_anim003_parts.py. anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose); px_per_unit scales the rest. kind: mesh (Polygon2D skinned by the bones listed), twist (mesh deformed on the CPU with the torso turn), sprite (follows the near shoulder), hand (rigid on its bone, drawn just above the held prop), prop (held: grip_px on the hands, axis toward the tip)."
+}

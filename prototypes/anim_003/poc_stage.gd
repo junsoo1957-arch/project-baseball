@@ -1,0 +1,396 @@
+extends Control
+## PB-ANIM-003 PoC stage (prototype only; matches and practice never load it, Android export leaves prototypes/*).
+##   poc      the mesh rig swing, close camera, with smear, hit stop, impact and ball.
+##   compare  Build 26 clip | PB-ANIM-002 prototype | PB-ANIM-003 PoC, contact at the same moment.
+##   skins    the same driver pose on Encore and on a temporary generic player.
+## Command line (after --): --mode=poc|compare|skins --speed=1|0.25 --buttons=0 --fx=0 (no flash, burst or ball, for pose
+## sheets) --time=<seconds> (frozen clock).
+
+const MeshRig := preload("res://prototypes/anim_003/mesh_rig.gd")
+const Driver := preload("res://prototypes/anim_003/swing_driver.gd")
+const OldRig := preload("res://scripts/ui/characters/ball_player_rig.gd")
+const Proto := preload("res://prototypes/anim_002/proto_motion.gd")
+const Palette := preload("res://scripts/ui/match/team_palette.gd")
+const Stadium := preload("res://scripts/ui/stadium_art.gd")
+const FONT := preload("res://assets/fonts/diamond_sans_korean.otf")
+const IMPACT := preload("res://assets/characters/fx/encore/impact_flash.png")
+const RING := preload("res://assets/characters/fx/encore/note_ring.png")
+const DUST := preload("res://assets/characters/fx/encore/dust_cloud.png")
+const RIG := "res://prototypes/anim_003/rig_back.json"
+const SWING := "res://prototypes/anim_003/swing.json"
+const OLD_MOTIONS := "res://prototypes/anim_002/motions.json"
+const OLD_CONTACT := {"b26": 0.42, "a002": 0.56}
+const HIT_STOP := 0.075
+const TAIL := 0.55
+const MODES := ["poc", "compare", "skins"]
+const MODE_LABELS := {"poc": "PoC 단독", "compare": "Build 26 · PB-ANIM-002 · PoC", "skins": "외형 교체"}
+const SMEAR_SAMPLES := 9
+const SMEAR_STEP := 0.007
+
+var mode := "poc"
+var speed := 1.0
+var buttons := true
+var paused := false
+var fixed_time := -1.0
+var fx := true
+
+var rig_data: Dictionary = {}
+var driver: Driver
+var _old_swing: Proto
+var _clock := 0.0
+var _panels: Array = []
+var _contact := 0.0
+var _contact_point := Vector2.ZERO
+var _plant := 0.0
+var _phases: Array = []
+var _hud: Control
+var _buttons: Dictionary = {}
+var _pose: Dictionary = {}
+var _motion := 0.0
+var _wall := 0.0
+
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var pair := arg.trim_prefix("--").split("=")
+		if pair.size() != 2:
+			continue
+		match pair[0]:
+			"mode":
+				mode = pair[1] if pair[1] in MODES else mode
+			"speed":
+				speed = float(pair[1])
+			"buttons":
+				buttons = pair[1] != "0"
+			"time":
+				fixed_time = float(pair[1])
+			"fx":
+				fx = pair[1] != "0"
+	rig_data = JSON.parse_string(FileAccess.get_file_as_string(RIG))
+	var motion: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SWING))
+	driver = Driver.new(rig_data, motion)
+	_phases = motion.get("phases", [])
+	_contact = driver.event("contact")
+	_plant = driver.event("plant")
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OLD_MOTIONS))
+	_old_swing = Proto.new(old["batter"])
+	resized.connect(_open.bind(""))
+	_open(mode)
+
+
+## Wall-clock seconds in one cycle -> motion seconds (the clock holds for the hit stop at contact).
+func motion_time(wall: float) -> float:
+	if wall < _contact:
+		return wall
+	if wall < _contact + HIT_STOP:
+		return _contact
+	return wall - HIT_STOP
+
+
+func cycle_length() -> float:
+	return driver.length + HIT_STOP + TAIL
+
+
+func _open(id: String) -> void:
+	if id != "":
+		mode = id
+	for panel in _panels:
+		panel["clip"].queue_free()
+	_panels.clear()
+	if is_instance_valid(_hud):
+		_hud.queue_free()
+	var top := _top()
+	var bottom := 96.0 if buttons else 48.0
+	var area := Rect2(0, top, size.x, maxf(100.0, size.y - top - bottom))
+	match mode:
+		"compare":
+			var w := area.size.x / 3.0
+			_panels.append(_make_panel("b26", Rect2(area.position, Vector2(w, area.size.y)), "Build 26 (현행 클립)", ""))
+			_panels.append(_make_panel("a002", Rect2(area.position + Vector2(w, 0), Vector2(w, area.size.y)),
+				"PB-ANIM-002 (강체 부품 + IK)", ""))
+			_panels.append(_make_panel("poc", Rect2(area.position + Vector2(w * 2, 0), Vector2(w, area.size.y)),
+				"PB-ANIM-003 PoC (메시 변형)", "encore"))
+		"skins":
+			var w2 := area.size.x / 2.0
+			_panels.append(_make_panel("poc", Rect2(area.position, Vector2(w2, area.size.y)), "앙코르", "encore"))
+			_panels.append(_make_panel("poc", Rect2(area.position + Vector2(w2, 0), Vector2(w2, area.size.y)),
+				"임시 일반 선수 (같은 동작 데이터)", "generic"))
+		_:
+			_panels.append(_make_panel("poc", area, "", "encore"))
+	_build_hud()
+	_update()
+
+
+func _make_panel(kind: String, rect: Rect2, label: String, skin: String) -> Dictionary:
+	var clip := Control.new()
+	clip.clip_contents = true
+	clip.position = rect.position
+	clip.size = rect.size
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(clip)
+	move_child(clip, 0)
+	var shaker := Node2D.new()
+	clip.add_child(shaker)
+	var backdrop := Node2D.new()
+	backdrop.z_index = -100
+	shaker.add_child(backdrop)
+	var art := Stadium.cover(rect.size, 2, 2.4)
+	backdrop.draw.connect(func() -> void:
+		backdrop.draw_texture_rect(Stadium.TEXTURES[2], art, false, Color(0.82, 0.84, 0.9))
+		backdrop.draw_rect(Rect2(Vector2.ZERO, rect.size), Color(0.02, 0.03, 0.08, 0.28)))
+	var world := Node2D.new()
+	shaker.add_child(world)
+	# Pixels per rig unit: the swing's full height (cello over the head at the coil, about 660 units) fits.
+	# The body spans about -220 (hair) to +330 (cello tip at contact) units across.
+	var unit := minf(rect.size.y / 700.0, rect.size.x / 620.0)
+	var origin := Vector2(rect.size.x * 0.5 - 55.0 * unit, rect.size.y - 34.0 * unit)
+	world.position = origin
+	world.scale = Vector2(unit, unit)
+	var panel := {"kind": kind, "rect": rect, "clip": clip, "shaker": shaker, "world": world, "unit": unit,
+		"origin": origin, "label": label}
+	var shadow := Node2D.new()
+	shadow.z_index = -50
+	world.add_child(shadow)
+	shadow.draw.connect(func() -> void:
+		shadow.draw_set_transform(Vector2(-26, 0), 0.0, Vector2(1.0, 0.22))
+		shadow.draw_circle(Vector2.ZERO, 150.0, Color(0, 0, 0, 0.28)))
+	match kind:
+		"poc":
+			var rig := MeshRig.new()
+			world.add_child(rig)
+			rig.setup(rig_data, skin)
+			panel["rig"] = rig
+			var smear := Node2D.new()
+			rig.add_child(smear)
+			smear.draw.connect(_draw_smear.bind(panel))
+			panel["smear"] = smear
+			var fx := Node2D.new()
+			fx.z_index = 40
+			world.add_child(fx)
+			fx.draw.connect(_draw_fx.bind(panel))
+			panel["fx"] = fx
+			var flash := ColorRect.new()
+			flash.size = rect.size
+			flash.color = Color(1, 1, 1, 0)
+			flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			clip.add_child(flash)
+			panel["flash"] = flash
+			if _contact_point == Vector2.ZERO:
+				_contact_point = rig.prop_point(driver.solve(driver.state_at(_contact))["prop"], "sweet_px")
+		_:
+			var old := OldRig.new()
+			world.add_child(old)
+			var kit := Palette.kit(Color("#1f3f8f"), Color("#f2f2f2"))
+			old.setup("batter", "encore", kit, "close")
+			Proto.prepare(old)
+			old.place(Vector2(-10, 0), 500.0)
+			panel["rig"] = old
+	if label != "":
+		var title := Label.new()
+		title.text = label
+		title.add_theme_font_override("font", FONT)
+		title.add_theme_font_size_override("font_size", 26)
+		title.add_theme_color_override("font_color", Color.WHITE)
+		title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		title.add_theme_constant_override("outline_size", 8)
+		title.position = Vector2(16, 10)
+		clip.add_child(title)
+	return panel
+
+
+func _build_hud() -> void:
+	_hud = Control.new()
+	_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hud)
+	_hud.draw.connect(_draw_hud)
+	_buttons.clear()
+	if not buttons:
+		return
+	var row := HBoxContainer.new()
+	row.position = Vector2(12, size.y - 92)
+	row.add_theme_constant_override("separation", 8)
+	_hud.add_child(row)
+	for id in MODES:
+		_add_button(row, id, MODE_LABELS[id], _open.bind(id))
+	_add_button(row, "1x", "속도 1×", func() -> void: speed = 1.0)
+	_add_button(row, "025x", "속도 0.25×", func() -> void: speed = 0.25)
+	_add_button(row, "pause", "일시 정지", func() -> void: paused = not paused)
+	for id in MODES:
+		_buttons[id].disabled = id == mode
+
+
+func _add_button(row: HBoxContainer, id: String, text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_font_override("font", FONT)
+	button.add_theme_font_size_override("font_size", 20)
+	button.pressed.connect(action)
+	row.add_child(button)
+	_buttons[id] = button
+
+
+func _process(delta: float) -> void:
+	if fixed_time >= 0.0:
+		_clock = fixed_time
+	elif not paused:
+		_clock += delta * speed
+	_update()
+
+
+func _update() -> void:
+	_wall = fposmod(_clock, cycle_length()) if fixed_time < 0.0 else _clock
+	_motion = motion_time(_wall)
+	_pose = driver.pose_at(_motion)
+	var since := _wall - _contact
+	for panel in _panels:
+		match str(panel["kind"]):
+			"poc":
+				_update_poc(panel, since)
+			"b26":
+				panel["rig"].pose("back/bat_swing", clampf(_wall - (_contact - OLD_CONTACT["b26"]), 0.0, 1.4))
+			"a002":
+				_old_swing.apply(panel["rig"], clampf(_wall - (_contact - OLD_CONTACT["a002"]), 0.0, 1.6))
+	if is_instance_valid(_hud):
+		_hud.queue_redraw()
+
+
+func _update_poc(panel: Dictionary, since: float) -> void:
+	var rig: MeshRig = panel["rig"]
+	rig.apply(_pose)
+	var speed_now := _cello_speed(_motion)
+	var strength := clampf((speed_now - 900.0) / 1500.0, 0.0, 1.0) if since < 0.0 or since > HIT_STOP else 0.0
+	var ghosts := []
+	for i in 3:
+		ghosts.append(driver.solve(driver.state_at(maxf(0.0, _motion - 0.011 * (i + 1))))["prop"])
+	rig.set_ghosts(ghosts, strength)
+	panel["smear"].z_index = int(_pose["layers"].get("cello", 5)) - 1
+	panel["smear"].queue_redraw()
+	panel["fx"].queue_redraw()
+	# Camera: a slow push-in through the coil, a punch and a decaying shake at contact.
+	var push := smoothstep(0.55, 1.0, _motion) * (1.0 - smoothstep(1.4, 2.2, _motion)) * 0.05
+	var punch := 0.0
+	var shake := Vector2.ZERO
+	if since >= 0.0 and since < 0.5 and fx:
+		punch = 0.07 * exp(-since * 9.0)
+		shake = Vector2(sin(since * 97.0), cos(since * 71.0)) * 13.0 * exp(-since * 8.0)
+	var zoom := 1.0 + push + punch
+	var focus: Vector2 = panel["origin"] + Vector2(60.0, -260.0) * float(panel["unit"])
+	panel["shaker"].transform = Transform2D(0.0, Vector2(zoom, zoom), 0.0, focus - focus * zoom + shake)
+	var flash: ColorRect = panel["flash"]
+	flash.color.a = clampf(0.4 * (1.0 - since / 0.06), 0.0, 0.4) if since >= 0.0 and fx else 0.0
+
+
+## Degrees per second the cello turns at motion time t.
+func _cello_speed(t: float) -> float:
+	var a: float = driver.solve(driver.state_at(t))["prop"]["angle"]
+	var b: float = driver.solve(driver.state_at(maxf(0.0, t - 0.01)))["prop"]["angle"]
+	return absf(rad_to_deg(a - b)) / 0.01
+
+
+## The swept cello: a fan of the grip-to-tip line over the last few hundredths of a second, fading with age.
+func _draw_smear(panel: Dictionary) -> void:
+	var rig: MeshRig = panel["rig"]
+	var node: Node2D = panel["smear"]
+	if not rig.has_prop():
+		return
+	var since := _wall - _contact
+	if since >= 0.0 and since < HIT_STOP:
+		return
+	var strength := clampf((_cello_speed(_motion) - 700.0) / 1400.0, 0.0, 1.0)
+	if strength <= 0.0:
+		return
+	var lines := []
+	for i in SMEAR_SAMPLES:
+		var prop: Dictionary = driver.solve(driver.state_at(maxf(0.0, _motion - SMEAR_STEP * i)))["prop"]
+		lines.append([rig.prop_point(prop, "grip_px").lerp(rig.prop_point(prop, "tip_px"), 0.35),
+			rig.prop_point(prop, "tip_px")])
+	for i in SMEAR_SAMPLES - 1:
+		var age := float(i) / float(SMEAR_SAMPLES - 1)
+		var a: Color = Color(1.0, 0.93, 0.7, 0.55 * strength * (1.0 - age))
+		var b: Color = Color(1.0, 0.8, 0.4, 0.55 * strength * (1.0 - age - 1.0 / SMEAR_SAMPLES))
+		var quad := PackedVector2Array([lines[i][0], lines[i][1], lines[i + 1][1], lines[i + 1][0]])
+		node.draw_polygon(quad, PackedColorArray([a, a, b, b]))
+	node.draw_polyline(PackedVector2Array(lines.map(func(l: Array) -> Vector2: return l[1])),
+		Color(1, 1, 1, 0.7 * strength), 5.0, true)
+
+
+## Ball, contact burst, dust.
+func _draw_fx(panel: Dictionary) -> void:
+	var node: Node2D = panel["fx"]
+	var since := _wall - _contact
+	if not fx:
+		return
+	var c := _contact_point
+	# Pitch: from the mound side, growing as it comes in, meeting the sweet spot at contact.
+	var flight := 0.42
+	if since < 0.0 and since > -flight:
+		var u := 1.0 + since / flight
+		var from := Vector2(c.x * 0.3, -620.0)
+		var p := from.lerp(c, u * u)
+		node.draw_circle(p, lerpf(3.0, 10.0, u * u), Color.WHITE)
+		node.draw_arc(p, lerpf(3.0, 10.0, u * u), 0, TAU, 20, Color(0.75, 0.1, 0.1), 1.5)
+	elif since >= HIT_STOP and since < 0.9:
+		var v := (since - HIT_STOP) / 0.8
+		var to := c + Vector2(-420, -560)
+		var head := c.lerp(to, 1.0 - pow(1.0 - v, 2.0))
+		var tail := c.lerp(to, maxf(0.0, 1.0 - pow(1.0 - maxf(v - 0.12, 0.0), 2.0)))
+		node.draw_line(tail, head, Color(1, 1, 1, 0.55 * (1.0 - v)), lerpf(14.0, 3.0, v))
+		node.draw_circle(head, lerpf(10.0, 3.0, v), Color.WHITE)
+	if since >= 0.0 and since < 0.45:
+		var k := since / 0.45
+		var ring := lerpf(0.4, 2.6, 1.0 - pow(1.0 - k, 3.0))
+		node.draw_set_transform(c, 0.0, Vector2(ring, ring))
+		node.draw_texture(RING, -RING.get_size() * 0.5, Color(1, 1, 1, 1.0 - k))
+		var pop := lerpf(0.9, 1.9, minf(1.0, k * 3.0))
+		node.draw_set_transform(c, since * 2.0, Vector2(pop, pop))
+		node.draw_texture(IMPACT, -IMPACT.get_size() * 0.5, Color(1, 1, 1, clampf(1.4 - k * 2.2, 0.0, 1.0)))
+		node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		for i in 16:
+			var dir := Vector2.from_angle(TAU * i / 16.0 + 0.2)
+			var r0 := lerpf(40.0, 180.0, k)
+			var r1 := r0 + lerpf(90.0, 30.0, k)
+			node.draw_line(c + dir * r0, c + dir * r1, Color(1, 0.95, 0.75, 0.9 * (1.0 - k)), lerpf(7.0, 2.0, k))
+	_draw_dust(node, _wall - _plant, Vector2(-140, -4), 1.0)
+	_draw_dust(node, since - HIT_STOP, Vector2(66, -4), 0.7)
+
+
+func _draw_dust(node: Node2D, age: float, at: Vector2, size_k: float) -> void:
+	if age < 0.0 or age > 0.5:
+		return
+	var k := age / 0.5
+	var grow := lerpf(0.5, 1.5, 1.0 - pow(1.0 - k, 2.0)) * size_k
+	node.draw_set_transform(at + Vector2(0, -20.0 * k), 0.0, Vector2(grow, grow))
+	node.draw_texture(DUST, -DUST.get_size() * Vector2(0.5, 0.8), Color(1, 1, 1, 0.9 * (1.0 - k)))
+	node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Narrow screens put the phase strip on a second row under the title.
+func _top() -> float:
+	return 64.0 if size.x >= 1100.0 else 110.0
+
+
+func _draw_hud() -> void:
+	var title := "PB-ANIM-003 PoC · %s · %s×" % [MODE_LABELS[mode], ("%.2f" % speed).trim_suffix("0").trim_suffix(".0")]
+	var top := _top()
+	_hud.draw_rect(Rect2(0, 0, size.x, top - 4.0), Color(0.03, 0.05, 0.12, 0.92))
+	_hud.draw_string(FONT, Vector2(16, 40), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
+	var row := top - 60.0
+	# Phase strip: ready, load, burst, follow-through, recover; the current one lit.
+	var current := ""
+	for phase in _phases:
+		if _motion >= float(phase[0]):
+			current = phase[1]
+	var x := size.x - 16.0
+	for i in range(_phases.size() - 1, -1, -1):
+		var name: String = _phases[i][1]
+		var w := FONT.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 24.0
+		x -= w
+		var lit := name == current
+		_hud.draw_rect(Rect2(x, row + 12, w - 6, 36), Color(1.0, 0.78, 0.2) if lit else Color(1, 1, 1, 0.12))
+		_hud.draw_string(FONT, Vector2(x + 9, row + 38), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
+			Color(0.1, 0.08, 0.05) if lit else Color(1, 1, 1, 0.75))
+	var bar_y := size.y - (96.0 if buttons else 48.0)
+	_hud.draw_rect(Rect2(0, bar_y, size.x, size.y - bar_y), Color(0.03, 0.05, 0.12, 0.92))
+	var status := "동작 %.3f초 · 임팩트 %.3f초 · 히트스톱 %.3f초" % [_motion, _contact, HIT_STOP]
+	_hud.draw_string(FONT, Vector2(16, size.y - 16), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.8))

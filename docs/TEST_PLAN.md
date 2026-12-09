@@ -907,3 +907,24 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `python3 tests/android_artifact.py` → `--export-pack "Android Debug"` → `python3 tests/android_artifact.py --apk ... --aapt ...`(커밋 전) | PASS · `Verified 0.0.23-dev (26), c881737..., 14 character scripts`. 826개 항목, `prototypes/`·`tools/`·`art_source/` 0개. 생성된 빌드 정보 파일은 지웠다 |
 | `git diff --check` | PASS |
 | GPT 원화 제작, 원화의 앵커 오차 검사, 키 프레임 게임 연결 | NOT RUN · 원화 제작은 사용자 작업이고, 원화 승인 전 구현 금지 |
+
+## PB-ANIM-003-POC 메시 변형 2.5D 공통 리그 기술 검증
+
+2026-12-09 · Linux x86_64, Godot 4.7.2, llvmpipe. 로컬 브랜치 `claude/pb-anim-003-poc`, 기준 `acbbdcb`. 새 파일은 `prototypes/anim_003/`, `tools/build_anim003_parts.py`, `tests/anim003_poc_test.gd`, `art_source/encore/encore_b01_r5.png`, 문서뿐이다. 경기·연습·직접 타격·자동 경기 코드, 판정, 입력 타이밍, 확률, 저장 구조, versionCode 26은 바꾸지 않았다.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tools/build_anim003_parts.py` | PASS · 앙코르 부품 13개, 일반 선수 부품 11개와 `skin.json` 2개 생성(약 42초) |
+| `xvfb-run -a godot --path . --rendering-driver <opengl3\|opengl3_es> --resolution 400x400 --script res://prototypes/anim_003/skin_probe.gd -- --out=<png>` | PASS · 두 드라이버 모두 `gl_compatibility`, `SKINNING_OK`(휘어진 띠의 끝 194px가 기준선 오른쪽, 직선 위치 0px). 첫 실행은 창 배율(창 360×640 → 화면 720×1280) 때문에 좌표가 어긋나 `SKINNING_FAIL`로 나왔고, 배율을 끄도록 고친 뒤 통과했다 |
+| `godot --headless --path . --script res://tests/anim003_poc_test.gd` | 1차 FAIL 3건: 뒷발 끝 미끄러짐 16.9단위, 앞발 발목 2.9단위(골반이 높아 다리 IK 길이 한계 1.03배 도달), 어깨 최고 각속도(1.144초)가 첼로(1.124초)보다 늦음 → 임팩트 뒤 골반을 낮추고 뒤꿈치 들림을 줄임, 발사 첼로 각도 -205 → -150, 어깨 지연 0.014 → 0.006 → PASS(`failures: 0`) |
+| 같은 테스트의 검사 항목 | 120Hz 전 구간 뒷발 끝 < 1단위, 착지~유지 앞발 발목 < 1단위, 팔·다리·발 관절 간격 < 0.05단위, 오른손–그립 < 1단위, 골반 < 어깨 < 첼로 최고 각속도 순서, 첼로 > 2000°/초·어깨의 2배, 되감기·새 드라이버 결정성, 머리카락 후행, 두 외형 같은 뼈 변환·부품, 히트스톱 시계, 세 모드 패널 수 |
+| `godot --headless --path . --check-only --script res://prototypes/anim_003/<capture\|measure\|poc_stage\|swing_driver\|mesh_rig>.gd` | PASS |
+| `capture.gd`로 키 포즈 캡처(`--fx=0`, 7시점 × 비교·외형 교체) + Pillow 시트 합성 | PASS · `keypose_compare.png`(1860×1132), `keypose_skins.png`(2063×798) |
+| `capture.gd --range=0,3.125,1/60`(1×), `--range=0.8,1.9,1/240`(0.25×) × 3모드 → `ffmpeg -framerate 60 -c:v libx264 -pix_fmt yuv420p -crf 20` | PASS · 영상 6개. `ffprobe`: 1× 188프레임 3.13초, 0.25× 265프레임 4.42초, 60fps. 비교 1920×1080, PoC 720×1280, 외형 교체 1440×1080 |
+| 영상 프레임 육안 확인 | 임팩트 프레임에서 세 방식 모두 첼로가 오른쪽을 향함(정렬 확인). PoC는 히트스톱·섬광·충격 고리·공 이탈·먼지가 순서대로 나온다. 리본 뒤 채움이 실루엣 밖으로 나와 사각형으로 보이던 문제를 발견해 머리카락 실루엣 안으로 제한하고 다시 생성했다 |
+| `xvfb-run -a godot --path . --rendering-driver <opengl3\|opengl3_es> --resolution 720x1280 --script res://prototypes/anim_003/measure.gd` | PASS · 수치는 `docs/PB-ANIM-003_POC.md` 4절. 동작 계산 420~424µs, 메시 적용 앙코르 193~298µs·일반 119~202µs, 기존 클립 54~70µs, 드로콜 12/10/1 |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체, `--check-only` 포함) | PASS · `TOTAL pass=59 fail=0`(기존 58 + `anim003_poc_test.gd`) |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>` 후 항목 검사 | PASS · 825개 항목, `prototypes/`·`art_source/`·`tools/`·`tests/`·`docs/` 0개(기존 826개 → 차이는 빌드 정보 파일 미생성분). APK 서명 빌드는 NOT RUN |
+| `git diff --check` | PASS(1차에 `ASSET_LICENSES.md` 끝 빈 줄 → 수정) |
+| 실기기(Android) 프레임 시간, GLES3 실제 GPU 스키닝 | NOT RUN · 기기 없음. 소프트웨어 GPU 결과만 있다 |
+| APK 빌드, 경기·연습 통합 | NOT RUN · 이번 범위에서 금지 |

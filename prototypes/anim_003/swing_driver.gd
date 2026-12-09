@@ -1,0 +1,288 @@
+extends RefCounted
+## PB-ANIM-003 PoC motion driver (prototype only; matches never load it). Turns the key poses of swing.json into
+## bone poses for the mesh rig (mesh_rig.gd), independent of the skin, so any body art drawn on the same bind pose
+## plays the same motion.
+##   - Key fields are interpolated with per-key easing; each field may lag (hips lead, then shoulders, hands, cello).
+##   - Feet: the planted back foot is keyed by its toe, so a heel lift pivots on the toe and the foot never slides;
+##     foot channels never overshoot between keys.
+##   - Arms reach the cello grip by two-bone IK; the lower hand sits a fixed spacing down the handle. Arms may
+##     stretch a little (cartoon reach) so the hands never leave the grip.
+##   - Turn: shoulder and hip joints move on circles about the spine, the head and hair shift and narrow with the
+##     head's share of the turn (an affine twist carried by the bones), and the rig swaps the torso drawing.
+##   - Secondary motion: hair, ribbon and coat tails are verlet chains simulated at a fixed 240 Hz step from the
+##     start of the clip, so pose_at(t) is the same whatever order times are asked in.
+
+const Proto := preload("res://prototypes/anim_002/proto_motion.gd")
+const STEP := 1.0 / 240.0
+const DEPTH_RISE := 0.22
+## Fields interpolated without neighbour tangents (no overshoot): positions that must hold still between equal keys.
+const PLANTED := ["toe_r", "foot_l", "foot_r_angle", "foot_l_angle"]
+const PICKED := ["layers", "elbow_r", "elbow_l", "pose"]
+
+var length := 0.0
+var events: Dictionary = {}
+var rig: Dictionary = {}
+var _times: PackedFloat32Array = []
+var _eases: Array = []
+var _powers: PackedFloat32Array = []
+var _states: Array = []
+var _lag: Dictionary = {}
+var _rest: Dictionary = {}
+var _tails: Dictionary = {}
+var _parent: Dictionary = {}
+var _len: Dictionary = {}
+var _bend: Dictionary = {}
+var _chains: Array = []
+var _sim_time := -1.0
+var _sim: Dictionary = {}
+
+
+func _init(rig_data: Dictionary, motion: Dictionary) -> void:
+	rig = rig_data
+	length = float(motion["length"])
+	events = motion.get("events", {})
+	_lag = motion.get("lag", {})
+	for bone in rig["bones"]:
+		var head := _vec(bone[2])
+		var tail := _vec(bone[3])
+		_rest[bone[0]] = Transform2D((tail - head).angle(), head)
+		_tails[bone[0]] = tail
+		_parent[bone[0]] = bone[1]
+		_len[bone[0]] = head.distance_to(tail)
+	for side in ["r", "l"]:
+		# Knee bend that reproduces the bind pose (the B01 stance).
+		var hip: Vector2 = _rest["leg_upper_" + side].origin
+		var knee: Vector2 = _rest["leg_lower_" + side].origin
+		var ankle: Vector2 = _rest["foot_" + side].origin
+		_bend["leg_" + side] = 1.0 if (ankle - hip).cross(knee - hip) < 0.0 else -1.0
+	for chain_name in rig.get("springs", {}):
+		var spec: Dictionary = rig["springs"][chain_name]
+		var bones: Array = spec["bones"]
+		var anchor: String = _parent[bones[0]]
+		var points: Array = [_rest[bones[0]].origin]
+		for bone in bones:
+			points.append(_tails[bone])
+		var local := []
+		for p in points:
+			local.append(_rest[anchor].affine_inverse() * p)
+		_chains.append({"name": chain_name, "bones": bones, "anchor": anchor, "local": local, "spec": spec})
+	var state := {"pelvis": _rest["pelvis"].origin, "tilt": 0.0, "spine": 0.0, "turn": 0.0, "hips": 0.0, "head": 0.0,
+		"head_turn": 0.0, "grip": Vector2.ZERO, "cello": 0.0, "cello_len": 1.0, "toe_r": _tails["foot_r"],
+		"foot_r_angle": 0.0, "foot_l": _rest["foot_l"].origin, "foot_l_angle": 0.0, "elbow_r": -1.0,
+		"elbow_l": -1.0, "layers": {}, "pose": ""}
+	for key in motion["keys"]:
+		for field in key:
+			if field in ["t", "ease", "power"]:
+				continue
+			state[field] = _value(key[field])
+		_states.append(state.duplicate(true))
+		_times.append(float(key["t"]))
+		_eases.append(str(key.get("ease", "inout")))
+		_powers.append(float(key.get("power", 2.0)))
+
+
+## Time of a named event (visual contact includes the cello's lag).
+func event(name: String) -> float:
+	return float(events.get(name, 0.0))
+
+
+## The interpolated key fields at time t (each field shifted by its lag).
+func state_at(t: float) -> Dictionary:
+	var out := {}
+	for field in _states[0]:
+		var local_t := clampf(t - float(_lag.get(field, 0.0)), 0.0, length)
+		var seg := _segment(local_t)
+		var i := int(seg.x)
+		var last := _states.size() - 1
+		if field in PICKED:
+			out[field] = _states[mini(i + (1 if seg.y >= 0.5 else 0), last)][field]
+			continue
+		if i >= last:
+			out[field] = _states[last][field]
+			continue
+		var u := Proto.curve(_eases[i + 1], seg.y, _powers[i + 1])
+		var a: Variant = _states[i][field]
+		var b: Variant = _states[i + 1][field]
+		if field in PLANTED or _eases[i + 1] == "hold" or _same(a, b):
+			out[field] = a if _same(a, b) else lerp(a, b, u)
+			continue
+		var p0: Variant = a if i == 0 or _eases[i] == "hold" else _states[i - 1][field]
+		var p3: Variant = b if i + 2 > last or _eases[i + 2] == "hold" else _states[i + 2][field]
+		var u2 := u * u
+		var u3 := u2 * u
+		out[field] = 0.5 * ((2.0 * a) + (-p0 + b) * u + (2.0 * p0 - 5.0 * a + 4.0 * b - p3) * u2 \
+			+ (-p0 + 3.0 * a - 3.0 * b + p3) * u3)
+	return out
+
+
+## Bone poses (global, rig units) for one key state, without the secondary chains.
+func solve(s: Dictionary) -> Dictionary:
+	var bones := {}
+	var tilt := deg_to_rad(s["tilt"])
+	var lean := tilt + deg_to_rad(s["spine"])
+	var turn := deg_to_rad(s["turn"])
+	var hips := deg_to_rad(s["hips"])
+	var pelvis: Vector2 = s["pelvis"]
+	bones["pelvis"] = Transform2D(_rest["pelvis"].get_rotation() + tilt, pelvis)
+	var chest: Vector2 = pelvis + (_rest["chest"].origin - _rest["pelvis"].origin).rotated(lean)
+	bones["chest"] = Transform2D(_rest["chest"].get_rotation() + lean, chest)
+	var neck: Vector2 = chest + (_rest["head"].origin - _rest["chest"].origin).rotated(lean)
+	var head := Transform2D(_rest["head"].get_rotation() + lean + deg_to_rad(s["head"]), neck)
+	bones["head"] = twist(neck.x, deg_to_rad(s["head_turn"]), float(rig.get("head_radius", 60.0))) * head
+	# Shoulders on a circle about the spine; the one turned away rises a little (the camera looks down).
+	var half := float(rig["shoulder_half_width"])
+	var centre: Vector2 = Vector2(_rest["arm_upper_r"].origin.x + _rest["arm_upper_l"].origin.x,
+		_rest["arm_upper_r"].origin.y + _rest["arm_upper_l"].origin.y) * 0.5 - _rest["chest"].origin
+	var shoulders := {}
+	for side: String in ["r", "l"]:
+		var sign := 1.0 if side == "r" else -1.0
+		var offset: Vector2 = centre + Vector2(sign * half * cos(turn), -sign * half * sin(turn) * DEPTH_RISE)
+		shoulders[side] = chest + offset.rotated(lean)
+	# The cello: grip, angle (0 = tip up, clockwise +) and foreshortening along its axis.
+	var cello := deg_to_rad(s["cello"])
+	var axis := Vector2(sin(cello), -cos(cello))
+	var grip: Vector2 = s["grip"]
+	var targets := {"r": grip, "l": grip - axis * float(rig["grip_spacing"]) * maxf(float(s["cello_len"]), 0.45)}
+	var stretch := {}
+	for side: String in ["r", "l"]:
+		var upper: String = "arm_upper_" + side
+		var lower: String = "arm_lower_" + side
+		var arm := ik(shoulders[side], targets[side], _len[upper], _len[lower], float(s["elbow_" + side]), 1.4)
+		bones[upper] = Transform2D(arm[0], Vector2(arm[2], 1.0), 0.0, shoulders[side])
+		bones[lower] = Transform2D(arm[1], Vector2(arm[2], 1.0), 0.0, arm[3])
+		stretch[side] = arm[2]
+	# Legs: hips on their own circle; the back foot from its planted toe, the front foot from its ankle.
+	var hip_half := float(rig["hip_half_width"])
+	var feet := {}
+	var foot_r_angle := deg_to_rad(s["foot_r_angle"])
+	var toe: Vector2 = s["toe_r"]
+	feet["r"] = toe + (_rest["foot_r"].origin - _tails["foot_r"]).rotated(foot_r_angle)
+	feet["l"] = s["foot_l"]
+	var foot_angles := {"r": foot_r_angle, "l": deg_to_rad(s["foot_l_angle"])}
+	for side: String in ["r", "l"]:
+		var sign := 1.0 if side == "r" else -1.0
+		var rest_hip: Vector2 = _rest["leg_upper_" + side].origin - _rest["pelvis"].origin
+		var hip: Vector2 = pelvis + Vector2(rest_hip.x * cos(hips), rest_hip.y - sign * hip_half * sin(hips) * DEPTH_RISE) \
+			.rotated(tilt)
+		var leg := ik(hip, feet[side], _len["leg_upper_" + side], _len["leg_lower_" + side], _bend["leg_" + side], 1.03)
+		bones["leg_upper_" + side] = Transform2D(leg[0], Vector2(leg[2], 1.0), 0.0, hip)
+		bones["leg_lower_" + side] = Transform2D(leg[1], Vector2(leg[2], 1.0), 0.0, leg[3])
+		bones["foot_" + side] = Transform2D(_rest["foot_" + side].get_rotation() + foot_angles[side],
+			leg[3] + Vector2.from_angle(leg[1]) * _len["leg_lower_" + side] * leg[2])
+	return {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
+		"shoulders": shoulders, "stretch": stretch,
+		"prop": {"grip": grip, "angle": cello, "len": float(s["cello_len"]), "axis": axis}}
+
+
+## The full pose at time t: solved keys plus the secondary chains, rigid bones in bind order.
+func pose_at(t: float) -> Dictionary:
+	t = clampf(t, 0.0, length)
+	if t + 0.000001 < _sim_time or _sim_time < 0.0:
+		_reset_sim()
+	while _sim_time + STEP <= t + 0.000001:
+		_sim_time += STEP
+		_step(solve(state_at(_sim_time))["bones"])
+	var pose := solve(state_at(t))
+	for chain in _chains:
+		var points: Array = _sim[chain["name"]]["p"]
+		var bones: Array = chain["bones"]
+		for i in bones.size():
+			var a: Vector2 = points[i]
+			var b: Vector2 = points[i + 1]
+			pose["bones"][bones[i]] = Transform2D((b - a).angle(), a)
+	pose["time"] = t
+	return pose
+
+
+func _reset_sim() -> void:
+	_sim_time = 0.0
+	var bones: Dictionary = solve(state_at(0.0))["bones"]
+	_sim.clear()
+	for chain in _chains:
+		var points := []
+		for local in chain["local"]:
+			points.append(bones[chain["anchor"]] * local)
+		_sim[chain["name"]] = {"p": points.duplicate(), "q": points.duplicate()}
+
+
+func _step(bones: Dictionary) -> void:
+	for chain in _chains:
+		var state: Dictionary = _sim[chain["name"]]
+		var p: Array = state["p"]
+		var q: Array = state["q"]
+		var spec: Dictionary = chain["spec"]
+		var anchor: Transform2D = bones[chain["anchor"]]
+		var local: Array = chain["local"]
+		var gravity := Vector2(0, float(spec.get("gravity", 0.0)) * STEP * STEP)
+		var damping := float(spec.get("damping", 0.98))
+		var stiffness: Array = spec["stiffness"]
+		p[0] = anchor * local[0]
+		q[0] = p[0]
+		for i in range(1, p.size()):
+			var now: Vector2 = p[i]
+			var velocity: Vector2 = (now - q[i]) * damping
+			q[i] = now
+			var target: Vector2 = anchor * local[i]
+			p[i] = now + velocity + gravity + (target - now) * float(stiffness[i - 1])
+		for i in range(1, p.size()):
+			# Keep each link's length (anchor-scaled, so a twisted head shortens its hair a little).
+			var rest_len: float = (anchor * local[i] - anchor * local[i - 1]).length()
+			var d: Vector2 = p[i] - p[i - 1]
+			p[i] = p[i - 1] + (d.normalized() if d.length() > 0.0001 else Vector2.DOWN) * rest_len
+
+
+## Two-bone IK with optional stretch: [upper angle, lower angle, stretch, elbow/knee point].
+static func ik(origin: Vector2, target: Vector2, l1: float, l2: float, bend: float, stretch_max: float) -> Array:
+	var delta := target - origin
+	var distance := delta.length()
+	var stretch := 1.0
+	if distance > (l1 + l2) * 0.995:
+		stretch = minf(distance / ((l1 + l2) * 0.995), stretch_max)
+	var a := l1 * stretch
+	var b := l2 * stretch
+	var reach := clampf(distance, absf(a - b) + 0.01, a + b - 0.001)
+	var aim := delta.angle()
+	var inner := acos(clampf((a * a + reach * reach - b * b) / (2.0 * a * reach), -1.0, 1.0))
+	var first := aim - bend * inner
+	var joint := origin + Vector2.from_angle(first) * a
+	var second := (target - joint).angle() if (target - joint).length() > 0.01 else first
+	return [first, second, stretch, joint]
+
+
+## Affine stand-in for a turn about a vertical axis at screen x `centre`: the drawing slides toward the side that
+## turns away and narrows.
+static func twist(centre: float, angle: float, radius: float) -> Transform2D:
+	var squeeze := cos(angle)
+	return Transform2D(Vector2(squeeze, 0), Vector2(0, 1), Vector2(centre + radius * sin(angle) - centre * squeeze, 0))
+
+
+static func _same(a: Variant, b: Variant) -> bool:
+	if a is Vector2:
+		return (a as Vector2).is_equal_approx(b)
+	if a is float:
+		return is_equal_approx(a, b)
+	return a == b
+
+
+func _segment(t: float) -> Vector2:
+	var last := _times.size() - 1
+	if t <= _times[0]:
+		return Vector2(0, 0.0)
+	if t >= _times[last]:
+		return Vector2(last, 0.0)
+	var i := 0
+	while i < last and _times[i + 1] <= t:
+		i += 1
+	return Vector2(i, (t - _times[i]) / (_times[i + 1] - _times[i]))
+
+
+static func _value(v: Variant) -> Variant:
+	if v is Array and v.size() == 2 and (v[0] is float or v[0] is int):
+		return Vector2(float(v[0]), float(v[1]))
+	if v is int:
+		return float(v)
+	return v
+
+
+static func _vec(v: Variant) -> Vector2:
+	return Vector2(float(v[0]), float(v[1]))

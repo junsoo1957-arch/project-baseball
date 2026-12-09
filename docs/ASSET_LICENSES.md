@@ -52,3 +52,10 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 
 - `assets/characters/rig/temp_sd/`의 부품 PNG와 마스크는 `tools/build_temp_rig_parts.py`가 코드로 그린 프로젝트용 원본 임시 리소스다. 외부 이미지·글꼴·오디오는 추가하지 않았다.
 - 비교판 `docs/pb-art-004-r1/`의 글자는 프로젝트의 기존 글꼴 `assets/fonts/diamond_sans_korean.otf`로 썼다.
+
+## PB-ANIM-003-POC
+
+- `art_source/encore/encore_b01_r5.png`(1024×1536 RGBA)는 사용자가 GPT로 제작해 제공하고 공식 디자인 기준으로 승인한 앙코르 후면 준비 자세 원화(B01 R5)다. 앙코르 공식 시트를 참조해 그렸다.
+- `prototypes/anim_003/skins/encore/`의 부품 PNG는 `tools/build_anim003_parts.py`가 B01 R5와 기존 부품 시트 C(`encore_parts_sheet_r2.png`)에서 잘라 내고, 가려진 부분을 같은 그림의 색으로 채워 만든 파생물이다.
+- `prototypes/anim_003/skins/generic/`의 임시 일반 선수(헬멧, 등번호 17 저지, 바지, 배트)는 같은 도구가 코드로 그린 임시 그림이다. 실제 선수·구단과 무관하다.
+- 프로토타입 폴더는 Android 내보내기에서 제외된다(`prototypes/*`).

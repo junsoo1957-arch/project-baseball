@@ -1,0 +1,330 @@
+{
+ "id": "encore",
+ "name": "앙코르 (B01 R5 + 부품 시트 R2)",
+ "parts": {
+  "cello": {
+   "texture": "cello.png",
+   "size": [
+    326,
+    881
+   ],
+   "kind": "prop",
+   "px_per_unit": 2.256,
+   "grip_px": [
+    265.0,
+    753.0
+   ],
+   "axis": [
+    -0.2626,
+    -0.9649
+   ],
+   "tip_px": [
+    72.2,
+    36.7
+   ],
+   "sweet_px": [
+    183,
+    411
+   ],
+   "layer": 6
+  },
+  "ribbon": {
+   "texture": "ribbon.png",
+   "size": [
+    297,
+    281
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -161.436,
+    -385.195
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "ribbon_1",
+    "ribbon_2"
+   ],
+   "layer": 5,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 10.0
+  },
+  "hair": {
+   "texture": "hair.png",
+   "size": [
+    525,
+    672
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -185.372,
+    -452.128
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2",
+    "hair_3"
+   ],
+   "layer": 4,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 12.0
+  },
+  "coat_back": {
+   "texture": "coat_back.png",
+   "size": [
+    336,
+    456
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -124.645,
+    -290.78
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest",
+    "tail_l1",
+    "tail_l2",
+    "tail_c1"
+   ],
+   "layer": 0,
+   "slot": "back",
+   "kind": "twist",
+   "cell": 12.0
+  },
+  "epaulette_r": {
+   "texture": "epaulette_r.png",
+   "size": [
+    131,
+    87
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -40.869,
+    -289.45
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "chest"
+   ],
+   "layer": 3,
+   "slot": "back",
+   "kind": "sprite",
+   "cell": 11.0
+  },
+  "leg_r": {
+   "texture": "leg_r.png",
+   "size": [
+    255,
+    395
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -34.663,
+    -171.543
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_r",
+    "leg_lower_r",
+    "foot_r"
+   ],
+   "layer": -2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 10.0
+  },
+  "leg_l": {
+   "texture": "leg_l.png",
+   "size": [
+    198,
+    380
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -127.305,
+    -166.223
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_l",
+    "leg_lower_l",
+    "foot_l"
+   ],
+   "layer": -2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 10.0
+  },
+  "seat": {
+   "texture": "seat.png",
+   "size": [
+    139,
+    125
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -62.145,
+    -177.748
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "leg_upper_r",
+    "leg_upper_l"
+   ],
+   "layer": -3,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 12.0
+  },
+  "hand_r": {
+   "texture": "hand_r.png",
+   "size": [
+    112,
+    99
+   ],
+   "anchor_px": [
+    62.5,
+    -230.44
+   ],
+   "anchor_unit": [
+    7.0,
+    -262.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "layer": 7,
+   "slot": "",
+   "kind": "hand",
+   "cell": 9.0
+  },
+  "arm_r": {
+   "texture": "arm_r.png",
+   "size": [
+    134,
+    352
+   ],
+   "anchor_px": [
+    84.5,
+    22.56
+   ],
+   "anchor_unit": [
+    7.0,
+    -262.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "layer": 2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 9.0
+  },
+  "hand_l": {
+   "texture": "hand_l.png",
+   "size": [
+    111,
+    99
+   ],
+   "anchor_px": [
+    52.5,
+    -230.44
+   ],
+   "anchor_unit": [
+    -77.2,
+    -262.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_lower_l"
+   ],
+   "layer": 7,
+   "slot": "",
+   "kind": "hand",
+   "cell": 9.0
+  },
+  "arm_l": {
+   "texture": "arm_l.png",
+   "size": [
+    149,
+    352
+   ],
+   "anchor_px": [
+    63.5,
+    22.56
+   ],
+   "anchor_unit": [
+    -77.2,
+    -262.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "layer": 2,
+   "slot": "",
+   "kind": "mesh",
+   "cell": 9.0
+  },
+  "coat_side": {
+   "texture": "coat_side.png",
+   "size": [
+    260,
+    390
+   ],
+   "anchor_px": [
+    114.36933333333337,
+    183.5909333333334
+   ],
+   "anchor_unit": [
+    -38.7,
+    -205.2
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest",
+    "tail_l1",
+    "tail_l2",
+    "tail_c1"
+   ],
+   "layer": 0,
+   "slot": "side",
+   "kind": "twist",
+   "cell": 12.0
+  }
+ },
+ "_about": "Built by tools/build_anim003_parts.py. anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose); px_per_unit scales the rest. kind: mesh (Polygon2D skinned by the bones listed), twist (mesh deformed on the CPU with the torso turn), sprite (follows the near shoulder), hand (rigid on its bone, drawn just above the held prop), prop (held: grip_px on the hands, axis toward the tip)."
+}
