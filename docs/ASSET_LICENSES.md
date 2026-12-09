@@ -69,3 +69,12 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
   - 글자: 프로젝트 글꼴 `assets/fonts/diamond_sans_korean.otf`
 - `prototypes/anim_003/skins/encore/leg_l.png`, `leg_r.png`는 같은 도구로 다시 만든 파생물이다(다리 윗부분 정리).
 - `impact_feedback.json`의 진동 값은 이번 작업에서 정한 임시 값이다. 외부 자료를 추가하지 않았다.
+
+## PB-ANIM-003-R2
+
+- `art_source/encore/anim003_r2/`의 시트 6장은 사용자가 GPT로 제작해 제공하고 부품별로 승인한 앙코르 부품 원화다(머리 시트 R1·R2, 몸통·손 시트 R1·R2, 팔·첼로 시트 R1·R2). PB-ANIM-003-R1 시트 가이드와 B01 R5를 참조해 그렸다.
+  - 최종 구성: 시트1 R1의 A1·A3, 시트1 R2의 A2, 시트2 R1의 B3~B6, 시트2 R2의 B1·B2, 시트3 R1의 C1~C8, 시트3 R1의 C10(최종 C9, 첼로 70%), 시트3 R2의 맨 오른쪽 첼로(최종 C10, 첼로 45%)
+- `prototypes/anim_003/skins/encore_r2/`의 부품 PNG, `atlas.png`, `atlas_mask.png`, `skin.json`, `process_report.json`은 `tools/build_anim003_final_parts.py`가 위 시트와 B01 R5, R1 부품(`skins/encore/`)에서 만든 파생물이다.
+  - 알파 정리, 색 보정(B01 R5 재질별 측정값), 크기·각도 정렬, 마스크 계산만 했다. 새 그림을 그려 넣지 않았다(주먹 소매 절단면의 테두리선만 같은 그림의 선 색으로 다시 그었다).
+  - 측면 몸통(`coat_side`), 다리, 의자, 후면 리본, 첼로 100%는 R1 부품을 그대로 썼다.
+- `prototypes/anim_003/team_mask.gdshader`는 이번 작업에서 작성했다. 외부 자료를 추가하지 않았다.

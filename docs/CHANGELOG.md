@@ -1,5 +1,37 @@
 # 변경 이력
 
+## PB-ANIM-003-R2 · 2026-12-09
+
+**앙코르 최종 원화 가공 및 2.5D 리그 적용**
+
+- 범위: 독립 프로토타입 `prototypes/anim_003/`와 가공 도구·원본만 바꿨다.
+  - 경기·연습·직접 타격·자동 경기 코드, 판정, 확률, 입력 타이밍, 저장 데이터, versionCode 26은 그대로다.
+  - 실제 경기 통합은 시각 승인 뒤에 한다.
+- 원본: 승인된 부품 시트 6장을 `art_source/encore/anim003_r2/`에 추가했다.
+- 가공 도구 `tools/build_anim003_final_parts.py`를 추가했다.
+  - 19개 부품 추출, 알파 정리·잔광 제거, B01 R5 재질별 팔레트 통일, 크기·피벗·관절 정렬, 구단 색 마스크, 2048×1536 아틀라스 한 장
+  - 재사용 R1 부품의 떨어진 조각 제거(후면 리본 264px 등)
+  - 출력 `prototypes/anim_003/skins/encore_r2/`(부품 PNG·마스크, `atlas.png`, `atlas_mask.png`, `skin.json`, `process_report.json`)
+- 리그(`mesh_rig.gd`)
+  - 아틀라스 영역(`region`)으로 부품을 읽는다.
+  - 슬롯 세트: 몸통 3장(`turn`), 머리 2장(`head_turn`, 경계 ±6°). 세트가 없는 외형은 기존 몸통 슬롯을 쓴다.
+  - 측면 머리는 뒷머리와 같은 가로 이동으로 비틀어 교차 페이드 중 겹친다. 머리뼈 고정 가중치(`weights_lock`)
+  - 근접 팔 그림 교차(`arm_near`), 첼로 단계 그림 100·70·45%(`prop_stages`, 경계 ±0.05)와 크기 연속, 잔상도 단계 그림 사용
+  - 손잡이 주먹이 첼로 축과 같이 돈다(`grip`, `grip_turn`).
+  - `set_team(main, accent)`와 `team_mask.gdshader`(구단 색 마스크)를 추가했다.
+- 동작
+  - `swing_driver.gd`: 팔 원근 키 `reach_r`·`reach_l`(뼈 길이 1 → 0.55배), 포즈에 `arm_share`, `head_turn`, `head_twist`를 넣는다.
+  - `rig_back.json`: `prop_min_len` 0.55 → 0.45, `prop_flat_min_len` 0.55, `arm_near_share` 0.55
+  - `swing.json`: 원근 키 추가, 첼로 길이 발사 0.6 → 0.58, 익스텐션 0.6 → 0.45
+- 무대(`poc_stage.gd`)
+  - 기본 외형을 `encore_r2`로 바꿨다.
+  - 비교 화면: Build 26 · R1 부품 · R2 최종
+  - 외형 교체 화면: 앙코르 · 구단 색 마스크 예시 · 일반 선수
+  - 임팩트 뒤 첼로 축 진동(`SHUDDER`)을 추가했다.
+- 측정 `measure.gd`에 `encore_r2`를 추가했다.
+- 테스트 `tests/anim003_poc_test.gd`: 아틀라스·부품, 첼로 단계 가중치·크기 연속, 그림 전환 프레임, 근접 팔, 불투명 몸통·머리, 주먹 각도, 외형 3종 검사를 추가했다.
+- 문서: `docs/PB-ANIM-003-R2.md`, `docs/pb-anim-003-r2/`(키 포즈 비교, 가공 부품). TASKS·ASSET_LICENSES·TEST_PLAN을 갱신했다.
+
 ## PB-ANIM-003-R1 · 2026-12-09
 
 **2.5D 공통 리그 품질 개선 및 원화 제작 준비, 햅틱 피드백 프로토타입**

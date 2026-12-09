@@ -1,0 +1,792 @@
+{
+ "id": "encore_r2",
+ "name": "앙코르 R2 (승인 원화 19부품)",
+ "_about": "Built by tools/build_anim003_final_parts.py from the approved PB-ANIM-003-R1 part sheets. One atlas (atlas.png, mask atlas_mask.png R navy / G gold / B white); each part's region is [x, y, w, h] in it and its pixels map to rig units as in skins/encore. slot_set/slots: the part shows in those drawing slots (torso by the turn, head by the head turn). px_per_unit [x, y]: y differs for the foreshortened arms (drawn at 55 %).",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "slot_sets": {
+  "torso": {
+   "source": "turn",
+   "slots": {
+    "back": [
+     -60.0,
+     22.5
+    ],
+    "back34": [
+     22.5,
+     67.5
+    ],
+    "side": [
+     67.5,
+     140.0
+    ]
+   },
+   "base": {
+    "back": 0.0,
+    "back34": 45.0,
+    "side": 90.0
+   }
+  },
+  "head": {
+   "source": "head_turn",
+   "slots": {
+    "back": [
+     -90.0,
+     32.0
+    ],
+    "side": [
+     32.0,
+     180.0
+    ]
+   },
+   "base": {
+    "back": 0.0,
+    "side": 58.0
+   },
+   "blend": 6.0
+  }
+ },
+ "prop_stages": [
+  {
+   "part": "cello",
+   "len": 1.0,
+   "width": 1.0,
+   "below": 9.0
+  },
+  {
+   "part": "cello_70",
+   "len": 0.85,
+   "width": 1.105,
+   "below": 0.85
+  },
+  {
+   "part": "cello_45",
+   "len": 0.607,
+   "width": 1.192,
+   "below": 0.55
+  }
+ ],
+ "prop_stage_blend": 0.05,
+ "arm_near": {
+  "from": 0.86,
+  "to": 0.7
+ },
+ "parts": {
+  "arm_l": {
+   "anchor_px": [
+    61.5,
+    22.56
+   ],
+   "anchor_unit": [
+    -77.2,
+    -262.0
+   ],
+   "px_per_unit": [
+    2.256,
+    2.256
+   ],
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "layer": 2,
+   "kind": "mesh",
+   "cell": 9.0,
+   "size": [
+    124,
+    324
+   ],
+   "region": [
+    1279,
+    885,
+    124,
+    324
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_l_near": {
+   "anchor_px": [
+    59.5,
+    12.41
+   ],
+   "anchor_unit": [
+    -77.2,
+    -262.0
+   ],
+   "px_per_unit": [
+    2.256,
+    1.2408
+   ],
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "layer": 2,
+   "kind": "mesh",
+   "cell": 9.0,
+   "near": 0.55,
+   "size": [
+    118,
+    153
+   ],
+   "region": [
+    748,
+    1288,
+    118,
+    153
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_r": {
+   "anchor_px": [
+    62.0,
+    22.56
+   ],
+   "anchor_unit": [
+    7.0,
+    -262.0
+   ],
+   "px_per_unit": [
+    2.256,
+    2.256
+   ],
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "layer": 2,
+   "kind": "mesh",
+   "cell": 9.0,
+   "size": [
+    125,
+    324
+   ],
+   "region": [
+    1407,
+    885,
+    125,
+    324
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_r_near": {
+   "anchor_px": [
+    59.5,
+    12.41
+   ],
+   "anchor_unit": [
+    7.0,
+    -262.0
+   ],
+   "px_per_unit": [
+    2.256,
+    1.2408
+   ],
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "layer": 2,
+   "kind": "mesh",
+   "cell": 9.0,
+   "near": 0.55,
+   "size": [
+    122,
+    158
+   ],
+   "region": [
+    622,
+    1288,
+    122,
+    158
+   ],
+   "texture": "atlas.png"
+  },
+  "cello": {
+   "texture": "atlas.png",
+   "size": [
+    326,
+    881
+   ],
+   "kind": "prop",
+   "px_per_unit": 2.256,
+   "grip_px": [
+    265.0,
+    753.0
+   ],
+   "axis": [
+    -0.2626,
+    -0.9649
+   ],
+   "tip_px": [
+    72.2,
+    36.7
+   ],
+   "sweet_px": [
+    183.0,
+    411.0
+   ],
+   "layer": 6,
+   "len": 1.0,
+   "width": 1.0,
+   "region": [
+    0,
+    0,
+    326,
+    881
+   ]
+  },
+  "cello_45": {
+   "kind": "prop_stage",
+   "px_per_unit": 2.256,
+   "grip_px": [
+    145.0,
+    455.05
+   ],
+   "tip_px": [
+    146.0,
+    5.0
+   ],
+   "sweet_px": [
+    145.47,
+    241.78
+   ],
+   "axis": [
+    0.0022,
+    -1.0
+   ],
+   "len": 0.607,
+   "width": 1.192,
+   "size": [
+    290,
+    509
+   ],
+   "region": [
+    1633,
+    0,
+    290,
+    509
+   ],
+   "texture": "atlas.png"
+  },
+  "cello_70": {
+   "kind": "prop_stage",
+   "px_per_unit": 2.256,
+   "grip_px": [
+    135.5,
+    635.82
+   ],
+   "tip_px": [
+    134.0,
+    5.0
+   ],
+   "sweet_px": [
+    134.79,
+    336.88
+   ],
+   "axis": [
+    -0.0024,
+    -1.0
+   ],
+   "len": 0.85,
+   "width": 1.105,
+   "size": [
+    269,
+    710
+   ],
+   "region": [
+    330,
+    0,
+    269,
+    710
+   ],
+   "texture": "atlas.png"
+  },
+  "coat_side": {
+   "anchor_px": [
+    114.37,
+    183.59
+   ],
+   "anchor_unit": [
+    -38.7,
+    -205.2
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest",
+    "tail_l1",
+    "tail_l2",
+    "tail_c1"
+   ],
+   "layer": 0,
+   "kind": "twist",
+   "cell": 12.0,
+   "slot_set": "torso",
+   "slots": [
+    "side"
+   ],
+   "size": [
+    260,
+    390
+   ],
+   "region": [
+    813,
+    885,
+    260,
+    390
+   ],
+   "texture": "atlas.png"
+  },
+  "hair": {
+   "anchor_px": [
+    -11.0,
+    -11.0
+   ],
+   "anchor_unit": [
+    -172.074,
+    -458.777
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2",
+    "hair_3"
+   ],
+   "layer": 4,
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "back"
+   ],
+   "z": 2,
+   "size": [
+    505,
+    700
+   ],
+   "region": [
+    603,
+    0,
+    505,
+    700
+   ],
+   "texture": "atlas.png"
+  },
+  "hand_l": {
+   "anchor_px": [
+    68.0,
+    100.0
+   ],
+   "anchor_unit": [
+    -77.2,
+    -140.0
+   ],
+   "px_per_unit": 3.3839999999999995,
+   "bones": [
+    "arm_lower_l"
+   ],
+   "layer": 7,
+   "kind": "hand",
+   "cell": 9.0,
+   "grip": true,
+   "grip_turn": 0.0,
+   "size": [
+    140,
+    203
+   ],
+   "region": [
+    335,
+    1288,
+    140,
+    203
+   ],
+   "texture": "atlas.png"
+  },
+  "hand_r": {
+   "anchor_px": [
+    71.0,
+    91.0
+   ],
+   "anchor_unit": [
+    7.0,
+    -140.0
+   ],
+   "px_per_unit": 3.3839999999999995,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "layer": 7,
+   "kind": "hand",
+   "cell": 9.0,
+   "grip": true,
+   "grip_turn": 0.0,
+   "size": [
+    139,
+    181
+   ],
+   "region": [
+    479,
+    1288,
+    139,
+    181
+   ],
+   "texture": "atlas.png"
+  },
+  "head_side": {
+   "anchor_px": [
+    -11.0,
+    -11.0
+   ],
+   "anchor_unit": [
+    -179.61,
+    -458.777
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2",
+    "hair_3"
+   ],
+   "layer": 4,
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 3,
+   "weights_lock": [
+    "head",
+    -330.0,
+    -280.0
+   ],
+   "size": [
+    517,
+    699
+   ],
+   "region": [
+    1112,
+    0,
+    517,
+    699
+   ],
+   "texture": "atlas.png"
+  },
+  "leg_l": {
+   "anchor_px": [
+    0.0,
+    0.0
+   ],
+   "anchor_unit": [
+    -127.305,
+    -166.223
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_l",
+    "leg_lower_l",
+    "foot_l"
+   ],
+   "layer": -2,
+   "kind": "mesh",
+   "cell": 10.0,
+   "size": [
+    198,
+    380
+   ],
+   "region": [
+    1077,
+    885,
+    198,
+    380
+   ],
+   "texture": "atlas.png"
+  },
+  "leg_r": {
+   "anchor_px": [
+    0.0,
+    0.0
+   ],
+   "anchor_unit": [
+    -34.663,
+    -171.543
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_r",
+    "leg_lower_r",
+    "foot_r"
+   ],
+   "layer": -2,
+   "kind": "mesh",
+   "cell": 10.0,
+   "size": [
+    255,
+    395
+   ],
+   "region": [
+    302,
+    885,
+    255,
+    395
+   ],
+   "texture": "atlas.png"
+  },
+  "ribbon": {
+   "anchor_px": [
+    0.0,
+    -2.0
+   ],
+   "anchor_unit": [
+    -161.436,
+    -385.195
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "ribbon_1",
+    "ribbon_2"
+   ],
+   "layer": 5,
+   "kind": "mesh",
+   "cell": 10.0,
+   "slot_set": "head",
+   "slots": [
+    "back"
+   ],
+   "z": 4,
+   "fade": true,
+   "size": [
+    281,
+    277
+   ],
+   "region": [
+    1735,
+    885,
+    281,
+    277
+   ],
+   "texture": "atlas.png"
+  },
+  "ribbon_side": {
+   "anchor_px": [
+    -9.0,
+    -11.0
+   ],
+   "anchor_unit": [
+    -143.262,
+    -381.206
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "ribbon_1",
+    "ribbon_2"
+   ],
+   "layer": 5,
+   "kind": "mesh",
+   "cell": 10.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 5,
+   "fade": true,
+   "size": [
+    195,
+    287
+   ],
+   "region": [
+    1536,
+    885,
+    195,
+    287
+   ],
+   "texture": "atlas.png"
+  },
+  "seat": {
+   "anchor_px": [
+    0.0,
+    0.0
+   ],
+   "anchor_unit": [
+    -62.145,
+    -177.748
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "leg_upper_r",
+    "leg_upper_l"
+   ],
+   "layer": -3,
+   "kind": "mesh",
+   "cell": 12.0,
+   "size": [
+    139,
+    125
+   ],
+   "region": [
+    870,
+    1288,
+    139,
+    125
+   ],
+   "texture": "atlas.png"
+  },
+  "tail_centre": {
+   "anchor_px": [
+    -20.0,
+    -14.0
+   ],
+   "anchor_unit": [
+    -78.989,
+    -195.922
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "tail_c1"
+   ],
+   "layer": -1,
+   "kind": "twist",
+   "cell": 10.0,
+   "slot_set": "torso",
+   "slots": [
+    "back",
+    "back34"
+   ],
+   "twist_base": 0.0,
+   "fade": true,
+   "z": -1,
+   "weights_lock": [
+    "pelvis",
+    -188.6,
+    -170.6
+   ],
+   "size": [
+    97,
+    218
+   ],
+   "region": [
+    234,
+    1288,
+    97,
+    218
+   ],
+   "texture": "atlas.png"
+  },
+  "tail_left": {
+   "anchor_px": [
+    -23.0,
+    -39.0
+   ],
+   "anchor_unit": [
+    -159.22,
+    -219.415
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "tail_l1",
+    "tail_l2"
+   ],
+   "layer": -1,
+   "kind": "twist",
+   "cell": 10.0,
+   "slot_set": "torso",
+   "slots": [
+    "back",
+    "back34"
+   ],
+   "twist_base": 0.0,
+   "fade": true,
+   "z": -1,
+   "weights_lock": [
+    "pelvis",
+    -197.5,
+    -179.5
+   ],
+   "size": [
+    230,
+    221
+   ],
+   "region": [
+    0,
+    1288,
+    230,
+    221
+   ],
+   "texture": "atlas.png"
+  },
+  "torso_back": {
+   "anchor_px": [
+    -10.0,
+    -10.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "layer": 0,
+   "kind": "twist",
+   "cell": 12.0,
+   "slot_set": "torso",
+   "anchor_unit": [
+    -108.245,
+    -295.656
+   ],
+   "slots": [
+    "back"
+   ],
+   "size": [
+    298,
+    399
+   ],
+   "region": [
+    0,
+    885,
+    298,
+    399
+   ],
+   "texture": "atlas.png"
+  },
+  "torso_back34": {
+   "anchor_px": [
+    -10.0,
+    -10.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "layer": 0,
+   "kind": "twist",
+   "cell": 12.0,
+   "slot_set": "torso",
+   "anchor_unit": [
+    -99.823,
+    -295.656
+   ],
+   "slots": [
+    "back34"
+   ],
+   "size": [
+    248,
+    392
+   ],
+   "region": [
+    561,
+    885,
+    248,
+    392
+   ],
+   "texture": "atlas.png"
+  }
+ }
+}

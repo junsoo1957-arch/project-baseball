@@ -961,3 +961,29 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 실기기 진동 세기·시간, 진동 모터 없는 기기, 실기기 프레임 시간 | NOT RUN · 기기 없음. 데스크톱에서는 `supported()`가 false라 장치 호출 없이 기록만 확인했다 |
 | GPT 부품 원화 제작과 리그 연결 | NOT RUN · 사용자 작업. 원화 승인 뒤 별도 작업 |
 | 경기·연습 통합, APK 서명 빌드 | NOT RUN · 이번 범위에서 금지 |
+
+## PB-ANIM-003-R2 앙코르 최종 원화 가공·2.5D 리그 적용
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| 원본 시트 6장 확인(`art_source/encore/anim003_r2/`, 업로드 파일 md5 대조) | PASS · 누락 없음. 대체 이미지 사용 없음 |
+| `python3 tools/build_anim003_final_parts.py` | PASS · 약 23초, 부품 21개, 아틀라스·마스크 2048×1536, `skin.json`, `process_report.json` |
+| ↳ 1차 | FAIL. 첼로 R1 부품에 `anchor_unit`이 없어 KeyError → 기본값 처리. 단계 그림 길이가 음수 → 축 방향 수정(0.85, 0.607) |
+| 같은 도구 두 번 실행 → 출력 폴더 전체 md5 비교 | PASS · 46개 파일 동일(재현 가능) |
+| 부품 보드·키 포즈 시트 육안 확인(`docs/pb-anim-003-r2/`) | PASS. 1차 보드에서 재사용한 후면 리본의 떨어진 조각(264px) 발견 → 재사용 부품의 1% 미만 조각 제거 후 재생성 |
+| 구단 색 마스크 화면 확인(`--mode=skins`) | PASS. 1차에서 캐릭터 전체가 어둡고 붉게 보임(셰이더 출력에 텍스처 색이 두 번 곱해짐) → 정점 색만 곱하도록 수정. 머리카락·피부·첼로·리본 불변, 코트·장식만 변경 |
+| `godot --headless --path . --script res://tests/anim003_poc_test.gd` | PASS · `failures: 0`. 그림 전환 최대 한 프레임 변화: 몸통·머리·팔 0.64, 첼로 단계 0.84 |
+| ↳ 1차 | FAIL 3건. (1) 첼로 단계 가중치 변화 0.062(길이 0.0025당, 경계 ±0.03의 기울기) (2) 노드 투명도 1.0 변화: 나가는 그림이 완전히 덮인 뒤 꺼지는 정상 동작을 잡음 (3) 주먹 각도 1.571rad: 회전값에 바인드 각도가 포함됨 → 검사를 혼합 가중치·각도 오프셋 기준으로 수정 |
+| ↳ 2차 | FAIL 1건. 첼로 단계가 1.242초에 한 프레임 만에 전환(길이 변화 0.066 > 경계 폭 0.06) → 경계 ±0.05로 넓힘(`STAGE_BLEND`) |
+| ↳ 실행 중 발견 | 발사 키 첼로 길이 0.5에서 프레임 변화 0.178 → 0.58로 조정 후 < 0.15 |
+| `godot --headless --path . --script res://tests/anim003_haptics_test.gd` | PASS · `failures: 0` |
+| `measure_stage.gd` × R1(7cb5f2c 작업 트리)·R2, `opengl3` 3회·`opengl3_es` 1회 | PASS · 무대 CPU 중앙값 1,389~1,472 → 1,705~1,803µs, p95 2,090~2,174 → 2,499~2,903µs, 드로콜 30/47 → 30/48. 상세는 `docs/PB-ANIM-003-R2.md` 5절 |
+| `measure.gd`(캐릭터만) R1·R2 | PASS · 부품 12 → 18, 정점 1,380 → 2,384, 드로콜 12 → 12, 메시 적용 289~304 → 414~493µs, 비디오 메모리 21.4 → 30.8MB(아틀라스 2048×2048일 때 36.2MB) |
+| `capture.gd --range` 비교 1×·0.25×, 최종 앙코르 1×·0.25×, 외형 교체 1×·0.25× → `ffmpeg` H.264 | PASS · `ffprobe`: 1440×1080 또는 720×1280, 60fps, 188프레임(3.13초)·265프레임(4.42초). 전달 ZIP에만 포함 |
+| ↳ 1차 | 렌더 도중 아틀라스를 다시 만들어 영상마다 원화 버전이 달라짐 → 중단 후 최종 원화로 6개 모두 다시 렌더 |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체, `--check-only` 포함) | PASS · `TOTAL pass=60 fail=0`(최종 원화로 다시 실행해도 같음) |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>` 후 항목 검사 | PASS · 825개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개 |
+| `git diff 7cb5f2c -- scripts/ project.godot export_presets.cfg` | PASS · 변경 없음(versionCode 26) |
+| `git diff --check`, `godot --check-only` × `prototypes/anim_003/*.gd` | PASS |
+| 프로토타입의 실기기(Android) 실행·프레임 시간 | NOT RUN · 프로토타입은 APK에서 제외. 시각 검수는 전달 영상으로 한다 |
+| 사용자 시각 승인 | 대기 · 승인 전 경기 통합 금지 |

@@ -9,6 +9,8 @@ const Driver := preload("res://prototypes/anim_003/swing_driver.gd")
 const OldRig := preload("res://scripts/ui/characters/ball_player_rig.gd")
 const Palette := preload("res://scripts/ui/match/team_palette.gd")
 const FRAMES := 600
+## R2: the final Encore skin (one atlas) next to the R1 parts and the generic player.
+const SKINS := ["encore", "encore_r2", "generic"]
 
 var _rig_data: Dictionary
 var _driver: Driver
@@ -45,7 +47,7 @@ func _cpu() -> void:
 	var poses := []
 	for i in n:
 		poses.append(_driver.pose_at(i * step))
-	for skin in ["encore", "generic"]:
+	for skin in SKINS:
 		var rig := MeshRig.new()
 		get_root().add_child(rig)
 		rig.setup(_rig_data, skin)
@@ -80,7 +82,7 @@ func _make(kind: String) -> Node2D:
 
 func _process(_delta: float) -> bool:
 	get_root().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	var kinds := ["build26", "encore", "generic"]
+	var kinds := ["build26"] + SKINS
 	if _phase >= kinds.size():
 		for k in kinds:
 			print("gpu %s" % k, _gpu[k])

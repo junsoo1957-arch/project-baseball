@@ -93,7 +93,10 @@
   "slot_blend": 10.0,
   "_r1": "R1: slot_blend = degrees either side of a slot edge over which the next drawing fades in; hand_follow = share of the cello's turn the fists take (0 = rigid on the forearm); prop_min_len / prop_near_gain = shortest share of the prop's length and how much wider it gets as it shortens toward the camera; springs swing = push per radian of turn (swing_source turn or hips) per chain point, lift = upward share of that push.",
   "hand_follow": 0.5,
-  "prop_min_len": 0.55,
+  "prop_min_len": 0.45,
+  "prop_flat_min_len": 0.55,
+  "arm_near_share": 0.55,
+  "_r2": "R2: prop_min_len is now the 45 % cello drawing's floor; a prop without stage drawings (the generic bat) still stops at prop_flat_min_len. arm_near_share = on-screen length of an arm pointing straight along the camera axis (swing keys reach_r / reach_l); it is also the length the near arm drawings are drawn at.",
   "prop_near_gain": 0.35,
   "shoulder_reach": 36.0
 }

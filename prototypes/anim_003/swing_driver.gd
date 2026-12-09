@@ -18,6 +18,10 @@ extends RefCounted
 ##     camera it widens (rig.prop_near_gain), so it does not shrink suddenly.
 ##   - Hands (R1): each fist sits on its grip point and turns partly with the cello (rig.hand_follow), keeping the
 ##     wrap it has around the handle at the stance.
+##   - Arm depth (R2): keys reach_r / reach_l (0..1) say how far an arm points along the camera axis (toward the
+##     pitcher at the extension). Its bones shorten to 1 - (1 - rig.arm_near_share) * reach on screen, so the IK
+##     bends it less, and pose.arm_share tells the rig to show the foreshortened drawing.
+##   - pose.head_turn and pose.head_twist (centre, angle, radius) let the rig pick and skin head drawings by angle.
 
 const Proto := preload("res://prototypes/anim_002/proto_motion.gd")
 const STEP := 1.0 / 240.0
@@ -82,7 +86,7 @@ func _init(rig_data: Dictionary, motion: Dictionary) -> void:
 	var state := {"pelvis": _rest["pelvis"].origin, "tilt": 0.0, "spine": 0.0, "turn": 0.0, "hips": 0.0, "head": 0.0,
 		"head_turn": 0.0, "grip": Vector2.ZERO, "cello": 0.0, "cello_len": 1.0, "toe_r": _tails["foot_r"],
 		"foot_r_angle": 0.0, "foot_l": _rest["foot_l"].origin, "foot_l_angle": 0.0, "elbow_r": -1.0,
-		"elbow_l": -1.0, "layers": {}, "pose": ""}
+		"elbow_l": -1.0, "layers": {}, "pose": "", "reach_r": 0.0, "reach_l": 0.0}
 	for key in motion["keys"]:
 		for field in key:
 			if field in ["t", "ease", "power"]:
@@ -146,7 +150,8 @@ func solve(s: Dictionary) -> Dictionary:
 	bones["chest"] = Transform2D(_rest["chest"].get_rotation() + lean, chest)
 	var neck: Vector2 = chest + (_rest["head"].origin - _rest["chest"].origin).rotated(lean)
 	var head := Transform2D(_rest["head"].get_rotation() + lean + deg_to_rad(s["head"]), neck)
-	bones["head"] = twist(neck.x, deg_to_rad(s["head_turn"]), float(rig.get("head_radius", 60.0))) * head
+	var head_twist := {"centre": neck.x, "angle": deg_to_rad(s["head_turn"]), "radius": float(rig.get("head_radius", 60.0))}
+	bones["head"] = twist(neck.x, head_twist["angle"], head_twist["radius"]) * head
 	# Shoulders on a circle about the spine; the one turned away rises a little (the camera looks down).
 	var half := float(rig["shoulder_half_width"])
 	var centre: Vector2 = Vector2(_rest["arm_upper_r"].origin.x + _rest["arm_upper_l"].origin.x,
@@ -161,20 +166,27 @@ func solve(s: Dictionary) -> Dictionary:
 	var grip: Vector2 = prop["grip"]
 	var targets := {"r": grip, "l": grip - axis * float(rig["grip_spacing"]) * maxf(float(prop["len"]), 0.45)}
 	var stretch := {}
+	var arm_share := {}
 	var reach_slide := float(rig.get("shoulder_reach", 0.0))
+	var near_share := float(rig.get("arm_near_share", 1.0))
 	for side: String in ["r", "l"]:
 		var upper: String = "arm_upper_" + side
 		var lower: String = "arm_lower_" + side
+		# Arm pointing along the camera axis: shorter on screen (both bones alike).
+		var share := 1.0 - (1.0 - near_share) * clampf(float(s["reach_" + side]), 0.0, 1.0)
+		var l1: float = _len[upper] * share
+		var l2: float = _len[lower] * share
 		# Out of reach even stretched: the shoulder slides toward the grip first (protraction), so the fist that
 		# holds the handle stays on the end of its forearm.
 		var to_hand: Vector2 = targets[side] - shoulders[side]
-		var excess: float = to_hand.length() - (_len[upper] + _len[lower]) * 0.995 * ARM_STRETCH
+		var excess: float = to_hand.length() - (l1 + l2) * 0.995 * ARM_STRETCH
 		if excess > 0.0 and reach_slide > 0.0:
 			shoulders[side] += to_hand.normalized() * minf(excess, reach_slide)
-		var arm := ik(shoulders[side], targets[side], _len[upper], _len[lower], float(s["elbow_" + side]), ARM_STRETCH)
-		bones[upper] = Transform2D(arm[0], Vector2(arm[2], 1.0), 0.0, shoulders[side])
-		bones[lower] = Transform2D(arm[1], Vector2(arm[2], 1.0), 0.0, arm[3])
+		var arm := ik(shoulders[side], targets[side], l1, l2, float(s["elbow_" + side]), ARM_STRETCH)
+		bones[upper] = Transform2D(arm[0], Vector2(arm[2] * share, 1.0), 0.0, shoulders[side])
+		bones[lower] = Transform2D(arm[1], Vector2(arm[2] * share, 1.0), 0.0, arm[3])
 		stretch[side] = arm[2]
+		arm_share[side] = share
 	# Legs: hips on their own circle; the back foot from its planted toe, the front foot from its ankle.
 	var hip_half := float(rig["hip_half_width"])
 	var feet := {}
@@ -201,7 +213,8 @@ func solve(s: Dictionary) -> Dictionary:
 		var wrapped: float = axis.angle() - float(_hand_wrap.get(side, 0.0))
 		hands[side] = {"at": targets[side], "angle": lerp_angle(forearm, wrapped, follow)}
 	return {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
-		"shoulders": shoulders, "stretch": stretch, "hands": hands, "prop": prop}
+		"shoulders": shoulders, "stretch": stretch, "hands": hands, "prop": prop, "arm_share": arm_share,
+		"head_turn": s["head_turn"], "head_twist": head_twist}
 
 
 ## The held prop at time t without solving the body (smear and ghost samples).

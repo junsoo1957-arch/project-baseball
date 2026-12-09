@@ -1,8 +1,11 @@
 extends Control
 ## PB-ANIM-003 PoC stage (prototype only; matches and practice never load it, Android export leaves prototypes/*).
 ##   poc      the mesh rig swing, close camera, with smear, hit stop, impact and ball.
-##   compare  Build 26 clip | PB-ANIM-002 prototype | PB-ANIM-003 PoC, contact at the same moment.
-##   skins    the same driver pose on Encore and on a temporary generic player.
+##   compare  Build 26 clip | R1 parts (skins/encore) | R2 final Encore (skins/encore_r2), contact at the same moment.
+##   skins    the same driver pose on the final Encore, on Encore in another team's colours (mask atlas) and on a
+##            temporary generic player.
+## R2: at contact the cello shudders for a moment (angle wobble decaying over ~0.2 s, scaled by the result's burst),
+## and the fists, drawn around the handle, shudder with it.
 ## Command line (after --): --mode=poc|compare|skins --speed=1|0.25 --buttons=0 --fx=0 (no flash, burst or ball, for pose
 ## sheets) --time=<seconds> (frozen clock) --result=whiff|foul|hit|perfect|homerun|signature --haptics=0
 ## --context=direct|practice|auto.
@@ -24,15 +27,22 @@ const RING := preload("res://assets/characters/fx/encore/note_ring.png")
 const DUST := preload("res://assets/characters/fx/encore/dust_cloud.png")
 const RIG := "res://prototypes/anim_003/rig_back.json"
 const SWING := "res://prototypes/anim_003/swing.json"
-const OLD_MOTIONS := "res://prototypes/anim_002/motions.json"
-const OLD_CONTACT := {"b26": 0.42, "a002": 0.56}
+const OLD_CONTACT := {"b26": 0.42}
 const TAIL := 0.55
 const MODES := ["poc", "compare", "skins"]
-const MODE_LABELS := {"poc": "PoC 단독", "compare": "Build 26 · PB-ANIM-002 · PoC", "skins": "외형 교체"}
+const MODE_LABELS := {"poc": "최종 앙코르", "compare": "Build 26 · R1 · R2 최종", "skins": "외형 교체"}
+## The final Encore skin (PB-ANIM-003-R2, approved part sheets) and the R1 skin it replaces.
+const SKIN := "encore_r2"
+const SKIN_R1 := "encore"
 const SMEAR_SAMPLES := 9
 const SMEAR_STEP := 0.007
 const RESULTS := ["whiff", "foul", "hit", "perfect", "homerun", "signature"]
 const CONTEXTS := {"direct": "직접 타격", "practice": "연습", "auto": "자동 경기"}
+## Team colours for the mask preview panel (a red club with silver trim).
+const TEAM_MAIN := Color("#b3202c")
+const TEAM_ACCENT := Color("#d9dde6")
+## Contact shudder of the cello: peak degrees, frequency (rad/s) and decay (1/s).
+const SHUDDER := [3.2, 95.0, 16.0]
 ## Older cello samples drawn as ghost copies (indices into the per-frame trail).
 const GHOSTS := [1, 3, 5]
 
@@ -48,7 +58,6 @@ var feedback: Dictionary = {}
 
 var rig_data: Dictionary = {}
 var driver: Driver
-var _old_swing: Proto
 var _clock := 0.0
 var _panels: Array = []
 var _contact := 0.0
@@ -99,8 +108,6 @@ func _ready() -> void:
 	_phases = motion.get("phases", [])
 	_contact = driver.event("contact")
 	_plant = driver.event("plant")
-	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OLD_MOTIONS))
-	_old_swing = Proto.new(old["batter"])
 	resized.connect(_open.bind(""))
 	_open(mode)
 
@@ -142,17 +149,21 @@ func _open(id: String) -> void:
 		"compare":
 			var w := area.size.x / 3.0
 			_panels.append(_make_panel("b26", Rect2(area.position, Vector2(w, area.size.y)), "Build 26 (현행 클립)", ""))
-			_panels.append(_make_panel("a002", Rect2(area.position + Vector2(w, 0), Vector2(w, area.size.y)),
-				"PB-ANIM-002 (강체 부품 + IK)", ""))
+			_panels.append(_make_panel("poc", Rect2(area.position + Vector2(w, 0), Vector2(w, area.size.y)),
+				"R1 부품 (B01 절단)", SKIN_R1))
 			_panels.append(_make_panel("poc", Rect2(area.position + Vector2(w * 2, 0), Vector2(w, area.size.y)),
-				"PB-ANIM-003 PoC (메시 변형)", "encore"))
+				"R2 최종 (승인 원화)", SKIN))
 		"skins":
-			var w2 := area.size.x / 2.0
-			_panels.append(_make_panel("poc", Rect2(area.position, Vector2(w2, area.size.y)), "앙코르", "encore"))
-			_panels.append(_make_panel("poc", Rect2(area.position + Vector2(w2, 0), Vector2(w2, area.size.y)),
+			var w2 := area.size.x / 3.0
+			_panels.append(_make_panel("poc", Rect2(area.position, Vector2(w2, area.size.y)), "앙코르 (최종)", SKIN))
+			var team := _make_panel("poc", Rect2(area.position + Vector2(w2, 0), Vector2(w2, area.size.y)),
+				"구단 색 마스크 예시", SKIN)
+			team["rig"].set_team(TEAM_MAIN, TEAM_ACCENT)
+			_panels.append(team)
+			_panels.append(_make_panel("poc", Rect2(area.position + Vector2(w2 * 2, 0), Vector2(w2, area.size.y)),
 				"임시 일반 선수 (같은 동작 데이터)", "generic"))
 		_:
-			_panels.append(_make_panel("poc", area, "", "encore"))
+			_panels.append(_make_panel("poc", area, "", SKIN))
 	_build_hud()
 	_update()
 
@@ -309,6 +320,7 @@ func _update() -> void:
 	_motion = motion_time(_wall)
 	_pose = driver.pose_at(_motion)
 	var since := _wall - _contact
+	_shudder(since)
 	_sync_contact()
 	_prev_clock = _clock
 	# Past cello poses for the smear and the ghosts: one cheap sample per step, shared by every panel.
@@ -321,10 +333,21 @@ func _update() -> void:
 				_update_poc(panel, since)
 			"b26":
 				panel["rig"].pose("back/bat_swing", clampf(_wall - (_contact - OLD_CONTACT["b26"]), 0.0, 1.4))
-			"a002":
-				_old_swing.apply(panel["rig"], clampf(_wall - (_contact - OLD_CONTACT["a002"]), 0.0, 1.6))
 	if is_instance_valid(_hud):
 		_hud.queue_redraw()
+
+
+## The cello's contact shudder (from the end of the hit stop; none on a whiff): its axis rocks a few degrees.
+func _shudder(since: float) -> void:
+	var burst := float(impact()["burst"])
+	var age := since - hit_stop()
+	if burst <= 0.0 or age < 0.0 or age > 0.3:
+		return
+	var angle := deg_to_rad(SHUDDER[0]) * burst * sin(age * SHUDDER[1]) * exp(-age * SHUDDER[2])
+	var prop: Dictionary = _pose["prop"].duplicate()
+	prop["axis"] = (prop["axis"] as Vector2).rotated(angle)
+	prop["angle"] = float(prop["angle"]) + angle
+	_pose["prop"] = prop
 
 
 ## Starts the contact feedback once, on the first frame whose clock reaches contact: haptic pulse now; the hit
@@ -463,7 +486,7 @@ func _top() -> float:
 
 
 func _draw_hud() -> void:
-	var title := "PB-ANIM-003 PoC · %s · %s×" % [MODE_LABELS[mode], ("%.2f" % speed).trim_suffix("0").trim_suffix(".0")]
+	var title := "PB-ANIM-003-R2 · %s · %s×" % [MODE_LABELS[mode], ("%.2f" % speed).trim_suffix("0").trim_suffix(".0")]
 	var top := _top()
 	_hud.draw_rect(Rect2(0, 0, size.x, top - 4.0), Color(0.03, 0.05, 0.12, 0.92))
 	_hud.draw_string(FONT, Vector2(16, 40), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
