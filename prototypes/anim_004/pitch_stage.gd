@@ -5,13 +5,16 @@ extends Control
 ##   pitcher    the new 2.5D pitcher close up: arm smear, release flash, the ball's perspective flight and trail
 ##   game       the live layout: the approved Encore batter (anim_003 mesh rig, swing.json) and the pitcher; the
 ##              ball leaves the hand at the release and meets the bat at the batter's contact (flight FLIGHT s)
-##   compare    the current 3D pitcher (scenes/batting/diamond_actors.tscn, release aligned) | the new 2.5D pitcher
-##   skins      one motion on three looks: loadout A, A in another team's colours, loadout B (face and glove swapped)
+##   compare    the current 3D pitcher (scenes/batting/diamond_actors.tscn, release aligned) | the PoC 2.5D pitcher
+##              (temporary parts, its own rig and motion) | the R1 final pitcher (approved art)
+##   skins      one motion on four looks: final A, final B (face and glove swapped), each in another team's colours
 ##   signature  the common pitch | a signature variant (signatures/high_kick.json) on the same rig
 ## Command line (after --): --mode=pitcher|game|compare|skins|signature --speed=1|0.25 --buttons=0 --fx=0
 ## --time=<seconds> (frozen wall clock).
-## The ball: in the glove until the hand break, drawn in the throwing hand (above that hand's layer) until the
-## release, then flown from exactly that point (the driver's release_point(), so the hand-off has no jump).
+## The ball: in the glove until the hand break, in the throwing hand until the release, then flown from exactly that
+## point (the driver's release_point(), so the hand-off has no jump). R1: the grip hand has the ball drawn in, so no
+## ball sprite is drawn while it is held; the driver's release point is that drawn ball's centre and the flight
+## starts at its size; at the release the open hand replaces the grip hand on the same frame.
 
 const MeshRig := preload("res://prototypes/anim_003/mesh_rig.gd")
 const SwingDriver := preload("res://prototypes/anim_003/swing_driver.gd")
@@ -24,6 +27,11 @@ const IMPACT := preload("res://assets/characters/fx/encore/impact_flash.png")
 const DUST := preload("res://assets/characters/fx/encore/dust_cloud.png")
 const RIG := "res://prototypes/anim_004/rig_pitcher.json"
 const MOTION := "res://prototypes/anim_004/pitch.json"
+## The PoC pitcher (temporary parts on the PoC skeleton and motion), kept for the comparison.
+const RIG_POC := "res://prototypes/anim_004/rig_pitcher_poc.json"
+const MOTION_POC := "res://prototypes/anim_004/pitch_poc.json"
+const LOOK := "final_a"
+const LOOK_POC := "pitcher_a"
 const SIGNATURE := "res://prototypes/anim_004/signatures/high_kick.json"
 const SKINS := "res://prototypes/anim_004/skins/"
 const BALL := "res://prototypes/anim_004/skins/ball.png"
@@ -31,7 +39,7 @@ const BATTER_RIG := "res://prototypes/anim_003/rig_back.json"
 const SWING := "res://prototypes/anim_003/swing.json"
 const BATTER_SKIN := "encore_r2"
 const MODES := ["pitcher", "game", "compare", "skins", "signature"]
-const MODE_LABELS := {"pitcher": "신규 투수", "game": "앙코르 타자 + 투수", "compare": "기존 3D · 신규 2.5D",
+const MODE_LABELS := {"pitcher": "최종 투수", "game": "앙코르 타자 + 투수", "compare": "3D · POC · 최종",
 	"skins": "외형 교체", "signature": "시그니처 재사용"}
 ## Live direct batting venue (scripts/ui/batting_screen.gd LIVE_STADIUM / LIVE_ZOOM).
 const LIVE_STADIUM := 2
@@ -76,6 +84,8 @@ var rig_data: Dictionary = {}
 var batter_rig: Dictionary = {}
 var driver: PitchDriver
 var signature_driver: PitchDriver
+var poc_rig: Dictionary = {}
+var poc_driver: PitchDriver
 var batter_driver: SwingDriver
 var _ball_texture: Texture2D
 var _clock := 0.0
@@ -106,6 +116,8 @@ func _ready() -> void:
 	var motion := PitchDriver.load_motion(MOTION)
 	driver = PitchDriver.new(rig_data, motion)
 	signature_driver = PitchDriver.new(rig_data, PitchDriver.load_motion(SIGNATURE))
+	poc_rig = JSON.parse_string(FileAccess.get_file_as_string(RIG_POC))
+	poc_driver = PitchDriver.new(poc_rig, PitchDriver.load_motion(MOTION_POC))
 	_phases = motion.get("phases", [])
 	batter_rig = JSON.parse_string(FileAccess.get_file_as_string(BATTER_RIG))
 	batter_driver = SwingDriver.new(batter_rig, JSON.parse_string(FileAccess.get_file_as_string(SWING)))
@@ -141,16 +153,20 @@ func _open(id: String) -> void:
 		"game":
 			_panels.append(_make_panel(area, "", {"batter": true, "zoom": 1.0}))
 		"compare":
-			var w := area.size.x / 2.0
-			_panels.append(_make_panel(Rect2(area.position, Vector2(w, area.size.y)), "기존 3D 투수 (Build 26)",
+			var w := area.size.x / 3.0
+			_panels.append(_make_panel(Rect2(area.position, Vector2(w, area.size.y)), "Build 26 3D",
 				{"three_d": true, "zoom": 1.5}))
 			_panels.append(_make_panel(Rect2(area.position + Vector2(w, 0), Vector2(w, area.size.y)),
-				"신규 2.5D 공통 투수", {"zoom": 1.5}))
+				"POC 임시 부품", {"zoom": 1.5, "poc": true}))
+			_panels.append(_make_panel(Rect2(area.position + Vector2(w * 2.0, 0), Vector2(w, area.size.y)),
+				"R1 최종 원화", {"zoom": 1.5}))
 		"skins":
-			var w3 := area.size.x / 3.0
-			var looks := [["pitcher_a", -1, "로드아웃 A"], ["pitcher_a", 1, "A · 다른 구단 색"], ["pitcher_b", 2, "로드아웃 B (얼굴·글러브)"]]
+			var half := area.size / 2.0
+			var looks := [["final_a", -1, "A (얼굴 A · 글러브 A)"], ["final_b", -1, "B (얼굴 B · 글러브 B)"],
+				["final_a", 1, "A · 다른 구단 색"], ["final_b", 2, "B · 다른 구단 색"]]
 			for i in looks.size():
-				_panels.append(_make_panel(Rect2(area.position + Vector2(w3 * i, 0), Vector2(w3, area.size.y)), looks[i][2],
+				var cell := Vector2(half.x * (i % 2), half.y * (i / 2))
+				_panels.append(_make_panel(Rect2(area.position + cell, half), looks[i][2],
 					{"skin": looks[i][0], "team": looks[i][1], "zoom": 2.4}))
 		"signature":
 			var w2 := area.size.x / 2.0
@@ -186,7 +202,7 @@ func _make_panel(rect: Rect2, label: String, options: Dictionary) -> Dictionary:
 		backdrop.draw_texture_rect(Stadium.TEXTURES[LIVE_STADIUM], art, false))
 	var panel := {"rect": rect, "clip": clip, "camera": camera, "field": field, "mound": mound, "crossing": crossing,
 		"label": label, "zoom": float(options.get("zoom", 1.0)), "three_d": options.get("three_d", false),
-		"driver": signature_driver if options.get("signature", false) else driver}
+		"driver": poc_driver if options.get("poc", false) else (signature_driver if options.get("signature", false) else driver)}
 	var unit := field.y * PITCHER_HEIGHT / PITCHER_UNITS
 	panel["unit"] = unit
 	if panel["three_d"]:
@@ -217,13 +233,24 @@ func _make_panel(rect: Rect2, label: String, options: Dictionary) -> Dictionary:
 		var rig := MeshRig.new()
 		rig.skins_dir = SKINS
 		holder.add_child(rig)
-		rig.setup(rig_data, str(options.get("skin", "pitcher_a")))
+		var poc: bool = options.get("poc", false)
+		rig.setup(poc_rig if poc else rig_data, str(options.get("skin", LOOK_POC if poc else LOOK)))
 		var team := int(options.get("team", -1))
 		if team >= 0:
 			rig.set_team(TEAMS[team][0], TEAMS[team][1])
+		# The drawn ball (R1 grip hand): the release point is its centre and the flight starts at its size.
+		var d0: PitchDriver = panel["driver"]
+		panel["drawn_ball"] = rig.ball_offset() != Vector2.INF
+		if panel["drawn_ball"]:
+			d0.ball_offset = rig.ball_offset()
+		panel["ball_units"] = rig.ball_radius() if rig.ball_radius() > 0.0 else BALL_UNITS
+		panel["ball_tex"] = _ball_texture
+		if rig.skin.has("ball"):
+			panel["ball_tex"] = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(
+				SKINS + str(rig.skin["ball"]["texture"]))))
 		var ball := Sprite2D.new()
-		ball.texture = _ball_texture
-		ball.scale = Vector2.ONE * BALL_UNITS * 2.0 / _ball_texture.get_width()
+		ball.texture = panel["ball_tex"]
+		ball.scale = Vector2.ONE * float(panel["ball_units"]) * 2.0 / (panel["ball_tex"] as Texture2D).get_width()
 		holder.add_child(ball)
 		var smear := Node2D.new()
 		holder.add_child(smear)
@@ -296,10 +323,11 @@ func _update_panel(panel: Dictionary) -> void:
 		panel["rig"].apply(pose)
 		var ball: Sprite2D = panel["ball"]
 		var held: Dictionary = pose["ball"]
-		ball.visible = held["state"] == "hand"
+		ball.visible = held["state"] == "hand" and not panel["drawn_ball"]
 		if ball.visible:
 			ball.position = held["at"]
-			ball.scale = Vector2.ONE * BALL_UNITS * 2.0 / _ball_texture.get_width() * float(pose.get("scale", 1.0))
+			ball.scale = Vector2.ONE * float(panel["ball_units"]) * 2.0 / (panel["ball_tex"] as Texture2D).get_width() \
+				* float(pose.get("scale", 1.0))
 			ball.z_index = int(pose["layers"].get("arm_r", 6)) + 3
 		panel["smear"].z_index = int(pose["layers"].get("arm_r", 6)) - 1
 		panel["smear"].queue_redraw()
@@ -328,7 +356,7 @@ func ball_at(panel: Dictionary, t: float) -> Dictionary:
 	var g := _depth_share(u)
 	var start: Vector2 = panel["release_px"]
 	var end: Vector2 = panel["crossing"]
-	var r0 := BALL_UNITS * float(panel["unit"]) * float(panel.get("release_scale", 1.0))
+	var r0 := float(panel.get("ball_units", BALL_UNITS)) * float(panel["unit"]) * float(panel.get("release_scale", 1.0))
 	var r1 := BALL_END * float(panel["field"].y)
 	# A slight rise and fall over the flight (screen pixels shrink with distance, so it is scaled by the radius).
 	var arc := -4.0 * g * (1.0 - g) * 26.0 * float(panel["unit"]) * 4.0
@@ -414,8 +442,9 @@ func _draw_fx(panel: Dictionary) -> void:
 			_depth_share(float(now["u"])))
 		node.draw_set_transform(Vector2(now["at"].x, ground.y), 0.0, Vector2(1.0, 0.27))
 		node.draw_circle(Vector2.ZERO, r * 1.3, Color(0, 0, 0, 0.25))
-		node.draw_set_transform(now["at"], since * 40.0, Vector2.ONE * r * 2.0 / _ball_texture.get_width())
-		node.draw_texture(_ball_texture, -_ball_texture.get_size() * 0.5)
+		var tex: Texture2D = panel.get("ball_tex", _ball_texture)
+		node.draw_set_transform(now["at"], since * 40.0, Vector2.ONE * r * 2.0 / tex.get_width())
+		node.draw_texture(tex, -tex.get_size() * 0.5)
 		node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif hit and fx:
 		var after := (float(now["u"]) - 1.0) * FLIGHT

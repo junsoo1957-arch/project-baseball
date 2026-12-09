@@ -108,5 +108,5 @@
    ]
   }
  },
- "_about": "Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher.json). mask: R main colour, G accent, B white cloth."
+ "_about": "Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher_poc.json). mask: R main colour, G accent, B white cloth."
 }

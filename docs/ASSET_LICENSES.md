@@ -85,3 +85,12 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 - `docs/pb-anim-004-poc/`의 시트 가이드·레이아웃·팔레트·참조 보드·비교 시트는 위 임시 부품, 프로젝트 화면 캡처, 앙코르 B01 R5(`art_source/encore/`, 기존 승인 자료)로 만든 파생물이다. 글자는 프로젝트 글꼴 `assets/fonts/diamond_sans_korean.otf`.
 - 비교 화면의 3D 투수와 경기장 배경은 기존 프로젝트 자산(`scenes/batting/diamond_actors.tscn`, `scripts/ui/stadium_art.gd`)이다. 새 외부 자료를 추가하지 않았다.
 - 투구 동작은 일반적인 오버핸드 투구 단계를 바탕으로 이번 작업에서 키를 직접 만들었다. 특정 게임의 동작 데이터나 외형을 복제하지 않았다.
+
+## PB-ANIM-004-R1
+
+- `art_source/pitcher/anim004_r1/`의 8장은 사용자가 GPT로 제작해 제공하고 PB-ANIM-004 검수에서 승인한 공통 투수 원화다. 시트 01 R1, 02 R1·R2, 03 R1·R2, 얼굴 B, 글러브 B, 디자인 참조 Step00 R1이다. PB-ANIM-004-POC 시트 가이드를 참조해 그렸다. 실제 선수·구단과 무관하다.
+- `prototypes/anim_004/skins/final_*`의 부품 PNG, `atlas.png`, `atlas_mask.png`, `ball.png`, `skin.json`, `process_report.json`은 `tools/build_anim004_final_parts.py`가 위 원화에서 만든 파생물이다.
+  - 알파 정리, 색 보정(재질별 목표색), 자르기·회전·크기 정렬, 레이어 분리, 마스크 계산만 했다.
+  - 새로 그려 넣은 그림은 없다. 단, 칠하기는 세 가지가 있다. 아래팔 피부와 양말은 같은 그림의 남색으로 칠했다. 소매 구멍 채움은 저지 흰색을 쓴다(이번 원본에서는 0px).
+- `docs/pb-anim-004-r1/`의 비교·부품·얼굴 회전·자세 띠 시트는 위 파생물과 프로젝트 화면 캡처(기존 3D 투수, PoC 임시 외형, 앙코르 R2)로 만들었다. 글자는 프로젝트 글꼴 `assets/fonts/diamond_sans_korean.otf`다.
+- 투구 동작 키는 이번 작업에서 직접 조정했다. 특정 게임의 동작 데이터나 외형을 복제하지 않았다.

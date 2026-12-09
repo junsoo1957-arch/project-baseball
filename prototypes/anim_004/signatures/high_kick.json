@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "_about": "PB-ANIM-004 signature motion example (prototype): a variant of the common pitch (base) with a higher leg kick held at the top, hands raised over the head and a longer, lower drive and finish. Only the differences are listed (pitch_driver.gd load_motion). A named signature pitcher (Lucky and others) gets its own file of this shape once its motion is designed; the rig, skins, release sync and ball flight stay common.",
+  "_about": "PB-ANIM-004 signature motion example (prototype): a variant of the common pitch (base) with a higher leg kick held at the top, hands raised over the head and a longer, lower drive and finish. Only the differences are listed (pitch_driver.gd load_motion). A named signature pitcher (Lucky and others) gets its own file of this shape once its motion is designed; the rig, skins, release sync and ball flight stay common. R1: positions moved onto the final rig (rig_pitcher.json: ankles 16 units higher, arms 0.68 as long about the shoulder centre); the kick foot stays out to the side of the hip so the leg never folds flat.",
   "base": "res://prototypes/anim_004/pitch.json",
   "name": "시그니처 예시 · 하이킥",
   "shift": [[0.7, 0.16]],
   "keys": {
-    "rocker": {"hand_r": [-20, -300], "hand_l": [-24, -300], "spine": -8},
-    "leg lift": {"pelvis": [12, -140], "tilt": -6, "spine": -14, "turn": -116, "hips": -122, "foot_l": [-66, -196],
-      "foot_l_angle": 50, "hand_r": [-16, -316], "hand_l": [-20, -316], "head": -10},
-    "drift": {"pelvis": [10, -126], "hand_r": [-124, -176]},
-    "plant": {"pelvis": [20, -102], "foot_l": [36, 18], "near": 0.07},
-    "release": {"pelvis": [24, -92], "near": 0.16, "spine": 14},
-    "follow-through": {"pelvis": [30, -86], "near": 0.15, "spine": 18, "foot_r": [10, -70], "foot_r_angle": -70,
-      "hand_r": [70, -80]}
+    "rocker": {"hand_r": [-13.6, -264.5], "hand_l": [-16.3, -264.5], "spine": -8},
+    "leg lift": {"pelvis": [12, -140], "tilt": -6, "spine": -14, "turn": -116, "hips": -122, "foot_l": [-76, -170],
+      "foot_l_angle": 50, "hand_r": [-10.9, -275.4], "hand_l": [-13.6, -275.4], "head": -10},
+    "drift": {"pelvis": [14, -124], "hand_r": [-84.3, -180.2]},
+    "plant": {"pelvis": [24, -102], "foot_l": [42, 2], "near": 0.07},
+    "release": {"pelvis": [30, -92], "near": 0.17, "spine": 14},
+    "follow-through": {"pelvis": [38, -88], "near": 0.16, "spine": 18, "foot_r": [12, -76], "foot_r_angle": -70,
+      "hand_r": [52.2, -112.5]}
   },
   "insert": [
-    {"t": 0.78, "pose": "balance", "ease": "linear", "pelvis": [12, -139], "foot_l": [-62, -190], "hand_r": [-18, -310],
-      "hand_l": [-22, -310]}
+    {"t": 0.78, "pose": "balance", "ease": "linear", "pelvis": [12, -139], "foot_l": [-72, -166], "hand_r": [-12.2, -271.4],
+      "hand_l": [-15.0, -271.4]}
   ],
   "phases": [[0.0, "세트"], [0.36, "와인드업"], [0.62, "하이킥"], [0.88, "체중 이동"], [1.1, "착지"], [1.18, "릴리스"],
     [1.24, "팔로스루"], [1.76, "복귀"]]

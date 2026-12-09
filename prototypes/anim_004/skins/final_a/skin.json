@@ -1,0 +1,73 @@
+{
+ "id": "final_a",
+ "name": "R1 공통 투수 A (얼굴 A · 글러브 A)",
+ "_about": "Loadout of the R1 part sets (later sets replace parts of the same name); all share the one atlas, so a face, glove or team colour swap keeps a single texture and material.",
+ "include": [
+  "final_body",
+  "final_face_a",
+  "final_cap_a",
+  "final_glove_a"
+ ],
+ "atlas_dir": "final_atlas",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "slot_sets": {
+  "torso": {
+   "source": "turn",
+   "slots": {
+    "side": [
+     -140.0,
+     -62.0
+    ],
+    "front34": [
+     -62.0,
+     -22.0
+    ],
+    "front": [
+     -22.0,
+     140.0
+    ]
+   },
+   "base": {
+    "side": -90.0,
+    "front34": -45.0,
+    "front": 0.0
+   },
+   "blend": 8.0,
+   "swap": true
+  },
+  "head": {
+   "source": "head_turn",
+   "slots": {
+    "side": [
+     -180.0,
+     -67.5
+    ],
+    "front34": [
+     -67.5,
+     -22.5
+    ],
+    "front": [
+     -22.5,
+     180.0
+    ]
+   },
+   "base": {
+    "side": -90.0,
+    "front34": -45.0,
+    "front": 0.0
+   },
+   "blend": 6.0,
+   "swap": true
+  }
+ },
+ "arm_near": {
+  "from": 0.86,
+  "to": 0.7
+ },
+ "ball": {
+  "texture": "final_atlas/ball.png",
+  "radius_px": 62.0,
+  "radius_units": 9.5
+ }
+}

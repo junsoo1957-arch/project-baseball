@@ -1,0 +1,448 @@
+{
+ "id": "final_body",
+ "name": "R1 투수 몸통 (공통 부품: 상의 3방향, 엉덩이, 다리, 2분할 팔, 원근 팔, 공 쥔 손, 편 손)",
+ "_about": "Built by tools/build_anim004_final_parts.py from the approved PB-ANIM-004 common pitcher art. Parts live in the shared atlas (atlas_dir/atlas, mask R main / G accent / B white); region [x, y, w, h]; anchor_px (texture px) sits at anchor_unit (rig units, bind pose of rig_pitcher.json).",
+ "atlas_dir": "final_atlas",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "parts": {
+  "torso_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -50.0,
+    -279.5
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "kind": "twist",
+   "cell": 12.0,
+   "layer": 0,
+   "slot_set": "torso",
+   "slots": [
+    "front"
+   ],
+   "fill": true,
+   "size": [
+    199,
+    236
+   ],
+   "region": [
+    469,
+    0,
+    199,
+    236
+   ],
+   "texture": "atlas.png"
+  },
+  "torso_front34": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -47.5,
+    -278.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "kind": "twist",
+   "cell": 12.0,
+   "layer": 0,
+   "slot_set": "torso",
+   "slots": [
+    "front34"
+   ],
+   "fill": true,
+   "size": [
+    202,
+    233
+   ],
+   "region": [
+    672,
+    0,
+    202,
+    233
+   ],
+   "texture": "atlas.png"
+  },
+  "torso_side": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -42.0,
+    -276.5
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "kind": "twist",
+   "cell": 12.0,
+   "layer": 0,
+   "slot_set": "torso",
+   "slots": [
+    "side"
+   ],
+   "fill": true,
+   "size": [
+    181,
+    230
+   ],
+   "region": [
+    878,
+    0,
+    181,
+    230
+   ],
+   "texture": "atlas.png"
+  },
+  "seat": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -32.0,
+    -165.5
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "pelvis",
+    "leg_upper_r",
+    "leg_upper_l"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "layer": -3,
+   "size": [
+    130,
+    108
+   ],
+   "region": [
+    335,
+    571,
+    130,
+    108
+   ],
+   "texture": "atlas.png"
+  },
+  "leg_r": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -49.0,
+    -181.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "leg_upper_r",
+    "leg_lower_r",
+    "foot_r"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "layer": -2,
+   "size": [
+    111,
+    381
+   ],
+   "region": [
+    0,
+    0,
+    111,
+    381
+   ],
+   "texture": "atlas.png"
+  },
+  "leg_l": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -6.0,
+    -180.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "leg_upper_l",
+    "leg_lower_l",
+    "foot_l"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "layer": -2,
+   "size": [
+    114,
+    377
+   ],
+   "region": [
+    115,
+    0,
+    114,
+    377
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_r_lower": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -58.5,
+    -209.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "layer": 2,
+   "size": [
+    53,
+    104
+   ],
+   "region": [
+    469,
+    571,
+    53,
+    104
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_r_upper": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -71.0,
+    -250.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_upper_r"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "layer": 2,
+   "size": [
+    103,
+    135
+   ],
+   "region": [
+    1816,
+    385,
+    103,
+    135
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_r_near": {
+   "anchor_px": [
+    34.0,
+    36.0
+   ],
+   "anchor_unit": [
+    -43.0,
+    -240.0
+   ],
+   "px_per_unit": [
+    2.0,
+    1.1
+   ],
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "layer": 2,
+   "near": 0.55,
+   "size": [
+    74,
+    136
+   ],
+   "region": [
+    1738,
+    385,
+    74,
+    136
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_l_lower": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    32.0,
+    -214.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_lower_l"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "layer": 2,
+   "size": [
+    53,
+    114
+   ],
+   "region": [
+    278,
+    571,
+    53,
+    114
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_l_upper": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    19.5,
+    -249.5
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_upper_l"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "layer": 2,
+   "size": [
+    106,
+    139
+   ],
+   "region": [
+    1549,
+    385,
+    106,
+    139
+   ],
+   "texture": "atlas.png"
+  },
+  "arm_l_near": {
+   "anchor_px": [
+    43.0,
+    35.0
+   ],
+   "anchor_unit": [
+    43.0,
+    -240.0
+   ],
+   "px_per_unit": [
+    2.0,
+    1.1
+   ],
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "layer": 2,
+   "near": 0.55,
+   "size": [
+    75,
+    136
+   ],
+   "region": [
+    1659,
+    385,
+    75,
+    136
+   ],
+   "texture": "atlas.png"
+  },
+  "hand_r": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -65.0,
+    -163.5
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "kind": "hand",
+   "cell": 10.0,
+   "layer": 7,
+   "ball_states": [
+    "glove",
+    "hand"
+   ],
+   "size": [
+    60,
+    81
+   ],
+   "ball_px": [
+    24.38,
+    48.26
+   ],
+   "ball_radius_px": 19.0,
+   "region": [
+    764,
+    571,
+    60,
+    81
+   ],
+   "texture": "atlas.png"
+  },
+  "hand_r_open": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -66.0,
+    -164.0
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "kind": "hand",
+   "cell": 10.0,
+   "layer": 7,
+   "ball_states": [
+    "free"
+   ],
+   "size": [
+    70,
+    85
+   ],
+   "region": [
+    690,
+    571,
+    70,
+    85
+   ],
+   "texture": "atlas.png"
+  }
+ }
+}

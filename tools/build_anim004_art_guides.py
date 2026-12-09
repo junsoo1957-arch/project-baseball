@@ -2,8 +2,8 @@
 
 Three 1536x1024 sheets (head and cap, torso and legs, arms and hands). Every cell holds one part of the temporary
 pitcher (prototypes/anim_004/skins) at its exact size in the rig's own scale (2.256 px per rig unit, the Encore
-scale), so a drawn sheet can be cut and bound to rig_pitcher.json without resizing: the ghost silhouette is the
-temporary part, the blue lines are the bones that bend it and the red dots their pivots.
+scale), so a drawn sheet can be cut and bound to rig_pitcher_poc.json (the PoC skeleton, renamed in R1) without
+resizing: the ghost silhouette is the temporary part, the blue lines are the bones that bend it and the red dots their pivots.
 
 Outputs in docs/pb-anim-004-poc/:
   sheetN_guide.png   clean guide to attach to the image prompt (cell boxes, ghosts, bones; no text)
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_anim004_pitcher_parts as parts_tool  # noqa: E402  (palette and team mask roles)
 
-RIG = json.loads((ROOT / "prototypes/anim_004/rig_pitcher.json").read_text())
+RIG = json.loads((ROOT / "prototypes/anim_004/rig_pitcher_poc.json").read_text())
 SKINS = ROOT / "prototypes/anim_004/skins"
 OUT = ROOT / "docs/pb-anim-004-poc"
 FONT = str(ROOT / "assets/fonts/diamond_sans_korean.otf")
@@ -205,7 +205,7 @@ def palette():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     spec = {"schema_version": 1, "task": "PB-ANIM-004-POC", "sheet_size": list(SIZE), "px_per_unit": 2.256,
-            "rig": "prototypes/anim_004/rig_pitcher.json", "temp_parts": "prototypes/anim_004/skins",
+            "rig": "prototypes/anim_004/rig_pitcher_poc.json", "temp_parts": "prototypes/anim_004/skins",
             "background": "투명 (RGBA, 부품 밖 alpha 0)",
             "mask_roles": {"R": "팀 주색 (임시 네이비 #222e4a)", "G": "팀 보조색 (임시 골드 #fac642)", "B": "흰 천"},
             "sheets": []}

@@ -1,6 +1,7 @@
 extends "res://prototypes/anim_003/swing_driver.gd"
-## PB-ANIM-004 PoC pitcher driver (prototype only; matches never load it). Turns the key poses of pitch.json into
-## bone poses for the front-view pitcher skeleton (rig_pitcher.json) and the shared mesh rig (anim_003 mesh_rig.gd).
+## PB-ANIM-004 pitcher driver (prototype only; matches never load it). Turns the key poses of pitch.json into
+## bone poses for the front-view pitcher skeleton (rig_pitcher.json; the PoC's pitch_poc.json / rig_pitcher_poc.json
+## run on it unchanged) and the shared mesh rig (anim_003 mesh_rig.gd).
 ## Reused from the batter driver: key interpolation with per-key easing and per-field lag (the kinetic chain:
 ## hips, shoulders, then the throwing hand), two-bone IK with cartoon stretch, the head twist and the fixed-step
 ## spring chains (pose_at(t) is the same whatever order times are asked in).
@@ -11,6 +12,7 @@ extends "res://prototypes/anim_003/swing_driver.gd"
 ##   hand_r (throwing hand), hand_l (glove), elbow_r / elbow_l (+-1), wrist_r / wrist_l (hand turn on the forearm)
 ##   reach_r / reach_l (0..1, how far the arm points at the camera: shorter on screen, near arm drawing)
 ##   near (0..0.15): the upper body is drawn that much larger as it lunges toward the camera (pelvis up stays)
+##   fore_r / fore_l (0..1, R1): leg foreshortening, the leg drawn shorter instead of folding (leg_share)
 ##   layers: draw order of the arms, legs and hands per pose
 ## The ball: in the glove until the hand break, in the throwing hand until the release, then free (pose.ball).
 ## The release point is the ball in the hand at events.release exactly, so the flight starts where the hand is.
@@ -18,6 +20,11 @@ extends "res://prototypes/anim_003/swing_driver.gd"
 const PITCH_PLANTED := ["foot_r", "foot_l", "foot_r_angle", "foot_l_angle"]
 const PITCH_PICKED := ["layers", "elbow_r", "elbow_l", "bend_r", "bend_l", "pose"]
 const PITCH_ARM_STRETCH := 1.25
+const LEG_SHARE_MIN := 0.5
+
+## The held ball's centre from the wrist in the forearm's frame (rig units at hand scale 1): from the skin's grip
+## hand with the ball drawn in (mesh_rig.gd ball_offset()); unset, rig.ball_offset along the forearm.
+var ball_offset := Vector2.INF
 
 
 func _init(rig_data: Dictionary, motion: Dictionary) -> void:
@@ -101,20 +108,35 @@ func solve(s: Dictionary) -> Dictionary:
 		var depth := -sign * hip_half * sin(hips)
 		var hip: Vector2 = pelvis + Vector2(sign * hip_half * cos(hips), depth * drop).rotated(tilt)
 		var ankle: Vector2 = s["foot_" + side]
-		var leg := ik(hip, ankle, _len["leg_upper_" + side], _len["leg_lower_" + side], float(s["bend_" + side]), 1.03)
-		bones["leg_upper_" + side] = Transform2D(leg[0], Vector2(leg[2], 1.0), 0.0, hip)
-		bones["leg_lower_" + side] = Transform2D(leg[1], Vector2(leg[2], 1.0), 0.0, leg[3])
+		var short := leg_share(hip, ankle, side, float(s.get("fore_" + side, 0.0)))
+		var l1 := float(_len["leg_upper_" + side]) * short
+		var l2 := float(_len["leg_lower_" + side]) * short
+		var leg := ik(hip, ankle, l1, l2, float(s["bend_" + side]), 1.03)
+		bones["leg_upper_" + side] = Transform2D(leg[0], Vector2(leg[2] * short, 1.0), 0.0, hip)
+		bones["leg_lower_" + side] = Transform2D(leg[1], Vector2(leg[2] * short, 1.0), 0.0, leg[3])
 		bones["foot_" + side] = Transform2D(_rest["foot_" + side].get_rotation() + deg_to_rad(float(s["foot_%s_angle" % side])),
-			leg[3] + Vector2.from_angle(leg[1]) * _len["leg_lower_" + side] * leg[2])
+			leg[3] + Vector2.from_angle(leg[1]) * l2 * leg[2])
 	return {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
 		"shoulders": shoulders, "stretch": stretch, "hands": hands, "arm_share": arm_share, "head_turn": s["head_turn"],
 		"head_twist": head_twist, "scale": big}
 
 
-## The ball centre held in a solved pose: ahead of the wrist along the throwing hand.
+## On-screen share of a leg's length (R1 leg foreshortening): fore 0 keeps the full leg (the knee folds to reach
+## the ankle); fore 1 shortens the leg to the hip-to-ankle distance (a leg swinging away from or toward the camera
+## reads shorter instead of folding into a sliver). Never below LEG_SHARE_MIN.
+func leg_share(hip: Vector2, ankle: Vector2, side: String, fore: float) -> float:
+	if fore <= 0.0:
+		return 1.0
+	var full := float(_len["leg_upper_" + side]) + float(_len["leg_lower_" + side])
+	var fit := clampf(hip.distance_to(ankle) / (full * 0.97), LEG_SHARE_MIN, 1.0)
+	return lerpf(1.0, fit, clampf(fore, 0.0, 1.0))
+
+
+## The ball centre held in a solved pose: where the grip hand draws it (or ahead of the wrist along the hand).
 func ball_in_hand(solved: Dictionary) -> Vector2:
 	var hand: Dictionary = solved["hands"]["r"]
-	return hand["at"] + Vector2.from_angle(float(hand["angle"])) * float(rig.get("ball_offset", 12.0)) * float(hand["scale"])
+	var offset := ball_offset if ball_offset != Vector2.INF else Vector2(float(rig.get("ball_offset", 12.0)), 0.0)
+	return hand["at"] + offset.rotated(float(hand["angle"])) * float(hand["scale"])
 
 
 ## Where the ball leaves the hand (the ball in the hand at events.release).

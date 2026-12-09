@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "_about": "PB-ANIM-004 PoC front-view SD pitcher skeleton (rig units, y down, ground y = 0, the rubber at x = 0). Bind pose: facing the camera (turn 0), arms down, feet apart. Same unit and head-to-body ratio as the Encore batter (rig_back.json, 2.256 px per unit in the art). The pitcher's right side is on screen left. Angles about the vertical axis: 0 = chest to the camera, -90 = facing screen left (a right-hander's set, glove side to the plate), + = toward screen right (follow-through).",
+  "art": {"px_per_unit": 2.256},
+  "bones": [
+    ["pelvis", "", [0.0, -150.0], [0.0, -200.0]],
+    ["chest", "pelvis", [0.0, -200.0], [0.0, -282.0]],
+    ["head", "chest", [0.0, -282.0], [0.0, -452.0]],
+    ["hair_1", "head", [0.0, -318.0], [0.0, -290.0]],
+    ["hair_2", "hair_1", [0.0, -290.0], [0.0, -266.0]],
+    ["arm_upper_r", "chest", [-46.0, -264.0], [-50.0, -200.0]],
+    ["arm_lower_r", "arm_upper_r", [-50.0, -200.0], [-52.0, -140.0]],
+    ["arm_upper_l", "chest", [46.0, -264.0], [50.0, -200.0]],
+    ["arm_lower_l", "arm_upper_l", [50.0, -200.0], [52.0, -140.0]],
+    ["leg_upper_r", "pelvis", [-24.0, -150.0], [-27.0, -86.0]],
+    ["leg_lower_r", "leg_upper_r", [-27.0, -86.0], [-29.0, -22.0]],
+    ["foot_r", "leg_lower_r", [-29.0, -22.0], [-31.0, -2.0]],
+    ["leg_upper_l", "pelvis", [24.0, -150.0], [27.0, -86.0]],
+    ["leg_lower_l", "leg_upper_l", [27.0, -86.0], [29.0, -22.0]],
+    ["foot_l", "leg_lower_l", [29.0, -22.0], [31.0, -2.0]]
+  ],
+  "springs": {
+    "hair": {"bones": ["hair_1", "hair_2"], "stiffness": [0.14, 0.07], "damping": 0.98, "gravity": 800.0,
+      "swing": [10.0, 20.0], "swing_source": "turn", "lift": 0.3}
+  },
+  "_shape": "shoulder_half_width / hip_half_width: joint circles about the spine (as rig_back.json). torso_radius: the cylinder the torso drawings wrap on. slot_base: the angle each torso drawing is drawn at (mesh_rig _deform). arm_near_share: on-screen length of an arm pointing at the camera (the release); the near arm drawings are drawn at that length. ball_offset: from the wrist along the hand to the ball centre. depth_drop: how much lower on screen a point 1 unit nearer the camera sits (the camera at the plate looks slightly up at the mound).",
+  "shoulder_half_width": 44.0,
+  "hip_half_width": 24.0,
+  "torso_radius": 56.0,
+  "head_radius": 56.0,
+  "slots": {"side": [-140.0, -62.0], "front34": [-62.0, -22.0], "front": [-22.0, 140.0]},
+  "slot_base": {"side": -90.0, "front34": -45.0, "front": 0.0},
+  "slot_blend": 8.0,
+  "arm_near_share": 0.55,
+  "ball_offset": 15.0,
+  "depth_drop": 0.14
+}

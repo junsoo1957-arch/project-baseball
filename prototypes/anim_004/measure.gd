@@ -1,7 +1,7 @@
 extends SceneTree
-## PB-ANIM-004 measurement (prototype only): the pitcher alone, per loadout. Driver cost per 60 Hz frame (springs
-## included), mesh apply, set_skin, parts and vertices; then each loadout on screen alone for draw calls and video
-## memory, and the pitcher together with the Encore batter (both rigs, no stage).
+## PB-ANIM-004 measurement (prototype only): the pitcher alone, per loadout (R1: the final art, final_a / final_b).
+## Driver cost per 60 Hz frame (springs included), mesh apply, set_skin, parts and vertices; then each loadout on
+## screen alone for draw calls and video memory, and the pitcher together with the Encore batter (both rigs, no stage).
 ##   xvfb-run -a godot --path . --rendering-driver <opengl3|opengl3_es> --resolution 720x1280 \
 ##     --script res://prototypes/anim_004/measure.gd
 
@@ -9,7 +9,7 @@ const MeshRig := preload("res://prototypes/anim_003/mesh_rig.gd")
 const Driver := preload("res://prototypes/anim_004/pitch_driver.gd")
 const SwingDriver := preload("res://prototypes/anim_003/swing_driver.gd")
 const SKINS := "res://prototypes/anim_004/skins/"
-const LOADOUTS := ["pitcher_a", "pitcher_b"]
+const LOADOUTS := ["final_a", "final_b"]
 const FRAMES := 300
 
 var _rig: Dictionary
@@ -56,7 +56,7 @@ func _initialize() -> void:
 			rig.vertex_count, rig.part_names().size()])
 		rig.queue_free()
 	_labels = LOADOUTS.duplicate()
-	_labels.append("pitcher_a+encore_r2")
+	_labels.append("final_a+encore_r2")
 
 
 func _make(label: String) -> void:

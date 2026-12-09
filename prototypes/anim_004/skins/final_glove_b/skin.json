@@ -1,0 +1,38 @@
+{
+ "id": "final_glove_b",
+ "name": "R1 글러브 B (검정, 금색 끈)",
+ "_about": "Built by tools/build_anim004_final_parts.py from the approved PB-ANIM-004 common pitcher art. Parts live in the shared atlas (atlas_dir/atlas, mask R main / G accent / B white); region [x, y, w, h]; anchor_px (texture px) sits at anchor_unit (rig units, bind pose of rig_pitcher.json).",
+ "atlas_dir": "final_atlas",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "parts": {
+  "hand_l": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    13.5,
+    -166.5
+   ],
+   "px_per_unit": 2.0,
+   "bones": [
+    "arm_lower_l"
+   ],
+   "kind": "hand",
+   "cell": 10.0,
+   "layer": 7,
+   "size": [
+    134,
+    124
+   ],
+   "region": [
+    140,
+    571,
+    134,
+    124
+   ],
+   "texture": "atlas.png"
+  }
+ }
+}

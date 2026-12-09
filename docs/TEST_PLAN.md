@@ -1013,3 +1013,29 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 최종 투수 GPT 원화 제작·리그 연결 | NOT RUN · 사용자 작업. 원화 승인 뒤 별도 작업 |
 | 경기·연습 통합, APK 서명 빌드 | NOT RUN · 이번 범위에서 금지 |
 | 사용자 시각 품질 승인 | 대기 · 승인 전 경기 통합 금지 |
+
+## PB-ANIM-004-R1 공통 투수 최종 원화 가공·리그 적용
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tools/build_anim004_final_parts.py` 2회, 출력 해시 비교 | PASS · 아틀라스 2048×768(부품 36개), 두 번 실행 결과 바이트 동일 |
+| `python3 tools/check_anim004_final_parts.py --json <check.json>` | PASS · `failures: []`. 안쪽 잔광·반투명 0px, 남색·금색 중앙값 차이 색상 ≤0.6°·명도 ≤0.008, 알파 밖 마스크 0px, 근접 팔 폭 1.108·1.171배(색 차이 1) |
+| ↳ 개발 중 실패 | 가장자리 안티에일리어싱을 잔광으로 셈 → 가장자리에서 떨어진 픽셀만 검사하고 도구가 옅은 점도 지우도록 수정 · 머리카락 아래 피부 외곽선 → 머리카락과 함께 판정 · 측면 몸통 어깨 남색 차이 → 남색 통일 · 축구화에 얼룩진 팀 마스크 → 신발 아래 마스크 제거, 양말만 남색 · 골반의 남색 얼룩 → 골반 재질에서 남색 제외 · 글러브 그물 반투명 틈 → 안쪽 채움 · 근접 팔 폭 2.19·1.48배(C2 아래팔 폭을 굽은 팔꿈치에서 측정) → C1 폭 재사용 |
+| `python3 tools/build_anim004_pitcher_parts.py`, `python3 tools/build_anim004_art_guides.py` (PoC 리그 경로 변경 후) | PASS · PoC 부품 PNG 동일, `skin.json` 설명·`part_sheets.json` 리그 경로만 바뀜 |
+| `godot --headless --path . --script res://tests/anim004_pitch_test.gd` | PASS · `ANIM-004 failures: 0`. 공통: 고정 발·관절 0.000, 1/120초 최대 회전 팔 25.0°·근접 팔 43.0°·다리 26.5°. 사슬 골반 0.986 → 어깨 0.998 → 손 1.048초. PoC 27.6°·27.8°·24.9°, 시그니처 29.0°·50.6°·26.9°. final_a·final_b: 쥔 손/편 손 전환 오류 0, 팔 이음새 간격 0, 손 공 0.0000, 릴리스 0.0132, 반지름 9.50/9.50. 무대 전환 0.0081px, 첫 비행 프레임 0.8px |
+| ↳ 개발 중 실패 | 팔로스루 축발이 가는 선(2D 접힘) → 다리 원근 `fore_r` 추가 · 다리 들기에서 무릎이 32~60°/단계로 뒤집힘(발목이 엉덩이 근처 통과) → 들기 발 바깥으로 · 릴리스 뒤 팔이 어깨를 통과 → 감속 경로 수정 · 감속 ease-out에서 손 속도 정체·릴리스 순간 속도 오목 → 선형, 뻗음 앞섬, 감속 키 1.05 · 양수 지연으로 릴리스 키 값에 늦게 도달 → 골반·어깨 앞섬 · 손 공 오프셋 9.9단위(드라이버가 그림 속 공을 모름) → `ball_offset` 설정 · 무대 검사가 숨긴 공 스프라이트 사용 → `drawn_ball_point()` · 시그니처 디딤발 이동 7.24 → 최종 좌표로 옮김 |
+| `godot --headless --path . --script res://tests/anim003_poc_test.gd`, `anim003_haptics_test.gd` (최종 수정 뒤 따로 실행) | PASS · `ANIM-003 PoC failures: 0`, `ANIM-003 haptics failures: 0`(앙코르 리그·햅틱 불변) |
+| `release_sync.gd --mode=pitcher`·`--mode=game` | PASS · 전환 간격 0.0173px(반지름 14.097/14.098)·0.0086px(6.650/6.650), `docs/pb-anim-004-r1/release-sync.jpg` |
+| 얼굴 A/B 머리 회전 0·−15·−30·−45·−60° 시트(작업용 스크립트) | 육안 판정 PASS · −30°에서 얼굴 B 허용. −45°부터 좁아지지만 동작 범위(−34~+10°) 밖. `face-turns-a-b.jpg` |
+| ↳ 개발 중 | 머리카락 뼈를 계산하지 않아 머리카락 누락 → 바인드 자세에서 계산 · −90°에서 머리가 사라짐(비틀기 cos) → 시트를 0~−60°로 한정 |
+| `measure_stage.gd --mode=game` × `opengl3` 3회, `opengl3_es` 1회 | PASS · 무대 CPU 중앙값 2,178 / 2,073 / 2,121 / 2,314µs, p95 3,657 / 3,202 / 3,275 / 3,705µs, 렌더 CPU 1.36~1.51ms, GPU 7.42~7.98ms(opengl3), 드로콜 52 |
+| `measure_stage.gd --mode=pitcher`·`--mode=compare`(2160×1280) | PASS · 1,278µs·드로콜 40 / 2,651µs·렌더 CPU 10.98ms·GPU 13.71ms·드로콜 95 |
+| `measure.gd`(캐릭터만) | PASS · 드라이버 432µs, `hand_at` 181µs. final_a: 적용 459µs, `set_skin` 60ms, 부품 31·정점 2,924, 드로콜 15, 21.2MB. final_b: 334µs, 35.4ms, 22·1,870, 14, 21.2MB. final_a + 앙코르 R2: 드로콜 28, 37.3MB |
+| `capture.gd --range` → `ffmpeg` H.264 8개(3D·PoC·최종 비교, 최종 근접, 앙코르 + 최종 투수 각 1×·0.25×, 얼굴·글러브·팀 색 교체 1×, 시그니처 1×) | PASS · `ffprobe` h264 60fps, 2160×1280·720×1280·1620×1080·1440×1280, 181·289·193프레임. 프레임 육안 확인. 전달 ZIP에만 포함 |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>` 후 항목 검사 | PASS · 825개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개. 1차 FAIL: `art_source/pitcher` `.import` 8개 포함 → `art_source/pitcher/.gdignore` 추가 후 PASS |
+| `git diff 06d743d -- scripts/ scenes/ assets/ data/ project.godot export_presets.cfg` | PASS · 변경 없음(versionCode 26) |
+| `git diff --check`, `godot --check-only` × 수정한 스크립트 7개(`mesh_rig.gd`, `pitch_driver.gd`, `measure.gd`, `pitch_stage.gd`, `pose_strip.gd`, `release_sync.gd`, `anim004_pitch_test.gd`) | PASS · 1차 `git diff --check`: TEST_PLAN 끝 빈 줄 → 제거 후 PASS |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체) | PASS · `TOTAL pass=61 fail=0`. 실행 중 `pitch.json`을 고쳐 anim004·anim003 테스트는 마지막 수정 뒤 따로 다시 돌려 PASS |
+| 프로토타입의 Android 실기기 실행·프레임 시간 | NOT RUN · 프로토타입은 APK에서 제외. 통합 빌드에서 측정한다 |
+| 경기·연습 통합, APK 서명 빌드 | NOT RUN · 이번 범위에서 금지(최종 시각 승인 뒤) |
+| 사용자 최종 시각 승인 | 대기 · 승인 전 경기 통합 금지 |

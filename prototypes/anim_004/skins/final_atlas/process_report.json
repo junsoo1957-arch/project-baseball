@@ -1,0 +1,1962 @@
+{
+ "sources": {
+  "s01": "Pitcher_Sheet01_R1.png",
+  "s02r1": "Pitcher_Sheet02_R1.png",
+  "s02r2": "Pitcher_Sheet02_R2.png",
+  "s03r1": "Pitcher_Sheet03_R1.png",
+  "s03r2": "Pitcher_Sheet03_R2.png",
+  "faceb": "Pitcher_FaceB_R1.png",
+  "gloveb": "Pitcher_GloveB_R1.png"
+ },
+ "targets": {
+  "navy": "#222E4A",
+  "gold": "#FAC642",
+  "white": "#F4F4F8",
+  "white_shade": "#CCD0E0",
+  "ink": "#141118"
+ },
+ "parts": {
+  "A1": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    200,
+    133,
+    467,
+    370
+   ],
+   "separator_columns_inpainted": 5,
+   "alpha": {
+    "haze_1_15": 985,
+    "soft_16_235": 1196,
+    "dropped_pixels": 13
+   },
+   "colour": {
+    "ink_pixels": 12012
+   },
+   "outputs": [
+    "skin_front",
+    "hair_front"
+   ],
+   "hair_above_cap_cleared_px": 121,
+   "placement": {
+    "units_per_px": 0.7796,
+    "ppu": 1.2827,
+    "chin_y": -268.0
+   }
+  },
+  "A8": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    248,
+    674,
+    490,
+    853
+   ],
+   "separator_columns_inpainted": 2,
+   "alpha": {
+    "haze_1_15": 842,
+    "soft_16_235": 852,
+    "dropped_pixels": 10
+   },
+   "colour": {
+    "skin": {
+     "pixels": 18241,
+     "hue_shift": -0.9,
+     "sat_scale": 1.004,
+     "val_scale": 1.0,
+     "from_hsv": [
+      26.9,
+      0.264,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 9738
+   },
+   "fit_scale": 0.885,
+   "fit_iou": 0.936,
+   "fit_to": "A1 face below the hair",
+   "features": {
+    "marks": 5,
+    "eyes": 2,
+    "brow_marks": 2
+   },
+   "outputs": [
+    "features_front",
+    "brows_front"
+   ]
+  },
+  "A5": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    246,
+    434,
+    489,
+    610
+   ],
+   "separator_columns_inpainted": 2,
+   "alpha": {
+    "haze_1_15": 746,
+    "soft_16_235": 993,
+    "dropped_pixels": 13
+   },
+   "colour": {
+    "navy": {
+     "pixels": 19554,
+     "hue_shift": -13.2,
+     "sat_scale": 1.256,
+     "val_scale": 0.961,
+     "from_hsv": [
+      235.2,
+      0.43,
+      0.302
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 3011,
+     "hue_shift": 1.1,
+     "sat_scale": 0.981,
+     "val_scale": 1.004,
+     "from_hsv": [
+      42.0,
+      0.75,
+      0.976
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "ink_pixels": 7476
+   },
+   "outputs": [
+    "cap_front"
+   ]
+  },
+  "A2": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    455,
+    132,
+    714,
+    374
+   ],
+   "separator_columns_inpainted": 7,
+   "alpha": {
+    "haze_1_15": 931,
+    "soft_16_235": 1201,
+    "dropped_pixels": 19
+   },
+   "colour": {
+    "ink_pixels": 11228
+   },
+   "outputs": [
+    "skin_front34",
+    "hair_front34"
+   ],
+   "hair_above_cap_cleared_px": 311,
+   "placement": {
+    "units_per_px": 0.7796,
+    "ppu": 1.2827,
+    "chin_y": -268.0
+   }
+  },
+  "A9": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    578,
+    674,
+    800,
+    853
+   ],
+   "separator_columns_inpainted": 2,
+   "alpha": {
+    "haze_1_15": 753,
+    "soft_16_235": 831,
+    "dropped_pixels": 6
+   },
+   "colour": {
+    "skin": {
+     "pixels": 18110,
+     "hue_shift": -1.0,
+     "sat_scale": 1.0,
+     "val_scale": 1.0,
+     "from_hsv": [
+      27.1,
+      0.265,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 8753
+   },
+   "fit_scale": 0.806,
+   "fit_iou": 0.903,
+   "fit_to": "A2 face below the hair",
+   "features": {
+    "marks": 5,
+    "eyes": 2,
+    "brow_marks": 2
+   },
+   "outputs": [
+    "features_front34",
+    "brows_front34"
+   ]
+  },
+  "A6": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    520,
+    433,
+    806,
+    611
+   ],
+   "separator_columns_inpainted": 3,
+   "alpha": {
+    "haze_1_15": 896,
+    "soft_16_235": 1035,
+    "dropped_pixels": 11
+   },
+   "colour": {
+    "navy": {
+     "pixels": 21610,
+     "hue_shift": -13.1,
+     "sat_scale": 1.256,
+     "val_scale": 0.974,
+     "from_hsv": [
+      235.1,
+      0.43,
+      0.298
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 2768,
+     "hue_shift": 1.3,
+     "sat_scale": 0.976,
+     "val_scale": 1.004,
+     "from_hsv": [
+      41.7,
+      0.754,
+      0.976
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "ink_pixels": 8721
+   },
+   "outputs": [
+    "cap_front34"
+   ]
+  },
+  "A3": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    695,
+    132,
+    954,
+    372
+   ],
+   "separator_columns_inpainted": 7,
+   "alpha": {
+    "haze_1_15": 947,
+    "soft_16_235": 1146,
+    "dropped_pixels": 13
+   },
+   "colour": {
+    "ink_pixels": 10985
+   },
+   "outputs": [
+    "skin_side",
+    "hair_side"
+   ],
+   "hair_above_cap_cleared_px": 350,
+   "placement": {
+    "units_per_px": 0.7796,
+    "ppu": 1.2827,
+    "chin_y": -268.0
+   }
+  },
+  "A10": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    893,
+    675,
+    1100,
+    852
+   ],
+   "separator_columns_inpainted": 2,
+   "alpha": {
+    "haze_1_15": 757,
+    "soft_16_235": 842,
+    "dropped_pixels": 8
+   },
+   "colour": {
+    "skin": {
+     "pixels": 18898,
+     "hue_shift": -0.3,
+     "sat_scale": 1.004,
+     "val_scale": 1.0,
+     "from_hsv": [
+      26.3,
+      0.264,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 7464
+   },
+   "fit_scale": 0.609,
+   "fit_iou": 0.846,
+   "fit_to": "A3 face below the hair",
+   "features": {
+    "marks": 3,
+    "eyes": 1,
+    "brow_marks": 1
+   },
+   "outputs": [
+    "features_side",
+    "brows_side"
+   ]
+  },
+  "A7": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    830,
+    434,
+    1127,
+    621
+   ],
+   "separator_columns_inpainted": 4,
+   "alpha": {
+    "haze_1_15": 898,
+    "soft_16_235": 1085,
+    "dropped_pixels": 15
+   },
+   "colour": {
+    "navy": {
+     "pixels": 25628,
+     "hue_shift": -12.7,
+     "sat_scale": 1.24,
+     "val_scale": 0.961,
+     "from_hsv": [
+      234.7,
+      0.436,
+      0.302
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 1601,
+     "hue_shift": 0.9,
+     "sat_scale": 0.977,
+     "val_scale": 1.004,
+     "from_hsv": [
+      42.1,
+      0.753,
+      0.976
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "ink_pixels": 8996
+   },
+   "outputs": [
+    "cap_side"
+   ]
+  },
+  "A4": {
+   "sheet": "Pitcher_Sheet01_R1.png",
+   "sheet_box": [
+    969,
+    218,
+    1141,
+    322
+   ],
+   "separator_columns_inpainted": 0,
+   "alpha": {
+    "haze_1_15": 549,
+    "soft_16_235": 621,
+    "dropped_pixels": 11
+   },
+   "colour": {
+    "ink_pixels": 4187
+   },
+   "outputs": [
+    "hair_back"
+   ]
+  },
+  "FB": {
+   "sheet": "Pitcher_FaceB_R1.png",
+   "sheet_box": [
+    161,
+    70,
+    1165,
+    1142
+   ],
+   "alpha": {
+    "haze_1_15": 2351,
+    "soft_16_235": 5911,
+    "dropped_pixels": 51
+   },
+   "colour": {
+    "skin": {
+     "pixels": 217733,
+     "hue_shift": 4.9,
+     "sat_scale": 0.929,
+     "val_scale": 1.012,
+     "from_hsv": [
+      21.1,
+      0.285,
+      0.98
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 499350
+   },
+   "features": {
+    "marks": 7,
+    "eyes": 2,
+    "brow_marks": 3
+   },
+   "units_per_px": 0.1821,
+   "ppu": 1.2827,
+   "fit_to": "face A ear span 152.8 units, chin -268",
+   "outputs": [
+    "skin_front",
+    "features_front",
+    "hair_front",
+    "brows_front"
+   ],
+   "hair_above_cap_cleared_px": 2708
+  },
+  "B1": {
+   "sheet": "Pitcher_Sheet02_R2.png",
+   "sheet_box": [
+    146,
+    52,
+    448,
+    409
+   ],
+   "alpha": {
+    "haze_1_15": 1354,
+    "soft_16_235": 1458,
+    "dropped_pixels": 12
+   },
+   "colour": {
+    "navy": {
+     "pixels": 12767,
+     "hue_shift": -20.7,
+     "sat_scale": 1.497,
+     "val_scale": 1.072,
+     "from_hsv": [
+      242.7,
+      0.361,
+      0.271
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 4766,
+     "hue_shift": 5.6,
+     "sat_scale": 0.757,
+     "val_scale": 1.008,
+     "from_hsv": [
+      37.4,
+      0.972,
+      0.973
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 46007,
+     "lit_value": 0.969,
+     "shade_value": 0.808
+    },
+    "ink_pixels": 28927
+   },
+   "armhole_filled_px": 0,
+   "units_per_px": 0.34,
+   "belt_bottom": -164.0,
+   "centre_px": [
+    152.0,
+    345.0
+   ],
+   "outputs": [
+    "torso_front"
+   ]
+  },
+  "B2": {
+   "sheet": "Pitcher_Sheet02_R2.png",
+   "sheet_box": [
+    613,
+    55,
+    920,
+    408
+   ],
+   "alpha": {
+    "haze_1_15": 1334,
+    "soft_16_235": 1369,
+    "dropped_pixels": 7
+   },
+   "colour": {
+    "navy": {
+     "pixels": 13540,
+     "hue_shift": -22.4,
+     "sat_scale": 1.548,
+     "val_scale": 1.028,
+     "from_hsv": [
+      244.4,
+      0.349,
+      0.282
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 4111,
+     "hue_shift": 6.0,
+     "sat_scale": 0.758,
+     "val_scale": 1.012,
+     "from_hsv": [
+      37.0,
+      0.971,
+      0.969
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 40557,
+     "lit_value": 0.969,
+     "shade_value": 0.78
+    },
+    "ink_pixels": 28939
+   },
+   "armhole_filled_px": 0,
+   "units_per_px": 0.34,
+   "belt_bottom": -164.0,
+   "centre_px": [
+    145.0,
+    341.0
+   ],
+   "outputs": [
+    "torso_front34"
+   ]
+  },
+  "B3": {
+   "sheet": "Pitcher_Sheet02_R2.png",
+   "sheet_box": [
+    1113,
+    55,
+    1391,
+    403
+   ],
+   "alpha": {
+    "haze_1_15": 1258,
+    "soft_16_235": 1249,
+    "dropped_pixels": 12
+   },
+   "colour": {
+    "navy": {
+     "pixels": 13455,
+     "hue_shift": -25.7,
+     "sat_scale": 2.5,
+     "val_scale": 0.685,
+     "from_hsv": [
+      247.7,
+      0.14,
+      0.424
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 2918,
+     "hue_shift": 5.9,
+     "sat_scale": 0.76,
+     "val_scale": 1.012,
+     "from_hsv": [
+      37.1,
+      0.968,
+      0.969
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 33226,
+     "lit_value": 0.969,
+     "shade_value": 0.765
+    },
+    "ink_pixels": 30289
+   },
+   "armhole_filled_px": 0,
+   "units_per_px": 0.34,
+   "belt_bottom": -164.0,
+   "centre_px": [
+    130.0,
+    336.0
+   ],
+   "outputs": [
+    "torso_side"
+   ]
+  },
+  "B4": {
+   "sheet": "Pitcher_Sheet02_R1.png",
+   "sheet_box": [
+    63,
+    518,
+    515,
+    976
+   ],
+   "alpha": {
+    "haze_1_15": 1965,
+    "soft_16_235": 3490,
+    "dropped_pixels": 40
+   },
+   "colour": {
+    "navy": {
+     "pixels": 19461,
+     "hue_shift": -28.1,
+     "sat_scale": 1.441,
+     "val_scale": 1.298,
+     "from_hsv": [
+      250.1,
+      0.375,
+      0.224
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 3553,
+     "hue_shift": 5.9,
+     "sat_scale": 0.832,
+     "val_scale": 1.029,
+     "from_hsv": [
+      37.2,
+      0.884,
+      0.953
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 54082,
+     "lit_value": 0.961,
+     "shade_value": 0.773
+    },
+    "ink_pixels": 52258
+   },
+   "waist_px": 10.0,
+   "sole_px": 446.0,
+   "crotch_px": [
+    228.5,
+    118
+   ],
+   "units_per_px": [
+    0.34,
+    0.3761
+   ],
+   "socks_recoloured_px": 11507,
+   "outputs": [
+    "leg_r",
+    "leg_l",
+    "seat"
+   ],
+   "legs": {
+    "r": {
+     "hip_px": [
+      170.9,
+      47.2
+     ],
+     "turned_upright_deg": 13.97,
+     "top_extended_px": 28
+    },
+    "l": {
+     "hip_px": [
+      290.2,
+      47.2
+     ],
+     "turned_upright_deg": -11.23,
+     "top_extended_px": 28
+    }
+   }
+  },
+  "C1": {
+   "sheet": "Pitcher_Sheet03_R1.png",
+   "sheet_box": [
+    55,
+    82,
+    332,
+    507
+   ],
+   "alpha": {
+    "haze_1_15": 1148,
+    "soft_16_235": 2228,
+    "dropped_pixels": 37
+   },
+   "colour": {
+    "navy": {
+     "pixels": 14591,
+     "hue_shift": -25.4,
+     "sat_scale": 1.734,
+     "val_scale": 0.974,
+     "from_hsv": [
+      247.4,
+      0.312,
+      0.298
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 1395,
+     "hue_shift": 4.6,
+     "sat_scale": 0.77,
+     "val_scale": 1.004,
+     "from_hsv": [
+      38.4,
+      0.956,
+      0.976
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 17896,
+     "lit_value": 0.969,
+     "shade_value": 0.796
+    },
+    "skin": {
+     "pixels": 8357,
+     "hue_shift": 2.5,
+     "sat_scale": 0.934,
+     "val_scale": 1.0,
+     "from_hsv": [
+      23.5,
+      0.283,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 22548
+   },
+   "joints_px": {
+    "shoulder": [
+     230.0,
+     330.0
+    ],
+    "elbow": [
+     52.0,
+     313.0
+    ],
+    "wrist": [
+     52.0,
+     150.0
+    ]
+   },
+   "elbow_cap_radius_px": 57.5,
+   "forearm_half_width_px": 43.5,
+   "forearm_skin_to_navy_px": 3084,
+   "outputs": [
+    "arm_r_lower",
+    "arm_r_upper"
+   ],
+   "pieces": {
+    "lower": {
+     "drawn_len_px": 163.0,
+     "rig_len": 38.01,
+     "length_vs_width_scale": 0.972
+    },
+    "upper": {
+     "drawn_len_px": 178.8,
+     "rig_len": 43.01,
+     "length_vs_width_scale": 1.002
+    }
+   }
+  },
+  "C2": {
+   "sheet": "Pitcher_Sheet03_R1.png",
+   "sheet_box": [
+    765,
+    83,
+    1111,
+    517
+   ],
+   "mirrored": true,
+   "alpha": {
+    "haze_1_15": 888,
+    "soft_16_235": 2803,
+    "dropped_pixels": 29
+   },
+   "colour": {
+    "navy": {
+     "pixels": 14452,
+     "hue_shift": -26.0,
+     "sat_scale": 1.757,
+     "val_scale": 0.949,
+     "from_hsv": [
+      248.0,
+      0.308,
+      0.306
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 4444,
+     "hue_shift": 8.1,
+     "sat_scale": 1.14,
+     "val_scale": 1.101,
+     "from_hsv": [
+      34.9,
+      0.645,
+      0.89
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 12964,
+     "lit_value": 0.961,
+     "shade_value": 0.792
+    },
+    "skin": {
+     "pixels": 4325,
+     "hue_shift": 0.1,
+     "sat_scale": 0.947,
+     "val_scale": 1.0,
+     "from_hsv": [
+      25.9,
+      0.28,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 25556
+   },
+   "joints_px": {
+    "shoulder": [
+     48.0,
+     342.0
+    ],
+    "elbow": [
+     233.0,
+     314.0
+    ],
+    "wrist": [
+     233.0,
+     203.0
+    ]
+   },
+   "elbow_cap_radius_px": 65.5,
+   "forearm_half_width_px": 43.5,
+   "forearm_skin_to_navy_px": 3173,
+   "outputs": [
+    "arm_l_lower",
+    "arm_l_upper"
+   ],
+   "pieces": {
+    "lower": {
+     "drawn_len_px": 111.0,
+     "rig_len": 38.01,
+     "length_vs_width_scale": 1.427
+    },
+    "upper": {
+     "drawn_len_px": 187.1,
+     "rig_len": 43.01,
+     "length_vs_width_scale": 0.958
+    }
+   }
+  },
+  "C3": {
+   "sheet": "Pitcher_Sheet03_R2.png",
+   "sheet_box": [
+    809,
+    116,
+    1024,
+    502
+   ],
+   "alpha": {
+    "haze_1_15": 549,
+    "soft_16_235": 2062,
+    "dropped_pixels": 22
+   },
+   "colour": {
+    "navy": {
+     "pixels": 25481,
+     "hue_shift": -27.8,
+     "sat_scale": 1.739,
+     "val_scale": 1.042,
+     "from_hsv": [
+      249.8,
+      0.311,
+      0.278
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 2309,
+     "hue_shift": 4.1,
+     "sat_scale": 0.792,
+     "val_scale": 1.0,
+     "from_hsv": [
+      38.9,
+      0.929,
+      0.98
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 15518,
+     "lit_value": 0.953,
+     "shade_value": 0.913
+    },
+    "ink_pixels": 18497
+   },
+   "outputs": [
+    "arm_r_near"
+   ],
+   "tube_px": 134.0,
+   "tube_units": 22.97,
+   "forearm_units": 20.88,
+   "width_scale": 0.1714,
+   "natural_len_share": 0.537,
+   "len_share": 0.55,
+   "shoulder_px": [
+    100.0,
+    101.2
+   ],
+   "wrist_px": [
+    132.0,
+    353.1
+   ]
+  },
+  "C4": {
+   "sheet": "Pitcher_Sheet03_R2.png",
+   "sheet_box": [
+    1193,
+    117,
+    1410,
+    501
+   ],
+   "alpha": {
+    "haze_1_15": 509,
+    "soft_16_235": 2113,
+    "dropped_pixels": 12
+   },
+   "colour": {
+    "navy": {
+     "pixels": 25651,
+     "hue_shift": -27.8,
+     "sat_scale": 1.744,
+     "val_scale": 1.042,
+     "from_hsv": [
+      249.8,
+      0.31,
+      0.278
+     ],
+     "to_hsv": [
+      222.0,
+      0.541,
+      0.29
+     ]
+    },
+    "gold": {
+     "pixels": 2311,
+     "hue_shift": 4.1,
+     "sat_scale": 0.786,
+     "val_scale": 0.996,
+     "from_hsv": [
+      38.9,
+      0.937,
+      0.984
+     ],
+     "to_hsv": [
+      43.0,
+      0.736,
+      0.98
+     ]
+    },
+    "white": {
+     "pixels": 15495,
+     "lit_value": 0.953,
+     "shade_value": 0.816
+    },
+    "ink_pixels": 23672
+   },
+   "outputs": [
+    "arm_l_near"
+   ],
+   "tube_px": 134.0,
+   "tube_units": 22.97,
+   "forearm_units": 20.88,
+   "width_scale": 0.1714,
+   "natural_len_share": 0.539,
+   "len_share": 0.55,
+   "shoulder_px": [
+    125.0,
+    100.0
+   ],
+   "wrist_px": [
+    81.0,
+    351.2
+   ]
+  },
+  "C5": {
+   "sheet": "Pitcher_Sheet03_R1.png",
+   "sheet_box": [
+    403,
+    609,
+    636,
+    929
+   ],
+   "alpha": {
+    "haze_1_15": 885,
+    "soft_16_235": 1551,
+    "dropped_pixels": 28
+   },
+   "colour": {
+    "skin": {
+     "pixels": 24715,
+     "hue_shift": 3.2,
+     "sat_scale": 0.909,
+     "val_scale": 1.0,
+     "from_hsv": [
+      22.8,
+      0.291,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 14777
+   },
+   "outputs": [
+    "hand_r"
+   ],
+   "ball_centre_px": [
+    139.7,
+    126.8
+   ],
+   "ball_radius_px": 75.8,
+   "units_per_px": 0.1253,
+   "wrist_px": [
+    81.5,
+    285.1
+   ]
+  },
+  "OPEN": {
+   "sheet": "Pitcher_Sheet03_R1.png",
+   "sheet_box": [
+    757,
+    591,
+    1030,
+    926
+   ],
+   "alpha": {
+    "haze_1_15": 1146,
+    "soft_16_235": 2574,
+    "dropped_pixels": 34
+   },
+   "colour": {
+    "skin": {
+     "pixels": 37176,
+     "hue_shift": 1.7,
+     "sat_scale": 0.918,
+     "val_scale": 1.0,
+     "from_hsv": [
+      24.3,
+      0.289,
+      0.992
+     ],
+     "to_hsv": [
+      26.0,
+      0.265,
+      0.992
+     ]
+    },
+    "ink_pixels": 17869
+   },
+   "outputs": [
+    "hand_r_open"
+   ],
+   "units_per_px": 0.1253,
+   "wrist_px": [
+    112.5,
+    299.0
+   ],
+   "fit_to": "C5 (same hand scale)"
+  },
+  "C8": {
+   "sheet": "Pitcher_Sheet03_R1.png",
+   "sheet_box": [
+    89,
+    661,
+    283,
+    857
+   ],
+   "alpha": {
+    "haze_1_15": 545,
+    "soft_16_235": 931,
+    "dropped_pixels": 13
+   },
+   "colour": {
+    "ink_pixels": 7809
+   },
+   "radius_px": 86.8,
+   "texture": "128x128, ball radius 62 px"
+  },
+  "C6": {
+   "sheet": "Pitcher_Sheet03_R1.png",
+   "sheet_box": [
+    1103,
+    574,
+    1480,
+    931
+   ],
+   "alpha": {
+    "haze_1_15": 571,
+    "soft_16_235": 3494,
+    "dropped_pixels": 33
+   },
+   "colour": {
+    "ink_pixels": 29734
+   },
+   "outputs": [
+    "hand_l"
+   ],
+   "units_per_px": 0.17927,
+   "wrist_px": [
+    211.5,
+    311.4
+   ],
+   "width_units": 64.0
+  },
+  "C7": {
+   "sheet": "Pitcher_GloveB_R1.png",
+   "sheet_box": [
+    76,
+    63,
+    1254,
+    1149
+   ],
+   "alpha": {
+    "haze_1_15": 4829,
+    "soft_16_235": 6870,
+    "dropped_pixels": 53
+   },
+   "colour": {
+    "ink_pixels": 597784
+   },
+   "outputs": [
+    "hand_l"
+   ],
+   "units_per_px": 0.05536,
+   "wrist_px": [
+    614.5,
+    968.5
+   ],
+   "width_units": 64.0
+  }
+ },
+ "skin_target_hsv": [
+  26.007,
+  0.265,
+  0.992
+ ],
+ "atlas": {
+  "size": [
+   2048,
+   768
+  ],
+  "parts": 36
+ },
+ "outputs": {
+  "final_body/arm_l_lower": {
+   "size": [
+    53,
+    114
+   ],
+   "region": [
+    278,
+    571,
+    53,
+    114
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.776,
+    "accent": 0.0,
+    "white": 0.022
+   },
+   "alpha_partial": 151
+  },
+  "final_body/arm_l_near": {
+   "size": [
+    75,
+    136
+   ],
+   "region": [
+    1659,
+    385,
+    75,
+    136
+   ],
+   "px_per_unit": [
+    2.0,
+    1.1
+   ],
+   "mask_share": {
+    "main": 0.48,
+    "accent": 0.04,
+    "white": 0.293
+   },
+   "alpha_partial": 200
+  },
+  "final_body/arm_l_upper": {
+   "size": [
+    106,
+    139
+   ],
+   "region": [
+    1549,
+    385,
+    106,
+    139
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.481,
+    "accent": 0.034,
+    "white": 0.32
+   },
+   "alpha_partial": 194
+  },
+  "final_body/arm_r_lower": {
+   "size": [
+    53,
+    104
+   ],
+   "region": [
+    469,
+    571,
+    53,
+    104
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.799,
+    "accent": 0.0,
+    "white": 0.012
+   },
+   "alpha_partial": 137
+  },
+  "final_body/arm_r_near": {
+   "size": [
+    74,
+    136
+   ],
+   "region": [
+    1738,
+    385,
+    74,
+    136
+   ],
+   "px_per_unit": [
+    2.0,
+    1.1
+   ],
+   "mask_share": {
+    "main": 0.481,
+    "accent": 0.04,
+    "white": 0.293
+   },
+   "alpha_partial": 195
+  },
+  "final_body/arm_r_upper": {
+   "size": [
+    103,
+    135
+   ],
+   "region": [
+    1816,
+    385,
+    103,
+    135
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.388,
+    "accent": 0.035,
+    "white": 0.408
+   },
+   "alpha_partial": 177
+  },
+  "final_body/hand_r": {
+   "size": [
+    60,
+    81
+   ],
+   "region": [
+    764,
+    571,
+    60,
+    81
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 86
+  },
+  "final_body/hand_r_open": {
+   "size": [
+    70,
+    85
+   ],
+   "region": [
+    690,
+    571,
+    70,
+    85
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 140
+  },
+  "final_body/leg_l": {
+   "size": [
+    114,
+    377
+   ],
+   "region": [
+    115,
+    0,
+    114,
+    377
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.1,
+    "accent": 0.032,
+    "white": 0.492
+   },
+   "alpha_partial": 929
+  },
+  "final_body/leg_r": {
+   "size": [
+    111,
+    381
+   ],
+   "region": [
+    0,
+    0,
+    111,
+    381
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.095,
+    "accent": 0.032,
+    "white": 0.499
+   },
+   "alpha_partial": 899
+  },
+  "final_body/seat": {
+   "size": [
+    130,
+    108
+   ],
+   "region": [
+    335,
+    571,
+    130,
+    108
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.006,
+    "white": 0.894
+   },
+   "alpha_partial": 500
+  },
+  "final_body/torso_front": {
+   "size": [
+    199,
+    236
+   ],
+   "region": [
+    469,
+    0,
+    199,
+    236
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.156,
+    "accent": 0.054,
+    "white": 0.575
+   },
+   "alpha_partial": 697
+  },
+  "final_body/torso_front34": {
+   "size": [
+    202,
+    233
+   ],
+   "region": [
+    672,
+    0,
+    202,
+    233
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.184,
+    "accent": 0.05,
+    "white": 0.546
+   },
+   "alpha_partial": 725
+  },
+  "final_body/torso_side": {
+   "size": [
+    181,
+    230
+   ],
+   "region": [
+    878,
+    0,
+    181,
+    230
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.216,
+    "accent": 0.041,
+    "white": 0.525
+   },
+   "alpha_partial": 656
+  },
+  "final_cap_a/cap_front": {
+   "size": [
+    230,
+    164
+   ],
+   "region": [
+    1074,
+    385,
+    230,
+    164
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.609,
+    "accent": 0.116,
+    "white": 0.0
+   },
+   "alpha_partial": 920
+  },
+  "final_cap_a/cap_front34": {
+   "size": [
+    273,
+    166
+   ],
+   "region": [
+    797,
+    385,
+    273,
+    166
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.684,
+    "accent": 0.099,
+    "white": 0.0
+   },
+   "alpha_partial": 1039
+  },
+  "final_cap_a/cap_side": {
+   "size": [
+    284,
+    174
+   ],
+   "region": [
+    509,
+    385,
+    284,
+    174
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.781,
+    "accent": 0.053,
+    "white": 0.0
+   },
+   "alpha_partial": 1057
+  },
+  "final_face_a/brows_front": {
+   "size": [
+    132,
+    39
+   ],
+   "region": [
+    1552,
+    571,
+    132,
+    39
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 719
+  },
+  "final_face_a/brows_front34": {
+   "size": [
+    105,
+    40
+   ],
+   "region": [
+    1295,
+    571,
+    105,
+    40
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 545
+  },
+  "final_face_a/brows_side": {
+   "size": [
+    37,
+    30
+   ],
+   "region": [
+    1688,
+    571,
+    37,
+    30
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 163
+  },
+  "final_face_a/features_front": {
+   "size": [
+    152,
+    74
+   ],
+   "region": [
+    828,
+    571,
+    152,
+    74
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 346
+  },
+  "final_face_a/features_front34": {
+   "size": [
+    118,
+    73
+   ],
+   "region": [
+    984,
+    571,
+    118,
+    73
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 279
+  },
+  "final_face_a/features_side": {
+   "size": [
+    42,
+    59
+   ],
+   "region": [
+    1249,
+    571,
+    42,
+    59
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 83
+  },
+  "final_face_a/hair_back": {
+   "size": [
+    160,
+    92
+   ],
+   "region": [
+    526,
+    571,
+    160,
+    92
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 579
+  },
+  "final_face_a/hair_front": {
+   "size": [
+    254,
+    175
+   ],
+   "region": [
+    251,
+    385,
+    254,
+    175
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 1224
+  },
+  "final_face_a/hair_front34": {
+   "size": [
+    247,
+    182
+   ],
+   "region": [
+    0,
+    385,
+    247,
+    182
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 1172
+  },
+  "final_face_a/hair_side": {
+   "size": [
+    248,
+    222
+   ],
+   "region": [
+    1536,
+    0,
+    248,
+    222
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 1180
+  },
+  "final_face_a/skin_front": {
+   "size": [
+    241,
+    218
+   ],
+   "region": [
+    1788,
+    0,
+    241,
+    218
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 850
+  },
+  "final_face_a/skin_front34": {
+   "size": [
+    233,
+    224
+   ],
+   "region": [
+    1063,
+    0,
+    233,
+    224
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 810
+  },
+  "final_face_a/skin_side": {
+   "size": [
+    232,
+    223
+   ],
+   "region": [
+    1300,
+    0,
+    232,
+    223
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 773
+  },
+  "final_face_b/brows_front": {
+   "size": [
+    144,
+    40
+   ],
+   "region": [
+    1404,
+    571,
+    144,
+    40
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 90
+  },
+  "final_face_b/features_front": {
+   "size": [
+    139,
+    69
+   ],
+   "region": [
+    1106,
+    571,
+    139,
+    69
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 65
+  },
+  "final_face_b/hair_front": {
+   "size": [
+    237,
+    154
+   ],
+   "region": [
+    1308,
+    385,
+    237,
+    154
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 129
+  },
+  "final_face_b/skin_front": {
+   "size": [
+    232,
+    250
+   ],
+   "region": [
+    233,
+    0,
+    232,
+    250
+   ],
+   "px_per_unit": 1.2827,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 108
+  },
+  "final_glove_a/hand_l": {
+   "size": [
+    136,
+    127
+   ],
+   "region": [
+    0,
+    571,
+    136,
+    127
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 289
+  },
+  "final_glove_b/hand_l": {
+   "size": [
+    134,
+    124
+   ],
+   "region": [
+    140,
+    571,
+    134,
+    124
+   ],
+   "px_per_unit": 2.0,
+   "mask_share": {
+    "main": 0.0,
+    "accent": 0.0,
+    "white": 0.0
+   },
+   "alpha_partial": 76
+  }
+ }
+}

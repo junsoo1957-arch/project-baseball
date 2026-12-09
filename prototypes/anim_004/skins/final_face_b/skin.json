@@ -1,0 +1,151 @@
+{
+ "id": "final_face_b",
+ "name": "R1 얼굴 B (정면 원화 1장, 3/4는 머리 회전 변형)",
+ "_about": "Built by tools/build_anim004_final_parts.py from the approved PB-ANIM-004 common pitcher art. Parts live in the shared atlas (atlas_dir/atlas, mask R main / G accent / B white); region [x, y, w, h]; anchor_px (texture px) sits at anchor_unit (rig units, bind pose of rig_pitcher.json).",
+ "atlas_dir": "final_atlas",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "parts": {
+  "skin_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -88.873,
+    -459.959
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front",
+    "front34",
+    "side"
+   ],
+   "z": 6,
+   "layer": 6,
+   "fill": true,
+   "size": [
+    232,
+    250
+   ],
+   "region": [
+    233,
+    0,
+    232,
+    250
+   ],
+   "texture": "atlas.png"
+  },
+  "features_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -53.792,
+    -343.02
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front",
+    "front34",
+    "side"
+   ],
+   "z": 7,
+   "layer": 7,
+   "size": [
+    139,
+    69
+   ],
+   "region": [
+    1106,
+    571,
+    139,
+    69
+   ],
+   "texture": "atlas.png"
+  },
+  "hair_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -90.433,
+    -462.298
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front",
+    "front34",
+    "side"
+   ],
+   "z": 8,
+   "layer": 8,
+   "size": [
+    237,
+    154
+   ],
+   "region": [
+    1308,
+    385,
+    237,
+    154
+   ],
+   "texture": "atlas.png"
+  },
+  "brows_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -56.91,
+    -360.951
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front",
+    "front34",
+    "side"
+   ],
+   "z": 9,
+   "layer": 9,
+   "size": [
+    144,
+    40
+   ],
+   "region": [
+    1404,
+    571,
+    144,
+    40
+   ],
+   "texture": "atlas.png"
+  }
+ }
+}

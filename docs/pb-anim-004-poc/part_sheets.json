@@ -6,7 +6,7 @@
   1024
  ],
  "px_per_unit": 2.256,
- "rig": "prototypes/anim_004/rig_pitcher.json",
+ "rig": "prototypes/anim_004/rig_pitcher_poc.json",
  "temp_parts": "prototypes/anim_004/skins",
  "background": "투명 (RGBA, 부품 밖 alpha 0)",
  "mask_roles": {

@@ -4,7 +4,8 @@ extends SceneTree
 ## frame PNG, so a sheet can mark them:
 ##   xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 \
 ##     --script res://prototypes/anim_004/release_sync.gd -- --mode=pitcher --out=/abs/dir
-## Output: <out>/sync_<index>.png and <out>/sync.json ({time, offset, state, hand, ball, radius, gap} per frame).
+## Output: <out>/sync_<index>.png and <out>/sync.json ({time, offset, state, hand, ball, radius, gap} per frame;
+## held_radius: the drawn ball's on-screen radius while an R1 grip hand holds it).
 
 const STAGE := preload("res://prototypes/anim_004/pitch_stage.tscn")
 ## Frame offsets from the release in seconds: the 60 Hz frames before and after and the last instant in the hand.
@@ -66,7 +67,13 @@ func _measure(t: float, offset: float) -> Dictionary:
 	var row := {"time": t, "offset": offset, "state": pose["ball"]["state"], "hand": _xy(to_screen * hand_field)}
 	var release: float = _stage.driver.event("release")
 	if pose["ball"]["state"] == "hand":
-		row["ball"] = _xy(to_screen * (panel["holder"].transform * (panel["ball"] as Sprite2D).position))
+		# R1: the final grip hand draws the ball itself (no ball sprite): where that drawing sits, and its size.
+		var rig: Node2D = panel["rig"]
+		var in_hand: Vector2 = rig.drawn_ball_point() if panel["drawn_ball"] else (panel["ball"] as Sprite2D).position
+		row["ball"] = _xy(to_screen * (panel["holder"].transform * in_hand))
+		if panel["drawn_ball"]:
+			row["held_radius"] = rig.ball_radius() * float(pose.get("scale", 1.0)) * panel["holder"].transform.get_scale().x \
+				* panel["camera"].transform.get_scale().x
 	if t >= release - 0.00002:
 		var flown: Dictionary = _stage.ball_at(panel, maxf(t, release))
 		var flown_screen: Vector2 = to_screen * flown["at"]

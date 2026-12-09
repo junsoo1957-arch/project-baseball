@@ -2,8 +2,9 @@
 
 The final pitcher art comes later from the GPT part sheets (docs/PB-ANIM-004-POC_ART_SPEC.md); these parts only stand
 in for it so the motion, the layering and the swap structure can be checked. They are drawn here, in rig units on the
-bind pose of prototypes/anim_004/rig_pitcher.json, at the Encore scale (2.256 px per unit), with an ink outline and
-one cel shade like the approved Encore art.
+bind pose of prototypes/anim_004/rig_pitcher_poc.json (the PoC skeleton; R1 renamed it), at the Encore scale
+(2.256 px per unit), with an ink outline and one cel shade like the approved Encore art. The final art (R1) is built by
+tools/build_anim004_final_parts.py.
 
 Part sets (each a folder with skin.json and PNGs; a loadout's skin.json lists the sets it includes):
   body_a   torso (front / front34 / side drawings, wrapped on the torso cylinder), seat, legs, arms and their near
@@ -26,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
-RIG = ROOT / "prototypes/anim_004/rig_pitcher.json"
+RIG = ROOT / "prototypes/anim_004/rig_pitcher_poc.json"
 OUT = ROOT / "prototypes/anim_004/skins"
 PPU = 2.256
 SS = 3  # supersampling of the drawing
@@ -502,7 +503,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / ".gdignore").write_text("")
     about = ("Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture "
-             "pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher.json). mask: R main colour, G accent, B "
+             "pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher_poc.json). mask: R main colour, G accent, B "
              "white cloth.")
     for name in ("body_a", "face_a", "face_b", "cap_a", "glove_a", "glove_b"):
         (out / name).mkdir(exist_ok=True)

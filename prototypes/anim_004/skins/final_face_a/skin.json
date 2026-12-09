@@ -1,0 +1,440 @@
+{
+ "id": "final_face_a",
+ "name": "R1 얼굴 A (피부, 이목구비, 머리카락, 눈썹 3방향 + 목덜미 머리)",
+ "_about": "Built by tools/build_anim004_final_parts.py from the approved PB-ANIM-004 common pitcher art. Parts live in the shared atlas (atlas_dir/atlas, mask R main / G accent / B white); region [x, y, w, h]; anchor_px (texture px) sits at anchor_unit (rig units, bind pose of rig_pitcher.json).",
+ "atlas_dir": "final_atlas",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "parts": {
+  "hair_back": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -54.571,
+    -325.09
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "layer": -7,
+   "z": -7,
+   "size": [
+    160,
+    92
+   ],
+   "region": [
+    526,
+    571,
+    160,
+    92
+   ],
+   "texture": "atlas.png"
+  },
+  "skin_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -93.551,
+    -434.233
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "z": 6,
+   "layer": 6,
+   "fill": true,
+   "size": [
+    241,
+    218
+   ],
+   "region": [
+    1788,
+    0,
+    241,
+    218
+   ],
+   "texture": "atlas.png"
+  },
+  "skin_front34": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -88.094,
+    -438.91
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "z": 6,
+   "layer": 6,
+   "fill": true,
+   "size": [
+    233,
+    224
+   ],
+   "region": [
+    1063,
+    0,
+    233,
+    224
+   ],
+   "texture": "atlas.png"
+  },
+  "skin_side": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -88.094,
+    -438.131
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 6,
+   "layer": 6,
+   "fill": true,
+   "size": [
+    232,
+    223
+   ],
+   "region": [
+    1300,
+    0,
+    232,
+    223
+   ],
+   "texture": "atlas.png"
+  },
+  "features_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -53.792,
+    -339.902
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "z": 7,
+   "layer": 7,
+   "size": [
+    152,
+    74
+   ],
+   "region": [
+    828,
+    571,
+    152,
+    74
+   ],
+   "texture": "atlas.png"
+  },
+  "features_front34": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -56.131,
+    -336.784
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "z": 7,
+   "layer": 7,
+   "size": [
+    118,
+    73
+   ],
+   "region": [
+    984,
+    571,
+    118,
+    73
+   ],
+   "texture": "atlas.png"
+  },
+  "features_side": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -59.249,
+    -328.988
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 7,
+   "layer": 7,
+   "size": [
+    42,
+    59
+   ],
+   "region": [
+    1249,
+    571,
+    42,
+    59
+   ],
+   "texture": "atlas.png"
+  },
+  "hair_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -98.229,
+    -438.91
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "z": 8,
+   "layer": 8,
+   "size": [
+    254,
+    175
+   ],
+   "region": [
+    251,
+    385,
+    254,
+    175
+   ],
+   "texture": "atlas.png"
+  },
+  "hair_front34": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -93.551,
+    -442.808
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "z": 8,
+   "layer": 8,
+   "size": [
+    247,
+    182
+   ],
+   "region": [
+    0,
+    385,
+    247,
+    182
+   ],
+   "texture": "atlas.png"
+  },
+  "hair_side": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -94.331,
+    -442.029
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 8,
+   "layer": 8,
+   "size": [
+    248,
+    222
+   ],
+   "region": [
+    1536,
+    0,
+    248,
+    222
+   ],
+   "texture": "atlas.png"
+  },
+  "brows_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -46.776,
+    -356.273
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "z": 9,
+   "layer": 9,
+   "size": [
+    132,
+    39
+   ],
+   "region": [
+    1552,
+    571,
+    132,
+    39
+   ],
+   "texture": "atlas.png"
+  },
+  "brows_front34": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -55.351,
+    -352.376
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "z": 9,
+   "layer": 9,
+   "size": [
+    105,
+    40
+   ],
+   "region": [
+    1295,
+    571,
+    105,
+    40
+   ],
+   "texture": "atlas.png"
+  },
+  "brows_side": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -61.588,
+    -339.902
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 9,
+   "layer": 9,
+   "size": [
+    37,
+    30
+   ],
+   "region": [
+    1688,
+    571,
+    37,
+    30
+   ],
+   "texture": "atlas.png"
+  }
+ }
+}

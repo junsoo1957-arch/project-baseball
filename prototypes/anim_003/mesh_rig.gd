@@ -29,6 +29,14 @@ extends Node2D
 ##     so a face or an item swaps by naming another set.
 ##   - per-part team masks (part.mask) for skins without an atlas.
 ##   - pose.layers may name any part (legs during the leg lift); without a held prop the fists follow their arms.
+## PB-ANIM-004-R1 (the final common pitcher art):
+##   - skin.atlas_dir: the folder of a shared atlas (every R1 part set and loadout uses skins/final_atlas), so a face,
+##     glove or team swap keeps one texture and one material.
+##   - part.ball_states: a hand drawing shows only while pose.ball.state is one of them (the grip hand with the
+##     ball drawn in until the release, the open hand after it); part.ball_px / ball_radius_px: the drawn ball,
+##     which gives the driver the exact release offset (ball_offset()) and the flight its size (ball_radius()).
+##   - arms in two rigid pieces (arm_r_upper, arm_r_lower; one bone each): both hide together when the near
+##     drawing takes over (every part named arm_<side>* follows the near share).
 
 const SKINS := "res://prototypes/anim_003/skins/"
 const TEAM_SHADER := preload("res://prototypes/anim_003/team_mask.gdshader")
@@ -124,7 +132,7 @@ func set_skin(skin_name: String) -> void:
 	_atlas = null
 	_atlas_image = null
 	if skin.has("atlas"):
-		_atlas_image = Image.load_from_file(ProjectSettings.globalize_path(skins_dir + skin_name + "/" + skin["atlas"]))
+		_atlas_image = Image.load_from_file(ProjectSettings.globalize_path(_atlas_path(str(skin["atlas"]))))
 		_atlas = ImageTexture.create_from_image(_atlas_image)
 	_slot_sets = skin.get("slot_sets", {"torso": {"source": "turn", "slots": rig["slots"], "base": rig["slot_base"]}})
 	for name in skin["parts"]:
@@ -150,6 +158,44 @@ func set_skin(skin_name: String) -> void:
 	for stage_info in skin.get("prop_stages", []):
 		if str(stage_info["part"]) != "cello" and skin["parts"].has(stage_info["part"]):
 			_add_stage(skin["parts"][stage_info["part"]], float(stage_info["below"]))
+
+
+## A file of the skin's atlas folder (skin.atlas_dir, else the skin's own folder).
+func _atlas_path(file: String) -> String:
+	return skins_dir + str(skin.get("atlas_dir", skin_id)) + "/" + file
+
+
+## The drawn ball of the grip hand: its centre from the wrist in the forearm's frame (x along the forearm), rig
+## units at hand scale 1 (the driver turns and scales it like the hand). Vector2.INF when no hand draws a ball.
+func ball_offset() -> Vector2:
+	for name in _parts:
+		var info: Dictionary = _parts[name]["info"]
+		if info.has("ball_px"):
+			var bone: String = _parts[name]["bones"][0]
+			var bind: Transform2D = _parts[name]["bind"]
+			var inv: Transform2D = _rest[bone].affine_inverse()
+			return inv * (bind * Vector2(info["ball_px"][0], info["ball_px"][1])) - inv * _tail(bone)
+	return Vector2.INF
+
+
+## Where the visible grip hand draws its ball now (this node's space, after apply()); Vector2.INF when no part with
+## a drawn ball is showing.
+func drawn_ball_point() -> Vector2:
+	for name in _parts:
+		var info: Dictionary = _parts[name]["info"]
+		var node: CanvasItem = _parts[name]["node"]
+		if info.has("ball_px") and node.visible:
+			return (node as Node2D).transform * Vector2(info["ball_px"][0], info["ball_px"][1])
+	return Vector2.INF
+
+
+## Radius of the drawn ball in rig units (0 without one).
+func ball_radius() -> float:
+	for name in _parts:
+		var info: Dictionary = _parts[name]["info"]
+		if info.has("ball_radius_px"):
+			return float(info["ball_radius_px"]) / _ppu(info).x
+	return 0.0
 
 
 ## Atlas offset of a part (zero without an atlas).
@@ -386,6 +432,9 @@ func apply(pose: Dictionary) -> void:
 			elif alpha > 0.0 and part["info"].get("fill", false):
 				alpha = 1.0
 			else:
+				alpha = 0.0
+		if part["info"].has("ball_states") and pose.has("ball"):
+			if not (part["info"]["ball_states"] as Array).has(str(pose["ball"]["state"])):
 				alpha = 0.0
 		var arm := _arm_side(name)
 		if arm != "" and near.has(arm):
@@ -707,7 +756,7 @@ func set_team(main: Color, accent: Color) -> bool:
 	if not skin.has("mask"):
 		return false
 	var mask := ImageTexture.create_from_image(
-		Image.load_from_file(ProjectSettings.globalize_path(skins_dir + skin_id + "/" + skin["mask"])))
+		Image.load_from_file(ProjectSettings.globalize_path(_atlas_path(str(skin["mask"])))))
 	var material := ShaderMaterial.new()
 	material.shader = TEAM_SHADER
 	material.set_shader_parameter("team_mask", mask)
