@@ -8,15 +8,15 @@ const Batter = preload("res://scripts/ui/batter_sprite.gd")
 const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Motion = preload("res://scripts/ui/motion_track.gd")
 const Trajectory = preload("res://scripts/ui/batted_trajectory.gd")
-const ActorStage = preload("res://scenes/batting/diamond_actors.tscn")
-const Timeline = preload("res://scripts/lab/motion_timeline.gd")
-const DiamondActors = preload("res://scripts/ui/diamond_actors.gd")
 const Catcher = preload("res://scripts/ui/match/catcher_foreground.gd")
 const DirectBatter = preload("res://scripts/ui/characters/direct_batter.gd")
-var _actors: DiamondActors
-## PB-CHAR-ASSET-002: the batter is the player's own Skeleton2D character in a world layer that follows the
-## field's shake and zoom; the zone and ball draw in a front layer above it so the character never hides the ball.
+const MeshPitcher = preload("res://scripts/ui/characters/mesh_pitcher.gd")
+## PB-CHAR-ASSET-002: the batter is the player's own character in a world layer that follows the field's shake and
+## zoom; the zone and ball draw in a front layer above it so the character never hides the ball.
+## PB-INTEGRATION-007: the pitcher (2.5D, MeshPitcher) and the batter (2.5D mesh rig) both live in that world layer;
+## the 3D actors pass is gone.
 var _world: Node2D
+var _pitcher: MeshPitcher
 var _batter: DirectBatter
 var _front: Control
 var _canvas: CanvasItem = self
@@ -51,18 +51,22 @@ const LEAD_IN := .45
 var _windup_span := 0.0
 var _pending_span := 0.0
 var _pitch_clock := 0.0
+## PB-INTEGRATION-007: true when the screen rendered this frame. After the result the screen may stop driving the
+## field (waiting for the next pitch); the field then plays the follow-through and the swing on to their rest poses.
+var _rendered := false
 var _mitt := Vector2.INF
 
 
 func _ready() -> void:
 	if not live_framing:
 		return
-	_actors = ActorStage.instantiate()
-	add_child(_actors)
-	_actors.show_batter(false)
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
+	_pitcher = MeshPitcher.new()
+	_pitcher.name = "Pitcher"
+	_world.add_child(_pitcher)
+	_pitcher.setup("", {})
 	_batter = DirectBatter.new()
 	_batter.name = "DirectBatter"
 	_world.add_child(_batter)
@@ -83,63 +87,28 @@ func _ready() -> void:
 func _arrange_actors() -> void:
 	if size.x < 2 or size.y < 2:
 		return
-	# Limit the transparent 3D pass independently of the native 2D HUD.
-	var ratio := minf(1.0, 720.0 / maxf(size.x, size.y))
-	_actors.size = Vector2i((size * ratio).round())
-	_actors.arrange(size, _mound(), _crossing())
+	_pitcher.arrange(_mound(), size)
 	_batter.arrange(_crossing(), _zone_unit(), size)
 	_update_actors()
 
 
 func _update_actors() -> void:
-	if _actors == null or _game == null or _game.pitch.is_empty():
+	if _pitcher == null or _game == null or _game.pitch.is_empty():
 		return
-	var flight := float(_game.pitch["flight"])
 	var prep := _game.preparation()
 	var since_release := _elapsed - prep
-	var pitch_pose := Timeline.RELEASE + since_release
+	var pitch_pose := _pitcher.follow_time(since_release)
 	if since_release < 0:
-		pitch_pose = windup_clock(-since_release, _windup_span if _windup_span > 0 else prep)
-	elif next_pitch_in >= 0 and pitch_pose >= Timeline.SET_RETURN:
+		pitch_pose = _pitcher.windup_time(-since_release, _windup_span if _windup_span > 0 else prep)
+	elif next_pitch_in >= 0 and pitch_pose >= _pitcher.set_return_time():
 		# Start the next windup once the follow-through is back in the set, at most LEAD_IN before the pitch.
 		var to_release := next_pitch_in + prep
 		if _pending_span <= 0 and to_release <= prep + LEAD_IN:
 			_pending_span = to_release
 		if _pending_span > 0:
-			pitch_pose = windup_clock(to_release, _pending_span)
+			pitch_pose = _pitcher.windup_time(to_release, _pending_span)
 	_pitch_clock = pitch_pose
-	var load_weight := clampf(1.0 + (since_release - flight) / .28, 0, 1)
-	var bat_pose := lerpf(.79, 1.42, load_weight)
-	var reach := Vector2.ZERO
-	var follow_lift := 0.0
-	if _swing_time >= 0:
-		var playback := Batter.playback_time(_swing_time, _active_hitstop())
-		bat_pose = Timeline.CONTACT + playback
-		var follow := sin(PI * clampf(playback / .85, 0, 1))
-		match _game.last.get("kind"):
-			"swinging_strike":
-				var time_at_input := float(_game.last["flight_time"])
-				var load_at_input := clampf(1.0 + (time_at_input - flight) / .28, 0, 1)
-				var start_pose := lerpf(.79, 1.42, load_at_input)
-				bat_pose = lerpf(start_pose, Timeline.CONTACT, smoothstep(0, .095, playback)) + maxf(0, playback - .095)
-				follow_lift = -.16 * follow
-			"ball_in_play", "foul":
-				reach = (contact_position(_game.last) * size - _crossing()) * (1.0 - smoothstep(.01, .38, playback))
-				follow_lift = (.17 if _game.last.get("outcome") == "home_run" else .05) * follow
-	elif _game.last.is_empty() and since_release >= 0:
-		# Begin reaching on the approach so an off-centre strike has less hand travel at input.
-		reach = Vector2(_game.pitch["target"]) * _zone_unit() * load_weight
-	elif not _game.last.is_empty():
-		bat_pose = lerpf(1.23, .79, smoothstep(0, .30, _feedback))
-	if load_weight <= 0.001 and _swing_time < 0:
-		bat_pose = .35 + .31 * sin(_idle_clock * 2.8)
-	_actors.animate(pitch_pose, bat_pose, reach, follow_lift)
-	_actors.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-## Maps the seconds left before release to the delivery clip, from the set at `span` seconds out to RELEASE at 0.
-static func windup_clock(to_release: float, span: float) -> float:
-	return Timeline.RELEASE * clampf(1.0 - to_release / span, 0, 1)
+	_pitcher.show_time(pitch_pose)
 
 
 ## Called when a pitch starts. A windup already begun in the previous pitch's feedback carries on at its own rate,
@@ -152,15 +121,30 @@ func begin_pitch(lead: bool) -> void:
 
 ## How far the pitcher's arm has come from the hand break to release (0..1), for the batter's timing.
 func windup_share() -> float:
-	if _actors == null:
+	if _pitcher == null:
 		return clampf(_elapsed / maxf(.01, _game.preparation()), 0, 1) if _game != null else 0.0
-	return clampf(inverse_lerp(Timeline.HAND_BREAK, Timeline.RELEASE, _pitch_clock), 0, 1) \
+	return clampf(inverse_lerp(_pitcher.hand_break_time(), _pitcher.release_time(), _pitch_clock), 0, 1) \
 		if _elapsed < _game.preparation() else 1.0
 
 
-## True while the pitcher holds the ball outside the glove before release.
+## True while the pitcher holds the ball outside the glove before release (the pitcher's hand draws it).
 func ball_in_hand() -> bool:
-	return _actors != null and _pitch_clock >= Timeline.HAND_BREAK and _pitch_clock < Timeline.RELEASE
+	return _pitcher != null and _game != null and not _game.pitch.is_empty() and _pitcher.ball_in_hand()
+
+
+func pitcher() -> MeshPitcher:
+	return _pitcher
+
+
+## PB-INTEGRATION-007: dresses the pitcher as the opposing pitcher (original player id; "" in practice without one)
+## in the fielding kit.
+func set_pitcher(player_id: String, kit: Dictionary) -> void:
+	if _pitcher == null:
+		return
+	_pitcher.setup(player_id, kit)
+	if size.x >= 2 and size.y >= 2:
+		_pitcher.arrange(_mound(), size)
+	_update_actors()
 
 
 ## PB-CHAR-ASSET-002: poses the character batter from the same clock, input and recorded result as the judge.
@@ -215,21 +199,21 @@ func _refresh() -> void:
 		_front.queue_redraw()
 
 
-## PB-ART-003: one park for the whole match. Re-pins the 3D actors to the new mound and plate.
+## PB-ART-003: one park for the whole match. Re-pins the pitcher and batter to the new mound and plate.
 func set_venue(index: int, zoom: float) -> void:
 	stadium_index = index
 	stadium_zoom = zoom
-	if _actors != null:
+	if _pitcher != null:
 		_arrange_actors()
 	queue_redraw()
 
 
 ## PB-ART-003: club colours for the batter, pitcher and catcher. Display only.
 func dress(offense: Dictionary, defense: Dictionary) -> void:
-	if _actors != null:
-		_actors.dress(offense, defense)
+	if _pitcher != null and not defense.is_empty():
+		_pitcher.set_kit(defense)
 	if _batter != null and not offense.is_empty():
-		_batter.rig.set_kit(offense)
+		_batter.set_kit(offense)
 	if _catcher != null:
 		_catcher.kit = defense
 		_catcher.queue_redraw()
@@ -237,6 +221,7 @@ func dress(offense: Dictionary, defense: Dictionary) -> void:
 
 func render(game: Practice, elapsed: float, feedback: float, swing_time: float) -> void:
 	_game = game
+	_rendered = true
 	_elapsed = elapsed
 	_feedback = feedback
 	_swing_time = swing_time
@@ -283,8 +268,8 @@ func _rig_unit() -> float:
 
 
 func _release() -> Vector2:
-	if _actors != null:
-		return _actors.screen_point(_actors.release_anchor)
+	if _pitcher != null:
+		return _pitcher.release_point()
 	if _release_index >= 0:
 		var release: Dictionary = _pitcher_track[_release_index]
 		var offset: Vector2 = release["socket"] - release["origin"]
@@ -297,6 +282,15 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or (_game != null and _game.paused):
 		return
 	_idle_clock += delta
+	var rendered := _rendered
+	_rendered = false
+	if not rendered and _game != null and not _game.pitch.is_empty() and not _game.last.is_empty():
+		_elapsed += delta
+		_feedback += delta
+		if _swing_time >= 0.0:
+			_swing_time += delta
+		_update_actors()
+		_update_batter()
 	if _swing_time < 0.0 or _swing_time > .60:
 		if _batter != null and (_game == null or _game.pitch.is_empty() or _game.phase == Practice.Phase.PREPARING):
 			_update_batter()
@@ -337,11 +331,7 @@ func _active_hitstop() -> int:
 func _draw() -> void:
 	draw_set_transform_matrix(_world_transform())
 	draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
-	if _actors != null:
-		draw_texture_rect(_actors.get_texture(), Rect2(Vector2.ZERO, size), false)
-		if _game != null and ball_in_hand():
-			_ball(_actors.screen_point(_actors.pitcher.release_point()), size.y * .007)
-	else:
+	if _pitcher == null:
 		_draw_players()
 	if _game != null and _front == null:
 		_draw_zone_and_ball()
@@ -472,7 +462,9 @@ func _draw_flight(time: float) -> void:
 	var sample := _game.sample(time)
 	var depth: float = sample["depth"]
 	var center := project_ball(time, sample["offset"])
-	var radius := size.y * lerpf(.007, .020, depth * depth)
+	# PB-INTEGRATION-007: the flight starts at the size of the ball the pitcher's hand drew.
+	var start := _pitcher.release_radius() if _pitcher != null else size.y * .007
+	var radius := lerpf(start, size.y * .020, depth * depth)
 	var ground := _mound().lerp(_plate(), depth)
 	_shadow(Vector2(center.x, ground.y), Vector2(radius * 1.28, radius * .34), .29)
 	_ball(center, radius)

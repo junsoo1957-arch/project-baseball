@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://7rhmcrfq3xaa"
+path="res://.godot/imported/atlas_mask.png-7439a34f01d14422dca4bbf02030ca66.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/pitcher/skins/final_atlas/atlas_mask.png"
+dest_files=["res://.godot/imported/atlas_mask.png-7439a34f01d14422dca4bbf02030ca66.image"]
+
+[params]
+

@@ -1,7 +1,53 @@
 # PROJECT BASEBALL 인수인계
 
-점검일 2026-12-08 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
+점검일 2026-12-09 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
 기준은 오프라인 싱글플레이 프로토타입의 승인 GDD v0.2 P0다. 이후 구현된 P1 일부는 별도로 기록한다.
+
+## PB-INTEGRATION-007 신규 2.5D 타격·투구 시스템 통합 빌드(Build 27) · 2026-12-09 (KST)
+
+- **승인**: PB-ANIM-003-R2(`d8b50c5`)와 PB-ANIM-004-R1(`f573533`) 시각 검수 조건부 승인, 추가 원화 없이 실제 게임 통합(사용자, 2026-12-09).
+- **브랜치**: 로컬 `pb-integration-007`. 기준은 PB-ANIM-004-R1 `f573533`이고, 그 위에 이 작업의 커밋 하나를 더했다.
+  - 이 커밋의 SHA는 전달 ZIP의 `README.md`와 번들의 `pb-integration-007` 참조에 있다(커밋이 자기 SHA를 담을 수 없다).
+  - 원격 푸시와 main 병합은 하지 않았다.
+- **이 빌드에 들어 있는 것**: 직접 타격·연습의 2.5D 타자(앙코르 최종 리그, 그 밖은 공통 임시 외형)와 2.5D 공통 투수(3D 로봇 대체), 투구–판정 시계 동기화, 결과별 햅틱(진동 설정, 자동 경기 제외). 자세한 내용은 [docs/PB-INTEGRATION-007.md](docs/PB-INTEGRATION-007.md).
+- **버전**: `versionCode` 26 → 27, `versionName`·`config/version` `0.0.23-dev` → `0.0.24-dev`. 패키지 ID `com.junsoo1957arch.projectbaseball`, `package/signed=true`, ARM64, 워크플로 고정 서명 단계(Secrets 이름 포함)는 그대로다. Build 26 위에 업데이트로 설치된다.
+- **워크플로**: Android 테스트 단계에 `tests/build26_save_test.gd`(60초)를 더했다. 그 밖의 트리거·서명·내보내기 단계는 그대로다.
+- **GitHub 반영과 APK 빌드**(휴대폰 Termux, 사용자가 직접 실행). 이 환경에는 Android SDK와 서명 키가 없어 APK를 만들지 않았다. 기존 GitHub Actions 절차를 쓴다.
+  1. 처음 한 번만: `pkg install -y git unzip` 그리고 `termux-setup-storage`
+  2. 압축을 풀고 SHA-256을 확인한다. 끝에 `OK`가 나와야 한다.
+
+     ```sh
+     mkdir -p ~/pb007 && unzip -o ~/storage/downloads/PB-INTEGRATION-007-download.zip -d ~/pb007
+     cd ~/pb007/PB-INTEGRATION-007 && sha256sum -c PB-INTEGRATION-007.bundle.sha256
+     ```
+
+  3. 저장소에 브랜치를 넣는다.
+     - 기존 클론이 있으면:
+
+       ```sh
+       cd ~/project-baseball && git bundle verify ~/pb007/PB-INTEGRATION-007/PB-INTEGRATION-007.bundle && git fetch ~/pb007/PB-INTEGRATION-007/PB-INTEGRATION-007.bundle pb-integration-007:pb-integration-007
+       ```
+
+     - 클론이 없으면:
+
+       ```sh
+       cd ~ && git clone -b pb-integration-007 ~/pb007/PB-INTEGRATION-007/PB-INTEGRATION-007.bundle project-baseball
+       cd ~/project-baseball && git remote set-url origin https://github.com/junsoo1957-arch/project-baseball.git
+       ```
+
+  4. `git rev-parse pb-integration-007`가 README의 SHA와 같은지 확인한다. 같으면 `git push -u origin pb-integration-007`로 이 브랜치만 올린다. main에는 올리지 않는다.
+  5. **Actions → Android APK → Run workflow → Branch: pb-integration-007**(또는 `gh workflow run android-build.yml --ref pb-integration-007`)
+- **빌드 뒤 확인**
+  - 아티팩트의 `.cert-sha256`이 Build 26 APK 인증서와 같은지, `.build.json`의 `version_code`가 27이고 `commit`이 README의 SHA인지 확인한다.
+  - 기존 앱을 지우지 않고 업데이트 설치한다. 설정 화면에 `개발 버전 0.0.24-dev · Android 빌드 번호 27`이 보이고, 로비의 GOLD·보관함·XP·리그 기록·장비가 그대로인지 확인한다.
+- **실기기 검수 순서**(모두 NOT RUN)
+  1. 타격 연습: 투수 몇 명을 바꿔 가며(외형 A/B, 시그니처 투수는 높은 다리 들기) 투구–공 발사 시점, 공이 손에서 하나만 보이는지, 타자 준비·스트라이드·컨택·팔로스루를 본다.
+  2. 직접 경기(수동): 앙코르 타석과 일반 타자 타석, 구단 색(타자 = 공격, 투수 = 수비), 홈런 컷인, 빠른 연속 탭
+  3. 진동: 설정에서 진동 ON → 파울·안타·퍼펙트·홈런 세기 차이, 시그니처 펄스. OFF → 진동 없음. 자동 경기 홈런 → 진동 없음
+  4. 자동 경기 1·2·4배속, 오프라인 보상 수령, 리그 다음 경기
+  5. 설정 → Developer tools → `DEV · 캐릭터 체험·검수` → `투구·타격 반복`(타자: 앙코르, 투수: 시그니처 투수)
+  6. 프레임: 직접 타격 중 끊김, 발열
+- **결과 기록**: 전체 회귀, 다이제스트, 성능, 저장 호환, 패키지 검사, 번들 복원은 [테스트 계획](docs/TEST_PLAN.md)의 PB-INTEGRATION-007 절. APK 빌드와 실기기 검수는 GitHub 반영 뒤 진행한다(NOT RUN).
 
 ## PB-ANIM-002-R2 앙코르 B01 원화 사전 검수와 명세 R2 개정 · 2026-12-08 (KST)
 

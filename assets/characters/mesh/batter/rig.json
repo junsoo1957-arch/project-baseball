@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "_about": "PB-ANIM-003 PoC mesh rig, back view (batter). Rig units: origin at the placement point on the ground, +x screen right, +y down, standing height about 450 (crown). Bind pose = Encore B01 R5 as drawn (legs, coat, hair, ribbon); arms hang straight down in the bind pose because their art comes from the parts sheet. Each bone is [name, parent, head, tail] in bind-pose units; its rest rotation points from head to tail.",
+  "b01": {
+    "px_per_unit": 2.256,
+    "origin_px": [572.2, 1463.0]
+  },
+  "bones": [
+    ["pelvis", "", [-32.0, -153.4], [-38.7, -205.2]],
+    ["chest", "pelvis", [-38.7, -205.2], [-36.4, -284.1]],
+    ["head", "chest", [-36.4, -284.1], [-45.0, -451.0]],
+    ["hair_1", "head", [-58.6, -311.6], [-76.3, -258.4]],
+    ["hair_2", "hair_1", [-76.3, -258.4], [-89.7, -209.7]],
+    ["hair_3", "hair_2", [-89.7, -209.7], [-100.8, -165.3]],
+    ["ribbon_1", "head", [-96.4, -342.6], [-96.4, -296.0]],
+    ["ribbon_2", "ribbon_1", [-96.4, -296.0], [-96.4, -262.0]],
+    ["arm_upper_r", "chest", [7.0, -262.0], [7.0, -198.0]],
+    ["arm_lower_r", "arm_upper_r", [7.0, -198.0], [7.0, -140.0]],
+    ["arm_upper_l", "chest", [-77.2, -262.0], [-77.2, -198.0]],
+    ["arm_lower_l", "arm_upper_l", [-77.2, -198.0], [-77.2, -140.0]],
+    ["leg_upper_r", "pelvis", [-5.4, -154.3], [17.6, -89.1]],
+    ["leg_lower_r", "leg_upper_r", [17.6, -89.1], [30.0, -23.5]],
+    ["foot_r", "leg_lower_r", [30.0, -23.5], [65.4, -8.0]],
+    ["leg_upper_l", "pelvis", [-58.6, -152.0], [-83.0, -87.8]],
+    ["leg_lower_l", "leg_upper_l", [-83.0, -87.8], [-97.6, -23.5]],
+    ["foot_l", "leg_lower_l", [-97.6, -23.5], [-76.3, -6.6]],
+    ["tail_l1", "pelvis", [-63.0, -187.5], [-94.1, -138.7]],
+    ["tail_l2", "tail_l1", [-94.1, -138.7], [-122.9, -92.2]],
+    ["tail_c1", "pelvis", [-38.7, -178.6], [-58.6, -94.4]]
+  ],
+  "_springs": "Secondary chains simulated at a fixed step from the start of the clip (deterministic). stiffness: pull toward the rest shape carried by the parent (0..1 per step at 240 Hz), damping: velocity kept per step, gravity: units/s^2.",
+  "springs": {
+    "hair": {
+      "bones": ["hair_1", "hair_2", "hair_3"],
+      "stiffness": [0.08, 0.045, 0.025],
+      "damping": 0.985,
+      "gravity": 900.0,
+      "swing": [7.0, 16.0, 25.0],
+      "swing_source": "turn",
+      "lift": 0.35
+    },
+    "ribbon": {
+      "bones": ["ribbon_1", "ribbon_2"],
+      "stiffness": [0.22, 0.09],
+      "damping": 0.975,
+      "gravity": 700.0,
+      "swing": [14.0, 28.0],
+      "swing_source": "turn",
+      "lift": 0.2
+    },
+    "tail_l": {
+      "bones": ["tail_l1", "tail_l2"],
+      "stiffness": [0.12, 0.06],
+      "damping": 0.98,
+      "gravity": 800.0,
+      "swing": [16.0, 30.0],
+      "swing_source": "hips",
+      "lift": 0.25
+    },
+    "tail_c": {
+      "bones": ["tail_c1"],
+      "stiffness": [0.1],
+      "damping": 0.98,
+      "gravity": 800.0,
+      "swing": [18.0],
+      "swing_source": "hips",
+      "lift": 0.25
+    }
+  },
+  "_turn": "Shoulder and hip joints sit on circles about the spine: half widths in units. A drawing slot holds one camera angle of the torso; the mesh is twisted on a cylinder for angles in between and the slot swaps at its edge.",
+  "shoulder_half_width": 44.0,
+  "hip_half_width": 27.0,
+  "torso_radius": 58.0,
+  "slots": {
+    "back": [-60.0, 48.0],
+    "side": [48.0, 140.0]
+  },
+  "slot_base": {
+    "back": 0.0,
+    "side": 90.0
+  },
+  "grip_spacing": 24.0,
+  "_weights": "Mesh weights: inverse cube of the distance to each bone; lock [bone, y_top, y_bottom]: the bone owns every vertex above y_top, blending out by y_bottom (the crown of the hair stays on the head).",
+  "weights": {
+    "hair": {
+      "lock": ["head", -352.0, -305.0]
+    },
+    "ribbon": {
+      "lock": ["ribbon_1", -335.0, -300.0]
+    }
+  },
+  "head_radius": 60.0,
+  "slot_blend": 10.0,
+  "_r1": "R1: slot_blend = degrees either side of a slot edge over which the next drawing fades in; hand_follow = share of the cello's turn the fists take (0 = rigid on the forearm); prop_min_len / prop_near_gain = shortest share of the prop's length and how much wider it gets as it shortens toward the camera; springs swing = push per radian of turn (swing_source turn or hips) per chain point, lift = upward share of that push.",
+  "hand_follow": 0.5,
+  "prop_min_len": 0.45,
+  "prop_flat_min_len": 0.55,
+  "arm_near_share": 0.55,
+  "_r2": "R2: prop_min_len is now the 45 % cello drawing's floor; a prop without stage drawings (the generic bat) still stops at prop_flat_min_len. arm_near_share = on-screen length of an arm pointing straight along the camera axis (swing keys reach_r / reach_l); it is also the length the near arm drawings are drawn at.",
+  "prop_near_gain": 0.35,
+  "shoulder_reach": 36.0
+}

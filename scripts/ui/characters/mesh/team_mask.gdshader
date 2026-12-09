@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// PB-ANIM-003-R2 team colour preview (prototype only): the skin's mask atlas (R navy coat, G gold trim) lines up with
+// Team colours of the 2.5D mesh rig (PB-ANIM-003-R2, game since PB-INTEGRATION-007): the skin's mask atlas (R navy coat, G gold trim) lines up with
 // its colour atlas, so the coat takes the team colour with the drawn shading kept (value relative to the B01 navy).
 uniform sampler2D team_mask : filter_linear_mipmap;
 uniform vec4 main_color : source_color = vec4(0.17, 0.16, 0.28, 1.0);

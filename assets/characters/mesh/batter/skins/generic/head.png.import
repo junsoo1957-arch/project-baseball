@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bbyhn0apc2kdn"
+path="res://.godot/imported/head.png-b4807cbe09d8ba1d1f32678f02e91ea5.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/head.png"
+dest_files=["res://.godot/imported/head.png-b4807cbe09d8ba1d1f32678f02e91ea5.image"]
+
+[params]
+

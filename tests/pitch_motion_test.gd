@@ -1,11 +1,15 @@
 extends SceneTree
-## PB-ANIM-001: the 3D pitcher's delivery, lead-in windup and ball release stay on the judge's clock.
+## PB-ANIM-001: the pitcher's delivery, lead-in windup and ball release stay on the judge's clock.
+## PB-INTEGRATION-007: the direct batting pitcher is the 2.5D pitcher (MeshPitcher); its grip hand draws the ball until
+## the release and the field's flight starts there at the same size, so exactly one ball shows. The 3D lab timeline
+## keys (motion lab) are still checked.
 
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Timeline = preload("res://scripts/lab/motion_timeline.gd")
 const Broadcast = preload("res://scripts/ui/match/broadcast_field.gd")
 const Library = preload("res://scripts/ui/characters/rig_library.gd")
+const Cast = preload("res://scripts/ui/characters/mesh/mesh_cast.gd")
 const STEP := 1.0 / 60.0
 var _failures := 0
 
@@ -22,6 +26,11 @@ func _check(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	_test_keys()
+	var cast_errors := Cast.validate(Cast.data())
+	_check(cast_errors.is_empty(), "mesh cast manifest: %s" % [cast_errors])
+	_check(Cast.pitcher_motion("signature-frost-ace").ends_with("signatures/high_kick.json"), "signature pitcher motion")
+	_check(Cast.pitcher_motion("test-rook") == Cast.data()["pitcher"]["motion"], "common pitcher motion")
+	_check(Cast.pitcher_look("test-rook") == Cast.pitcher_look("test-rook"), "stable pitcher look")
 	var field := Field.new()
 	field.live_framing = true
 	field.size = Vector2(720, 900)
@@ -75,6 +84,7 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 		"match_state": {"outs": 0, "bases": ["", "", ""]}, "tactic": "contact"}
 	_check(game.begin(config, request) and game.next_pitch(), "pitch configured")
 	var prep := game.preparation()
+	var pitcher: Field.MeshPitcher = field.pitcher()
 	field.begin_pitch(false)
 	var previous := -1.0
 	var lead_seen := false
@@ -91,9 +101,11 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 		field.next_pitch_in = maxf(0.0, 1.25 - feedback) if resolved_at >= 0 else -1.0
 		field.render(game, elapsed, feedback, -1.0)
 		var clock: float = field._pitch_clock
-		_check(previous < 0 or clock >= previous - .0001 or previous >= Timeline.SET_RETURN - STEP, "pitch clock runs forward")
-		_check(clock <= Timeline.RELEASE or elapsed >= prep - .0001, "no release before the judge")
-		if resolved_at >= 0 and field.next_pitch_in <= Field.LEAD_IN and clock < Timeline.RELEASE:
+		_check(previous < 0 or clock >= previous - .0001 or previous >= pitcher.set_return_time() - STEP,
+			"pitch clock runs forward")
+		_check(clock <= pitcher.release_time() or elapsed >= prep - .0001, "no release before the judge")
+		_one_ball(field, game, elapsed)
+		if resolved_at >= 0 and field.next_pitch_in <= Field.LEAD_IN and clock < pitcher.release_time():
 			lead_seen = lead_seen or clock > 0
 		previous = clock
 		if swing_after < 0 and not caught and elapsed - prep >= field.catch_seconds() - .0001:
@@ -120,19 +132,40 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 	while elapsed < prep:
 		game.advance(elapsed)
 		field.render(game, elapsed, 0.0, -1.0)
-		var hand: Vector2 = field._actors.screen_point(field._actors.pitcher.release_point())
-		if field._pitch_clock >= Timeline.HAND_BREAK:
+		if field._pitch_clock >= pitcher.hand_break_time():
 			_check(field.ball_in_hand(), "ball drawn in the hand after the hand break")
-		_check(hand.is_finite(), "finite hand")
+			_check(pitcher.rig.drawn_ball_point().is_finite(), "the grip hand draws the ball")
+		_check(pitcher.release_point().is_finite(), "finite hand")
+		_one_ball(field, game, elapsed)
 		elapsed += STEP
+	# Just before the release the drawn ball is where the flight will start (no jump at the hand-off).
+	var before := prep - 1.0 / 240.0
+	game.advance(before)
+	field.render(game, before, 0.0, -1.0)
+	var held: Vector2 = pitcher.rig.transform * pitcher.rig.drawn_ball_point()
+	_check(held.distance_to(field._release()) < field.size.y * .012, "ball in the hand meets the release point (%.1f px)"
+		% held.distance_to(field._release()))
 	# The release frame: the hand holds the ball exactly where the drawn flight begins.
 	game.advance(prep)
 	field.render(game, prep, 0.0, -1.0)
-	_check(is_equal_approx(float(field._pitch_clock), Timeline.RELEASE), "release clip on the judge's release")
-	var hand: Vector2 = field._actors.screen_point(field._actors.pitcher.release_point())
+	_check(is_equal_approx(float(field._pitch_clock), pitcher.release_time()), "release clip on the judge's release")
+	var hand: Vector2 = pitcher.rig.transform * pitcher.driver.release_point()
 	_check(hand.distance_to(field._release()) < .5, "hand at the flight's first point")
 	_check(field.project_ball(0.0, Vector2.ZERO).distance_to(field._release()) < .5, "flight starts at the release")
 	_check(not field.ball_in_hand(), "ball leaves the hand at release")
+	_check(not pitcher.rig.drawn_ball_point().is_finite(), "the open hand draws no ball after the release")
+	var radius := pitcher.release_radius()
+	_check(radius > field.size.y * .003 and radius < field.size.y * .012, "release ball size like the old flight start")
+
+
+## Exactly one ball: the pitcher's hand draws it only before the release, the field's flight only from the release.
+func _one_ball(field: Field, game: Practice, elapsed: float) -> void:
+	var pitcher: Field.MeshPitcher = field.pitcher()
+	var in_hand := pitcher.rig.drawn_ball_point().is_finite()
+	var flying := game.phase == Practice.Phase.FLIGHT
+	_check(not (in_hand and flying), "never a ball in the hand and one in flight (%.3f s)" % elapsed)
+	_check(in_hand == pitcher.ball_drawn(), "the rig draws the ball exactly while the pitcher holds it")
+	_check(not field.ball_in_hand() or in_hand, "a ball in the throwing hand is drawn")
 
 
 ## Auto match: plays every CYCLE seconds with a ROUTINE-second replay, as the play screen's timer does at 1x.

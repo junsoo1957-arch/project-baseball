@@ -1,5 +1,32 @@
 # 변경 이력
 
+## PB-INTEGRATION-007 · 2026-12-09
+
+**Build 27: 신규 2.5D 타격·투구 시스템 실제 게임 통합**
+
+- 승인: PB-ANIM-003-R2(앙코르 최종 리그 `d8b50c5`)와 PB-ANIM-004-R1(공통 투수 최종 리그 `f573533`) 시각 검수를 조건부 승인(추가 원화 없이 통합). 로컬 브랜치 `pb-integration-007`, 기준 `f573533`. Build 26은 `422b6d05`.
+- 버전: `versionCode` 26 → 27, `versionName` `0.0.23-dev` → `0.0.24-dev`. 패키지 ID·고정 서명·ARM64는 그대로다(업데이트 설치).
+- 런타임 이동(프로토타입 → 게임 경로)
+  - `scripts/ui/characters/mesh/`: `mesh_rig.gd`, `swing_driver.gd`, `pitch_driver.gd`, `team_mask.gdshader`, `mesh_cast.gd`(선수 ID → 외형·동작)
+  - `assets/characters/mesh/`: 타자 리그·스윙, 앙코르 `encore_r2` 아틀라스, 일반 타자 `generic`, 투수 리그·투구·시그니처 `high_kick`, 최종 투수 아틀라스·A/B 로드아웃. 이미지 가져오기는 `image`(픽셀을 읽어 메시를 만든다)
+  - `data/characters/mesh_characters.json`: 앙코르 → `encore_r2`, 그 밖의 타자 → `generic`, 투수 외형 A/B(선수 ID 해시), 시그니처 투수 3명 → `high_kick`
+  - 동기화 도구 `tools/sync_mesh_assets.py`(`--check`: 프로토타입 원본과 게임 사본 비교). 프로토타입 스크립트는 게임 파일을 상속하는 얇은 래퍼가 됐다(프로토타입 테스트 통과).
+- 직접 타격·연습 화면(`batting_field.gd`)
+  - 3D 로봇 투수 SubViewport(`diamond_actors`)를 없애고 2.5D 투수(`scripts/ui/characters/mesh_pitcher.gd`)를 월드 레이어에 넣었다.
+  - 투구 시계: 판정 엔진의 준비 시간 끝 = 리그의 릴리스 키. 준비 시간이 와인드업보다 짧으면 앞부분을 가속해 맞춘다(`windup_time`). 리드인 와인드업·팔로스루·세트 복귀는 기존 규칙 그대로다.
+  - 공: 릴리스 전에는 투수의 쥔 손이 공을 그리고, 릴리스 프레임부터 화면이 같은 위치·크기에서 비행 공을 그린다. 어느 순간에도 공은 하나다.
+  - 결과 뒤 화면이 렌더를 멈춰도 필드가 팔로스루와 스윙을 끝까지 재생한다.
+- 타자(`direct_batter.gd`): 2.5D 메시 리그로 다시 썼다. 판정과 같은 시계·입력·결과로 준비 → 스트라이드 → 컨택 → 팔로스루를 맞추고, 배트 스위트 스폿을 판정 컨택 지점에 놓는다(배트 각도·길이 → 상체 기울기 → 이동). 헛스윙·지켜보기·홈런 유지, 투구 사이 복귀. 이펙트·컷인은 그대로다.
+- 구단 색: 투수는 수비 구단, 타자는 공격 구단 색(팀 마스크 셰이더). 실전 투수는 수비 로스터의 P(`match_director.direct_info` `pitcher_player_id`), 연습은 고른 투수.
+- 햅틱: `scripts/ui/haptic_feedback.gd` + `data/ui/haptic_feedback.json`. 결과별(헛스윙 0, 파울 15, 안타 25, 퍼펙트 40, 홈런 60ms, 시그니처 펄스 3회). 설정의 진동 OFF면 0, 화면별 직접·연습 ON, 자동 경기 OFF, 같은 투구 한 번만. 직접 타격 결과(`batting_effect.gd`)와 자동 경기 홈런 배너(`spectator_view.gd`, 진동 없음)가 `Presentation.haptic()`을 쓴다.
+- 체험·검수 메뉴: `투구·타격 반복`에서 투수를 고르면 그 선수의 2.5D 외형·시그니처 동작으로 던진다. 이펙트 검사는 새 타자 기준으로 바꿨다.
+- 내보내기: `assets/characters/mesh/*.json`을 포함하고, `tools/`, `art_source/`, 3D 모션 랩(`scenes/lab`, `scripts/lab`, `assets/characters/motion_lab`), 미사용 `diamond_actors`를 뺐다. `tests/android_artifact.py`가 메시 이미지(Image 가져오기)와 스크립트를 검사한다.
+- 테스트
+  - 새 `tests/build26_save_test.gd`: Build 26에서 만든 저장 파일(`tests/fixtures/build26`, 생성기 `tests/build26_save_fixture.gd`)을 열어 구단·카드 16장·GOLD·전술·경기 기록·리그 보상·장비·설정을 비교하고, 중복 보상·왕복 저장·백업 복구·진동 OFF를 확인한다. Android 워크플로 테스트 단계에 넣었다.
+  - `pitch_motion_test`(2.5D 투수·공 한 개·손 → 비행 위치·크기, 메시 캐스트 검사), `direct_batter_test`, `live_batting_motion_test`, `anim003_haptics_test`, `presentation_test`(27) 갱신.
+  - `tests/direct_batting_capture.gd`에 `--frame-usec`(저속 녹화) 옵션을 추가했다.
+- 판정·확률·입력 타이밍·자동 경기 진행·저장 구조는 바꾸지 않았다(직접 타격 판정 다이제스트 5종과 자동 경기 1·4배속 시드 11·12·13 결과가 Build 26과 같다).
+
 ## PB-ANIM-004-R1 · 2026-12-09
 
 **공통 투수 최종 원화 가공 및 2.5D 리그 적용 (독립 프로토타입)**

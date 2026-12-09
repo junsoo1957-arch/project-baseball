@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://db63wokykfbr7"
+path="res://.godot/imported/ball.png-a341f987e18dc5c20f9acba25e3f0ee7.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/pitcher/skins/final_atlas/ball.png"
+dest_files=["res://.godot/imported/ball.png-a341f987e18dc5c20f9acba25e3f0ee7.image"]
+
+[params]
+

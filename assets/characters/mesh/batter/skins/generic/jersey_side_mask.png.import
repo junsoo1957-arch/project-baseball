@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bohhwi2kqvfnr"
+path="res://.godot/imported/jersey_side_mask.png-7f5b1db3b9c53594da35d519ec39a9e3.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/jersey_side_mask.png"
+dest_files=["res://.godot/imported/jersey_side_mask.png-7f5b1db3b9c53594da35d519ec39a9e3.image"]
+
+[params]
+

@@ -94,3 +94,12 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
   - 새로 그려 넣은 그림은 없다. 단, 칠하기는 세 가지가 있다. 아래팔 피부와 양말은 같은 그림의 남색으로 칠했다. 소매 구멍 채움은 저지 흰색을 쓴다(이번 원본에서는 0px).
 - `docs/pb-anim-004-r1/`의 비교·부품·얼굴 회전·자세 띠 시트는 위 파생물과 프로젝트 화면 캡처(기존 3D 투수, PoC 임시 외형, 앙코르 R2)로 만들었다. 글자는 프로젝트 글꼴 `assets/fonts/diamond_sans_korean.otf`다.
 - 투구 동작 키는 이번 작업에서 직접 조정했다. 특정 게임의 동작 데이터나 외형을 복제하지 않았다.
+
+## PB-INTEGRATION-007
+
+- `assets/characters/mesh/`는 게임 경로 사본이다. `tools/sync_mesh_assets.py`가 프로토타입 원본을 바이트 그대로 복사한다(리그·동작 JSON의 경로 문자열만 게임 경로로 바꾼다).
+  - 타자 `batter/skins/encore_r2/`: PB-ANIM-003-R2 앙코르 파생물(위 PB-ANIM-003-R2 절)
+  - 투수 `pitcher/skins/final_*`: PB-ANIM-004-R1 공통 투수 파생물(위 PB-ANIM-004-R1 절)
+  - 공통 타자 `batter/skins/generic/`: PB-ANIM-003-POC에서 `tools/build_anim003_parts.py`가 절차적으로 만든 임시 외형(`prototypes/anim_003/skins/generic`)이다. 이번에 팀 색 마스크만 계산해 더했다(그려진 팀 파랑의 정도). 외부 그림이나 다른 게임의 외형을 쓰지 않았다.
+- `data/ui/haptic_feedback.json`의 진동 값은 PB-ANIM-003-R1에서 이 프로젝트가 정한 값이다.
+- `tests/fixtures/build26/`의 저장 파일은 프로젝트의 테스트 선수 카탈로그로 만든 가상 자료다. 실제 사용자 정보가 없다.

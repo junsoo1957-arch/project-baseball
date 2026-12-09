@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dd4ggwg4x2d2i"
+path="res://.godot/imported/leg_r.png-d8f5feecaa2bcead74c753a8e2623a6f.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/leg_r.png"
+dest_files=["res://.godot/imported/leg_r.png-d8f5feecaa2bcead74c753a8e2623a6f.image"]
+
+[params]
+

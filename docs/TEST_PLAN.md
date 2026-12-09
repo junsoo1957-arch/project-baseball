@@ -819,6 +819,23 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 실기기 확인(디버그 APK) | NOT RUN · 원격 푸시와 APK 빌드는 승인 전이다. HANDOFF 순서로 진행한다 |
 | 출시(release) 템플릿 APK | NOT RUN · 이 환경에 내보내기 템플릿이 없다 |
 
+## PB-INTEGRATION-007 신규 2.5D 타격·투구 시스템 통합(Build 27)
+
+2026-12-09 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `pb-integration-007`, 기준 `f573533`. 상세는 `docs/PB-INTEGRATION-007.md`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `run_all.sh`(check_project + `tests/*_test.gd` 62개) | `TOTAL pass=61 fail=1` · `presentation_test` 버전 문자열 수정 뒤 단독 PASS |
+| `tests/build26_save_test.gd` | PASS · `BUILD26_SAVE cards=16 gold=2485 failures=0` |
+| `tests/pitch_motion_test.gd`(메시 캐스트 검사 추가 뒤) | PASS |
+| 직접 타격 판정 다이제스트 5종(`direct_batting_capture --offsets`) | PASS · Build 26과 같다 |
+| 자동 경기 1·4배속 시드 11·12·13(최종 트리) | 중간 트리에서 Build 26과 같음 · 최종 트리 NOT RUN(사용량 한도) |
+| `tools/sync_mesh_assets.py --check` | PASS · files=67 stale=0 |
+| `git diff --check` | PASS |
+| 성능 비교, 1배속·0.25배속 영상, 전후 이미지, `--export-pack` 패키지 검사 | NOT RUN · 사용량 한도로 중단 |
+| 최종 트리 전체 회귀 재실행 | NOT RUN · 사용량 한도 |
+| Android SDK 내보내기·서명·실기기 업데이트 설치·진동 | NOT RUN · GitHub Actions 빌드 뒤 HANDOFF 순서로 진행 |
+
 ## PB-INTEGRATION-006 개발자 체험 모드·애니메이션 통합 빌드
 
 2026-12-08 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `pb-integration-006`, 기준 `72a60d1`(PB-ANIM-001). 바꾼 것은 `versionCode` 26과 `presentation_test` 빌드 번호 기대값뿐이다. 게임 기능, 디자인, 서명 설정, 패키지 ID는 변경하지 않았다.

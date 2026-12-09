@@ -1,27 +1,43 @@
 extends Node2D
-## PB-CHAR-ASSET-002 batter of the direct batting screen: the player's own Skeleton2D character seen from behind
-## (BallPlayerRig, close tier) with the swing streak, contact flash and the skin's own effects from
-## data/characters/batting_styles.json. The batting field drives it with the same inputs that it judges with
-## (pitch clock, swing input, recorded result), so it never decides anything: display only.
+## PB-CHAR-ASSET-002 batter of the direct batting screen, seen from behind, with the swing streak, contact flash and
+## the skin's own effects from data/characters/batting_styles.json. The batting field drives it with the same inputs
+## that it judges with (pitch clock, swing input, recorded result), so it never decides anything: display only.
 ## The node sits in the field's world layer; positions are field pixels.
+## PB-INTEGRATION-007: drawn by the 2.5D mesh rig (scripts/ui/characters/mesh): Encore in her final rig, every other
+## batter in the common batter skin, all on the one swing (swing.json) in club colours. The swing clip maps onto the
+## pitch clock: the batter gathers to the load while the pitcher's arm comes through, strides to the launch over the
+## last LOAD_SECONDS before the plate and is at the contact pose at the input (playback 0), then plays the swing on at
+## real time through the finish and recovery. A home run holds the finish for the ceremony. An off-centre ball is met
+## by aiming the bat at it about the grip, the body leaning for what is left (a shear about the feet, at most
+## MAX_LEAN of the height) and, at the corners of the zone, shifting the last bit.
 
-const Rig := preload("res://scripts/ui/characters/ball_player_rig.gd")
+const MeshRig := preload("res://scripts/ui/characters/mesh/mesh_rig.gd")
+const SwingDriver := preload("res://scripts/ui/characters/mesh/swing_driver.gd")
+const Cast := preload("res://scripts/ui/characters/mesh/mesh_cast.gd")
 const Skins := preload("res://scripts/ui/characters/character_skins.gd")
 const Library := preload("res://scripts/ui/characters/rig_library.gd")
 const STYLES := "res://data/characters/batting_styles.json"
-## Seconds before the ball reaches the plate when the load (leg kick) begins.
+## Seconds before the ball reaches the plate when the stride (load to launch) begins.
 const LOAD_SECONDS := 0.45
 ## Seconds the swinging strike takes to reach the contact pose from the pose at input.
 const WHIFF_BLEND := 0.095
-## Share of the angle to an off-centre ball that the bat turns; the hands carry the rest.
-const TURN_SHARE := 0.6
-## Share of the hands' move that the upper body leans along, at most MAX_LEAN of the batter's height.
-const LEAN_SHARE := 0.6
+## Bounds of the bat's length change when it aims at an off-centre ball (share of its drawn length).
+const BAT_STRETCH := Vector2(0.8, 1.25)
+## Share of the ball's offset that the bat aims toward during the approach.
+const APPROACH_REACH := 0.35
+## The lean is at most this share of the batter's height.
 const MAX_LEAN := 0.14
+## Idle sway: the clip from the stance to the end of the waggle, back and forth.
+const IDLE_END := 0.46
+## Clip seconds per second when the batter returns to the stance after a swing ended early (a new pitch).
+const RETURN_SPEED := 2.5
 
 static var _styles: Dictionary = {}
 
-var rig: Rig
+var rig: MeshRig
+var driver: SwingDriver
+## The mesh skin drawn (mesh_characters.json).
+var mesh_skin := ""
 var style: Dictionary = {}
 var skin_id := ""
 var player_id := ""
@@ -35,6 +51,14 @@ var _zone_unit := Vector2.ONE
 ## Bat tip path for the streak: [Vector2 position, float playback].
 var _trail: Array = []
 var _state: Dictionary = {}
+var _lean: Node2D
+var _kit: Dictionary = {}
+var _contact_sweet := Vector2.ZERO
+## Swing-clip time shown and its pose.
+var _shown := 0.0
+var _pose: Dictionary = {}
+var _last_idle := 0.0
+var _gather_from := -1.0
 
 
 ## The style for a skin: default merged with the skin's own entry (one level deep).
@@ -81,9 +105,9 @@ static func validate(data: Dictionary) -> PackedStringArray:
 
 
 func _init() -> void:
-	rig = Rig.new()
-	rig.name = "Rig"
-	add_child(rig)
+	_lean = Node2D.new()
+	_lean.name = "Lean"
+	add_child(_lean)
 	_fx = Node2D.new()
 	_fx.name = "Effects"
 	add_child(_fx)
@@ -95,11 +119,22 @@ func setup(player: String, kit: Dictionary) -> void:
 	player_id = player
 	skin_id = Skins.stage_skin(player, "batter")
 	style = style_for(skin_id)
-	if rig.role.is_empty():
-		rig.setup("batter", skin_id, kit, "close")
-	else:
-		rig.set_skin(skin_id, "close")
-		rig.set_kit(kit)
+	var info: Dictionary = Cast.data()["batter"]
+	var wanted := Cast.batter_skin(player)
+	if rig == null:
+		rig = MeshRig.new()
+		rig.name = "Rig"
+		rig.skins_dir = info["skins_dir"]
+		_lean.add_child(rig)
+		driver = SwingDriver.new(Cast.json(info["rig"]), Cast.json(info["motion"]))
+		driver.continuous = true
+		rig.setup(Cast.json(info["rig"]), wanted)
+	elif wanted != mesh_skin:
+		rig.set_skin(wanted)
+	mesh_skin = wanted
+	# Each skin's bat has its own sweet spot: the one at the contact pose sits on the plate crossing.
+	_contact_sweet = rig.prop_point(driver.solve(driver.state_at(driver.event("contact")))["prop"], "sweet_px")
+	set_kit(kit)
 	_textures.clear()
 	for effect in style.get("effects", []):
 		var path: String = effect["texture"]
@@ -108,15 +143,22 @@ func setup(player: String, kit: Dictionary) -> void:
 	var portrait: String = style.get("cut_in", {}).get("portrait", "")
 	if not portrait.is_empty() and ResourceLoader.exists(portrait):
 		_textures[portrait] = load(portrait)
-	rig.pose(_clip("ready"), 0.0)
+	_show(0.0)
 
 
-func _clip(kind: String) -> String:
-	return style["clips"][kind]
+## Club colours on the drawn team areas (Encore's coat and trim, the common batter's helmet, sleeves and socks).
+func set_kit(kit: Dictionary) -> void:
+	_kit = kit
+	if rig != null and kit.has("main"):
+		rig.set_team(kit["main"], kit.get("accent", kit["main"]))
+
+
+func kit() -> Dictionary:
+	return _kit
 
 
 func _contact_time() -> float:
-	return Library.event_time(_clip("swing"), "contact", 0.42)
+	return driver.event("contact")
 
 
 ## Places the batter so that the bat's sweet spot meets the plate crossing at contact, `height` pixels tall.
@@ -125,11 +167,12 @@ func arrange(crossing: Vector2, zone_unit: Vector2, field_size: Vector2) -> void
 	_zone_unit = zone_unit
 	_field_size = field_size
 	_height = minf(field_size.y * float(style.get("height", 0.36)), field_size.x * float(style.get("max_width", 0.62)))
-	rig.place(Vector2.ZERO, _height)
-	rig.pose(_clip("swing"), _contact_time())
-	rig.place(crossing - rig.bat_tip(), _height)
-	rig.pose(_clip("ready"), 0.0)
+	var unit := _height / float(Cast.data()["batter"]["units"])
+	rig.scale = Vector2(unit, unit)
+	rig.position = crossing - _contact_sweet * unit
+	_lean.transform = Transform2D.IDENTITY
 	_trail.clear()
+	_show(_shown)
 
 
 ## The home-run cut-in art of this batter's skin: {texture, region, accent}, or empty.
@@ -151,78 +194,127 @@ func ceremony_seconds() -> float:
 ## Poses the batter for one frame. state: elapsed (s since the pitch began), preparation, flight, playback (s since
 ## the swing input after hitstop, or -1), kind and outcome of the recorded pitch ("" before), input_time (ball
 ## flight time at the input), feedback (s since the result), idle (free-running clock), target (pitch target in zone
-## units) and contact (contact point in field pixels).
+## units), contact (contact point in field pixels) and windup (the pitcher's arm from hand break to release, 0..1).
 func update(state: Dictionary) -> void:
 	_state = state
-	var swing := _clip("swing")
+	var idle := float(state.get("idle", 0.0))
+	var delta := clampf(idle - _last_idle, 0.0, 0.1)
+	_last_idle = idle
 	var contact := _contact_time()
 	var flight := float(state.get("flight", 0.0))
-	var since_release := float(state.get("elapsed", 0.0)) - float(state.get("preparation", 0.0))
+	var since_release := float(state.get("elapsed", -1.0)) - float(state.get("preparation", 0.0))
 	var load_weight := clampf(1.0 + (since_release - flight) / LOAD_SECONDS, 0.0, 1.0)
 	var windup := float(state.get("windup", 1.0 if since_release >= 0.0 else 0.0))
 	var playback := float(state.get("playback", -1.0))
 	var kind: String = state.get("kind", "")
 	var reach := Vector2.ZERO
-	var turn_share := 0.0
+	var time := _shown
+	if float(state.get("elapsed", -1.0)) < 0.0:
+		windup = 0.0
+		since_release = -1.0
 	if playback >= 0.0:
-		match kind:
-			"swinging_strike":
-				var at_input := approach_time(1.0, float(state.get("input_time", flight)), flight)
-				if playback < WHIFF_BLEND:
-					rig.pose(swing, lerpf(at_input, contact, smoothstep(0.0, WHIFF_BLEND, playback)))
-				else:
-					rig.pose(_clip("whiff"), playback - WHIFF_BLEND)
-			_:
-				var finish := Library.event_time(swing, "finish", contact + 0.38) - contact
-				if state.get("outcome", "") == "home_run" and playback >= finish:
-					rig.pose(_clip("home_run"), playback - finish)
-				else:
-					rig.pose(swing, contact + playback)
-				var offset: Vector2 = state.get("contact", _crossing) - _crossing
-				reach = offset * (1.0 - smoothstep(0.01, 0.38, playback))
-				turn_share = 1.0 - smoothstep(0.02, 0.2, playback)
+		_gather_from = -1.0
+		if kind == "swinging_strike":
+			var at_input := approach_time(1.0, float(state.get("input_time", flight)), flight)
+			if playback < WHIFF_BLEND:
+				time = lerpf(at_input, contact, smoothstep(0.0, WHIFF_BLEND, playback))
+			else:
+				time = contact + playback - WHIFF_BLEND
+		else:
+			time = contact + playback
+			if state.get("outcome", "") == "home_run":
+				time = minf(time, _hold_time())
+			var offset: Vector2 = state.get("contact", _crossing) - _crossing
+			reach = offset * (1.0 - smoothstep(0.01, 0.38, playback))
 	elif not kind.is_empty():
 		var at_end := approach_time(1.0, float(state.get("input_time", flight)), flight)
-		rig.pose(swing, at_end * (1.0 - smoothstep(0.0, 0.3, float(state.get("feedback", 0.0)))))
-	elif windup > 0.0 or since_release >= 0.0:
-		rig.pose(swing, approach_time(windup, since_release, flight))
-		reach = Vector2(state.get("target", Vector2.ZERO)) * _zone_unit * load_weight * 0.35
+		time = at_end * (1.0 - smoothstep(0.0, 0.3, float(state.get("feedback", 0.0))))
+	elif since_release >= 0.0 or windup > 0.0:
+		if _gather_from < 0.0:
+			# The gather starts from the idle sway where it is (from the stance if a swing was still recovering).
+			_gather_from = _shown if _shown <= IDLE_END + 0.001 else 0.0
+		time = approach_time(windup, since_release, flight)
+		reach = Vector2(state.get("target", Vector2.ZERO)) * _zone_unit * load_weight * APPROACH_REACH
 	else:
-		rig.pose(_clip("ready"), float(state.get("idle", 0.0)))
-	_reach(reach, turn_share)
+		_gather_from = -1.0
+		if _shown > IDLE_END + 0.001:
+			# A swing or take still under way when the next pitch was called: play it on to the stance.
+			time = _shown + delta * RETURN_SPEED
+			if time >= driver.length - 0.001:
+				time = 0.0
+		else:
+			time = move_toward(_shown, pingpong(idle, IDLE_END), delta * 1.2)
+	_show(time, reach)
 	_track(playback, kind)
 	_fx.queue_redraw()
 	queue_redraw()
 
 
-## PB-ANIM-001: swing-clip time before the input. The batter gathers to the clip's load (hands back, lead foot up)
-## while the pitcher's arm comes through (windup 0..1 from the hand break to release), waits there, then strides
-## and reaches launch over the last LOAD_SECONDS before the ball reaches the plate. Display only.
+## Poses the swing at clip `time`; `reach` (field pixels) moves the sweet spot toward an off-centre ball: the bat turns
+## about the grip and lengthens or shortens a little (BAT_STRETCH) to aim at it, and the body leans for the rest.
+func _show(time: float, reach := Vector2.ZERO) -> void:
+	_shown = clampf(time, 0.0, driver.length)
+	_pose = driver.pose_at(_shown)
+	var rest := Vector2.ZERO
+	var at := _crossing
+	if reach != Vector2.ZERO and rig.scale.x > 0.0:
+		var prop: Dictionary = _pose["prop"]
+		var grip: Vector2 = prop["grip"]
+		var sweet := rig.prop_point(prop, "sweet_px")
+		var target := sweet + reach / rig.scale.x
+		var turn := (sweet - grip).angle_to(target - grip)
+		var stretch := clampf((target - grip).length() / maxf((sweet - grip).length(), 1.0), BAT_STRETCH.x, BAT_STRETCH.y)
+		prop["angle"] = float(prop["angle"]) + turn
+		prop["axis"] = Vector2(sin(prop["angle"]), -cos(prop["angle"]))
+		prop["len"] = float(prop["len"]) * stretch
+		at = rig.transform * rig.prop_point(prop, "sweet_px")
+		rest = (target - rig.prop_point(prop, "sweet_px")) * rig.scale.x
+	rig.apply(_pose)
+	_lean_toward(rest, at)
+
+
+## Swing-clip time the batter holds through a home run's ceremony (the "hold" key, else the finish).
+func _hold_time() -> float:
+	for key in Cast.json(Cast.data()["batter"]["motion"])["keys"]:
+		if str(key.get("pose", "")) == "hold":
+			return float(key["t"])
+	return driver.event("finish")
+
+
+## Swing-clip time before the input. The batter gathers to the clip's load while the pitcher's arm comes through
+## (windup 0..1 from the hand break to release), waits there, then strides and reaches launch over the last
+## LOAD_SECONDS before the ball reaches the plate. Display only.
 func approach_time(windup: float, since_release: float, flight: float) -> float:
-	var swing := _clip("swing")
-	var contact := _contact_time()
-	var launch := Library.event_time(swing, "launch", contact * 0.85)
-	var gathered := minf(Library.event_time(swing, "load", launch * 0.45), launch)
+	var gathered := driver.event("load")
+	var launch := driver.event("launch")
 	var load_weight := clampf(1.0 + (since_release - flight) / LOAD_SECONDS, 0.0, 1.0)
 	if since_release < 0.0:
-		return gathered * smoothstep(0.0, 1.0, windup)
+		return lerpf(maxf(_gather_from, 0.0), gathered, smoothstep(0.0, 1.0, windup))
 	return lerpf(gathered, launch, load_weight)
 
 
-## Puts the sweet spot on an offset ball: the bat turns part of the way toward it (TURN_SHARE), the hands carry it
-## the rest of the way and the upper body leans with them (LEAN_SHARE, capped), while the grip and feet stay put.
-func _reach(offset: Vector2, turn_share: float) -> void:
+## Leans the body toward what is left of an off-centre ball after the bat's aim: a shear about the feet that moves
+## the crossing height by the offset (capped at MAX_LEAN, the feet planted), then a shift for any remainder.
+func _lean_toward(offset: Vector2, at: Vector2) -> void:
 	if offset == Vector2.ZERO:
+		_lean.transform = Transform2D.IDENTITY
 		return
-	var hands := rig.bone_point("hand_r")
-	var bat := rig.bat_tip() - hands
-	var turn := 0.0
-	if turn_share > 0.0:
-		turn = bat.angle_to(bat + offset) * TURN_SHARE * turn_share
-	var moved := offset + bat - bat.rotated(turn)
-	var lean := moved * LEAN_SHARE
-	lean = lean.limit_length(_height * MAX_LEAN)
-	rig.reach(moved / rig.scale, turn, lean / rig.scale)
+	# Past MAX_LEAN (a ball at the corner of the zone) the whole batter shifts the rest of the way, briefly.
+	var lean := offset.limit_length(_height * MAX_LEAN)
+	var slide := offset - lean
+	var feet := _feet()
+	var rise := maxf(feet.y - at.y, 1.0)
+	# p' = p + lean * (feet.y - p.y) / rise: feet fixed, the point `at` (the sweet spot) moved by the whole lean.
+	var y_axis := Vector2(-lean.x / rise, 1.0 - lean.y / rise)
+	_lean.transform = Transform2D(Vector2(1, 0), y_axis, lean * feet.y / rise + slide)
+
+
+func _to_field(point: Vector2) -> Vector2:
+	return _lean.transform * (rig.transform * point)
+
+
+func _feet() -> Vector2:
+	return rig.transform * ((rig.bone_global("foot_r").origin + rig.bone_global("foot_l").origin) * 0.5)
 
 
 func _track(playback: float, kind: String) -> void:
@@ -231,21 +323,23 @@ func _track(playback: float, kind: String) -> void:
 		return
 	if not _trail.is_empty() and float(_trail[-1][1]) > playback:
 		_trail.clear()
-	_trail.append([rig.bat_tip(), playback])
+	_trail.append([points()["tip"], playback])
 	var keep := float(style["trail"].get("seconds", 0.16))
 	while _trail.size() > 2 and playback - float(_trail[0][1]) > keep:
 		_trail.pop_front()
 
 
-## Bat tip, hands and feet in field pixels (for tests and effects).
+## Bat tip, sweet spot, hands and feet in field pixels (for tests and effects).
 func points() -> Dictionary:
-	return {"tip": rig.bat_tip(), "hands": rig.bone_point("hand_r"), "grip": rig.bone_point("hand_l"),
-		"feet": (rig.bone_point("foot_r") + rig.bone_point("foot_l")) * 0.5}
+	var hands := _to_field(_pose["prop"]["grip"])
+	return {"tip": _to_field(rig.prop_point(_pose["prop"], "tip_px")),
+		"sweet": _to_field(rig.prop_point(_pose["prop"], "sweet_px")), "hands": hands, "grip": hands,
+		"feet": _lean.transform * _feet()}
 
 
 func _draw() -> void:
 	# Ground shadow under the feet, below the character.
-	var feet := rig.position + Vector2(0, -_height * 0.012)
+	var feet := _feet() + Vector2(0, -_height * 0.012)
 	for band in range(3, 0, -1):
 		var radius := Vector2(_height * 0.27, _height * 0.045) * (band / 3.0)
 		var points := PackedVector2Array()
@@ -269,7 +363,7 @@ func _draw_fx() -> void:
 		var strength := 1.0 - playback / float(flash.get("seconds", 0.1))
 		_fx.draw_rect(Rect2(-_field_size * 0.1, _field_size * 1.2),
 			Color(Color.html(flash.get("color", "#ffffff")), float(flash.get("alpha", 0.2)) * strength))
-	var finish := Library.event_time(_clip("swing"), "finish", 0.8) - _contact_time()
+	var finish := driver.event("finish") - _contact_time()
 	for effect in style.get("effects", []):
 		var on: String = effect["on"]
 		var time := playback

@@ -30,19 +30,24 @@ ART = [
 CHARACTER_JSON = sorted(
     path.relative_to(ROOT).as_posix()
     for path in [*(ROOT / "data/characters").glob("*.json"), *(ROOT / "data/audio").glob("*.json"),
-                 *(ROOT / "assets/characters/rig").rglob("*.json")])
+                 *(ROOT / "assets/characters/rig").rglob("*.json"), *(ROOT / "assets/characters/mesh").rglob("*.json")])
 CHARACTER_ART = sorted(
     path.relative_to(ROOT).as_posix()
     for folder in ("assets/characters/rig", "assets/characters/fx")
     for pattern in ("*.png", "*.jpg") for path in (ROOT / folder).rglob(pattern))
+# PB-INTEGRATION-007: the 2.5D mesh rig images are imported as Image resources (mesh_rig.gd reads their pixels).
+MESH_IMAGES = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "assets/characters/mesh").rglob("*.png"))
 CHARACTER_SCRIPTS = sorted(
     path.relative_to(ROOT).with_suffix("").as_posix()
-    for path in [*(ROOT / "scripts/ui/characters").glob("*.gd"), *(ROOT / "scripts/ui/match").glob("*.gd"),
+    for path in [*(ROOT / "scripts/ui/characters").rglob("*.gd"), *(ROOT / "scripts/ui/match").glob("*.gd"),
                  *(ROOT / "scripts/ui/dev").glob("*.gd"),
-                 ROOT / "scripts/ui/sound_events.gd", ROOT / "scripts/ui/batting_screen.gd"])
-CHARACTER_SHADERS = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/ui/characters").glob("*.gdshader"))
-# Source art, tools, tests (with the demo skins) and docs stay out of the APK.
-EXCLUDED = ("art_source/", "tools/", "tests/", "docs/", "prototypes/")
+                 ROOT / "scripts/ui/sound_events.gd", ROOT / "scripts/ui/batting_screen.gd",
+                 ROOT / "scripts/ui/haptic_feedback.gd"])
+CHARACTER_SHADERS = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/ui/characters").rglob("*.gdshader"))
+# Source art, tools, tests (with the demo skins) and docs stay out of the APK; since PB-INTEGRATION-007 so do the
+# 3D motion-lab robots and their lab, which no game screen uses any more.
+EXCLUDED = ("art_source/", "tools/", "tests/", "docs/", "prototypes/", "scenes/lab/", "scripts/lab/",
+            "assets/characters/motion_lab/", "scenes/batting/diamond_actors", "scripts/ui/diamond_actors")
 
 
 def match(pattern, source):
@@ -86,13 +91,6 @@ def verify(apk, aapt):
             target = match(r'^path="res://([^"]+\.ctex)"$', descriptor)
             if archive.open("assets/" + target).read(4) != b"GST2":
                 raise SystemExit(f"Invalid compiled texture: {resource}")
-        for role in ("cobalt_batter", "crimson_pitcher"):
-            resource = f"assets/characters/motion_lab/{role}.glb"
-            descriptor = archive.read("assets/" + resource + ".import").decode("utf-8")
-            scene = match(r'^path="res://([^"]+\.scn)"$', descriptor)
-            with archive.open("assets/" + scene) as compiled:
-                if compiled.read(4) not in (b"RSRC", b"RSCC"):
-                    raise SystemExit(f"Invalid compiled character scene: {role}")
         for config in ("data/ui/auto_dome_layout.json", "data/ui/r3_batter_preview.json",
                        "data/ui/r3_pitcher_preview.json", "data/ui/match_presentation.json",
                        "data/config/free_recruit_config.json"):
@@ -102,13 +100,13 @@ def verify(apk, aapt):
         for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director"):
             if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
-        for script in ("batter_sprite", "batting_field", "diamond_actors", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
+        for script in ("batter_sprite", "batting_field", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         verify_characters(archive, "assets/")
     print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(ART)} art resources, "
           f"{len(CHARACTER_JSON)} character settings, {len(CHARACTER_ART)} character images, "
-          f"{len(CHARACTER_SCRIPTS)} character scripts")
+          f"{len(MESH_IMAGES)} mesh rig images, {len(CHARACTER_SCRIPTS)} character scripts")
 
 
 def verify_characters(archive, prefix):
@@ -124,6 +122,13 @@ def verify_characters(archive, prefix):
         target = match(r'^path(?:\.[a-z0-9_]+)?="res://([^"]+\.ctex)"$', descriptor)
         if archive.open(prefix + target).read(4) != b"GST2":
             raise SystemExit(f"Invalid compiled character texture: {resource}")
+    for resource in MESH_IMAGES:
+        descriptor = archive.read(prefix + resource + ".import").decode("utf-8")
+        if 'importer="image"' not in descriptor:
+            raise SystemExit(f"Mesh rig image not imported as an Image: {resource}")
+        target = match(r'^path="res://([^"]+\.image)"$', descriptor)
+        if prefix + target not in names or archive.getinfo(prefix + target).file_size <= 0:
+            raise SystemExit(f"Mesh rig image missing: {resource}")
     for script in CHARACTER_SCRIPTS:
         if prefix + script + ".gdc" not in names or archive.getinfo(prefix + script + ".gdc").file_size <= 0:
             raise SystemExit(f"Compiled character script missing or empty: {script}")

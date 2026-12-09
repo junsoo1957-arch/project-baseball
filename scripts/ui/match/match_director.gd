@@ -173,6 +173,8 @@ func direct_info(game: Object, catalog: Object) -> Dictionary:
 	# PB-CHAR-002: the fielding club's catcher, so the close-up catcher wears that player's skin.
 	var fielding: Dictionary = roster(game).get("away" if state.get("half", 0) == BOTTOM else "home", {})
 	info["defense"]["catcher_player_id"] = fielding.get("players", {}).get(fielding.get("positions", {}).get("C", ""), "")
+	# PB-INTEGRATION-007: and its pitcher, so the 2.5D pitcher takes that player's look and signature motion.
+	info["defense"]["pitcher_player_id"] = fielding.get("players", {}).get(fielding.get("positions", {}).get("P", ""), "")
 	return info
 
 

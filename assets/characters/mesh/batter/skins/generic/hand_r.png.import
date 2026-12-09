@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://fk51mhbjj2r0"
+path="res://.godot/imported/hand_r.png-b31962de25b72371f5cec460633091af.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/hand_r.png"
+dest_files=["res://.godot/imported/hand_r.png-b31962de25b72371f5cec460633091af.image"]
+
+[params]
+

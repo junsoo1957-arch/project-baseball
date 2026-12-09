@@ -105,9 +105,10 @@ func run() -> void:
 	check(bare.play("perfect", "bare") == 1 and bare.history.size() == 1, "logged without a motor")
 	check(Haptics.supported() == (OS.has_feature("android") or OS.has_feature("ios")), "support check")
 
-	# The haptic code reads results only: it never loads game rules, input or save scripts.
-	var source := FileAccess.get_file_as_string("res://prototypes/anim_003/haptic_feedback.gd")
-	check(not source.contains("res://scripts"), "no game script dependency")
+	# The haptic code reads results only: it never loads game rules, input or save scripts (PB-INTEGRATION-007: the
+	# module now lives in the game; it still loads nothing).
+	var source := FileAccess.get_file_as_string("res://scripts/ui/haptic_feedback.gd")
+	check(not source.contains("res://"), "no script dependency")
 
 	# Stage: one pulse on the first frame that reaches contact, even across a skipped frame; none for a whiff.
 	var stage := Stage.instantiate()

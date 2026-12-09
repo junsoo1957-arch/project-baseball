@@ -113,7 +113,7 @@ func setup(club: Club, catalog: Catalog, growth: Growth) -> void:
 	for id in catalog.player_ids():
 		var player := catalog.find_player(id)
 		if player["role"] == "pitcher":
-			_pitchers.append({"name": tr(str(player["name"])), "skills": player["skills"]})
+			_pitchers.append({"name": tr(str(player["name"])), "skills": player["skills"], "player_id": id})
 			%Pitcher.add_item(tr(str(player["name"])))
 	%Start.disabled = _batters.is_empty() or _pitchers.is_empty() or not Practice.valid_config(_config)
 	if %Start.disabled:
@@ -183,6 +183,7 @@ func _dress_venue() -> void:
 		return
 	%Field.set_venue(LIVE_STADIUM, LIVE_ZOOM)
 	%Field.dress(presentation.get("kit", {}), presentation.get("defense", {}))
+	%Field.set_pitcher(str(presentation.get("defense", {}).get("pitcher_player_id", "")), presentation.get("defense", {}))
 	%Field.set_batter(str(presentation.get("player_id", "")), presentation.get("kit", {}))
 	_cut_in = CutIn.new()
 	_cut_in.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -251,16 +252,18 @@ func _start() -> void:
 		return
 	%Setup.hide()
 	%Play.show()
-	_dress_practice(batter)
+	_dress_practice(batter, pitcher)
 	_next()
 
 
 ## PB-ANIM-001: practice uses the match's live view: the same pitcher, catcher and the selected card's own
-## character batter in club colours, at the chosen park. Display only.
-func _dress_practice(batter: Dictionary) -> void:
+## character batter in club colours, at the chosen park. Display only. PB-INTEGRATION-007: the selected pitcher's
+## 2.5D look and motion in the opponent's colours.
+func _dress_practice(batter: Dictionary, pitcher: Dictionary = {}) -> void:
 	var kits := Palette.match_kits(_club_id, true, PRACTICE_OPPONENT, false)
 	%Field.set_venue(%StadiumChoice.selected, LIVE_ZOOM)
 	%Field.dress(kits["home"], kits["away"])
+	%Field.set_pitcher(str(pitcher.get("player_id", "")), kits["away"])
 	%Field.set_batter(str(batter.get("player_id", "")), kits["home"])
 
 
@@ -395,8 +398,10 @@ func _record(now: int) -> void:
 		%ResultBadge.show()
 	else:
 		_update_stats()
+	_effect.haptic_context = "practice" if _ticket.is_empty() else "direct"
 	batting_effect.emit({"kind": kind, "timing": timing, "outcome": outcome,
-		"contact_at": pitch_result.get("contact_at", Vector2.ZERO), "ticket": _ticket.duplicate()})
+		"contact_at": pitch_result.get("contact_at", Vector2.ZERO), "ticket": _ticket.duplicate(),
+		"event_id": "pitch-%d" % _pitch_start})
 	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
 		%AutoContinue.hide()
 		%Back.text = tr("RETURN TO MATCH")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cmcwasuic5kp8"
+path="res://.godot/imported/arm_l_mask.png-e68fbbb55d2048bb2931f7a2411d1cfc.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/arm_l_mask.png"
+dest_files=["res://.godot/imported/arm_l_mask.png-e68fbbb55d2048bb2931f7a2411d1cfc.image"]
+
+[params]
+

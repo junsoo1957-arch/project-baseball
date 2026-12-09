@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "_about": "PB-INTEGRATION-007: who the 2.5D mesh rig draws in direct batting and practice (display only). batter.skins maps the player's stage skin (character_skins.json) to a mesh skin, else batter.default; pitcher.looks is picked from the pitcher's original player id (the same pitcher always looks the same); pitcher.motions names a signature motion per original player id, else the common pitch.",
+ "batter": {
+  "rig": "res://assets/characters/mesh/batter/rig.json",
+  "motion": "res://assets/characters/mesh/batter/swing.json",
+  "skins_dir": "res://assets/characters/mesh/batter/skins/",
+  "default": "generic",
+  "skins": {"encore": "encore_r2"},
+  "units": 470.0
+ },
+ "pitcher": {
+  "rig": "res://assets/characters/mesh/pitcher/rig.json",
+  "motion": "res://assets/characters/mesh/pitcher/pitch.json",
+  "skins_dir": "res://assets/characters/mesh/pitcher/skins/",
+  "looks": ["final_a", "final_b"],
+  "motions": {
+   "signature-frost-ace": "res://assets/characters/mesh/pitcher/signatures/high_kick.json",
+   "signature-thunder-volt": "res://assets/characters/mesh/pitcher/signatures/high_kick.json",
+   "signature-dark-raven": "res://assets/characters/mesh/pitcher/signatures/high_kick.json"
+  },
+  "units": 455.0,
+  "height": 0.249
+ }
+}

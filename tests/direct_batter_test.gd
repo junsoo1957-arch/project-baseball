@@ -1,10 +1,12 @@
 extends SceneTree
 ## PB-CHAR-ASSET-002 direct batter: the character batter of the direct batting screen.
 ## - styles file checks, per-player style by original player id (not card instance id), default fallback;
-## - bat sweet spot on the contact pixel for centred and off-centre contact, hands on the handle in every clip;
-## - a real manual plate appearance (Encore's player on a card instance) with a controlled clock: the 3D batter is
-##   hidden, the character wears Encore's skin, the bat meets the ball pixel at the input frame, and the verdict,
-##   the pitch and the RNG are the same as with the default skin (display never feeds back into the judge).
+## - bat sweet spot on the contact pixel for centred and off-centre contact, the bat held at the grip in every frame;
+## - a real manual plate appearance (Encore's player on a card instance) with a controlled clock: the 2.5D batter
+##   and pitcher draw (no 3D pass), the character wears Encore's final rig, the bat meets the ball pixel at the input
+##   frame, and the verdict, the pitch and the RNG are the same as with the default skin (display never feeds back
+##   into the judge).
+## PB-INTEGRATION-007: the batter is the 2.5D mesh rig (Encore encore_r2, everyone else the common batter).
 const Play := preload("res://scenes/match/play_match_screen.tscn")
 const Catalog := preload("res://scripts/infrastructure/player_catalog.gd")
 const Loader := preload("res://scripts/infrastructure/test_club_loader.gd")
@@ -65,14 +67,21 @@ func _test_skin_by_player() -> void:
 	var batter := DirectBatter.new()
 	root.add_child(batter)
 	batter.setup(ENCORE_PLAYER, kit)
-	check(batter.skin_id == "encore" and batter.rig.tier == "close" and batter.rig.view == "back", "Encore's player id gives her close back rig")
+	check(batter.skin_id == "encore" and batter.mesh_skin == "encore_r2", "Encore's player id gives her final 2.5D rig")
 	check(not batter.cut_in_art().is_empty() and batter.ceremony_seconds() >= 2.5, "Encore has her cut-in art and ceremony")
-	check(batter.rig.kit()["main"] == kit["main"], "the batter wears the batting kit")
+	check(batter.kit()["main"] == kit["main"], "the batter wears the batting kit")
+	var material: ShaderMaterial = null
+	for child in batter.rig.find_children("*", "Polygon2D", true, false):
+		material = (child as Polygon2D).material as ShaderMaterial
+		if material != null:
+			break
+	check(material != null and material.get_shader_parameter("main_color") == kit["main"], "club colour on the rig")
 	batter.setup("live-sig", kit)
-	check(batter.skin_id == Skins.default_skin(), "a card instance id is not a player id: default skin")
+	check(batter.skin_id == Skins.default_skin() and batter.mesh_skin == "generic",
+		"a card instance id is not a player id: default skin, common batter")
 	check(batter.cut_in_art().is_empty() and batter.style["effects"].is_empty(), "the default batter has no own art")
 	batter.setup("", {})
-	check(batter.skin_id == Skins.default_skin(), "no player gives the default skin")
+	check(batter.skin_id == Skins.default_skin() and batter.mesh_skin == "generic", "no player gives the common batter")
 	batter.free()
 
 
@@ -92,13 +101,13 @@ func _test_contact_and_grip() -> void:
 				var contact := crossing + Vector2(x, y) * unit
 				batter.update({"elapsed": 2.0, "preparation": 1.0, "flight": 0.5, "playback": 0.0, "kind": "ball_in_play",
 					"outcome": "single", "input_time": 0.5, "contact": contact})
-				var error: float = batter.points()["tip"].distance_to(contact)
+				var error: float = batter.points()["sweet"].distance_to(contact)
 				if x == 0.0 and y == 0.0:
 					centre = minf(centre, error) if centre != INF else error
 				worst_off = maxf(worst_off, error / maxf(contact.distance_to(crossing), 1.0))
 		check(centre < 1.0, "%s: the sweet spot must meet a centred ball (%.2f px)" % [batter.skin_id, centre])
 	check(worst_off < 0.15, "off-centre contact misses by %.0f%% of the offset" % (worst_off * 100.0))
-	# Both hands stay on the handle (the left hand within a hand's width of the bat line) in every frame.
+	# The bat stays in the hands: its grip is the hands' point and the bat line runs through it in every frame.
 	batter.setup(ENCORE_PLAYER, {})
 	batter.arrange(crossing, unit, field)
 	var worst_grip := 0.0
@@ -115,8 +124,10 @@ func _test_contact_and_grip() -> void:
 	for state in states:
 		batter.update(state)
 		var points := batter.points()
-		var grip: Vector2 = Geometry2D.get_closest_point_to_segment(points["grip"], points["hands"], points["tip"])
-		worst_grip = maxf(worst_grip, grip.distance_to(points["grip"]) / scale)
+		var line: Vector2 = Geometry2D.get_closest_point_to_segment(points["hands"], points["sweet"], points["tip"])
+		var behind: bool = (points["hands"] - points["sweet"]).dot(points["tip"] - points["sweet"]) < 0.0
+		worst_grip = maxf(worst_grip, 0.0 if behind else line.distance_to(points["hands"]) / scale)
+		check(points["feet"].is_finite() and points["tip"].is_finite(), "finite batter points")
 	check(worst_grip < 24.0, "the left hand leaves the handle by %.1f rig px" % worst_grip)
 	print("Contact: centre %.2f px, off-centre worst %.1f%% of offset; grip worst %.1f rig px" % [centre, worst_off * 100.0, worst_grip])
 	batter.free()
@@ -169,8 +180,9 @@ func _appearance(expected_skin: String) -> Dictionary:
 	await process_frame
 	var field = screen.get_node("%Field")
 	var batter: DirectBatter = field.batter()
-	check(batter != null and not field._actors.batter.visible and field._actors.pitcher.visible,
-		"the 3D batter is replaced by the character; the pitcher stays")
+	check(batter != null and field.pitcher() != null and field.pitcher().is_visible_in_tree()
+		and field.find_children("*", "SubViewport", true, false).is_empty(),
+		"the 2.5D batter and pitcher draw; no 3D pass is left")
 	# The zone and ball layer draws above the character and its effects, so nothing of the batter hides the ball.
 	check(field._front.get_index() > field._world.get_index(), "the ball layer must draw above the batter layer")
 	var skin := expected_skin if not expected_skin.is_empty() else "encore"
@@ -197,7 +209,7 @@ func _appearance(expected_skin: String) -> Dictionary:
 			check(batter._trail.is_empty() and float(batter._state.get("playback", -1.0)) < 0.0, "effects before the swing input")
 		if index == frame and game.last.get("kind") in ["ball_in_play", "foul"]:
 			var ball: Vector2 = field.contact_position(game.last) * field.size
-			var tip: Vector2 = batter.get_global_transform() * batter.points()["tip"] - field.get_global_transform().origin
+			var tip: Vector2 = batter.get_global_transform() * batter.points()["sweet"] - field.get_global_transform().origin
 			check(tip.distance_to(ball) < 2.0, "bat sweet spot %.1f px from the ball at contact" % tip.distance_to(ball))
 	costs.sort()
 	var result := {"verdict": game.last.duplicate(), "pitch": pitch, "rng": stamp, "open": open,

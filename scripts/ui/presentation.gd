@@ -4,6 +4,8 @@ const LOCALE := "res://data/ui/ko.json"
 const SETTINGS := "user://presentation.cfg"
 const Click = preload("res://assets/audio/bat_contact.wav")
 const SoundEvents = preload("res://scripts/ui/sound_events.gd")
+const Haptics = preload("res://scripts/ui/haptic_feedback.gd")
+const HAPTICS := "res://data/ui/haptic_feedback.json"
 const SoundBank := {
 	"swing": [150.0, 0.08, -45.0], "miss": [225.0, 0.11, -150.0],
 	"hit": [545.0, 0.13, 125.0], "contact": [440.0, 0.09, -180.0],
@@ -20,6 +22,8 @@ var _voices: Dictionary = {}
 var _loops: Dictionary = {}
 var _streams: Dictionary = {}
 var _copy: Dictionary = {}
+## PB-INTEGRATION-007: batting-result haptics (direct batting and practice; never auto matches).
+var haptics: Haptics
 
 
 func _ready() -> void:
@@ -36,6 +40,10 @@ func _ready() -> void:
 	else:
 		TranslationServer.set_locale("en")
 	load_options()
+	haptics = Haptics.new()
+	haptics.name = "Haptics"
+	haptics.configure(JSON.parse_string(FileAccess.get_file_as_string(HAPTICS)))
+	add_child(haptics)
 	_audio = AudioStreamPlayer.new()
 	_audio.volume_db = -11.0
 	add_child(_audio)
@@ -162,6 +170,17 @@ func _play_file(event: Dictionary) -> void:
 func vibrate(duration: int = 25) -> void:
 	if options["vibration"] and OS.has_feature("android"):
 		Input.vibrate_handheld(duration, 0.38)
+
+
+## PB-INTEGRATION-007: the haptic feedback of a decided batting result (whiff, foul, hit, perfect, homerun,
+## signature) on a screen (direct, practice or auto). Off when the player turned Vibration off or the screen's
+## context is off (auto matches); one play per event id. Returns the pulses queued.
+func haptic(result: String, context: String, event_id: String = "") -> int:
+	if haptics == null:
+		return 0
+	haptics.enabled = bool(options["vibration"])
+	haptics.set_context(context)
+	return haptics.play(result, event_id)
 
 
 func _synth(cue: String) -> AudioStreamWAV:

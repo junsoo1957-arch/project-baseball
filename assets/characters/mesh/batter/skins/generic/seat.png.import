@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ke28kgw43atx"
+path="res://.godot/imported/seat.png-a7616eb5ee58c0842619330aef99beda.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/seat.png"
+dest_files=["res://.godot/imported/seat.png-a7616eb5ee58c0842619330aef99beda.image"]
+
+[params]
+

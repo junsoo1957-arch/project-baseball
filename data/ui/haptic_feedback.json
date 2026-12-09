@@ -1,0 +1,55 @@
+{
+ "schema_version": 1,
+ "_about": "PB-INTEGRATION-007 haptic feedback per batting result (scripts/ui/haptic_feedback.gd). Played after the judgement has been made; nothing here feeds back into judgement, input timing, probabilities or saves. haptic_ms: one pulse; pattern: on/off milliseconds of a pulse train; amplitude 0..1 or -1 for the device default. The player's Vibration setting turns it all off; contexts: per screen (auto matches never vibrate). Values from PB-ANIM-003-R1, first values for device review on Android.",
+ "results": {
+  "whiff": {
+   "label": "헛스윙",
+   "haptic_ms": 0,
+   "amplitude": -1
+  },
+  "foul": {
+   "label": "파울",
+   "haptic_ms": 15,
+   "amplitude": -1
+  },
+  "hit": {
+   "label": "일반 타격",
+   "haptic_ms": 25,
+   "amplitude": -1
+  },
+  "perfect": {
+   "label": "퍼펙트",
+   "haptic_ms": 40,
+   "amplitude": -1
+  },
+  "homerun": {
+   "label": "홈런",
+   "haptic_ms": 60,
+   "amplitude": -1
+  },
+  "signature": {
+   "label": "시그니처",
+   "haptic_ms": 0,
+   "pattern": [
+    30,
+    45,
+    30,
+    45,
+    50
+   ],
+   "amplitude": -1
+  }
+ },
+ "haptics": {
+  "_about": "enabled_default: the player setting's first value. contexts: default per screen (auto matches off). min_gap_ms: quiet time after a pulse ends before another may start; max_pulses_per_second: pulses (a train counts each on step) allowed in any rolling second; the same event id never plays twice.",
+  "enabled_default": true,
+  "contexts": {
+   "direct": true,
+   "practice": true,
+   "auto": false
+  },
+  "min_gap_ms": 40,
+  "max_pulses_per_second": 6,
+  "max_pulse_ms": 120
+ }
+}

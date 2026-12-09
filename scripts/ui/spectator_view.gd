@@ -142,7 +142,8 @@ func _pop_banner(cue: Dictionary) -> void:
 	if not sound.is_empty():
 		Presentation.current().play(sound)
 	if cue.get("kind") in ["home_run", "walk_off"]:
-		Presentation.current().vibrate(38)
+		# PB-INTEGRATION-007: auto matches never vibrate (haptics context "auto" is off).
+		Presentation.current().haptic("homerun", "auto", "cue-%s" % str(cue.get("play", "")))
 
 
 ## Cuts a running cue short: the snapshot stays, only the replay, cut-in and banner timing end.

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c4fmuwvdqq0ay"
+path="res://.godot/imported/jersey_side.png-14fd3bb84bf1f887dbfba22ffd9de9e3.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/jersey_side.png"
+dest_files=["res://.godot/imported/jersey_side.png-14fd3bb84bf1f887dbfba22ffd9de9e3.image"]
+
+[params]
+

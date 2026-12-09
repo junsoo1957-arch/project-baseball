@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cuuih57fwhq25"
+path="res://.godot/imported/bat.png-80d9b6cafff5141e19419274c1a8cd00.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/bat.png"
+dest_files=["res://.godot/imported/bat.png-80d9b6cafff5141e19419274c1a8cd00.image"]
+
+[params]
+

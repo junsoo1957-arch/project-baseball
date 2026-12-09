@@ -524,6 +524,9 @@ func _open_pitch_loop() -> void:
 	_field.dress(kits["home"], kits["away"])
 	if entry().get("role", "") == "batter":
 		_field.set_batter(selected, kits["home"])
+	elif entry().get("role", "") == "pitcher":
+		# PB-INTEGRATION-007: a pitcher is checked on the 2.5D pitcher (its look and signature motion).
+		_field.set_pitcher(selected, kits["away"])
 	_step = 0
 	_loops += 1
 	_new_pitch(false)
@@ -621,7 +624,7 @@ func effect_state(take: Array, time: float) -> Dictionary:
 
 
 func _update_effects(delta: float) -> void:
-	if _batter.rig.role.is_empty():
+	if _batter.rig == null:
 		return
 	_arrange_close_up()
 	var take: Array = EFFECT_TAKES[_step % EFFECT_TAKES.size()]

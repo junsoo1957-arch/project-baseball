@@ -1,0 +1,132 @@
+{
+ "cards": {
+  "1547c96d9a1100bb8eea77af235786dd": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-gale"
+  },
+  "3105b281084c2b5ec511aed6a0780b61": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-birch"
+  },
+  "394b121625eb0f54e9472fdd3974c609": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-rook"
+  },
+  "442613a19db5a05dfcce5cb622d57d2d": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-cinder-01"
+  },
+  "518e175886e2db130957f357178c1a1b": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-moss"
+  },
+  "742b6d59cd5f4e1b53ba65265870c349": {
+   "experience": 90,
+   "level": 2,
+   "player_id": "test-cinder-01"
+  },
+  "777efbc84756680de95b377cc4222b81": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-reed"
+  },
+  "803607e4eb982dfd606e1546fc517889": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-briar-03"
+  },
+  "87bad9987feb8358f066b3b1d89b4f64": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-dune"
+  },
+  "a9357313b21a876c89786cb23dc93e55": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-cedar"
+  },
+  "b6702012b31e6e2b16fe5a01c4868cbe": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-ash"
+  },
+  "bb040583de639c13f4dec1bb968c582d": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-flint-02"
+  },
+  "d1e89a3def4db7fdf09ab47a4da05765": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-thorn"
+  },
+  "recruit-award-free-daily-20833-1-0": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-cedar"
+  },
+  "recruit-award-free-starter-1-0": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "draft-lf-01"
+  },
+  "recruit-fixture-one-0": {
+   "experience": 0,
+   "level": 1,
+   "player_id": "test-cinder-01"
+  }
+ },
+ "clock": 1800010800,
+ "club_id": "2813d46c3abb4be844aaa923029d1c64-club",
+ "equipment": 8,
+ "gold": 2485,
+ "history": 0,
+ "league_reward": {
+  "club_id": "2813d46c3abb4be844aaa923029d1c64-club",
+  "gold": 1200,
+  "rank": 2,
+  "season_id": "fixture-season"
+ },
+ "matches": {
+  "applied_ids": {
+   "fixture-0": true,
+   "fixture-1": true,
+   "fixture-2": true
+  },
+  "completed": 3,
+  "draws": 1,
+  "losses": 1,
+  "recent": [
+   {
+    "match_id": "fixture-2",
+    "opponent": "Away Club",
+    "result": "DRAW",
+    "runs_against": 3,
+    "runs_for": 3
+   },
+   {
+    "match_id": "fixture-1",
+    "opponent": "Away Club",
+    "result": "LOSS",
+    "runs_against": 4,
+    "runs_for": 1
+   },
+   {
+    "match_id": "fixture-0",
+    "opponent": "Away Club",
+    "result": "WIN",
+    "runs_against": 2,
+    "runs_for": 5
+   }
+  ],
+  "runs_against": 9,
+  "runs_for": 9,
+  "wins": 1
+ },
+ "tactic": "power"
+}

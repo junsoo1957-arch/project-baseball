@@ -89,7 +89,9 @@ func run() -> void:
 		screen._process(0.0)
 		costs.append(Time.get_ticks_usec() - begin)
 		if index == frame and game.last.get("kind") in ["ball_in_play", "foul"]:
-			var barrel: Vector2 = target._actors.screen_point(target._actors.batter.contact_point())
+			# PB-INTEGRATION-007: the 2.5D batter's sweet spot is on the contact pixel at the input frame.
+			var batter = target.batter()
+			var barrel: Vector2 = batter.get_global_transform() * batter.points()["sweet"] - target.get_global_transform().origin
 			check(barrel.distance_to(target.contact_position(game.last) * target.size) < .5, "live contact pixel")
 		if not capture.is_empty():
 			await RenderingServer.frame_post_draw
@@ -107,7 +109,7 @@ func run() -> void:
 		check(play._game.arm_direct_signature(screen._ticket).is_empty(), "closed ticket")
 	costs.sort()
 	print("Screen update CPU (us), samples=", costs.size(), " median=", costs[costs.size()/2],
-		" p95=", costs[floori(.95*(costs.size()-1))], " viewport=", target._actors.size)
+		" p95=", costs[floori(.95*(costs.size()-1))], " field=", target.size)
 	print("Live motion failures: ", failures, "  verdict=", game.last, "  input_frame=", frame)
 	play.queue_free()
 	await process_frame

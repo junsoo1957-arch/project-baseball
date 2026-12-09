@@ -5,11 +5,12 @@ extends SceneTree
 ## odds are untouched (the swing goes through the same _swing() input as a tap).
 ## Stills: xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/direct_batting_capture.gd --
 ##   --capture-dir=/abs/dir [--size=720x1280] [--seed=N] [--player-skin=test-cinder-01:encore] [--appearances=N]
-##   [--until-home-run] [--seek-home-run] [--pitch-stills]
+##   [--until-home-run] [--seek-home-run] [--pitch-stills] [--frame-usec=8333 with --fixed-fps 120: 0.25x]
 ## Probe (headless, no captures): ... -- --probe --seed=N   prints each pitch's result.
 
 const Skins := preload("res://scripts/ui/characters/character_skins.gd")
-const FRAME_USEC := 33333
+## Clock step per frame (--frame-usec=N); 8333 with --fixed-fps 120 encoded at 30 fps gives a 0.25x video.
+var FRAME_USEC := 33333
 
 var _capture_dir := ""
 var _seed := 0
@@ -57,6 +58,8 @@ func _initialize() -> void:
 		elif argument.begins_with("--offsets="):
 			for item in argument.trim_prefix("--offsets=").split(","):
 				_offsets.append(null if item == "take" else float(item))
+		elif argument.begins_with("--frame-usec="):
+			FRAME_USEC = int(argument.trim_prefix("--frame-usec="))
 		elif argument == "--perf":
 			_perf = true
 		elif argument == "--pitch-stills":

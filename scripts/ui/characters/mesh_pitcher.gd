@@ -1,0 +1,170 @@
+extends Node2D
+## PB-INTEGRATION-007: the pitcher of the direct batting screen, the common 2.5D pitcher (PB-ANIM-004-R1 art and
+## motion) in place of the 3D robot. Display only: the batting field gives it the motion time from the judge's pitch
+## clock (windup_time() before the release, real time after), so the ball always leaves the hand at the judge's
+## release moment, from release_point(), at release_radius().
+## The ball: the grip hand draws it from the hand break to the release (the rig's ball_states), the field draws the
+## flight from the release on, so exactly one ball shows. Positions are field pixels; the node sits in the world layer.
+
+const MeshRig := preload("res://scripts/ui/characters/mesh/mesh_rig.gd")
+const PitchDriver := preload("res://scripts/ui/characters/mesh/pitch_driver.gd")
+const Cast := preload("res://scripts/ui/characters/mesh/mesh_cast.gd")
+
+var rig: MeshRig
+var driver: PitchDriver
+var player_id := ""
+var look := ""
+var motion_path := ""
+## Motion time shown.
+var shown := 0.0
+var _pose: Dictionary = {}
+var _kit: Dictionary = {}
+var _unit := 1.0
+var _mound := Vector2.ZERO
+var _set_end := 0.0
+var _set_return := 0.0
+var _release_scale := 1.0
+## Held keys after the release ([from, to] motion seconds): the follow-through skips them, so the pitcher is back in
+## the set sooner and the next windup can lead in during the feedback.
+var _holds: Array = []
+
+
+## Dresses the pitcher as a player (original pitcher id; "" gives the first look and the common pitch) in a kit.
+func setup(player: String, kit: Dictionary) -> void:
+	player_id = player
+	var info: Dictionary = Cast.data()["pitcher"]
+	var wanted := Cast.pitcher_look(player)
+	if rig == null:
+		rig = MeshRig.new()
+		rig.name = "Rig"
+		rig.skins_dir = info["skins_dir"]
+		add_child(rig)
+		rig.setup(Cast.json(info["rig"]), wanted)
+	elif wanted != look:
+		rig.set_skin(wanted)
+	look = wanted
+	var path := Cast.pitcher_motion(player)
+	if driver == null or path != motion_path:
+		motion_path = path
+		var motion := PitchDriver.load_motion(path)
+		driver = PitchDriver.new(Cast.json(info["rig"]), motion)
+		driver.continuous = true
+		_set_end = 0.0
+		_set_return = driver.length
+		_holds.clear()
+		var release := driver.event("release")
+		var keys: Array = motion["keys"]
+		for index in keys.size():
+			var key: Dictionary = keys[index]
+			var pose := str(key.get("pose", ""))
+			if pose == "set hold" and _set_end == 0.0:
+				_set_end = float(key["t"])
+			elif pose == "set" and float(key["t"]) > release and _set_return == driver.length:
+				_set_return = float(key["t"])
+			if index > 0 and str(key.get("ease", "")) == "hold" and float(keys[index - 1]["t"]) > release:
+				_holds.append([float(keys[index - 1]["t"]), float(key["t"])])
+	if rig.ball_offset() != Vector2.INF:
+		driver.ball_offset = rig.ball_offset()
+	_release_scale = float(driver.solve(driver.state_at(driver.event("release"))).get("scale", 1.0))
+	set_kit(kit)
+	show_time(0.0)
+
+
+func set_kit(kit: Dictionary) -> void:
+	_kit = kit
+	if rig != null and kit.has("main"):
+		rig.set_team(kit["main"], kit.get("accent", kit["main"]))
+
+
+func kit() -> Dictionary:
+	return _kit
+
+
+## Stands the pitcher on the mound (rubber at `mound`), as tall on screen as the 3D pitcher was.
+func arrange(mound: Vector2, field_size: Vector2) -> void:
+	var info: Dictionary = Cast.data()["pitcher"]
+	_unit = field_size.y * float(info["height"]) / float(info["units"])
+	_mound = mound
+	rig.scale = Vector2(_unit, _unit)
+	rig.position = mound
+	show_time(shown)
+
+
+func release_time() -> float:
+	return driver.event("release")
+
+
+func hand_break_time() -> float:
+	return driver.event("hand_break")
+
+
+## Motion time `since_release` seconds after the release: real time, past the held keys of the follow-through.
+func follow_time(since_release: float) -> float:
+	var time := release_time() + maxf(since_release, 0.0)
+	for hold in _holds:
+		if time > float(hold[0]):
+			time += float(hold[1]) - float(hold[0])
+	return minf(time, driver.length)
+
+
+## Motion time at which the follow-through is back in the set (the next windup may start from there).
+func set_return_time() -> float:
+	return _set_return
+
+
+## Motion time `to_release` seconds before the release when the windup takes `span` seconds. With room for the whole
+## delivery the pitcher holds the set and then pitches at real speed; with less (span shorter than the motion from
+## the set to the release) the clock starts quicker and eases into real speed, so the release itself is unchanged.
+func windup_time(to_release: float, span: float) -> float:
+	var release := release_time()
+	var whole := release - _set_end
+	if span >= whole:
+		return release - clampf(to_release, 0.0, whole)
+	var x := clampf(to_release, 0.0, span)
+	var bend := (whole - span) / (span * span)
+	return release - (x + bend * x * x)
+
+
+func show_time(time: float) -> void:
+	shown = clampf(time, 0.0, driver.length)
+	_pose = driver.pose_at(shown)
+	rig.apply(_pose)
+	queue_redraw()
+
+
+## True while the throwing hand holds the ball (hand break to release); the rig draws it.
+func ball_in_hand() -> bool:
+	return str(_pose.get("ball", {}).get("state", "")) == "hand"
+
+
+## True while the rig draws the ball at all: tucked in the glove at the set, then in the throwing hand.
+func ball_drawn() -> bool:
+	return str(_pose.get("ball", {}).get("state", "")) in ["glove", "hand"]
+
+
+## Where the ball leaves the hand, in field pixels (the centre of the ball the grip hand draws at the release).
+func release_point() -> Vector2:
+	return rig.transform * driver.release_point()
+
+
+## Radius of the ball at the release in field pixels (the drawn ball's), the flight's starting size.
+func release_radius() -> float:
+	var units := rig.ball_radius() if rig.ball_radius() > 0.0 else 9.5
+	return units * _unit * _release_scale
+
+
+## The held ball now in field pixels (Vector2.INF when no hand holds it).
+func held_ball_point() -> Vector2:
+	if not ball_in_hand():
+		return Vector2.INF
+	return rig.transform * (_pose["ball"]["at"] as Vector2)
+
+
+func _draw() -> void:
+	# Ground shadow on the mound, under the feet.
+	var radius := Vector2(70.0, 14.0) * _unit
+	for band in range(3, 0, -1):
+		var points := PackedVector2Array()
+		for index in 18:
+			points.append(_mound + Vector2.from_angle(TAU * index / 18.0) * radius * (band / 3.0))
+		draw_colored_polygon(points, Color(.1, .09, .07, .1))

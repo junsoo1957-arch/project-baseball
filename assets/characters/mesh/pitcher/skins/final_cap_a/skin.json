@@ -1,0 +1,109 @@
+{
+ "id": "final_cap_a",
+ "name": "R1 모자 A (팀 색 마스크, 3방향)",
+ "_about": "Built by tools/build_anim004_final_parts.py from the approved PB-ANIM-004 common pitcher art. Parts live in the shared atlas (atlas_dir/atlas, mask R main / G accent / B white); region [x, y, w, h]; anchor_px (texture px) sits at anchor_unit (rig units, bind pose of rig_pitcher.json).",
+ "atlas_dir": "final_atlas",
+ "atlas": "atlas.png",
+ "mask": "atlas_mask.png",
+ "parts": {
+  "cap_front": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -88.873,
+    -457.62
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "z": 11,
+   "layer": 11,
+   "size": [
+    230,
+    164
+   ],
+   "region": [
+    1074,
+    385,
+    230,
+    164
+   ],
+   "texture": "atlas.png"
+  },
+  "cap_front34": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -107.584,
+    -458.4
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "z": 11,
+   "layer": 11,
+   "size": [
+    273,
+    166
+   ],
+   "region": [
+    797,
+    385,
+    273,
+    166
+   ],
+   "texture": "atlas.png"
+  },
+  "cap_side": {
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -115.38,
+    -457.62
+   ],
+   "px_per_unit": 1.2827,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "z": 11,
+   "layer": 11,
+   "size": [
+    284,
+    174
+   ],
+   "region": [
+    509,
+    385,
+    284,
+    174
+   ],
+   "texture": "atlas.png"
+  }
+ }
+}

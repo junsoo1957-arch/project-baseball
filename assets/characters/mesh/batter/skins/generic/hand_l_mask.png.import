@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://blsfw5a0mwmvi"
+path="res://.godot/imported/hand_l_mask.png-4952ebee1ebb404a1a2147cc91910db9.image"
+
+[deps]
+
+source_file="res://assets/characters/mesh/batter/skins/generic/hand_l_mask.png"
+dest_files=["res://.godot/imported/hand_l_mask.png-4952ebee1ebb404a1a2147cc91910db9.image"]
+
+[params]
+

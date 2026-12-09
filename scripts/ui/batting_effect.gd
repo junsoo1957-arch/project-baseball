@@ -13,6 +13,8 @@ var _position := Vector2(0.52, 0.65)
 var _grade := ""
 var _home_run := false
 var _result := ""
+## PB-INTEGRATION-007: the screen the contact plays on, for the haptics (direct or practice).
+var haptic_context := "practice"
 
 
 func _ready() -> void:
@@ -40,9 +42,23 @@ func show_contact(event: Dictionary, visual_position: Vector2) -> void:
 	elif cue != "hit" and _grade in ["early", "late"]:
 		cue = "good"
 	Presentation.current().play(cue)
-	Presentation.current().vibrate(38 if _home_run or _grade == "perfect" else 22)
+	Presentation.current().haptic(haptic_result(event, preset_id), haptic_context, str(event.get("event_id", "")))
 	set_process(true)
 	queue_redraw()
+
+
+## PB-INTEGRATION-007: the haptic feedback of a decided contact: home run, perfect, foul or hit; a signature
+## ability's themed contact (perfect or home run) plays the signature pulse train.
+static func haptic_result(event: Dictionary, preset: String) -> String:
+	var home_run: bool = event.get("outcome", "") == "home_run"
+	var perfect: bool = event.get("timing", "") == "perfect"
+	if preset != "DEFAULT" and (home_run or perfect):
+		return "signature"
+	if home_run:
+		return "homerun"
+	if perfect:
+		return "perfect"
+	return "foul" if event.get("kind", "") == "foul" else "hit"
 
 
 func clear() -> void:
