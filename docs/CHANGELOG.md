@@ -26,6 +26,7 @@
   - `pitch_motion_test`(2.5D 투수·공 한 개·손 → 비행 위치·크기, 메시 캐스트 검사), `direct_batter_test`, `live_batting_motion_test`, `anim003_haptics_test`, `presentation_test`(27) 갱신.
   - `tests/direct_batting_capture.gd`에 `--frame-usec`(저속 녹화) 옵션을 추가했다.
 - 판정·확률·입력 타이밍·자동 경기 진행·저장 구조는 바꾸지 않았다(직접 타격 판정 다이제스트 5종과 자동 경기 1·4배속 시드 11·12·13 결과가 Build 26과 같다).
+- 최종 검증(PB-INTEGRATION-007-FINAL): 전체 회귀 62/62, Build 26 저장 호환, 판정·자동 경기 다이제스트, Build 26 대비 성능(프레임 같거나 짧음, 메모리 증가는 알려진 문제), 1배속·0.25배속 영상, Android 내보내기 패키지 검사. 코드는 바꾸지 않았다. 비교 이미지 `docs/pb-integration-007/build26-vs-build27.jpg`.
 
 ## PB-ANIM-004-R1 · 2026-12-09
 

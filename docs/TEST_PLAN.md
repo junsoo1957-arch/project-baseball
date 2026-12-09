@@ -821,20 +821,23 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 
 ## PB-INTEGRATION-007 신규 2.5D 타격·투구 시스템 통합(Build 27)
 
-2026-12-09 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `pb-integration-007`, 기준 `f573533`. 상세는 `docs/PB-INTEGRATION-007.md`.
+2026-12-09 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `pb-integration-007`, 기준 `f573533`. 코드 커밋 `e13459e`, 최종 검증(PB-INTEGRATION-007-FINAL)은 그 위 문서 커밋. 상세는 `docs/PB-INTEGRATION-007.md`.
 
 | 실제 검증 | 결과 |
 | --- | --- |
-| `run_all.sh`(check_project + `tests/*_test.gd` 62개) | `TOTAL pass=61 fail=1` · `presentation_test` 버전 문자열 수정 뒤 단독 PASS |
-| `tests/build26_save_test.gd` | PASS · `BUILD26_SAVE cards=16 gold=2485 failures=0` |
-| `tests/pitch_motion_test.gd`(메시 캐스트 검사 추가 뒤) | PASS |
-| 직접 타격 판정 다이제스트 5종(`direct_batting_capture --offsets`) | PASS · Build 26과 같다 |
-| 자동 경기 1·4배속 시드 11·12·13(최종 트리) | 중간 트리에서 Build 26과 같음 · 최종 트리 NOT RUN(사용량 한도) |
+| `run_all.sh`(check_project + `tests/*_test.gd` 62개, `--check-only` 포함), 통합 중 | `TOTAL pass=61 fail=1` · `project.godot` 버전 문자열 누락을 고쳐 `presentation_test` 통과 |
+| 같은 명령, 최종 커밋 `e13459e` | PASS · `TOTAL pass=62 fail=0`, check-only 실패 0 |
+| `tests/build26_save_test.gd`(최종) | PASS · `BUILD26_SAVE cards=16 gold=2485 failures=0`(카드·GOLD·전술·경기 기록·리그 보상·장비·설정, 중복 보상 없음, 왕복 저장, 백업 복구, 진동 OFF) |
+| 직접 타격 판정 다이제스트 5종(`direct_batting_capture --offsets`), 최종 | PASS · Build 26과 같다(`9fb12c1578a5621b`×2, `43a7b733734c8f4e`, `3d91665ad459976d`, `31186dbe2f8b0d43`) |
+| `match_timing.gd --speed=<1\|4> --seeds=11,12,13`, 최종 | PASS · 시드 11 `7:1` 80타석 `1bbc33c45bb047c4`, 12 `5:0` 69타석 `38b05bd41970ea83`, 13 `1:5` 65타석 `73fb08dd2e7a4781`. 평균 1배속 69.6초, 4배속 12.7초(Build 26과 같음) |
+| 성능 `direct_batting_capture --perf`(xvfb, 4타석, 2회), Build 26 대 27 | 측정 · 프레임 중앙값 같거나 짧음, 메모리 증가(앙코르 텍스처 +51MB). 표는 상세 문서 5절 |
+| 영상 1배속·0.25배속, Build 26 비교 | PASS · 1배속 녹화 다이제스트 두 빌드 같음(`93d223cbaf287ea6`). 영상은 전달 ZIP |
 | `tools/sync_mesh_assets.py --check` | PASS · files=67 stale=0 |
+| `android_artifact.py` → `--export-pack` → `assets/` ZIP + `aapt` 대용 → `--apk` 검사 | PASS · `Verified 0.0.24-dev (27), e13459e…, 26 mesh rig images, 20 character scripts`, 892개 항목, 제외 폴더 0개 |
 | `git diff --check` | PASS |
-| 성능 비교, 1배속·0.25배속 영상, 전후 이미지, `--export-pack` 패키지 검사 | NOT RUN · 사용량 한도로 중단 |
-| 최종 트리 전체 회귀 재실행 | NOT RUN · 사용량 한도 |
-| Android SDK 내보내기·서명·실기기 업데이트 설치·진동 | NOT RUN · GitHub Actions 빌드 뒤 HANDOFF 순서로 진행 |
+| Android SDK 내보내기·고정 서명·인증서 지문, 실기기 업데이트 설치, 실기기 프레임·메모리, 진동 세기 | NOT RUN · Android 실기기와 GitHub Actions에서만 확인 가능 |
+
+전체 이력 번들의 빈 저장소 복원과 SHA-256 검증 결과는 전달 ZIP의 `README.md`에 있다.
 
 ## PB-INTEGRATION-006 개발자 체험 모드·애니메이션 통합 빌드
 

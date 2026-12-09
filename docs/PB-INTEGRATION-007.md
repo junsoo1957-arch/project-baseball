@@ -107,7 +107,18 @@ PB-ANIM-003-R2(앙코르 최종 리그 `d8b50c5`)와 PB-ANIM-004-R1(공통 투�
 ## 5. 성능
 
 - 통합 중 `live_batting_motion_test`: 화면 갱신 중앙값 1,537µs, p95 2,841µs. `direct_batter_test`: 타자 갱신 중앙값 약 1.5~2.7ms, 컨택 중심 오차 0px.
-- Build 26 대비 프레임 시간·메모리 비교(`direct_batting_capture --perf`)는 사용량 한도로 중단했다(NOT RUN). 실기기 프레임 시간도 NOT RUN.
+- Build 26 대비(PB-INTEGRATION-007-FINAL, 2026-12-09): `xvfb-run godot --rendering-driver opengl3 --script res://tests/direct_batting_capture.gd -- --size=720x1280 --perf --appearances=4 --offsets=-0.12,0,take,0.04,-0.03,0.09,0.01 [--player-skin=test-cinder-01:encore]`, 트리마다 2회, 591프레임. 소프트웨어 렌더링(xvfb) 수치라 실기기 값이 아니다.
+
+| 구성 | 프레임 중앙값 | p95 | 최대 텍스처 메모리 | 최대 정적 메모리 | 노드 |
+| --- | --- | --- | --- | --- | --- |
+| Build 26 일반 타자 | 18.69~19.55ms | 24.95~25.72ms | 83.5MB | 69.9MB | 1,110 |
+| Build 27 일반 타자 | 14.82~17.41ms | 20.62~22.45ms | 102.6MB | 84.6MB | 1,110 |
+| Build 26 앙코르 | 16.97~17.82ms | 22.03~23.39ms | 90.7MB | 72.5MB | 1,110 |
+| Build 27 앙코르 | 16.20~18.24ms | 22.54~22.78ms | 141.8MB | 111.2MB | 1,120 |
+
+- 프레임 시간은 같거나 짧다(3D 투수 SubViewport 제거).
+- 메모리는 늘었다. 앙코르 타석에서 텍스처 +51.1MB, 정적 +38.7MB다. 원인은 앙코르 2048×1536 아틀라스·마스크와 투수 2048×768 아틀라스·마스크 텍스처, 그리고 메시를 만들려고 읽어 둔 원본 이미지 캐시(`MeshRig._images`)다. 오류가 아니라서 이번에는 고치지 않았다(9절).
+- 실기기 프레임 시간·메모리·발열: NOT RUN
 
 ## 6. 검증
 
@@ -121,7 +132,7 @@ PB-ANIM-003-R2(앙코르 최종 리그 `d8b50c5`)와 PB-ANIM-004-R1(공통 투�
 | c3 시드 12 | 3d91665ad459976d | 3d91665ad459976d |
 | c4 홈런 탐색 | 31186dbe2f8b0d43 | 31186dbe2f8b0d43 |
 
-자동 경기: timing1 exit=0 seed=11 speed=1x pa=80 score=7:1 seconds=79.3 digest=1bbc33c45bb047c4 seed=12 speed=1x pa=69 score=5:0 seconds=65.7 digest=38b05bd41970ea83 seed=13 speed=1x pa=65 score=1:5 seconds=63.8 digest=73fb08dd2e7a4781 average_seconds=69.6  timing4 exit=0 seed=11 speed=4x pa=80 score=7:1 seconds=14.2 digest=1bbc33c45bb047c4 seed=12 speed=4x pa=69 score=5:0 seconds=12.4 digest=38b05bd41970ea83 seed=13 speed=4x pa=65 score=1:5 seconds=11.6 digest=73fb08dd2e7a4781 average_seconds=12.7
+자동 경기(최종 커밋 `e13459e`, `match_timing.gd --speed=<1|4> --seeds=11,12,13`, Build 26과 점수·타석·다이제스트·평균 시간 같음): timing1 exit=0 seed=11 speed=1x pa=80 score=7:1 seconds=79.3 digest=1bbc33c45bb047c4 seed=12 speed=1x pa=69 score=5:0 seconds=65.7 digest=38b05bd41970ea83 seed=13 speed=1x pa=65 score=1:5 seconds=63.8 digest=73fb08dd2e7a4781 average_seconds=69.6  timing4 exit=0 seed=11 speed=4x pa=80 score=7:1 seconds=14.2 digest=1bbc33c45bb047c4 seed=12 speed=4x pa=69 score=5:0 seconds=12.4 digest=38b05bd41970ea83 seed=13 speed=4x pa=65 score=1:5 seconds=11.6 digest=73fb08dd2e7a4781 average_seconds=12.7
 
 ### 6.2 Build 26 저장 호환
 
@@ -138,17 +149,25 @@ PB-ANIM-003-R2(앙코르 최종 리그 `d8b50c5`)와 PB-ANIM-004-R1(공통 투�
 
 ### 6.3 자동 테스트
 
-- `run_all.sh`(check_project + `tests/*_test.gd` 62개, `--check-only` 포함): `TOTAL pass=61 fail=1`. 실패 1건은 `presentation_test`(project.godot `config/version`이 0.0.23-dev로 남음) → 0.0.24-dev로 고친 뒤 단독 재실행 PASS.
-- 그 뒤 바꾼 `pitch_motion_test`(메시 캐스트 검사) 단독 PASS, `build26_save_test` PASS. 최종 트리 전체 재실행은 사용량 한도로 NOT RUN.
+- 통합 중 `run_all.sh`: `TOTAL pass=61 fail=1`(project.godot `config/version` 0.0.23-dev 누락 → 수정)
+- 최종(커밋 `e13459e`, PB-INTEGRATION-007-FINAL): `run_all.sh`(check_project + `tests/*_test.gd` 62개, `--check-only` 포함) `TOTAL pass=62 fail=0`, check-only 실패 0
 
 ## 7. Android 내보내기
 
 - `python3 tools/sync_mesh_assets.py --check`: `MESH_ASSETS files=67 stale=0 extra=0`
-- 내보내기 필터·`tests/android_artifact.py` 검사 항목은 갱신했다. `--export-pack` 패키지 검사는 사용량 한도로 NOT RUN. GitHub Actions 워크플로가 APK에서 같은 검사를 실행한다.
+- `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → 항목을 `assets/` 아래로 옮긴 ZIP과 `aapt` 대용 스크립트(저장소 밖, 프리셋의 패키지·버전 출력)로 `python3 tests/android_artifact.py --apk ... --aapt ...`(커밋 `e13459e`)
+  - PASS: `Verified 0.0.24-dev (27), e13459e5ec265dca6a0301a27252dfc6af117abc, 61 art resources, 22 character settings, 171 character images, 26 mesh rig images, 20 character scripts`
+  - 892개 항목, 19.6MB. `tests/`·`prototypes/`·`tools/`·`art_source/`·3D 모션 랩 0개. 메시 자원 41개
+  - 검사 뒤 생성된 빌드 정보 파일은 지웠다.
+- 실제 Android SDK 내보내기, 고정 서명, `aapt` 배지, 인증서 지문: NOT RUN(GitHub Actions 워크플로)
 
 ## 8. 영상·이미지
 
-- 경기 화면 1배속·0.25배속 영상, 전후 비교 이미지: 사용량 한도로 NOT RUN. 녹화 명령은 10절(`--frame-usec=8333 --fixed-fps 120`으로 0.25배속).
+- 녹화: `direct_batting_capture.gd -- --appearances=2 --offsets=0,0,take,0.03 --seek-home-run --player-skin=test-cinder-01:encore`(시드 11), 1배속 `--fixed-fps 30`, 0.25배속 `--fixed-fps 120 --frame-usec=8333`을 30fps로 인코딩. 첫 타석은 앙코르, 둘째는 일반 타자.
+- 전달 ZIP의 `videos/`: `Build27_direct_batting_1x.mp4`(13.6초), `Build27_direct_batting_0.25x.mp4`(53.2초), `Build26_direct_batting_1x.mp4`, `Build26_vs_Build27_1x.mp4`(나란히). 저장소에는 넣지 않았다.
+- 두 빌드의 1배속 녹화 다이제스트가 같다(`93d223cbaf287ea6`). 0.25배속은 프레임 수(15 → 61)와 입력 시각의 반올림만 다르고 결과·컨택 위치·타이밍은 같다.
+- 비교 이미지 [build26-vs-build27.jpg](pb-integration-007/build26-vs-build27.jpg): 프레임마다 왼쪽 Build 26, 오른쪽 Build 27. 위는 앙코르 홈런, 아래는 일반 타자 투구·홈런.
+- 녹화 창이 360×640으로 잡혀 영상 해상도는 360×640이다.
 
 ## 9. 알려진 문제
 
@@ -158,7 +177,9 @@ PB-ANIM-003-R2(앙코르 최종 리그 `d8b50c5`)와 PB-ANIM-004-R1(공통 투�
 - 투구 뒤 다음 와인드업까지 투수는 공 없이 세트 자세로 서 있다(글러브 안 공은 그리지 않는다).
 - `direct_batter_test`의 손잡이 검사는 구조 검사다(손이 곧 손잡이 점).
 - 자동 경기 중계 무대는 기존 2D 리그 클립 그대로다(이번 범위는 직접 타격·연습).
-- 실기기 프레임 시간, 진동 세기, 업데이트 설치는 NOT RUN이다(GitHub Actions 빌드 뒤 확인).
+- 메모리 증가: 앙코르 타석 기준 텍스처 약 +51MB, 정적 약 +39MB(5절). 저사양 기기에서 확인이 필요하다. 줄이려면 메시 생성 뒤 원본 이미지 캐시를 비우거나 아틀라스 해상도를 낮춘다(후속 작업 후보).
+- 일반 타자 임시 외형은 영상에서 머리가 크고 단순하다(비교 이미지 아래 줄).
+- 실기기 프레임 시간·메모리, 진동 세기, 업데이트 설치는 NOT RUN이다(GitHub Actions 빌드 뒤 확인).
 
 ## 10. 재현
 
