@@ -5,7 +5,9 @@ extends Node2D
 ##          continuous drawing, so knees and elbows never come apart.
 ##   twist  Polygon2D deformed here on the CPU: the torso drawing wrapped on a cylinder and turned by the turn
 ##          channel, then skinned like a mesh (pelvis, chest, coat tails). Each twist part belongs to a drawing slot
-##          (back, side); the slot showing follows the turn.
+##          (back, side, later back34); the slot showing follows the turn. R1: across rig.slot_blend degrees
+##          either side of a slot edge the next slot fades in over the previous one, which stays opaque below it
+##          until the new one is whole (no see-through, no pop).
 ##   sprite rigid drawings that follow a shoulder (epaulette); hand: the fists, drawn just above the held prop.
 ##   prop   the held cello or bat, from the driver's grip, angle and foreshortening.
 ## Meshes are built from the texture: a grid of cells that hold paint, weighted to the part's bones by distance
@@ -18,6 +20,8 @@ var rig: Dictionary = {}
 var skin: Dictionary = {}
 var skin_id := ""
 var slot := "back"
+## Opacity of each drawing slot in the last applied pose (R1 crossfade).
+var slot_alpha: Dictionary = {}
 var vertex_count := 0
 var skeleton: Skeleton2D
 
@@ -224,16 +228,24 @@ func apply(pose: Dictionary) -> void:
 		var parent: String = _parent[name]
 		_bones[name].transform = globals[name] if parent == "" else globals[parent].affine_inverse() * globals[name]
 	var turn := float(pose["turn"])
-	slot = "back"
-	for slot_name in rig["slots"]:
-		var span: Array = rig["slots"][slot_name]
-		if turn >= float(span[0]) and turn < float(span[1]):
+	slot_alpha = slot_weights(turn)
+	slot = ""
+	for slot_name in slot_alpha:
+		if slot == "" or float(slot_alpha[slot_name]) >= float(slot_alpha[slot]):
 			slot = slot_name
 	var layers: Dictionary = pose.get("layers", {})
+	var order: Array = slot_alpha.keys()
 	for name in _parts:
 		var part: Dictionary = _parts[name]
 		var node: CanvasItem = part["node"]
-		node.visible = part["slot"] == "" or part["slot"] == slot
+		var alpha := 1.0
+		if part["slot"] != "":
+			alpha = float(slot_alpha.get(part["slot"], 0.0))
+			# A slot fading out stays opaque under the one fading in; a lone drawing (epaulette) fades itself.
+			if part["kind"] == "twist" and alpha > 0.0 and _covered(part["slot"], order):
+				alpha = 1.0
+		node.visible = alpha > 0.001
+		node.modulate.a = alpha
 		if not node.visible:
 			continue
 		match str(part["kind"]):
@@ -242,15 +254,63 @@ func apply(pose: Dictionary) -> void:
 			"sprite":
 				_place_shoulder_sprite(part, globals, pose)
 			"hand":
-				var bone: String = part["bones"][0]
-				node.transform = globals[bone] * _rest[bone].affine_inverse() * part["bind"]
+				_place_hand(part, globals, pose)
+		if part["kind"] == "twist" and part["slot"] != "":
+			node.z_index = Z["coat"] + order.find(part["slot"])
 		if name.begins_with("arm_"):
 			node.z_index = int(layers.get(name, 6 if name == "arm_r" else -4))
 		elif name.begins_with("hand_"):
-			node.z_index = int(layers.get("cello", 5)) + 2
+			# On the handle (above the cello) and over its own sleeve; the top hand over the bottom one.
+			var side: String = name.substr(5, 1)
+			node.z_index = maxi(int(layers.get("cello", 5)), int(layers.get("arm_" + side, 6 if side == "r" else -4))) \
+				+ (2 if side == "r" else 1)
 	if is_instance_valid(_prop):
 		_place_prop(pose["prop"], _prop)
 		_prop.z_index = int(layers.get("cello", 5))
+
+
+## Opacity per drawing slot for a turn: slots in order of their start angle; inside rig.slot_blend degrees of
+## an edge the upper slot fades in (smoothstep).
+func slot_weights(turn: float) -> Dictionary:
+	var names: Array = rig["slots"].keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return float(rig["slots"][a][0]) < float(rig["slots"][b][0]))
+	var band := float(rig.get("slot_blend", 0.0))
+	var out := {}
+	for i in names.size():
+		var span: Array = rig["slots"][names[i]]
+		var start := float(span[0])
+		var end := float(span[1])
+		var fade_in := 1.0 if i == 0 or band <= 0.0 else smoothstep(start - band, start + band, turn)
+		var fade_out := 1.0 if i == names.size() - 1 or band <= 0.0 else 1.0 - smoothstep(end - band, end + band, turn)
+		if band <= 0.0:
+			fade_in = 1.0 if i == 0 or turn >= start else 0.0
+			fade_out = 1.0 if i == names.size() - 1 or turn < end else 0.0
+		out[names[i]] = clampf(minf(fade_in, fade_out), 0.0, 1.0)
+	return out
+
+
+## True when the slot after `slot_name` is partly shown (so this one stays opaque beneath it).
+func _covered(slot_name: String, order: Array) -> bool:
+	var i := order.find(slot_name)
+	return i >= 0 and i + 1 < order.size() and float(slot_alpha[order[i + 1]]) > 0.0 \
+		and float(slot_alpha[order[i + 1]]) < 1.0
+
+
+## A fist on its grip point (pose.hands), turned as the driver says; without pose.hands, rigid on the forearm.
+func _place_hand(part: Dictionary, globals: Dictionary, pose: Dictionary) -> void:
+	var bone: String = part["bones"][0]
+	var rigid: Transform2D = globals[bone] * _rest[bone].affine_inverse() * part["bind"]
+	var side: String = str(part["node"].name).substr(5, 1)
+	if not pose.has("hands") or not pose["hands"].has(side):
+		part["node"].transform = rigid
+		return
+	var hand: Dictionary = pose["hands"][side]
+	var wrist_bind: Vector2 = _tail(bone)
+	# The rest pose of the fist about the forearm end, turned to the driver's angle, placed on the grip.
+	var about: Transform2D = _rest[bone].affine_inverse() * part["bind"]
+	var turn := Transform2D(float(hand["angle"]), hand["at"])
+	var pivot := Transform2D(0.0, -((_rest[bone] as Transform2D).affine_inverse() * wrist_bind))
+	part["node"].transform = turn * pivot * about
 
 
 ## Positions the held prop: grip on the hands, texture axis along the cello angle, shortened along its axis.
@@ -265,7 +325,7 @@ func prop_transform(prop: Dictionary) -> Transform2D:
 	var axis_tex := Vector2(info["axis"][0], info["axis"][1])
 	var world_axis: Vector2 = prop["axis"]
 	var align := Transform2D(-axis_tex.angle(), Vector2.ZERO)
-	var stretch := Transform2D(Vector2(float(prop["len"]), 0), Vector2(0, 1), Vector2.ZERO)
+	var stretch := Transform2D(Vector2(float(prop["len"]), 0), Vector2(0, float(prop.get("width", 1.0))), Vector2.ZERO)
 	var place := Transform2D(world_axis.angle(), prop["grip"])
 	return place * stretch * align * Transform2D(0.0, Vector2.ONE / ppu, 0.0, -grip_px / ppu)
 

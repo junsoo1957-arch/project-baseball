@@ -4,7 +4,11 @@ extends Control
 ##   compare  Build 26 clip | PB-ANIM-002 prototype | PB-ANIM-003 PoC, contact at the same moment.
 ##   skins    the same driver pose on Encore and on a temporary generic player.
 ## Command line (after --): --mode=poc|compare|skins --speed=1|0.25 --buttons=0 --fx=0 (no flash, burst or ball, for pose
-## sheets) --time=<seconds> (frozen clock).
+## sheets) --time=<seconds> (frozen clock) --result=whiff|foul|hit|perfect|homerun|signature --haptics=0
+## --context=direct|practice|auto.
+## R1: the batting result (decided elsewhere; here picked by hand) sets the hit stop, shake, flash, burst and the
+## haptic pulse from impact_feedback.json, all started on the same frame: the first frame whose clock reaches
+## contact. Past cello poses for the smear and ghosts are sampled once per frame from the driver's prop_at().
 
 const MeshRig := preload("res://prototypes/anim_003/mesh_rig.gd")
 const Driver := preload("res://prototypes/anim_003/swing_driver.gd")
@@ -12,6 +16,8 @@ const OldRig := preload("res://scripts/ui/characters/ball_player_rig.gd")
 const Proto := preload("res://prototypes/anim_002/proto_motion.gd")
 const Palette := preload("res://scripts/ui/match/team_palette.gd")
 const Stadium := preload("res://scripts/ui/stadium_art.gd")
+const Haptics := preload("res://prototypes/anim_003/haptic_feedback.gd")
+const FEEDBACK := "res://prototypes/anim_003/impact_feedback.json"
 const FONT := preload("res://assets/fonts/diamond_sans_korean.otf")
 const IMPACT := preload("res://assets/characters/fx/encore/impact_flash.png")
 const RING := preload("res://assets/characters/fx/encore/note_ring.png")
@@ -20,12 +26,15 @@ const RIG := "res://prototypes/anim_003/rig_back.json"
 const SWING := "res://prototypes/anim_003/swing.json"
 const OLD_MOTIONS := "res://prototypes/anim_002/motions.json"
 const OLD_CONTACT := {"b26": 0.42, "a002": 0.56}
-const HIT_STOP := 0.075
 const TAIL := 0.55
 const MODES := ["poc", "compare", "skins"]
 const MODE_LABELS := {"poc": "PoC 단독", "compare": "Build 26 · PB-ANIM-002 · PoC", "skins": "외형 교체"}
 const SMEAR_SAMPLES := 9
 const SMEAR_STEP := 0.007
+const RESULTS := ["whiff", "foul", "hit", "perfect", "homerun", "signature"]
+const CONTEXTS := {"direct": "직접 타격", "practice": "연습", "auto": "자동 경기"}
+## Older cello samples drawn as ghost copies (indices into the per-frame trail).
+const GHOSTS := [1, 3, 5]
 
 var mode := "poc"
 var speed := 1.0
@@ -33,6 +42,9 @@ var buttons := true
 var paused := false
 var fixed_time := -1.0
 var fx := true
+var result := "perfect"
+var haptics: Haptics
+var feedback: Dictionary = {}
 
 var rig_data: Dictionary = {}
 var driver: Driver
@@ -48,6 +60,8 @@ var _buttons: Dictionary = {}
 var _pose: Dictionary = {}
 var _motion := 0.0
 var _wall := 0.0
+var _prev_clock := -1.0
+var _trail: Array = []
 
 
 func _ready() -> void:
@@ -66,6 +80,19 @@ func _ready() -> void:
 				fixed_time = float(pair[1])
 			"fx":
 				fx = pair[1] != "0"
+			"result":
+				result = pair[1] if pair[1] in RESULTS else result
+			"haptics", "context":
+				pass
+	feedback = JSON.parse_string(FileAccess.get_file_as_string(FEEDBACK))
+	haptics = Haptics.new()
+	haptics.configure(feedback)
+	add_child(haptics)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--haptics="):
+			haptics.enabled = arg.ends_with("1")
+		elif arg.begins_with("--context=") and CONTEXTS.has(arg.trim_prefix("--context=")):
+			haptics.set_context(arg.trim_prefix("--context="))
 	rig_data = JSON.parse_string(FileAccess.get_file_as_string(RIG))
 	var motion: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SWING))
 	driver = Driver.new(rig_data, motion)
@@ -78,17 +105,26 @@ func _ready() -> void:
 	_open(mode)
 
 
+## The feedback row of the chosen result (impact_feedback.json).
+func impact() -> Dictionary:
+	return feedback["results"][result]
+
+
+func hit_stop() -> float:
+	return float(impact()["hit_stop"])
+
+
 ## Wall-clock seconds in one cycle -> motion seconds (the clock holds for the hit stop at contact).
 func motion_time(wall: float) -> float:
 	if wall < _contact:
 		return wall
-	if wall < _contact + HIT_STOP:
+	if wall < _contact + hit_stop():
 		return _contact
-	return wall - HIT_STOP
+	return wall - hit_stop()
 
 
 func cycle_length() -> float:
-	return driver.length + HIT_STOP + TAIL
+	return driver.length + hit_stop() + TAIL
 
 
 func _open(id: String) -> void:
@@ -100,7 +136,7 @@ func _open(id: String) -> void:
 	if is_instance_valid(_hud):
 		_hud.queue_free()
 	var top := _top()
-	var bottom := 96.0 if buttons else 48.0
+	var bottom := _bottom()
 	var area := Rect2(0, top, size.x, maxf(100.0, size.y - top - bottom))
 	match mode:
 		"compare":
@@ -207,24 +243,54 @@ func _build_hud() -> void:
 	_buttons.clear()
 	if not buttons:
 		return
-	var row := HBoxContainer.new()
-	row.position = Vector2(12, size.y - 92)
-	row.add_theme_constant_override("separation", 8)
+	var row := HFlowContainer.new()
+	row.position = Vector2(12, size.y - _bottom() + 6.0)
+	row.size = Vector2(size.x - 24.0, _bottom() - 44.0)
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 4)
 	_hud.add_child(row)
 	for id in MODES:
 		_add_button(row, id, MODE_LABELS[id], _open.bind(id))
-	_add_button(row, "1x", "속도 1×", func() -> void: speed = 1.0)
-	_add_button(row, "025x", "속도 0.25×", func() -> void: speed = 0.25)
+	_add_button(row, "1x", "1×", func() -> void: speed = 1.0)
+	_add_button(row, "025x", "0.25×", func() -> void: speed = 0.25)
 	_add_button(row, "pause", "일시 정지", func() -> void: paused = not paused)
+	for id in RESULTS:
+		_add_button(row, id, feedback["results"][id]["label"], _pick_result.bind(id))
+	_add_button(row, "haptics", "", func() -> void:
+		haptics.enabled = not haptics.enabled
+		_refresh_buttons())
+	_add_button(row, "context", "", func() -> void:
+		var keys := CONTEXTS.keys()
+		haptics.set_context(keys[(keys.find(haptics.context) + 1) % keys.size()])
+		_refresh_buttons())
+	_refresh_buttons()
+
+
+func _pick_result(id: String) -> void:
+	result = id
+	_refresh_buttons()
+
+
+func _refresh_buttons() -> void:
+	if _buttons.is_empty():
+		return
 	for id in MODES:
 		_buttons[id].disabled = id == mode
+	for id in RESULTS:
+		_buttons[id].disabled = id == result
+	_buttons["haptics"].text = "진동 " + ("ON" if haptics.enabled else "OFF")
+	_buttons["context"].text = "화면: " + CONTEXTS[haptics.context]
 
 
-func _add_button(row: HBoxContainer, id: String, text: String, action: Callable) -> void:
+func _bottom() -> float:
+	return (180.0 if size.x < 1100.0 else 136.0) if buttons else 48.0
+
+
+func _add_button(row: Container, id: String, text: String, action: Callable) -> void:
 	var button := Button.new()
 	button.text = text
 	button.add_theme_font_override("font", FONT)
-	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_font_size_override("font_size", 18 if size.x < 1100.0 else 20)
 	button.pressed.connect(action)
 	row.add_child(button)
 	_buttons[id] = button
@@ -243,6 +309,12 @@ func _update() -> void:
 	_motion = motion_time(_wall)
 	_pose = driver.pose_at(_motion)
 	var since := _wall - _contact
+	_sync_contact()
+	_prev_clock = _clock
+	# Past cello poses for the smear and the ghosts: one cheap sample per step, shared by every panel.
+	_trail.clear()
+	for i in SMEAR_SAMPLES:
+		_trail.append(driver.prop_at(_motion - SMEAR_STEP * i))
 	for panel in _panels:
 		match str(panel["kind"]):
 			"poc":
@@ -255,14 +327,27 @@ func _update() -> void:
 		_hud.queue_redraw()
 
 
+## Starts the contact feedback once, on the first frame whose clock reaches contact: haptic pulse now; the hit
+## stop, flash, shake and burst all count from the same contact time (since = wall - contact).
+func _sync_contact() -> void:
+	var cycle := cycle_length()
+	var now := _clock
+	var before := _prev_clock
+	if before < 0.0 or now < before:
+		return
+	var index := floori(now / cycle) if fixed_time < 0.0 else 0
+	var hit_at := index * cycle + _contact if fixed_time < 0.0 else _contact
+	if before < hit_at and now >= hit_at:
+		haptics.play(result, "swing%d" % index)
+
+
 func _update_poc(panel: Dictionary, since: float) -> void:
 	var rig: MeshRig = panel["rig"]
 	rig.apply(_pose)
-	var speed_now := _cello_speed(_motion)
-	var strength := clampf((speed_now - 900.0) / 1500.0, 0.0, 1.0) if since < 0.0 or since > HIT_STOP else 0.0
+	var strength := clampf((_cello_speed() - 900.0) / 1500.0, 0.0, 1.0) if since < 0.0 or since > hit_stop() else 0.0
 	var ghosts := []
-	for i in 3:
-		ghosts.append(driver.solve(driver.state_at(maxf(0.0, _motion - 0.011 * (i + 1))))["prop"])
+	for i in GHOSTS:
+		ghosts.append(_trail[i])
 	rig.set_ghosts(ghosts, strength)
 	panel["smear"].z_index = int(_pose["layers"].get("cello", 5)) - 1
 	panel["smear"].queue_redraw()
@@ -271,21 +356,21 @@ func _update_poc(panel: Dictionary, since: float) -> void:
 	var push := smoothstep(0.55, 1.0, _motion) * (1.0 - smoothstep(1.4, 2.2, _motion)) * 0.05
 	var punch := 0.0
 	var shake := Vector2.ZERO
+	var hit: Dictionary = impact()
 	if since >= 0.0 and since < 0.5 and fx:
-		punch = 0.07 * exp(-since * 9.0)
-		shake = Vector2(sin(since * 97.0), cos(since * 71.0)) * 13.0 * exp(-since * 8.0)
+		punch = 0.07 * float(hit["burst"]) * exp(-since * 9.0)
+		shake = Vector2(sin(since * 97.0), cos(since * 71.0)) * float(hit["shake"]) * exp(-since * 8.0)
 	var zoom := 1.0 + push + punch
 	var focus: Vector2 = panel["origin"] + Vector2(60.0, -260.0) * float(panel["unit"])
 	panel["shaker"].transform = Transform2D(0.0, Vector2(zoom, zoom), 0.0, focus - focus * zoom + shake)
 	var flash: ColorRect = panel["flash"]
-	flash.color.a = clampf(0.4 * (1.0 - since / 0.06), 0.0, 0.4) if since >= 0.0 and fx else 0.0
+	var peak := float(hit["flash"])
+	flash.color.a = clampf(peak * (1.0 - since / 0.06), 0.0, peak) if since >= 0.0 and fx else 0.0
 
 
-## Degrees per second the cello turns at motion time t.
-func _cello_speed(t: float) -> float:
-	var a: float = driver.solve(driver.state_at(t))["prop"]["angle"]
-	var b: float = driver.solve(driver.state_at(maxf(0.0, t - 0.01)))["prop"]["angle"]
-	return absf(rad_to_deg(a - b)) / 0.01
+## Degrees per second the cello turns now (from the two newest trail samples).
+func _cello_speed() -> float:
+	return absf(rad_to_deg(float(_trail[0]["angle"]) - float(_trail[1]["angle"]))) / SMEAR_STEP
 
 
 ## The swept cello: a fan of the grip-to-tip line over the last few hundredths of a second, fading with age.
@@ -295,14 +380,14 @@ func _draw_smear(panel: Dictionary) -> void:
 	if not rig.has_prop():
 		return
 	var since := _wall - _contact
-	if since >= 0.0 and since < HIT_STOP:
+	if since >= 0.0 and since < hit_stop():
 		return
-	var strength := clampf((_cello_speed(_motion) - 700.0) / 1400.0, 0.0, 1.0)
+	var strength := clampf((_cello_speed() - 700.0) / 1400.0, 0.0, 1.0)
 	if strength <= 0.0:
 		return
 	var lines := []
 	for i in SMEAR_SAMPLES:
-		var prop: Dictionary = driver.solve(driver.state_at(maxf(0.0, _motion - SMEAR_STEP * i)))["prop"]
+		var prop: Dictionary = _trail[i]
 		lines.append([rig.prop_point(prop, "grip_px").lerp(rig.prop_point(prop, "tip_px"), 0.35),
 			rig.prop_point(prop, "tip_px")])
 	for i in SMEAR_SAMPLES - 1:
@@ -322,37 +407,44 @@ func _draw_fx(panel: Dictionary) -> void:
 	if not fx:
 		return
 	var c := _contact_point
-	# Pitch: from the mound side, growing as it comes in, meeting the sweet spot at contact.
+	var hit: Dictionary = impact()
+	var stop := hit_stop()
+	var burst := float(hit["burst"])
+	# Pitch: from the mound side, growing as it comes in, meeting the sweet spot at contact (a whiff goes by).
 	var flight := 0.42
+	if result == "whiff" and since >= 0.0 and since < 0.25:
+		var w := since / 0.25
+		var past := c.lerp(c + Vector2(40, 260), w)
+		node.draw_circle(past, lerpf(10.0, 14.0, w), Color(1, 1, 1, 1.0 - w))
 	if since < 0.0 and since > -flight:
 		var u := 1.0 + since / flight
 		var from := Vector2(c.x * 0.3, -620.0)
 		var p := from.lerp(c, u * u)
 		node.draw_circle(p, lerpf(3.0, 10.0, u * u), Color.WHITE)
 		node.draw_arc(p, lerpf(3.0, 10.0, u * u), 0, TAU, 20, Color(0.75, 0.1, 0.1), 1.5)
-	elif since >= HIT_STOP and since < 0.9:
-		var v := (since - HIT_STOP) / 0.8
-		var to := c + Vector2(-420, -560)
+	elif burst > 0.0 and since >= stop and since < 0.9:
+		var v := (since - stop) / 0.8
+		var to := c + (Vector2(420, -380) if result == "foul" else Vector2(-420, -560) * (1.25 if result == "homerun" else 1.0))
 		var head := c.lerp(to, 1.0 - pow(1.0 - v, 2.0))
 		var tail := c.lerp(to, maxf(0.0, 1.0 - pow(1.0 - maxf(v - 0.12, 0.0), 2.0)))
 		node.draw_line(tail, head, Color(1, 1, 1, 0.55 * (1.0 - v)), lerpf(14.0, 3.0, v))
 		node.draw_circle(head, lerpf(10.0, 3.0, v), Color.WHITE)
-	if since >= 0.0 and since < 0.45:
+	if burst > 0.0 and since >= 0.0 and since < 0.45:
 		var k := since / 0.45
-		var ring := lerpf(0.4, 2.6, 1.0 - pow(1.0 - k, 3.0))
+		var ring := lerpf(0.4, 2.6, 1.0 - pow(1.0 - k, 3.0)) * burst
 		node.draw_set_transform(c, 0.0, Vector2(ring, ring))
 		node.draw_texture(RING, -RING.get_size() * 0.5, Color(1, 1, 1, 1.0 - k))
-		var pop := lerpf(0.9, 1.9, minf(1.0, k * 3.0))
+		var pop := lerpf(0.9, 1.9, minf(1.0, k * 3.0)) * burst
 		node.draw_set_transform(c, since * 2.0, Vector2(pop, pop))
 		node.draw_texture(IMPACT, -IMPACT.get_size() * 0.5, Color(1, 1, 1, clampf(1.4 - k * 2.2, 0.0, 1.0)))
 		node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		for i in 16:
 			var dir := Vector2.from_angle(TAU * i / 16.0 + 0.2)
-			var r0 := lerpf(40.0, 180.0, k)
-			var r1 := r0 + lerpf(90.0, 30.0, k)
+			var r0 := lerpf(40.0, 180.0, k) * burst
+			var r1 := r0 + lerpf(90.0, 30.0, k) * burst
 			node.draw_line(c + dir * r0, c + dir * r1, Color(1, 0.95, 0.75, 0.9 * (1.0 - k)), lerpf(7.0, 2.0, k))
 	_draw_dust(node, _wall - _plant, Vector2(-140, -4), 1.0)
-	_draw_dust(node, since - HIT_STOP, Vector2(66, -4), 0.7)
+	_draw_dust(node, since - stop, Vector2(66, -4), 0.7)
 
 
 func _draw_dust(node: Node2D, age: float, at: Vector2, size_k: float) -> void:
@@ -390,7 +482,35 @@ func _draw_hud() -> void:
 		_hud.draw_rect(Rect2(x, row + 12, w - 6, 36), Color(1.0, 0.78, 0.2) if lit else Color(1, 1, 1, 0.12))
 		_hud.draw_string(FONT, Vector2(x + 9, row + 38), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
 			Color(0.1, 0.08, 0.05) if lit else Color(1, 1, 1, 0.75))
-	var bar_y := size.y - (96.0 if buttons else 48.0)
+	var bar_y := size.y - _bottom()
 	_hud.draw_rect(Rect2(0, bar_y, size.x, size.y - bar_y), Color(0.03, 0.05, 0.12, 0.92))
-	var status := "동작 %.3f초 · 임팩트 %.3f초 · 히트스톱 %.3f초" % [_motion, _contact, HIT_STOP]
+	var status := "%s · 동작 %.3f초 · 히트스톱 %.3f초" % [impact()["label"], _motion, hit_stop()]
 	_hud.draw_string(FONT, Vector2(16, size.y - 16), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.8))
+	# Haptic marker (desktop has no motor): a ring that pulses for the pulse length, with its milliseconds.
+	var state := "진동 %s · %s" % ["ON" if haptics.active() else "OFF", CONTEXTS[haptics.context]]
+	var right := size.x - 16.0 - FONT.get_string_size(state, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_hud.draw_string(FONT, Vector2(right, size.y - 16), state, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.8))
+	var ms := (_wall - _contact) * 1000.0
+	var pulse := pulse_at(ms)
+	if haptics.active() and ms >= 0.0 and ms < 400.0 and not pulse.is_empty():
+		var centre := Vector2(right - 34.0, size.y - 23.0)
+		var on: bool = pulse["on"]
+		_hud.draw_circle(centre, 13.0 + ms * 0.06, Color(1.0, 0.78, 0.2, 0.95 if on else 0.3))
+		_hud.draw_string(FONT, centre + Vector2(-70, -24), "진동 %dms" % pulse["ms"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+			Color.WHITE)
+
+
+## The haptic step of the chosen result at `ms` after contact: {"on", "ms"} ({} for a whiff), for the HUD marker.
+func pulse_at(ms: float) -> Dictionary:
+	var hit: Dictionary = impact()
+	var steps: Array = hit.get("pattern", [])
+	if steps.is_empty():
+		steps = [int(hit["haptic_ms"])]
+	if int(steps[0]) <= 0:
+		return {}
+	var at := 0.0
+	for i in steps.size():
+		if ms < at + float(steps[i]):
+			return {"on": i % 2 == 0, "ms": int(steps[i - (i % 2)])}
+		at += float(steps[i])
+	return {"on": false, "ms": int(steps[0])}

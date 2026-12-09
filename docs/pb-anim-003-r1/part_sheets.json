@@ -1,0 +1,1069 @@
+{
+ "schema_version": 1,
+ "task": "PB-ANIM-003-R1",
+ "sheet_size": [
+  1536,
+  1024
+ ],
+ "px_per_unit": 2.256,
+ "rig": "prototypes/anim_003/rig_back.json",
+ "background": "투명 (RGBA, 부품 밖 alpha 0)",
+ "sheets": [
+  {
+   "id": "sheet1",
+   "title": "시트 1 · 머리",
+   "guide": "sheet1_guide.png",
+   "cells": [
+    {
+     "id": "A1",
+     "part": "hair_back",
+     "title": "리본 없는 뒷머리 (B01 시점)",
+     "kind": "bind",
+     "box": [
+      40,
+      120,
+      580,
+      800
+     ],
+     "note": "리본 자리는 머리카락으로 채운다. 리본은 별도 부품(skin ribbon)으로 위에 얹는다.",
+     "slot": "",
+     "replaces": "hair",
+     "pivot_px": [
+      423.0,
+      563.0
+     ],
+     "pivot_unit": [
+      -36.4,
+      -284.1
+     ],
+     "bind": "B01 R5 바인드 자세 그대로(회전 없음)",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        423.0,
+        563.0
+       ],
+       "to": [
+        403.6,
+        186.5
+       ],
+       "from_unit": [
+        -36.4,
+        -284.1
+       ],
+       "to_unit": [
+        -45.0,
+        -451.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        372.9,
+        501.0
+       ],
+       "to": [
+        333.0,
+        621.0
+       ],
+       "from_unit": [
+        -58.6,
+        -311.6
+       ],
+       "to_unit": [
+        -76.3,
+        -258.4
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        333.0,
+        621.0
+       ],
+       "to": [
+        302.8,
+        730.8
+       ],
+       "from_unit": [
+        -76.3,
+        -258.4
+       ],
+       "to_unit": [
+        -89.7,
+        -209.7
+       ]
+      },
+      {
+       "bone": "hair_3",
+       "from": [
+        302.8,
+        730.8
+       ],
+       "to": [
+        277.7,
+        831.0
+       ],
+       "from_unit": [
+        -89.7,
+        -209.7
+       ],
+       "to_unit": [
+        -100.8,
+        -165.3
+       ]
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "A2",
+     "part": "head_side34",
+     "title": "측면 3/4 머리 (얼굴 오른쪽)",
+     "kind": "bind",
+     "box": [
+      660,
+      120,
+      560,
+      800
+     ],
+     "note": "몸통 측면 슬롯(turn 48°~140°)에서 쓴다. 얼굴은 화면 오른쪽(투수 쪽)을 보고 뺨과 코끝만 보인다. 리본 없음.",
+     "slot": "side",
+     "replaces": "",
+     "pivot_px": [
+      940.0,
+      563.0
+     ],
+     "pivot_unit": [
+      -36.4,
+      -284.1
+     ],
+     "bind": "B01 R5 바인드 자세 그대로(회전 없음)",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        940.0,
+        563.0
+       ],
+       "to": [
+        920.6,
+        186.5
+       ],
+       "from_unit": [
+        -36.4,
+        -284.1
+       ],
+       "to_unit": [
+        -45.0,
+        -451.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        889.9,
+        501.0
+       ],
+       "to": [
+        850.0,
+        621.0
+       ],
+       "from_unit": [
+        -58.6,
+        -311.6
+       ],
+       "to_unit": [
+        -76.3,
+        -258.4
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        850.0,
+        621.0
+       ],
+       "to": [
+        819.8,
+        730.8
+       ],
+       "from_unit": [
+        -76.3,
+        -258.4
+       ],
+       "to_unit": [
+        -89.7,
+        -209.7
+       ]
+      },
+      {
+       "bone": "hair_3",
+       "from": [
+        819.8,
+        730.8
+       ],
+       "to": [
+        794.7,
+        831.0
+       ],
+       "from_unit": [
+        -89.7,
+        -209.7
+       ],
+       "to_unit": [
+        -100.8,
+        -165.3
+       ]
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "A3",
+     "part": "ribbon_side34",
+     "title": "측면 3/4 리본",
+     "kind": "bind",
+     "box": [
+      1250,
+      120,
+      260,
+      340
+     ],
+     "note": "A2 머리 뒤통수에 얹는 리본. 매듭이 피벗, 높은음자리표 장식이 아래로 늘어진다.",
+     "slot": "side",
+     "replaces": "",
+     "pivot_px": [
+      1380.0,
+      250.0
+     ],
+     "pivot_unit": [
+      -96.4,
+      -342.6
+     ],
+     "bind": "B01 R5 바인드 자세 그대로(회전 없음)",
+     "bones": [
+      {
+       "bone": "ribbon_1",
+       "from": [
+        1380.0,
+        250.0
+       ],
+       "to": [
+        1380.0,
+        355.1
+       ],
+       "from_unit": [
+        -96.4,
+        -342.6
+       ],
+       "to_unit": [
+        -96.4,
+        -296.0
+       ]
+      },
+      {
+       "bone": "ribbon_2",
+       "from": [
+        1380.0,
+        355.1
+       ],
+       "to": [
+        1380.0,
+        431.8
+       ],
+       "from_unit": [
+        -96.4,
+        -296.0
+       ],
+       "to_unit": [
+        -96.4,
+        -262.0
+       ]
+      }
+     ],
+     "px_per_unit": 2.256
+    }
+   ]
+  },
+  {
+   "id": "sheet2",
+   "title": "시트 2 · 몸통·자락·손",
+   "guide": "sheet2_guide.png",
+   "cells": [
+    {
+     "id": "B1",
+     "part": "torso_back",
+     "title": "후면 몸통 (자락 없음, B01 시점)",
+     "kind": "bind",
+     "box": [
+      40,
+      50,
+      400,
+      480
+     ],
+     "note": "허리 아래 자락을 뺀 코트 등판. 자락은 B3·B4를 따로 붙인다. 등판의 높은음자리표와 금색 테두리 유지.",
+     "slot": "back",
+     "replaces": "coat_back",
+     "back_centre_x_px": 271.1,
+     "hem_y_px": 407.7,
+     "shoulders_px": [
+      [
+       171.8,
+       155.0
+      ],
+      [
+       370.3,
+       155.0
+      ]
+     ],
+     "pivot_px": [
+      281.0,
+      400.0
+     ],
+     "pivot_unit": [
+      -32.0,
+      -153.4
+     ],
+     "bind": "B01 R5 바인드 자세 그대로(회전 없음)",
+     "bones": [
+      {
+       "bone": "pelvis",
+       "from": [
+        281.0,
+        400.0
+       ],
+       "to": [
+        265.9,
+        283.1
+       ],
+       "from_unit": [
+        -32.0,
+        -153.4
+       ],
+       "to_unit": [
+        -38.7,
+        -205.2
+       ]
+      },
+      {
+       "bone": "chest",
+       "from": [
+        265.9,
+        283.1
+       ],
+       "to": [
+        271.1,
+        105.1
+       ],
+       "from_unit": [
+        -38.7,
+        -205.2
+       ],
+       "to_unit": [
+        -36.4,
+        -284.1
+       ]
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "B2",
+     "part": "torso_back34",
+     "title": "후면 3/4 몸통 (자락 없음)",
+     "kind": "bind",
+     "box": [
+      480,
+      50,
+      400,
+      480
+     ],
+     "note": "B01보다 몸통이 약 45° 더 돌아 오른쪽 옆구리가 보이는 각도. 등판 중앙선이 왼쪽으로 옮겨 간다. 슬롯 전환 중간 그림.",
+     "slot": "back34",
+     "replaces": "",
+     "back_centre_x_px": 637.1,
+     "hem_y_px": 407.7,
+     "shoulders_px": [
+      [
+       622.6,
+       155.0
+      ],
+      [
+       799.5,
+       155.0
+      ]
+     ],
+     "pivot_px": [
+      721.0,
+      400.0
+     ],
+     "pivot_unit": [
+      -32.0,
+      -153.4
+     ],
+     "bind": "B01 R5 바인드 자세 그대로(회전 없음)",
+     "bones": [
+      {
+       "bone": "pelvis",
+       "from": [
+        721.0,
+        400.0
+       ],
+       "to": [
+        705.9,
+        283.1
+       ],
+       "from_unit": [
+        -32.0,
+        -153.4
+       ],
+       "to_unit": [
+        -38.7,
+        -205.2
+       ]
+      },
+      {
+       "bone": "chest",
+       "from": [
+        705.9,
+        283.1
+       ],
+       "to": [
+        711.1,
+        105.1
+       ],
+       "from_unit": [
+        -38.7,
+        -205.2
+       ],
+       "to_unit": [
+        -36.4,
+        -284.1
+       ]
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "B3",
+     "part": "tail_left",
+     "title": "연미복 왼쪽 자락",
+     "kind": "chain",
+     "box": [
+      920,
+      50,
+      260,
+      480
+     ],
+     "note": "곧게 아래로 늘어뜨린 상태. 위 가운데(허리 이음부)가 피벗. 끝에 흰색·금색 테두리와 작은 금색 별.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      1050,
+      90
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 253.9,
+     "width_px": 108.3,
+     "cap_px": 0.0,
+     "overlap_px": 0.0,
+     "length_scale": 1.0,
+     "width_scale": 1.0,
+     "bones": [
+      {
+       "bone": "tail_l1",
+       "from": [
+        1050,
+        90
+       ],
+       "to": [
+        1050,
+        220.5
+       ],
+       "length_unit": 57.9
+      },
+      {
+       "bone": "tail_l2",
+       "from": [
+        1050,
+        220.5
+       ],
+       "to": [
+        1050,
+        343.9
+       ],
+       "length_unit": 54.7
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "B4",
+     "part": "tail_center",
+     "title": "연미복 가운데 자락",
+     "kind": "chain",
+     "box": [
+      1220,
+      50,
+      260,
+      480
+     ],
+     "note": "B3과 같은 규칙. 두 자락이 겹치는 위쪽 15단위는 코트 안감(네이비)으로 이어지게 그린다.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      1350,
+      90
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 195.2,
+     "width_px": 90.2,
+     "cap_px": 0.0,
+     "overlap_px": 0.0,
+     "length_scale": 1.0,
+     "width_scale": 1.0,
+     "bones": [
+      {
+       "bone": "tail_c1",
+       "from": [
+        1350,
+        90
+       ],
+       "to": [
+        1350,
+        285.2
+       ],
+       "length_unit": 86.5
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "B5",
+     "part": "hand_r_grip",
+     "title": "첼로 손잡이를 쥔 오른손 (위)",
+     "kind": "grip",
+     "box": [
+      40,
+      570,
+      420,
+      420
+     ],
+     "note": "세로 손잡이를 감싼 주먹. 손잡이는 그리지 않는다. 손등이 카메라 쪽, 엄지는 손잡이 앞.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      250,
+      780
+     ],
+     "draw_scale": 1.5,
+     "px_per_unit": 3.384,
+     "handle_width_px": 44.0,
+     "handle_axis": "세로(위쪽이 첼로 몸통)",
+     "fist_size_px": [
+      168,
+      148
+     ],
+     "bones": []
+    },
+    {
+     "id": "B6",
+     "part": "hand_l_grip",
+     "title": "첼로 손잡이를 쥔 왼손 (아래)",
+     "kind": "grip",
+     "box": [
+      500,
+      570,
+      420,
+      420
+     ],
+     "note": "B5 바로 아래(24단위)에서 같은 손잡이를 쥔다. 맨손, 장갑 없음.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      710,
+      780
+     ],
+     "draw_scale": 1.5,
+     "px_per_unit": 3.384,
+     "handle_width_px": 44.0,
+     "handle_axis": "세로(위쪽이 첼로 몸통)",
+     "fist_size_px": [
+      166,
+      148
+     ],
+     "bones": []
+    }
+   ]
+  },
+  {
+   "id": "sheet3",
+   "title": "시트 3 · 팔·첼로 원근",
+   "guide": "sheet3_guide.png",
+   "cells": [
+    {
+     "id": "C1",
+     "part": "arm_upper_r",
+     "title": "오른 위팔",
+     "kind": "chain",
+     "box": [
+      40,
+      40,
+      190,
+      300
+     ],
+     "note": "",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      135,
+      80
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 144.4,
+     "width_px": 81.2,
+     "cap_px": 22.6,
+     "overlap_px": 18.0,
+     "length_scale": 1.0,
+     "width_scale": 1.0,
+     "bones": [
+      {
+       "bone": "arm_upper_r",
+       "from": [
+        135,
+        80
+       ],
+       "to": [
+        135,
+        224.4
+       ],
+       "length_unit": 64.0
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C2",
+     "part": "arm_upper_l",
+     "title": "왼 위팔",
+     "kind": "chain",
+     "box": [
+      245,
+      40,
+      190,
+      300
+     ],
+     "note": "",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      340,
+      80
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 144.4,
+     "width_px": 81.2,
+     "cap_px": 22.6,
+     "overlap_px": 18.0,
+     "length_scale": 1.0,
+     "width_scale": 1.0,
+     "bones": [
+      {
+       "bone": "arm_upper_l",
+       "from": [
+        340,
+        80
+       ],
+       "to": [
+        340,
+        224.4
+       ],
+       "length_unit": 64.0
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C3",
+     "part": "arm_lower_r",
+     "title": "오른 아래팔",
+     "kind": "chain",
+     "box": [
+      450,
+      40,
+      190,
+      300
+     ],
+     "note": "",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      545,
+      80
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 130.8,
+     "width_px": 67.7,
+     "cap_px": 18.0,
+     "overlap_px": 9.0,
+     "length_scale": 1.0,
+     "width_scale": 1.0,
+     "bones": [
+      {
+       "bone": "arm_lower_r",
+       "from": [
+        545,
+        80
+       ],
+       "to": [
+        545,
+        210.8
+       ],
+       "length_unit": 58.0
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C4",
+     "part": "arm_lower_l",
+     "title": "왼 아래팔",
+     "kind": "chain",
+     "box": [
+      655,
+      40,
+      190,
+      300
+     ],
+     "note": "",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      750,
+      80
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 130.8,
+     "width_px": 67.7,
+     "cap_px": 18.0,
+     "overlap_px": 9.0,
+     "length_scale": 1.0,
+     "width_scale": 1.0,
+     "bones": [
+      {
+       "bone": "arm_lower_l",
+       "from": [
+        750,
+        80
+       ],
+       "to": [
+        750,
+        210.8
+       ],
+       "length_unit": 58.0
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C5",
+     "part": "arm_upper_r_near",
+     "title": "오른 위팔 원근 단축",
+     "kind": "chain",
+     "box": [
+      40,
+      370,
+      190,
+      240
+     ],
+     "note": "팔꿈치가 카메라 쪽으로 나온 위팔. 길이 55%, 굵기 110%, 소매 끝 단면이 보인다.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      135,
+      410
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 79.4,
+     "width_px": 89.3,
+     "cap_px": 24.8,
+     "overlap_px": 18.0,
+     "length_scale": 0.55,
+     "width_scale": 1.1,
+     "bones": [
+      {
+       "bone": "arm_upper_r",
+       "from": [
+        135,
+        410
+       ],
+       "to": [
+        135,
+        489.4
+       ],
+       "length_unit": 35.2
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C6",
+     "part": "arm_upper_l_near",
+     "title": "왼 위팔 원근 단축",
+     "kind": "chain",
+     "box": [
+      245,
+      370,
+      190,
+      240
+     ],
+     "note": "",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      340,
+      410
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 79.4,
+     "width_px": 89.3,
+     "cap_px": 24.8,
+     "overlap_px": 18.0,
+     "length_scale": 0.55,
+     "width_scale": 1.1,
+     "bones": [
+      {
+       "bone": "arm_upper_l",
+       "from": [
+        340,
+        410
+       ],
+       "to": [
+        340,
+        489.4
+       ],
+       "length_unit": 35.2
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C7",
+     "part": "arm_lower_r_near",
+     "title": "오른 아래팔 원근 단축",
+     "kind": "chain",
+     "box": [
+      450,
+      370,
+      190,
+      240
+     ],
+     "note": "손목이 카메라 쪽으로 나온 아래팔. 금색 띠 소맷부리 단면이 타원으로 보인다.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      545,
+      410
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 72.0,
+     "width_px": 74.4,
+     "cap_px": 19.9,
+     "overlap_px": 9.0,
+     "length_scale": 0.55,
+     "width_scale": 1.1,
+     "bones": [
+      {
+       "bone": "arm_lower_r",
+       "from": [
+        545,
+        410
+       ],
+       "to": [
+        545,
+        482.0
+       ],
+       "length_unit": 31.9
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C8",
+     "part": "arm_lower_l_near",
+     "title": "왼 아래팔 원근 단축",
+     "kind": "chain",
+     "box": [
+      655,
+      370,
+      190,
+      240
+     ],
+     "note": "",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      750,
+      410
+     ],
+     "angle_deg": 0,
+     "direction": "아래로 수직",
+     "length_px": 72.0,
+     "width_px": 74.4,
+     "cap_px": 19.9,
+     "overlap_px": 9.0,
+     "length_scale": 0.55,
+     "width_scale": 1.1,
+     "bones": [
+      {
+       "bone": "arm_lower_l",
+       "from": [
+        750,
+        410
+       ],
+       "to": [
+        750,
+        482.0
+       ],
+       "length_unit": 31.9
+      }
+     ],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C9",
+     "part": "cello_near70",
+     "title": "첼로 원근 단축 70%",
+     "kind": "prop",
+     "box": [
+      870,
+      40,
+      320,
+      950
+     ],
+     "note": "몸통 앞면이 카메라 쪽으로 기운 첼로. 손잡이 쪽이 가깝고 스크롤 쪽이 멀다. 길이 70%, 폭 약 110%.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      1030,
+      880
+     ],
+     "tip_px": [
+      1030,
+      360.7
+     ],
+     "axis": [
+      0,
+      -1
+     ],
+     "length_scale": 0.7,
+     "width_scale": 1.105,
+     "grip_to_tip_px": 519.3,
+     "bones": [],
+     "px_per_unit": 2.256
+    },
+    {
+     "id": "C10",
+     "part": "cello_near45",
+     "title": "첼로 원근 단축 45%",
+     "kind": "prop",
+     "box": [
+      1196,
+      40,
+      320,
+      950
+     ],
+     "note": "거의 카메라를 향한 첼로. 길이 45%, 폭 약 119%. f홀과 줄이 짧게 겹쳐 보이고 스크롤이 몸통 뒤로 숨는다.",
+     "slot": "",
+     "replaces": "",
+     "pivot_px": [
+      1356,
+      880
+     ],
+     "tip_px": [
+      1356,
+      546.2
+     ],
+     "axis": [
+      0,
+      -1
+     ],
+     "length_scale": 0.45,
+     "width_scale": 1.192,
+     "grip_to_tip_px": 333.8,
+     "bones": [],
+     "px_per_unit": 2.256
+    }
+   ]
+  }
+ ],
+ "palette": {
+  "hair": {
+   "name": "머리카락",
+   "base": "#7B433C",
+   "shadow": "#362420",
+   "light": "#A86054",
+   "pixels": 136505
+  },
+  "wood": {
+   "name": "첼로 나무",
+   "base": "#E97002",
+   "shadow": "#7F3701",
+   "light": "#F9A32A",
+   "pixels": 73835
+  },
+  "red": {
+   "name": "리본·타이 빨강",
+   "base": "#E2263C",
+   "shadow": "#861220",
+   "light": "#F14457",
+   "pixels": 39570
+  },
+  "gold": {
+   "name": "금색 장식",
+   "base": "#FBC951",
+   "shadow": "#D78811",
+   "light": "#FDDD78",
+   "pixels": 29510
+  },
+  "skin": {
+   "name": "피부",
+   "base": "#F7CBAF",
+   "shadow": "#E09485",
+   "light": "#FDDFCA",
+   "pixels": 17264
+  },
+  "navy": {
+   "name": "연미복 네이비",
+   "base": "#2C2948",
+   "shadow": "#1B1A30",
+   "light": "#343152",
+   "pixels": 45709
+  },
+  "white": {
+   "name": "바지·테두리 흰색",
+   "base": "#F3E9F0",
+   "shadow": "#C8B8CB",
+   "light": "#FCFBFA",
+   "pixels": 36301
+  },
+  "ink": {
+   "name": "외곽선",
+   "base": "#1D1210",
+   "shadow": "#010000",
+   "light": "#352B2F",
+   "pixels": 81359
+  }
+ }
+}

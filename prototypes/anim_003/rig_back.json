@@ -34,25 +34,37 @@
       "bones": ["hair_1", "hair_2", "hair_3"],
       "stiffness": [0.08, 0.045, 0.025],
       "damping": 0.985,
-      "gravity": 900.0
+      "gravity": 900.0,
+      "swing": [7.0, 16.0, 25.0],
+      "swing_source": "turn",
+      "lift": 0.35
     },
     "ribbon": {
       "bones": ["ribbon_1", "ribbon_2"],
       "stiffness": [0.22, 0.09],
       "damping": 0.975,
-      "gravity": 700.0
+      "gravity": 700.0,
+      "swing": [14.0, 28.0],
+      "swing_source": "turn",
+      "lift": 0.2
     },
     "tail_l": {
       "bones": ["tail_l1", "tail_l2"],
       "stiffness": [0.12, 0.06],
       "damping": 0.98,
-      "gravity": 800.0
+      "gravity": 800.0,
+      "swing": [16.0, 30.0],
+      "swing_source": "hips",
+      "lift": 0.25
     },
     "tail_c": {
       "bones": ["tail_c1"],
       "stiffness": [0.1],
       "damping": 0.98,
-      "gravity": 800.0
+      "gravity": 800.0,
+      "swing": [18.0],
+      "swing_source": "hips",
+      "lift": 0.25
     }
   },
   "_turn": "Shoulder and hip joints sit on circles about the spine: half widths in units. A drawing slot holds one camera angle of the torso; the mesh is twisted on a cylinder for angles in between and the slot swaps at its edge.",
@@ -77,5 +89,11 @@
       "lock": ["ribbon_1", -335.0, -300.0]
     }
   },
-  "head_radius": 60.0
+  "head_radius": 60.0,
+  "slot_blend": 10.0,
+  "_r1": "R1: slot_blend = degrees either side of a slot edge over which the next drawing fades in; hand_follow = share of the cello's turn the fists take (0 = rigid on the forearm); prop_min_len / prop_near_gain = shortest share of the prop's length and how much wider it gets as it shortens toward the camera; springs swing = push per radian of turn (swing_source turn or hips) per chain point, lift = upward share of that push.",
+  "hand_follow": 0.5,
+  "prop_min_len": 0.55,
+  "prop_near_gain": 0.35,
+  "shoulder_reach": 36.0
 }

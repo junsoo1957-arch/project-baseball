@@ -928,3 +928,36 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check` | PASS(1차에 `ASSET_LICENSES.md` 끝 빈 줄 → 수정) |
 | 실기기(Android) 프레임 시간, GLES3 실제 GPU 스키닝 | NOT RUN · 기기 없음. 소프트웨어 GPU 결과만 있다 |
 | APK 빌드, 경기·연습 통합 | NOT RUN · 이번 범위에서 금지 |
+
+## PB-ANIM-003-R1 2.5D 공통 리그 품질 개선·원화 준비·햅틱
+
+2026-12-09 · Linux x86_64, Godot 4.7.2, llvmpipe. 로컬 브랜치 `claude/pb-anim-003-r1`, 기준 `47c252b`.
+
+- 바꾼 범위: `prototypes/anim_003/`, `tools/build_anim003_*.py`, `tests/anim003_*`, 문서.
+- 바꾸지 않은 것: 경기·연습·직접 타격·자동 경기 코드, 판정, 입력 타이밍, 확률, 저장 구조, versionCode 26(`export_presets.cfg` `version/code=26` 확인).
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/anim003_poc_test.gd` | PASS · `failures: 0` |
+| ↳ 1차(R1 머리카락 후행 검사) | FAIL. 피니시 한 시점만 보는 검사라 후행이 커져도 판정이 흔들렸다 → 1.0~1.8초 최대 이탈과 밀기 없는 드라이버 대비 1.5배로 바꿈 |
+| ↳ R1 검사 항목 추가 중 발견 | 왼손 주먹–아래팔 끝 간격 최대 29.6단위(로드 구간, 팔 늘임 한도 1.4배 초과) → 어깨 이동(`shoulder_reach` 36) 추가 후 0단위 |
+| ↳ 같은 시점 발견 | 첼로 길이 프레임 변화 0.181/(1/120초) → 1.135초 키 0.88로 조정 후 0.130 |
+| 같은 테스트의 R1 항목 | 양손 손목 간격 < 1단위, 첼로 최소 길이 ≥ `prop_min_len`, 길이 변화 < 0.15, 슬롯 가중치 변화 < 0.05(0.5°당), 슬롯 경계에서 두 몸통이 함께 그려지고 하나는 불투명, 머리카락 끝 이탈 > 45·자락 > 15단위이고 밀기 없음의 1.5배 이상 |
+| `godot --headless --path . --script res://tests/anim003_haptics_test.gd` | PASS · `failures: 0`. 결과별 시간, 헛스윙 무진동, 시그니처 3회(75ms 간격), 같은 이벤트 1회, 초당 상한·최소 간격, 설정 OFF, 자동 경기 OFF·직접·연습 ON, 120ms 상한, 데스크톱 무오류(장치 호출 없이 기록), `res://scripts` 비의존, 무대에서 임팩트 프레임 1회·헛스윙 0회·결과별 히트스톱, 프레임 건너뛰기에도 1회 |
+| ↳ 1차 | FAIL. 무대 건너뛰기 시나리오에서 이전 시나리오의 최소 간격(실제 시계)이 남음 → 시나리오 사이 상태 초기화 |
+| `godot --headless --check-only` × `prototypes/anim_003/*.gd` 8개 | PASS |
+| `measure_stage.gd`(무대 전체, 564프레임) × 개선 전(47c252b 작업 트리)·후, `opengl3` 3회·`opengl3_es` 1회 | PASS · 무대 CPU 중앙값 1,596~1,646 → 1,192~1,277µs, p95 2,914~3,935 → 1,701~2,065µs. 상세는 `docs/PB-ANIM-003-R1.md` 4절 |
+| `measure.gd`(캐릭터만) 개선 전·후 | PASS · 동작 계산 613 → 464µs, 메시 적용 144 → 218µs(앙코르), 정점 1,380, 드로콜 12 |
+| `capture.gd --range` 개선 전·후 PoC 1×·0.25×, R1 외형 교체 1×·0.25× → `ffmpeg` hstack·라벨 | PASS · `ffprobe`: 비교 1440×1288, 외형 교체 1440×1080, 60fps, 188프레임 3.13초·265프레임 4.42초 |
+| ↳ 1차 | 개선 전 경로 오타로 0프레임 → 수정 후 다시 렌더. 수정 전 렌더한 개선 후 영상은 첼로·어깨 수정 전이라 다시 만듦 |
+| `capture.gd --fx=0 --times=0.95,…,1.60` 개선 전·후 → `docs/pb-anim-003-r1/before-after.jpg` | PASS · 육안 확인. 1.14초 첼로 크기, 머리카락 후행, 교차 페이드 |
+| `python3 tools/build_anim003_parts.py` 두 번 실행 → md5 비교 | PASS · 부품 PNG·`skin.json` 동일(재현 가능) |
+| `python3 tools/build_anim003_art_guides.py` 두 번 실행 → md5 비교 | PASS · 시트 가이드 3장, 배치도 3장, `part_sheets.json`(19셀), 팔레트, 참조판 동일 |
+| 가이드 육안 확인 | 1차에서 첼로 회전 방향 반대, 측면 머리 실루엣 잘림, 아래팔 실루엣에 소매·주먹 포함 → 수정 후 PASS |
+| 참조 ZIP `PB-ANIM-003-R1-art-reference.zip` 구성 | PASS · 38개 항목(공식 원본 3, 가이드 3, 배치도 3, 참조판·팔레트, 현재 부품, 문서) |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체, `--check-only` 포함) | PASS · `TOTAL pass=60 fail=0`(기존 59 + `anim003_haptics_test.gd`) |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>` 후 항목 검사 | PASS · 825개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개 |
+| `git diff --check` | PASS |
+| Android 실기기 진동 세기·시간, 진동 모터 없는 기기, 실기기 프레임 시간 | NOT RUN · 기기 없음. 데스크톱에서는 `supported()`가 false라 장치 호출 없이 기록만 확인했다 |
+| GPT 부품 원화 제작과 리그 연결 | NOT RUN · 사용자 작업. 원화 승인 뒤 별도 작업 |
+| 경기·연습 통합, APK 서명 빌드 | NOT RUN · 이번 범위에서 금지 |

@@ -59,3 +59,13 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
 - `prototypes/anim_003/skins/encore/`의 부품 PNG는 `tools/build_anim003_parts.py`가 B01 R5와 기존 부품 시트 C(`encore_parts_sheet_r2.png`)에서 잘라 내고, 가려진 부분을 같은 그림의 색으로 채워 만든 파생물이다.
 - `prototypes/anim_003/skins/generic/`의 임시 일반 선수(헬멧, 등번호 17 저지, 바지, 배트)는 같은 도구가 코드로 그린 임시 그림이다. 실제 선수·구단과 무관하다.
 - 프로토타입 폴더는 Android 내보내기에서 제외된다(`prototypes/*`).
+
+## PB-ANIM-003-R1
+
+- `docs/pb-anim-003-r1/`의 부품 시트 가이드·배치도·팔레트·참조판은 `tools/build_anim003_art_guides.py`가 만든 파생물이다.
+  - 회색 실루엣: 현재 리그 부품
+  - 측면 머리 실루엣: 부품 시트 C의 옆얼굴
+  - 참조판: B01 R5, 디자인 시트, 부품 시트 C
+  - 글자: 프로젝트 글꼴 `assets/fonts/diamond_sans_korean.otf`
+- `prototypes/anim_003/skins/encore/leg_l.png`, `leg_r.png`는 같은 도구로 다시 만든 파생물이다(다리 윗부분 정리).
+- `impact_feedback.json`의 진동 값은 이번 작업에서 정한 임시 값이다. 외부 자료를 추가하지 않았다.

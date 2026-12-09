@@ -121,7 +121,7 @@
       "head_turn": 0,
       "grip": [62.0, -262.0],
       "cello": -150,
-      "cello_len": 0.35
+      "cello_len": 0.6
     },
     {
       "t": 1.135,
@@ -137,7 +137,7 @@
       "head_turn": 20,
       "grip": [44.0, -238.0],
       "cello": -270,
-      "cello_len": 1.0,
+      "cello_len": 0.88,
       "foot_r_angle": 14,
       "layers": {
         "cello": -3,
@@ -162,7 +162,7 @@
       "layers": {
         "cello": -3,
         "arm_r": -4,
-        "arm_l": 6
+        "arm_l": -4
       }
     },
     {

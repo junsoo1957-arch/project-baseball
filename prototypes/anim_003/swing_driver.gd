@@ -6,11 +6,18 @@ extends RefCounted
 ##   - Feet: the planted back foot is keyed by its toe, so a heel lift pivots on the toe and the foot never slides;
 ##     foot channels never overshoot between keys.
 ##   - Arms reach the cello grip by two-bone IK; the lower hand sits a fixed spacing down the handle. Arms may
-##     stretch a little (cartoon reach) so the hands never leave the grip.
+##     stretch a little (cartoon reach); past that the shoulder slides toward the grip (rig.shoulder_reach), so the
+##     hands never leave the grip or their forearms.
 ##   - Turn: shoulder and hip joints move on circles about the spine, the head and hair shift and narrow with the
 ##     head's share of the turn (an affine twist carried by the bones), and the rig swaps the torso drawing.
 ##   - Secondary motion: hair, ribbon and coat tails are verlet chains simulated at a fixed 240 Hz step from the
-##     start of the clip, so pose_at(t) is the same whatever order times are asked in.
+##     start of the clip, so pose_at(t) is the same whatever order times are asked in. A turn about the spine
+##     barely moves a chain's anchor on screen, so each chain also takes a push from the turn (or hips) speed:
+##     it lags the rotation, flares outward and overshoots when the rotation stops (spec "swing", "lift").
+##   - Prop foreshortening (R1): the cello never shortens below rig.prop_min_len, and as it shortens toward the
+##     camera it widens (rig.prop_near_gain), so it does not shrink suddenly.
+##   - Hands (R1): each fist sits on its grip point and turns partly with the cello (rig.hand_follow), keeping the
+##     wrap it has around the handle at the stance.
 
 const Proto := preload("res://prototypes/anim_002/proto_motion.gd")
 const STEP := 1.0 / 240.0
@@ -18,6 +25,10 @@ const DEPTH_RISE := 0.22
 ## Fields interpolated without neighbour tangents (no overshoot): positions that must hold still between equal keys.
 const PLANTED := ["toe_r", "foot_l", "foot_r_angle", "foot_l_angle"]
 const PICKED := ["layers", "elbow_r", "elbow_l", "pose"]
+## Fields the held prop needs (prop_at: the smear and ghosts sample past times without the whole body).
+const PROP_FIELDS := ["grip", "cello", "cello_len"]
+## Most an arm may stretch (cartoon reach) before the shoulder has to slide toward the grip.
+const ARM_STRETCH := 1.4
 
 var length := 0.0
 var events: Dictionary = {}
@@ -35,6 +46,8 @@ var _bend: Dictionary = {}
 var _chains: Array = []
 var _sim_time := -1.0
 var _sim: Dictionary = {}
+var _hand_wrap: Dictionary = {}
+var _sim_turn := {}
 
 
 func _init(rig_data: Dictionary, motion: Dictionary) -> void:
@@ -79,6 +92,11 @@ func _init(rig_data: Dictionary, motion: Dictionary) -> void:
 		_times.append(float(key["t"]))
 		_eases.append(str(key.get("ease", "inout")))
 		_powers.append(float(key.get("power", 2.0)))
+	# The fists' wrap around the handle at the stance: the angle between the cello axis and each forearm.
+	var stance := solve(state_at(0.0))
+	for side: String in ["r", "l"]:
+		_hand_wrap[side] = angle_difference(stance["bones"]["arm_lower_" + side].get_rotation(),
+			(stance["prop"]["axis"] as Vector2).angle())
 
 
 ## Time of a named event (visual contact includes the cello's lag).
@@ -86,10 +104,10 @@ func event(name: String) -> float:
 	return float(events.get(name, 0.0))
 
 
-## The interpolated key fields at time t (each field shifted by its lag).
-func state_at(t: float) -> Dictionary:
+## The interpolated key fields at time t (each field shifted by its lag); `fields` limits the work to some fields.
+func state_at(t: float, fields: Array = []) -> Dictionary:
 	var out := {}
-	for field in _states[0]:
+	for field in (fields if not fields.is_empty() else _states[0].keys()):
 		var local_t := clampf(t - float(_lag.get(field, 0.0)), 0.0, length)
 		var seg := _segment(local_t)
 		var i := int(seg.x)
@@ -138,16 +156,22 @@ func solve(s: Dictionary) -> Dictionary:
 		var sign := 1.0 if side == "r" else -1.0
 		var offset: Vector2 = centre + Vector2(sign * half * cos(turn), -sign * half * sin(turn) * DEPTH_RISE)
 		shoulders[side] = chest + offset.rotated(lean)
-	# The cello: grip, angle (0 = tip up, clockwise +) and foreshortening along its axis.
-	var cello := deg_to_rad(s["cello"])
-	var axis := Vector2(sin(cello), -cos(cello))
-	var grip: Vector2 = s["grip"]
-	var targets := {"r": grip, "l": grip - axis * float(rig["grip_spacing"]) * maxf(float(s["cello_len"]), 0.45)}
+	var prop := _prop(s)
+	var axis: Vector2 = prop["axis"]
+	var grip: Vector2 = prop["grip"]
+	var targets := {"r": grip, "l": grip - axis * float(rig["grip_spacing"]) * maxf(float(prop["len"]), 0.45)}
 	var stretch := {}
+	var reach_slide := float(rig.get("shoulder_reach", 0.0))
 	for side: String in ["r", "l"]:
 		var upper: String = "arm_upper_" + side
 		var lower: String = "arm_lower_" + side
-		var arm := ik(shoulders[side], targets[side], _len[upper], _len[lower], float(s["elbow_" + side]), 1.4)
+		# Out of reach even stretched: the shoulder slides toward the grip first (protraction), so the fist that
+		# holds the handle stays on the end of its forearm.
+		var to_hand: Vector2 = targets[side] - shoulders[side]
+		var excess: float = to_hand.length() - (_len[upper] + _len[lower]) * 0.995 * ARM_STRETCH
+		if excess > 0.0 and reach_slide > 0.0:
+			shoulders[side] += to_hand.normalized() * minf(excess, reach_slide)
+		var arm := ik(shoulders[side], targets[side], _len[upper], _len[lower], float(s["elbow_" + side]), ARM_STRETCH)
 		bones[upper] = Transform2D(arm[0], Vector2(arm[2], 1.0), 0.0, shoulders[side])
 		bones[lower] = Transform2D(arm[1], Vector2(arm[2], 1.0), 0.0, arm[3])
 		stretch[side] = arm[2]
@@ -169,9 +193,29 @@ func solve(s: Dictionary) -> Dictionary:
 		bones["leg_lower_" + side] = Transform2D(leg[1], Vector2(leg[2], 1.0), 0.0, leg[3])
 		bones["foot_" + side] = Transform2D(_rest["foot_" + side].get_rotation() + foot_angles[side],
 			leg[3] + Vector2.from_angle(leg[1]) * _len["leg_lower_" + side] * leg[2])
+	# Fists on their grip points, turned part of the way with the cello (relative to their stance wrap).
+	var hands := {}
+	var follow := float(rig.get("hand_follow", 0.0))
+	for side: String in ["r", "l"]:
+		var forearm: float = bones["arm_lower_" + side].get_rotation()
+		var wrapped: float = axis.angle() - float(_hand_wrap.get(side, 0.0))
+		hands[side] = {"at": targets[side], "angle": lerp_angle(forearm, wrapped, follow)}
 	return {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
-		"shoulders": shoulders, "stretch": stretch,
-		"prop": {"grip": grip, "angle": cello, "len": float(s["cello_len"]), "axis": axis}}
+		"shoulders": shoulders, "stretch": stretch, "hands": hands, "prop": prop}
+
+
+## The held prop at time t without solving the body (smear and ghost samples).
+func prop_at(t: float) -> Dictionary:
+	return _prop(state_at(clampf(t, 0.0, length), PROP_FIELDS))
+
+
+## Grip, angle (0 = tip up, clockwise +), axis, length share along the axis and width across it.
+func _prop(s: Dictionary) -> Dictionary:
+	var cello := deg_to_rad(s["cello"])
+	var shortened := maxf(float(s["cello_len"]), float(rig.get("prop_min_len", 0.0)))
+	var width := 1.0 + float(rig.get("prop_near_gain", 0.0)) * (1.0 - minf(shortened, 1.0))
+	return {"grip": s["grip"], "angle": cello, "len": shortened, "width": width,
+		"axis": Vector2(sin(cello), -cos(cello))}
 
 
 ## The full pose at time t: solved keys plus the secondary chains, rigid bones in bind order.
@@ -181,7 +225,8 @@ func pose_at(t: float) -> Dictionary:
 		_reset_sim()
 	while _sim_time + STEP <= t + 0.000001:
 		_sim_time += STEP
-		_step(solve(state_at(_sim_time))["bones"])
+		var s := state_at(_sim_time)
+		_step(solve(s)["bones"], s)
 	var pose := solve(state_at(t))
 	for chain in _chains:
 		var points: Array = _sim[chain["name"]]["p"]
@@ -196,7 +241,9 @@ func pose_at(t: float) -> Dictionary:
 
 func _reset_sim() -> void:
 	_sim_time = 0.0
-	var bones: Dictionary = solve(state_at(0.0))["bones"]
+	var start := state_at(0.0)
+	var bones: Dictionary = solve(start)["bones"]
+	_sim_turn = {"turn": float(start["turn"]), "hips": float(start["hips"])}
 	_sim.clear()
 	for chain in _chains:
 		var points := []
@@ -205,7 +252,11 @@ func _reset_sim() -> void:
 		_sim[chain["name"]] = {"p": points.duplicate(), "q": points.duplicate()}
 
 
-func _step(bones: Dictionary) -> void:
+func _step(bones: Dictionary, s: Dictionary) -> void:
+	var spin := {}
+	for source in ["turn", "hips"]:
+		spin[source] = deg_to_rad(float(s[source]) - float(_sim_turn[source]))
+		_sim_turn[source] = float(s[source])
 	for chain in _chains:
 		var state: Dictionary = _sim[chain["name"]]
 		var p: Array = state["p"]
@@ -216,6 +267,10 @@ func _step(bones: Dictionary) -> void:
 		var gravity := Vector2(0, float(spec.get("gravity", 0.0)) * STEP * STEP)
 		var damping := float(spec.get("damping", 0.98))
 		var stiffness: Array = spec["stiffness"]
+		# Turn push: the chain is left behind by the rotation (screen x against the turn) and flares up a little.
+		var swing: Array = spec.get("swing", [])
+		var turned: float = spin.get(str(spec.get("swing_source", "turn")), 0.0)
+		var push := Vector2(-turned, -absf(turned) * float(spec.get("lift", 0.0)))
 		p[0] = anchor * local[0]
 		q[0] = p[0]
 		for i in range(1, p.size()):
@@ -224,6 +279,8 @@ func _step(bones: Dictionary) -> void:
 			q[i] = now
 			var target: Vector2 = anchor * local[i]
 			p[i] = now + velocity + gravity + (target - now) * float(stiffness[i - 1])
+			if i - 1 < swing.size():
+				p[i] += push * float(swing[i - 1])
 		for i in range(1, p.size()):
 			# Keep each link's length (anchor-scaled, so a twisted head shortens its hair a little).
 			var rest_len: float = (anchor * local[i] - anchor * local[i - 1]).length()

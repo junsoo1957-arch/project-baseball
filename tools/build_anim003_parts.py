@@ -278,11 +278,21 @@ def build_encore(out_dir, rig):
                               ("leg_l", LEG_L, ["leg_upper_l", "leg_lower_l", "foot_l"])):
         area = poly_mask(size, poly)
         leg = area & solid & ~drawn & ~hair
+        # Coat trim and shadow that bled onto the pants top along the coat edge become pants as well (R1: they
+        # showed as yellow, jagged slivers when the coat turns away).
+        stray = leg & ndimage.binary_dilation(drawn | (hair_alpha > 0.5), iterations=6) & ~cls["white"] & ~cls["ink"]
+        leg &= ~stray
         leg = ndimage.binary_opening(leg, iterations=1)
         covered_leg = area & ~leg & (drawn | (hair_alpha > 0.5) | seat_area)
         covered_leg |= area & ~leg & ndimage.binary_fill_holes(leg | covered_leg)
-        leg_rgb = nearest_fill(rgb, leg & cls["white"], covered_leg)
-        leg_rgb = soften(leg_rgb, covered_leg, 2.0)
+        # Round off notches where the drawn pants edge meets the filled top.
+        covered_leg |= area & ~leg & ndimage.binary_closing(leg | covered_leg, iterations=10)
+        covered_leg &= ndimage.binary_opening(leg | covered_leg, iterations=6) | leg
+        # One flat pants tone (the median drawn pants white, a little shaded), softened into the drawn edge.
+        pants = np.median(rgb[leg & cls["white"]], axis=0) * 0.94
+        leg_rgb = rgb.copy()
+        leg_rgb[covered_leg] = pants
+        leg_rgb = soften(leg_rgb, ndimage.binary_dilation(covered_leg, iterations=3) & area, 3.0)
         leg_alpha = np.where(leg, alpha, 0.0)
         leg_alpha[covered_leg] = 1.0
         leg_rgb = outline(leg_rgb, leg_alpha, covered_leg)

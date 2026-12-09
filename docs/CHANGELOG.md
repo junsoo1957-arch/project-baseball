@@ -1,5 +1,42 @@
 # 변경 이력
 
+## PB-ANIM-003-R1 · 2026-12-09
+
+**2.5D 공통 리그 품질 개선 및 원화 제작 준비, 햅틱 피드백 프로토타입**
+
+- 범위: 독립 프로토타입 `prototypes/anim_003/`만 바꿨다.
+  - 경기·연습·직접 타격·자동 경기 코드, 판정, 입력 타이밍, 확률, 저장 데이터, versionCode 26은 그대로다.
+  - B02~B09 전신 원화 제작 중단을 유지한다.
+- 몸통 슬롯 교차 페이드(`mesh_rig.gd`, `rig_back.json`의 `slot_blend` 10°): 나가는 그림은 들어오는 그림 아래에서 불투명하게 남는다.
+- 머리카락·리본·연미복 자락 후행(`swing_driver.gd`): 회전 변화량에 비례한 스프링 밀기(`swing`, `swing_source`, `lift`)를 추가하고, 머리카락 강성을 낮췄다.
+- 첼로 원근 단축
+  - 최소 그리기 길이 `prop_min_len` 0.55, 짧아질수록 폭 확대 `prop_near_gain` 0.35
+  - 발사 키 단축 0.35 → 0.6, 1.135초 키 1.0 → 0.88
+  - 잔상·스미어용 첼로 표본은 `prop_at()`으로 프레임당 9개만 계산해 공유한다.
+- 팔·손
+  - 주먹을 각 그립 점에 놓고 첼로와 함께 일부 회전(`hand_follow` 0.5)
+  - 팔이 닿지 않으면 어깨가 그립 쪽으로 최대 36단위 이동(`shoulder_reach`)
+  - 주먹 그리기 순서 고정
+- 다리 윗부분 떨어진 픽셀 정리(`tools/build_anim003_parts.py`, `skins/encore/leg_*.png`).
+- 햅틱
+  - `haptic_feedback.gd`, `impact_feedback.json`을 추가했다.
+  - 결과별 진동(헛스윙 0, 파울 15, 일반 25, 퍼펙트 40, 홈런 60ms, 시그니처 짧은 3연속)과 결과별 히트스톱·흔들림·섬광·충격 크기를 정했다.
+  - 진동 ON/OFF, 화면별 기본값(직접·연습 ON, 자동 OFF), 이벤트 중복 방지, 최소 간격 40ms, 초당 6회, 1회 120ms 상한을 둔다.
+  - Android·iOS 밖에서는 호출을 건너뛴다.
+- 무대(`poc_stage.gd`)
+  - 결과 6종·진동·화면 버튼을 넣었다(좁은 화면은 줄바꿈).
+  - `--result`, `--haptics`, `--context` 인자를 받는다.
+  - 임팩트 프레임에 진동·히트스톱·효과를 함께 시작한다.
+  - 헛스윙은 공이 지나간다.
+- 측정 `measure_stage.gd`(무대 전체: 갱신 + 스미어·효과·HUD 그리기)를 추가했다.
+- 원화 준비
+  - `tools/build_anim003_art_guides.py`를 추가했다. 부품 시트 3장 가이드·배치도, `part_sheets.json`, 팔레트, 참조판을 만든다(`docs/pb-anim-003-r1/`).
+  - 문서 `docs/PB-ANIM-003-R1_ART_SPEC.md`, `docs/PB-ANIM-003-R1_GPT_PROMPTS.md`
+- 테스트
+  - `tests/anim003_poc_test.gd`: 손목 간격, 첼로 최소 길이·변화량, 슬롯 가중치 연속성·경계 불투명, 후행 이탈량 검사를 추가했다.
+  - `tests/anim003_haptics_test.gd`를 새로 추가했다.
+- 문서: `docs/PB-ANIM-003-R1.md`. TASKS에 PB-ANIM-003-R1 행을 추가했다.
+
 ## PB-ANIM-003-POC · 2026-12-09
 
 **메시 변형 2.5D 공통 리그 기술 검증(앙코르 후면 타자 스윙 1개)**
