@@ -1,0 +1,1859 @@
+{
+ "schema_version": 1,
+ "task": "PB-ANIM-004-POC",
+ "sheet_size": [
+  1536,
+  1024
+ ],
+ "px_per_unit": 2.256,
+ "rig": "prototypes/anim_004/rig_pitcher.json",
+ "temp_parts": "prototypes/anim_004/skins",
+ "background": "투명 (RGBA, 부품 밖 alpha 0)",
+ "mask_roles": {
+  "R": "팀 주색 (임시 네이비 #222e4a)",
+  "G": "팀 보조색 (임시 골드 #fac642)",
+  "B": "흰 천"
+ },
+ "sheets": [
+  {
+   "id": "sheet1",
+   "title": "시트 1 · 머리·모자·얼굴 (3방향)",
+   "guide": "sheet1_guide.png",
+   "cells": [
+    {
+     "id": "A1",
+     "set": "face_a",
+     "part": "head_front",
+     "texture": "head_a_front.png",
+     "box": [
+      33,
+      70,
+      449,
+      430
+     ],
+     "origin_px": [
+      55,
+      92
+     ],
+     "size": [
+      405,
+      386
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -89.61,
+      -440.94
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "front",
+     "z": 7,
+     "team_mask": false,
+     "note": "정면 머리(피부·귀·모자 아래 머리카락). 얼굴 이목구비는 그리지 않는다(face_front). 모자 챙 아래 이마 선까지.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        257.2,
+        450.6
+       ],
+       "to": [
+        257.2,
+        67.0
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        257.2,
+        369.4
+       ],
+       "to": [
+        257.2,
+        432.5
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        257.2,
+        432.5
+       ],
+       "to": [
+        257.2,
+        486.7
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A2",
+     "set": "face_a",
+     "part": "head_front34",
+     "texture": "head_a_front34.png",
+     "box": [
+      494,
+      70,
+      382,
+      430
+     ],
+     "origin_px": [
+      516,
+      92
+     ],
+     "size": [
+      338,
+      386
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -74.982,
+      -440.94
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "front34",
+     "z": 7,
+     "team_mask": false,
+     "note": "3/4 머리(얼굴이 화면 왼쪽, 투수 오른쪽을 본다). 왼쪽 귀가 보이고 오른쪽 귀는 숨는다.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        685.2,
+        450.6
+       ],
+       "to": [
+        685.2,
+        67.0
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        685.2,
+        369.4
+       ],
+       "to": [
+        685.2,
+        432.5
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        685.2,
+        432.5
+       ],
+       "to": [
+        685.2,
+        486.7
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A3",
+     "set": "face_a",
+     "part": "head_side",
+     "texture": "head_a_side.png",
+     "box": [
+      888,
+      70,
+      393,
+      430
+     ],
+     "origin_px": [
+      910,
+      92
+     ],
+     "size": [
+      349,
+      386
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -79.858,
+      -440.94
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "side",
+     "z": 7,
+     "team_mask": false,
+     "note": "측면 머리(세트 자세, 얼굴이 화면 왼쪽 = 포수 방향). 뒤통수와 귀가 크게 보인다.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        1090.2,
+        450.6
+       ],
+       "to": [
+        1090.2,
+        67.0
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        1090.2,
+        369.4
+       ],
+       "to": [
+        1090.2,
+        432.5
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        1090.2,
+        432.5
+       ],
+       "to": [
+        1090.2,
+        486.7
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A4",
+     "set": "body_a",
+     "part": "hair_back",
+     "texture": "hair_back.png",
+     "box": [
+      1293,
+      70,
+      210,
+      430
+     ],
+     "origin_px": [
+      1315,
+      195
+     ],
+     "size": [
+      166,
+      179
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -36.702,
+      -334.681
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "",
+     "z": -7,
+     "team_mask": false,
+     "note": "모자 뒤로 나온 뒷머리(스프링 2관절). 머리 피벗 아래로 늘어진다.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        1397.8,
+        313.8
+       ],
+       "to": [
+        1397.8,
+        -69.7
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        1397.8,
+        232.6
+       ],
+       "to": [
+        1397.8,
+        295.8
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        1397.8,
+        295.8
+       ],
+       "to": [
+        1397.8,
+        349.9
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A5",
+     "set": "cap_a",
+     "part": "cap_front",
+     "texture": "cap_front.png",
+     "box": [
+      71,
+      518,
+      409,
+      275
+     ],
+     "origin_px": [
+      93,
+      540
+     ],
+     "size": [
+      365,
+      231
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -80.851,
+      -455.816
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "front",
+     "z": 11,
+     "team_mask": true,
+     "note": "정면 모자. 몸체=팀 주색(네이비), 챙·단추·로고 테두리=보조색(골드). 로고 자리는 비운다.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        275.4,
+        932.1
+       ],
+       "to": [
+        275.4,
+        548.6
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        275.4,
+        850.9
+       ],
+       "to": [
+        275.4,
+        914.1
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        275.4,
+        914.1
+       ],
+       "to": [
+        275.4,
+        968.2
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A6",
+     "set": "cap_a",
+     "part": "cap_front34",
+     "texture": "cap_front34.png",
+     "box": [
+      492,
+      518,
+      458,
+      275
+     ],
+     "origin_px": [
+      514,
+      544
+     ],
+     "size": [
+      414,
+      222
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -105.23,
+      -455.816
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "front34",
+     "z": 11,
+     "team_mask": true,
+     "note": "3/4 모자. 챙이 화면 왼쪽으로 돌아간다.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        751.4,
+        936.1
+       ],
+       "to": [
+        751.4,
+        552.6
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        751.4,
+        854.9
+       ],
+       "to": [
+        751.4,
+        918.1
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        751.4,
+        918.1
+       ],
+       "to": [
+        751.4,
+        972.2
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A7",
+     "set": "cap_a",
+     "part": "cap_side",
+     "texture": "cap_side.png",
+     "box": [
+      962,
+      518,
+      502,
+      275
+     ],
+     "origin_px": [
+      984,
+      554
+     ],
+     "size": [
+      458,
+      202
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -124.734,
+      -455.816
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "side",
+     "z": 11,
+     "team_mask": true,
+     "note": "측면 모자. 챙이 화면 왼쪽으로 길게 나온다.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        1265.4,
+        946.1
+       ],
+       "to": [
+        1265.4,
+        562.6
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      },
+      {
+       "bone": "hair_1",
+       "from": [
+        1265.4,
+        864.9
+       ],
+       "to": [
+        1265.4,
+        928.1
+       ],
+       "from_unit": [
+        0.0,
+        -318.0
+       ],
+       "to_unit": [
+        0.0,
+        -290.0
+       ]
+      },
+      {
+       "bone": "hair_2",
+       "from": [
+        1265.4,
+        928.1
+       ],
+       "to": [
+        1265.4,
+        982.2
+       ],
+       "from_unit": [
+        0.0,
+        -290.0
+       ],
+       "to_unit": [
+        0.0,
+        -266.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A8",
+     "set": "face_a",
+     "part": "face_front",
+     "texture": "face_a_front.png",
+     "box": [
+      504,
+      811,
+      222,
+      174
+     ],
+     "origin_px": [
+      526,
+      833
+     ],
+     "size": [
+      178,
+      130
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -39.521,
+      -367.801
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "front",
+     "z": 9,
+     "team_mask": false,
+     "note": "정면 이목구비(눈·눈썹·입·볼). 투명 배경 위 얼굴 요소만. 표정은 집중(입 다묾).",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        615.2,
+        1026.6
+       ],
+       "to": [
+        615.2,
+        643.0
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A9",
+     "set": "face_a",
+     "part": "face_front34",
+     "texture": "face_a_front34.png",
+     "box": [
+      738,
+      811,
+      185,
+      174
+     ],
+     "origin_px": [
+      760,
+      833
+     ],
+     "size": [
+      141,
+      130
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -65.674,
+      -367.801
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "front34",
+     "z": 9,
+     "team_mask": false,
+     "note": "3/4 이목구비. 먼 쪽 눈은 좁게.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        908.2,
+        1026.6
+       ],
+       "to": [
+        908.2,
+        643.0
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "A10",
+     "set": "face_a",
+     "part": "face_side",
+     "texture": "face_a_side.png",
+     "box": [
+      935,
+      811,
+      97,
+      174
+     ],
+     "origin_px": [
+      957,
+      833
+     ],
+     "size": [
+      53,
+      130
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -67.447,
+      -367.801
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "side",
+     "z": 9,
+     "team_mask": false,
+     "note": "측면 이목구비. 눈 하나와 코끝·입 옆선.",
+     "bones": [
+      {
+       "bone": "head",
+       "from": [
+        1109.2,
+        1026.6
+       ],
+       "to": [
+        1109.2,
+        643.0
+       ],
+       "from_unit": [
+        0.0,
+        -282.0
+       ],
+       "to_unit": [
+        0.0,
+        -452.0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sheet2",
+   "title": "시트 2 · 몸통 3방향·골반·다리",
+   "guide": "sheet2_guide.png",
+   "cells": [
+    {
+     "id": "B1",
+     "set": "body_a",
+     "part": "torso_front",
+     "texture": "torso_front.png",
+     "box": [
+      4,
+      70,
+      301,
+      436
+     ],
+     "origin_px": [
+      26,
+      126
+     ],
+     "size": [
+      257,
+      324
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -56.95,
+      -282.713
+     ],
+     "px_per_unit": 2.256,
+     "kind": "twist",
+     "slot": "front",
+     "z": 0,
+     "team_mask": true,
+     "note": "정면 상의(유니폼 상의, 허리 벨트까지). 몸통 원통에 감기는 그림이라 좌우 끝이 옆구리.",
+     "bones": [
+      {
+       "bone": "pelvis",
+       "from": [
+        154.5,
+        425.4
+       ],
+       "to": [
+        154.5,
+        312.6
+       ],
+       "from_unit": [
+        0.0,
+        -150.0
+       ],
+       "to_unit": [
+        0.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "chest",
+       "from": [
+        154.5,
+        312.6
+       ],
+       "to": [
+        154.5,
+        127.6
+       ],
+       "from_unit": [
+        0.0,
+        -200.0
+       ],
+       "to_unit": [
+        0.0,
+        -282.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "B2",
+     "set": "body_a",
+     "part": "torso_front34",
+     "texture": "torso_front34.png",
+     "box": [
+      317,
+      70,
+      267,
+      436
+     ],
+     "origin_px": [
+      339,
+      126
+     ],
+     "size": [
+      223,
+      324
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -50.745,
+      -282.713
+     ],
+     "px_per_unit": 2.256,
+     "kind": "twist",
+     "slot": "front34",
+     "z": 0,
+     "team_mask": true,
+     "note": "3/4 상의(가슴이 화면 왼쪽으로 45° 돌아감). 단추줄이 왼쪽으로 옮겨 간다.",
+     "bones": [
+      {
+       "bone": "pelvis",
+       "from": [
+        453.5,
+        425.4
+       ],
+       "to": [
+        453.5,
+        312.6
+       ],
+       "from_unit": [
+        0.0,
+        -150.0
+       ],
+       "to_unit": [
+        0.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "chest",
+       "from": [
+        453.5,
+        312.6
+       ],
+       "to": [
+        453.5,
+        127.6
+       ],
+       "from_unit": [
+        0.0,
+        -200.0
+       ],
+       "to_unit": [
+        0.0,
+        -282.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "B3",
+     "set": "body_a",
+     "part": "torso_side",
+     "texture": "torso_side.png",
+     "box": [
+      596,
+      70,
+      270,
+      436
+     ],
+     "origin_px": [
+      618,
+      126
+     ],
+     "size": [
+      226,
+      324
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -59.167,
+      -282.713
+     ],
+     "px_per_unit": 2.256,
+     "kind": "twist",
+     "slot": "side",
+     "z": 0,
+     "team_mask": true,
+     "note": "측면 상의(세트 자세). 왼쪽 어깨가 앞, 등번호 일부가 오른쪽에 보인다.",
+     "bones": [
+      {
+       "bone": "pelvis",
+       "from": [
+        751.5,
+        425.4
+       ],
+       "to": [
+        751.5,
+        312.6
+       ],
+       "from_unit": [
+        0.0,
+        -150.0
+       ],
+       "to_unit": [
+        0.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "chest",
+       "from": [
+        751.5,
+        312.6
+       ],
+       "to": [
+        751.5,
+        127.6
+       ],
+       "from_unit": [
+        0.0,
+        -200.0
+       ],
+       "to_unit": [
+        0.0,
+        -282.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "B4",
+     "set": "body_a",
+     "part": "leg_r",
+     "texture": "leg_r.png",
+     "box": [
+      878,
+      70,
+      174,
+      436
+     ],
+     "origin_px": [
+      900,
+      92
+     ],
+     "size": [
+      130,
+      392
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -55.869,
+      -170.0
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "",
+     "z": -2,
+     "team_mask": true,
+     "note": "오른다리(축발, 화면 왼쪽). 허벅지→무릎→스파이크. 무릎·발목에서 굽는다. 스타킹=팀 주색.",
+     "bones": [
+      {
+       "bone": "leg_upper_r",
+       "from": [
+        971.9,
+        137.1
+       ],
+       "to": [
+        965.1,
+        281.5
+       ],
+       "from_unit": [
+        -24.0,
+        -150.0
+       ],
+       "to_unit": [
+        -27.0,
+        -86.0
+       ]
+      },
+      {
+       "bone": "leg_lower_r",
+       "from": [
+        965.1,
+        281.5
+       ],
+       "to": [
+        960.6,
+        425.9
+       ],
+       "from_unit": [
+        -27.0,
+        -86.0
+       ],
+       "to_unit": [
+        -29.0,
+        -22.0
+       ]
+      },
+      {
+       "bone": "foot_r",
+       "from": [
+        960.6,
+        425.9
+       ],
+       "to": [
+        956.1,
+        471.0
+       ],
+       "from_unit": [
+        -29.0,
+        -22.0
+       ],
+       "to_unit": [
+        -31.0,
+        -2.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "B5",
+     "set": "body_a",
+     "part": "leg_l",
+     "texture": "leg_l.png",
+     "box": [
+      1064,
+      70,
+      174,
+      436
+     ],
+     "origin_px": [
+      1086,
+      92
+     ],
+     "size": [
+      130,
+      392
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -1.791,
+      -170.0
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "",
+     "z": -2,
+     "team_mask": true,
+     "note": "왼다리(내딛는 발, 화면 오른쪽). leg_r과 같은 규칙.",
+     "bones": [
+      {
+       "bone": "leg_upper_l",
+       "from": [
+        1144.2,
+        137.1
+       ],
+       "to": [
+        1151.0,
+        281.5
+       ],
+       "from_unit": [
+        24.0,
+        -150.0
+       ],
+       "to_unit": [
+        27.0,
+        -86.0
+       ]
+      },
+      {
+       "bone": "leg_lower_l",
+       "from": [
+        1151.0,
+        281.5
+       ],
+       "to": [
+        1155.5,
+        425.9
+       ],
+       "from_unit": [
+        27.0,
+        -86.0
+       ],
+       "to_unit": [
+        29.0,
+        -22.0
+       ]
+      },
+      {
+       "bone": "foot_l",
+       "from": [
+        1155.5,
+        425.9
+       ],
+       "to": [
+        1160.0,
+        471.0
+       ],
+       "from_unit": [
+        29.0,
+        -22.0
+       ],
+       "to_unit": [
+        31.0,
+        -2.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "B6",
+     "set": "body_a",
+     "part": "seat",
+     "texture": "seat.png",
+     "box": [
+      1250,
+      70,
+      282,
+      436
+     ],
+     "origin_px": [
+      1272,
+      222
+     ],
+     "size": [
+      238,
+      131
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -52.713,
+      -167.021
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "",
+     "z": -3,
+     "team_mask": true,
+     "note": "골반·벨트 아래 바지 엉덩이. 두 다리 위를 덮는 이음 부품.",
+     "bones": [
+      {
+       "bone": "pelvis",
+       "from": [
+        1390.9,
+        260.4
+       ],
+       "to": [
+        1390.9,
+        147.6
+       ],
+       "from_unit": [
+        0.0,
+        -150.0
+       ],
+       "to_unit": [
+        0.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "leg_upper_r",
+       "from": [
+        1336.8,
+        260.4
+       ],
+       "to": [
+        1330.0,
+        404.8
+       ],
+       "from_unit": [
+        -24.0,
+        -150.0
+       ],
+       "to_unit": [
+        -27.0,
+        -86.0
+       ]
+      },
+      {
+       "bone": "leg_upper_l",
+       "from": [
+        1445.1,
+        260.4
+       ],
+       "to": [
+        1451.8,
+        404.8
+       ],
+       "from_unit": [
+        24.0,
+        -150.0
+       ],
+       "to_unit": [
+        27.0,
+        -86.0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sheet3",
+   "title": "시트 3 · 팔·원근 팔·손·글러브·공",
+   "guide": "sheet3_guide.png",
+   "cells": [
+    {
+     "id": "C1",
+     "set": "body_a",
+     "part": "arm_r",
+     "texture": "arm_r.png",
+     "box": [
+      129,
+      70,
+      152,
+      408
+     ],
+     "origin_px": [
+      151,
+      92
+     ],
+     "size": [
+      108,
+      364
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -70.106,
+      -288.032
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "",
+     "z": 2,
+     "team_mask": true,
+     "note": "던지는 오른팔(화면 왼쪽). 반소매 언더셔츠=팀 주색, 팔꿈치에서 굽는다. 손은 그리지 않는다.",
+     "bones": [
+      {
+       "bone": "arm_upper_r",
+       "from": [
+        205.4,
+        146.2
+       ],
+       "to": [
+        196.4,
+        290.6
+       ],
+       "from_unit": [
+        -46.0,
+        -264.0
+       ],
+       "to_unit": [
+        -50.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "arm_lower_r",
+       "from": [
+        196.4,
+        290.6
+       ],
+       "to": [
+        191.8,
+        426.0
+       ],
+       "from_unit": [
+        -50.0,
+        -200.0
+       ],
+       "to_unit": [
+        -52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C2",
+     "set": "body_a",
+     "part": "arm_l",
+     "texture": "arm_l.png",
+     "box": [
+      293,
+      70,
+      152,
+      408
+     ],
+     "origin_px": [
+      315,
+      92
+     ],
+     "size": [
+      108,
+      364
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      22.092,
+      -288.032
+     ],
+     "px_per_unit": 2.256,
+     "kind": "mesh",
+     "slot": "",
+     "z": 2,
+     "team_mask": true,
+     "note": "글러브 쪽 왼팔. arm_r 거울.",
+     "bones": [
+      {
+       "bone": "arm_upper_l",
+       "from": [
+        368.9,
+        146.2
+       ],
+       "to": [
+        378.0,
+        290.6
+       ],
+       "from_unit": [
+        46.0,
+        -264.0
+       ],
+       "to_unit": [
+        50.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "arm_lower_l",
+       "from": [
+        378.0,
+        290.6
+       ],
+       "to": [
+        382.5,
+        426.0
+       ],
+       "from_unit": [
+        50.0,
+        -200.0
+       ],
+       "to_unit": [
+        52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C3",
+     "set": "body_a",
+     "part": "arm_r_near",
+     "texture": "arm_r_near.png",
+     "box": [
+      457,
+      70,
+      159,
+      408
+     ],
+     "origin_px": [
+      479,
+      149
+     ],
+     "size": [
+      115,
+      250
+     ],
+     "anchor_px": [
+      61.38,
+      54.22
+     ],
+     "anchor_unit": [
+      -46.0,
+      -264.0
+     ],
+     "px_per_unit": [
+      2.256,
+      1.2408
+     ],
+     "kind": "mesh",
+     "slot": "",
+     "z": 2,
+     "team_mask": true,
+     "note": "카메라 쪽으로 뻗은 오른팔 원근 단축(길이 55%, 릴리스 순간). 소매 단면 타원이 보인다.",
+     "bones": [
+      {
+       "bone": "arm_upper_r",
+       "from": [
+        540.4,
+        203.2
+       ],
+       "to": [
+        531.4,
+        282.6
+       ],
+       "from_unit": [
+        -46.0,
+        -264.0
+       ],
+       "to_unit": [
+        -50.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "arm_lower_r",
+       "from": [
+        531.4,
+        282.6
+       ],
+       "to": [
+        526.8,
+        357.1
+       ],
+       "from_unit": [
+        -50.0,
+        -200.0
+       ],
+       "to_unit": [
+        -52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C4",
+     "set": "body_a",
+     "part": "arm_l_near",
+     "texture": "arm_l_near.png",
+     "box": [
+      628,
+      70,
+      159,
+      408
+     ],
+     "origin_px": [
+      650,
+      149
+     ],
+     "size": [
+      115,
+      250
+     ],
+     "anchor_px": [
+      53.94,
+      54.22
+     ],
+     "anchor_unit": [
+      46.0,
+      -264.0
+     ],
+     "px_per_unit": [
+      2.256,
+      1.2408
+     ],
+     "kind": "mesh",
+     "slot": "",
+     "z": 2,
+     "team_mask": true,
+     "note": "카메라 쪽으로 뻗은 왼팔 원근 단축.",
+     "bones": [
+      {
+       "bone": "arm_upper_l",
+       "from": [
+        703.9,
+        203.2
+       ],
+       "to": [
+        713.0,
+        282.6
+       ],
+       "from_unit": [
+        46.0,
+        -264.0
+       ],
+       "to_unit": [
+        50.0,
+        -200.0
+       ]
+      },
+      {
+       "bone": "arm_lower_l",
+       "from": [
+        713.0,
+        282.6
+       ],
+       "to": [
+        717.5,
+        357.1
+       ],
+       "from_unit": [
+        50.0,
+        -200.0
+       ],
+       "to_unit": [
+        52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C5",
+     "set": "body_a",
+     "part": "hand_r",
+     "texture": "hand_r.png",
+     "box": [
+      799,
+      70,
+      125,
+      408
+     ],
+     "origin_px": [
+      821,
+      223
+     ],
+     "size": [
+      81,
+      101
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      -67.837,
+      -153.794
+     ],
+     "px_per_unit": 2.256,
+     "kind": "hand",
+     "slot": "",
+     "z": 7,
+     "team_mask": false,
+     "note": "공을 쥐는 오른손(검지·중지를 공 위에). 공은 그리지 않는다(별도 ball).",
+     "bones": [
+      {
+       "bone": "arm_lower_r",
+       "from": [
+        861.2,
+        118.8
+       ],
+       "to": [
+        856.7,
+        254.1
+       ],
+       "from_unit": [
+        -50.0,
+        -200.0
+       ],
+       "to_unit": [
+        -52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C6",
+     "set": "glove_a",
+     "part": "hand_l",
+     "texture": "glove_a.png",
+     "box": [
+      936,
+      70,
+      179,
+      408
+     ],
+     "origin_px": [
+      958,
+      187
+     ],
+     "size": [
+      135,
+      173
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      19.947,
+      -155.816
+     ],
+     "px_per_unit": 2.256,
+     "kind": "hand",
+     "slot": "",
+     "z": 7,
+     "team_mask": false,
+     "note": "글러브. 장비 교체 단위(가죽색·끈색 자유, 팀색 없음).",
+     "bones": [
+      {
+       "bone": "arm_lower_l",
+       "from": [
+        1025.8,
+        87.3
+       ],
+       "to": [
+        1030.3,
+        222.7
+       ],
+       "from_unit": [
+        50.0,
+        -200.0
+       ],
+       "to_unit": [
+        52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C7",
+     "set": "glove_b",
+     "part": "hand_l",
+     "texture": "glove_b.png",
+     "box": [
+      1127,
+      70,
+      179,
+      408
+     ],
+     "origin_px": [
+      1149,
+      187
+     ],
+     "size": [
+      135,
+      173
+     ],
+     "anchor_px": [
+      0,
+      0
+     ],
+     "anchor_unit": [
+      19.947,
+      -155.816
+     ],
+     "px_per_unit": 2.256,
+     "kind": "hand",
+     "slot": "",
+     "z": 7,
+     "team_mask": false,
+     "note": "글러브. 장비 교체 단위(가죽색·끈색 자유, 팀색 없음).",
+     "bones": [
+      {
+       "bone": "arm_lower_l",
+       "from": [
+        1216.8,
+        87.3
+       ],
+       "to": [
+        1221.3,
+        222.7
+       ],
+       "from_unit": [
+        50.0,
+        -200.0
+       ],
+       "to_unit": [
+        52.0,
+        -140.0
+       ]
+      }
+     ]
+    },
+    {
+     "id": "C8",
+     "set": "",
+     "part": "ball",
+     "texture": "ball.png",
+     "box": [
+      1318,
+      70,
+      89,
+      408
+     ],
+     "origin_px": [
+      1340,
+      251
+     ],
+     "size": [
+      45,
+      45
+     ],
+     "anchor_px": [
+      22.5,
+      22.5
+     ],
+     "anchor_unit": [
+      0.0,
+      0.0
+     ],
+     "px_per_unit": 2.256,
+     "kind": "sprite",
+     "slot": "",
+     "z": 0,
+     "team_mask": false,
+     "note": "야구공(지름 20단위). 빨간 실밥 두 줄. 그림자 없이.",
+     "bones": []
+    }
+   ]
+  }
+ ]
+}

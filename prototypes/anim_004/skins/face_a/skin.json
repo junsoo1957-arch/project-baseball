@@ -1,0 +1,193 @@
+{
+ "id": "face_a",
+ "name": "임시 얼굴 A",
+ "parts": {
+  "head_front": {
+   "texture": "head_a_front.png",
+   "size": [
+    405,
+    386
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -89.61,
+    -440.94
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "layer": 4,
+   "z": 7,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "weights_lock": [
+    "head",
+    -330.0,
+    -300.0
+   ],
+   "fill": true
+  },
+  "face_front": {
+   "texture": "face_a_front.png",
+   "size": [
+    178,
+    130
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -39.521,
+    -367.801
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 14.0,
+   "layer": 5,
+   "z": 9,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ]
+  },
+  "head_front34": {
+   "texture": "head_a_front34.png",
+   "size": [
+    338,
+    386
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -74.982,
+    -440.94
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "layer": 4,
+   "z": 7,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "weights_lock": [
+    "head",
+    -330.0,
+    -300.0
+   ],
+   "fill": true
+  },
+  "face_front34": {
+   "texture": "face_a_front34.png",
+   "size": [
+    141,
+    130
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -65.674,
+    -367.801
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 14.0,
+   "layer": 5,
+   "z": 9,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ]
+  },
+  "head_side": {
+   "texture": "head_a_side.png",
+   "size": [
+    349,
+    386
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -79.858,
+    -440.94
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "layer": 4,
+   "z": 7,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "weights_lock": [
+    "head",
+    -330.0,
+    -300.0
+   ],
+   "fill": true
+  },
+  "face_side": {
+   "texture": "face_a_side.png",
+   "size": [
+    53,
+    130
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -67.447,
+    -367.801
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head"
+   ],
+   "kind": "mesh",
+   "cell": 14.0,
+   "layer": 5,
+   "z": 9,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ]
+  }
+ },
+ "_about": "Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher.json). mask: R main colour, G accent, B white cloth."
+}

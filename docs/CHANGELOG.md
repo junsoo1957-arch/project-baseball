@@ -1,5 +1,26 @@
 # 변경 이력
 
+## PB-ANIM-004-POC · 2026-12-09
+
+**공통 2D 투수 리그 및 역동적인 투구 애니메이션 (독립 프로토타입)**
+
+- 범위: 독립 프로토타입 `prototypes/anim_004/`, 도구, 테스트, 문서만 추가했다.
+  - 경기·연습·직접 타격·자동 경기 코드, 판정, 확률, 입력 타이밍, 저장 데이터, versionCode 26은 그대로다.
+  - 앙코르 공식 디자인과 `encore_r2` 외형·스윙은 그대로다. 실제 경기 통합은 시각 품질 승인 뒤에 한다.
+- 투수 리그 `rig_pitcher.json`(정면 카메라, 뼈 15개)과 드라이버 `pitch_driver.gd`(`SwingDriver` 확장)
+  - 어깨 원 회전·깊이 낙차, 몸 전진 크기(`near`), 원근 팔(`reach`), 고정 발 IK, 손 크기, 공 상태(glove·hand·free)와 손 공 위치
+  - 동작 파일 `pitch.json`(16키, 이벤트 lift·hand_break·plant·release·finish, 필드별 지연으로 운동 사슬)
+  - `load_motion()`: 시그니처 동작이 공통 동작을 `base`·`shift`·`keys`·`insert`로 덮어쓴다. 예시 `signatures/high_kick.json`
+- 임시 외형 `tools/build_anim004_pitcher_parts.py` → `prototypes/anim_004/skins/`(body_a, face_a/b, cap_a, glove_a/b, 로드아웃 pitcher_a/b, 팀 색 마스크, 공)
+- 무대 `pitch_stage.gd`: 실제 경기 배치(스타디움 2, 1.75배, 교차점) 재현, 3D 투수 비교, 앙코르 R2 타자 컨택 동기, 공 원근 비행·잔상·그림자, 팔 스미어, 릴리스 링, 착지 흙먼지, 카메라 푸시. 모드 pitcher·game·compare·skins·signature
+- 공통 리그 훅(`prototypes/anim_003/`)
+  - `mesh_rig.gd`: 손 크기 반영, 부품 z 재계산, 슬롯 `swap` 방식(가장 강한 그림만 불투명)
+  - `swing_driver.gd`: 스프링 하위 단계 훅 `_sim_fields()`·`_sim_bones()`(앙코르 동작 불변)
+- 도구: `capture.gd`, `measure_stage.gd`, `measure.gd`, `measure_3d_height.gd`, `pose_strip.gd`, `release_sync.gd`
+- 원화 준비: `tools/build_anim004_art_guides.py` → `docs/pb-anim-004-poc/`(시트 가이드 3장·레이아웃·`part_sheets.json`·팔레트·참조 보드). `PB-ANIM-004-POC_ART_SPEC.md`, `PB-ANIM-004-POC_GPT_PROMPTS.md`
+- 테스트 `tests/anim004_pitch_test.gd`: 이벤트 순서, 고정 발, 관절, 팔·다리 꺾임, 운동 사슬, 공 상태, 결정성, 외형, 시그니처, 무대 릴리스 동기
+- 문서: `docs/PB-ANIM-004-POC.md`, 핵심 자세 비교·릴리스 동기화 시트. TASKS·ASSET_LICENSES·TEST_PLAN 갱신
+
 ## PB-ANIM-003-R2 · 2026-12-09
 
 **앙코르 최종 원화 가공 및 2.5D 리그 적용**

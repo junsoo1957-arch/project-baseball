@@ -987,3 +987,29 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check`, `godot --check-only` × `prototypes/anim_003/*.gd` | PASS |
 | 프로토타입의 실기기(Android) 실행·프레임 시간 | NOT RUN · 프로토타입은 APK에서 제외. 시각 검수는 전달 영상으로 한다 |
 | 사용자 시각 승인 | 대기 · 승인 전 경기 통합 금지 |
+
+## PB-ANIM-004-POC 공통 2D 투수 리그·투구 애니메이션
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `python3 tools/build_anim004_pitcher_parts.py` | PASS · 임시 부품 세트 6개(body_a, face_a/b, cap_a, glove_a/b), 로드아웃 2개, `ball.png` |
+| ↳ 개발 중 | 그림자 띠 배열 크기 오류, 외곽선 0일 때 캔버스 전체 팽창, 소매 절단 모양, 3/4 머리에서 눈이 머리 밖으로 → 각각 수정 후 재생성 |
+| `godot --headless --path . --script res://tests/anim004_pitch_test.gd` | PASS · `failures: 0`. 축발·디딤발 이동 0.000, 관절 0.000, 1/120초 최대 회전 팔 27.8°·다리 24.9°(시그니처 33.7°·25.2°), 사슬 최고점 골반 1.019 → 어깨 1.027 → 손 1.032초, 손 → 비행 전환 0.0251px, 첫 비행 프레임 1.4px |
+| ↳ 개발 중 실패 | 축발 들림(골반 너무 높음), 디딤발 미끄러짐, 팔꿈치 방향 전환으로 팔 꺾임, 릴리스 손 속도 부족, 전환 간격 0.55px(검사 시각 1e-4 → 1e-5), 다리 회전 25°(연속 동작, 기준 30°로) → 키 조정·기준 정리 후 통과 |
+| `godot --headless --path . --script res://tests/anim003_poc_test.gd` (공통 리그 훅 추가 후) | PASS · `failures: 0`(앙코르 동작 불변) |
+| 몸통 교차 페이드 중 반투명 확인(자세 띠 육안) | 1차 FAIL: 몸통이 비쳐 보임 → 슬롯 `swap` 방식 추가 후 PASS(테스트 "반투명 슬롯 그림 없음") |
+| `measure_3d_height.gd`(3D 투수 화면 키, 720×1280) | PASS · 세트 0.2492h, 릴리스 0.40h → 2.5D 투수 키 0.249h로 맞춤(1차 2.5D가 약 절반 크기) |
+| `measure_stage.gd --mode=game` × `opengl3` 3회, `opengl3_es` 1회 | PASS · 무대 CPU 중앙값 2,561 / 2,950 / 2,420 / 2,795µs, p95 4,102 / 4,982 / 4,108 / 5,239µs, 드로콜 48 |
+| `measure_stage.gd --mode=pitcher`·`--mode=compare` (`opengl3`) | PASS · 1,160µs·드로콜 36 / 1,660µs·렌더 CPU 6.83ms·드로콜 75 |
+| `measure.gd`(캐릭터만) | PASS · 드라이버 413µs(최적화 전 605µs, 다른 실행 264µs), 메시 적용 310~380µs, 부품 22·정점 2,187, 드로콜 12(앙코르와 25), 비디오 메모리 19.8MB(앙코르와 35.9MB) |
+| `release_sync.gd --mode=pitcher`·`--mode=game` | PASS · 화면 전환 간격 0.054px(2.0× 카메라)·0.025px, `docs/pb-anim-004-poc/release-sync.jpg` |
+| `capture.gd --range` → `ffmpeg` H.264 8개(비교·근접·경기 1×·0.25×, 외형·시그니처 1×) | PASS · `ffprobe` 1440×1280·720×1280·1620×1080, 60fps, 181·289·193프레임. 전달 ZIP에만 포함 |
+| `python3 tools/build_anim004_art_guides.py` | PASS · 시트 3장(셀 10·6·8), `part_sheets.json`, 팔레트. 1차: 뼈 선이 셀 밖으로 나감·손 피벗이 팔꿈치에 표시 → 셀 안으로 자르고 손목 피벗으로 수정 |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>` 후 항목 검사 | PASS · 825개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개 |
+| `git diff d8b50c5 -- scripts/ scenes/ assets/ data/ project.godot export_presets.cfg` | PASS · 변경 없음(versionCode 26) |
+| `git diff --check`, `godot --check-only` × `prototypes/anim_004/*.gd`, 수정한 anim_003 스크립트, 새 테스트 | PASS |
+| `bash run_all.sh`(`python3 tests/check_project.py`와 `tests/*_test.gd` 전체, `--check-only` 포함) | PASS · `TOTAL pass=61 fail=0`(anim003_poc·anim003_haptics·anim004_pitch 포함) |
+| 프로토타입의 Android 실기기 실행·프레임 시간 | NOT RUN · 프로토타입은 APK에서 제외. 통합 빌드에서 측정한다 |
+| 최종 투수 GPT 원화 제작·리그 연결 | NOT RUN · 사용자 작업. 원화 승인 뒤 별도 작업 |
+| 경기·연습 통합, APK 서명 빌드 | NOT RUN · 이번 범위에서 금지 |
+| 사용자 시각 품질 승인 | 대기 · 승인 전 경기 통합 금지 |

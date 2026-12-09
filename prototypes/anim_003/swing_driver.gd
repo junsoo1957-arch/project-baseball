@@ -22,6 +22,8 @@ extends RefCounted
 ##     pitcher at the extension). Its bones shorten to 1 - (1 - rig.arm_near_share) * reach on screen, so the IK
 ##     bends it less, and pose.arm_share tells the rig to show the foreshortened drawing.
 ##   - pose.head_turn and pose.head_twist (centre, angle, radius) let the rig pick and skin head drawings by angle.
+## PB-ANIM-004: the pitcher driver (prototypes/anim_004/pitch_driver.gd) extends this one: it reuses the key
+## interpolation, lags, IK, twist and the spring chains and overrides solve(), _prepare(), _planted() and _picked().
 
 const Proto := preload("res://prototypes/anim_002/proto_motion.gd")
 const STEP := 1.0 / 240.0
@@ -52,6 +54,8 @@ var _sim_time := -1.0
 var _sim: Dictionary = {}
 var _hand_wrap: Dictionary = {}
 var _sim_turn := {}
+var _planted_fields: Array = PLANTED
+var _picked_fields: Array = PICKED
 
 
 func _init(rig_data: Dictionary, motion: Dictionary) -> void:
@@ -96,11 +100,39 @@ func _init(rig_data: Dictionary, motion: Dictionary) -> void:
 		_times.append(float(key["t"]))
 		_eases.append(str(key.get("ease", "inout")))
 		_powers.append(float(key.get("power", 2.0)))
-	# The fists' wrap around the handle at the stance: the angle between the cello axis and each forearm.
+	_planted_fields = _planted()
+	_picked_fields = _picked()
+	_prepare()
+
+
+## Fields interpolated without overshoot (planted feet); a subclass names its own.
+func _planted() -> Array:
+	return PLANTED
+
+
+## Fields that switch at the segment midpoint instead of blending.
+func _picked() -> Array:
+	return PICKED
+
+
+## Once the keys are read: the fists' wrap around the handle at the stance (the angle between the cello axis and
+## each forearm).
+func _prepare() -> void:
 	var stance := solve(state_at(0.0))
 	for side: String in ["r", "l"]:
 		_hand_wrap[side] = angle_difference(stance["bones"]["arm_lower_" + side].get_rotation(),
 			(stance["prop"]["axis"] as Vector2).angle())
+
+
+## Key fields the spring steps need (empty: all); a subclass whose chains hang from a few bones names them.
+func _sim_fields() -> Array:
+	return []
+
+
+## Bones the spring steps read (the chain anchors) for one key state; the full solve unless a subclass has a cheaper
+## one.
+func _sim_bones(s: Dictionary) -> Dictionary:
+	return solve(s)["bones"]
 
 
 ## Time of a named event (visual contact includes the cello's lag).
@@ -116,7 +148,7 @@ func state_at(t: float, fields: Array = []) -> Dictionary:
 		var seg := _segment(local_t)
 		var i := int(seg.x)
 		var last := _states.size() - 1
-		if field in PICKED:
+		if field in _picked_fields:
 			out[field] = _states[mini(i + (1 if seg.y >= 0.5 else 0), last)][field]
 			continue
 		if i >= last:
@@ -125,7 +157,7 @@ func state_at(t: float, fields: Array = []) -> Dictionary:
 		var u := Proto.curve(_eases[i + 1], seg.y, _powers[i + 1])
 		var a: Variant = _states[i][field]
 		var b: Variant = _states[i + 1][field]
-		if field in PLANTED or _eases[i + 1] == "hold" or _same(a, b):
+		if field in _planted_fields or _eases[i + 1] == "hold" or _same(a, b):
 			out[field] = a if _same(a, b) else lerp(a, b, u)
 			continue
 		var p0: Variant = a if i == 0 or _eases[i] == "hold" else _states[i - 1][field]
@@ -238,8 +270,8 @@ func pose_at(t: float) -> Dictionary:
 		_reset_sim()
 	while _sim_time + STEP <= t + 0.000001:
 		_sim_time += STEP
-		var s := state_at(_sim_time)
-		_step(solve(s)["bones"], s)
+		var s := state_at(_sim_time, _sim_fields())
+		_step(_sim_bones(s), s)
 	var pose := solve(state_at(t))
 	for chain in _chains:
 		var points: Array = _sim[chain["name"]]["p"]

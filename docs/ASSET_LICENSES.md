@@ -78,3 +78,10 @@ sd_batter_head.svg와 sd_pitcher_head.svg는 이 프로젝트용으로 직접 �
   - 알파 정리, 색 보정(B01 R5 재질별 측정값), 크기·각도 정렬, 마스크 계산만 했다. 새 그림을 그려 넣지 않았다(주먹 소매 절단면의 테두리선만 같은 그림의 선 색으로 다시 그었다).
   - 측면 몸통(`coat_side`), 다리, 의자, 후면 리본, 첼로 100%는 R1 부품을 그대로 썼다.
 - `prototypes/anim_003/team_mask.gdshader`는 이번 작업에서 작성했다. 외부 자료를 추가하지 않았다.
+
+## PB-ANIM-004-POC
+
+- `prototypes/anim_004/skins/`의 임시 투수 부품(몸통·머리·얼굴·모자·글러브·공 PNG와 마스크, `skin.json`)은 `tools/build_anim004_pitcher_parts.py`가 도형으로 직접 그린 것이다. 외부 이미지·상용 게임 자료를 쓰지 않았다. 모자·가슴의 "P"는 자리 표시다.
+- `docs/pb-anim-004-poc/`의 시트 가이드·레이아웃·팔레트·참조 보드·비교 시트는 위 임시 부품, 프로젝트 화면 캡처, 앙코르 B01 R5(`art_source/encore/`, 기존 승인 자료)로 만든 파생물이다. 글자는 프로젝트 글꼴 `assets/fonts/diamond_sans_korean.otf`.
+- 비교 화면의 3D 투수와 경기장 배경은 기존 프로젝트 자산(`scenes/batting/diamond_actors.tscn`, `scripts/ui/stadium_art.gd`)이다. 새 외부 자료를 추가하지 않았다.
+- 투구 동작은 일반적인 오버핸드 투구 단계를 바탕으로 이번 작업에서 키를 직접 만들었다. 특정 게임의 동작 데이터나 외형을 복제하지 않았다.

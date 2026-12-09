@@ -1,0 +1,65 @@
+{
+ "id": "pitcher_b",
+ "name": "임시 투수 B (얼굴·글러브 교체)",
+ "_about": "Loadout: the part sets it includes (later sets override earlier ones by part name), the drawing slot sets and the near arm cross-fade.",
+ "include": [
+  "body_a",
+  "face_b",
+  "cap_a",
+  "glove_b"
+ ],
+ "slot_sets": {
+  "torso": {
+   "source": "turn",
+   "slots": {
+    "side": [
+     -140.0,
+     -62.0
+    ],
+    "front34": [
+     -62.0,
+     -22.0
+    ],
+    "front": [
+     -22.0,
+     140.0
+    ]
+   },
+   "base": {
+    "side": -90.0,
+    "front34": -45.0,
+    "front": 0.0
+   },
+   "blend": 8.0,
+   "swap": true
+  },
+  "head": {
+   "source": "head_turn",
+   "slots": {
+    "side": [
+     -180.0,
+     -67.5
+    ],
+    "front34": [
+     -67.5,
+     -22.5
+    ],
+    "front": [
+     -22.5,
+     180.0
+    ]
+   },
+   "base": {
+    "side": -90.0,
+    "front34": -45.0,
+    "front": 0.0
+   },
+   "blend": 6.0,
+   "swap": true
+  }
+ },
+ "arm_near": {
+  "from": 0.86,
+  "to": 0.7
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "id": "cap_a",
+ "name": "임시 모자 A (팀 색상)",
+ "parts": {
+  "cap_front": {
+   "texture": "cap_front.png",
+   "size": [
+    365,
+    231
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -80.851,
+    -455.816
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "mask": "cap_front_mask.png",
+   "layer": 6,
+   "z": 11,
+   "slot_set": "head",
+   "slots": [
+    "front"
+   ],
+   "weights_lock": [
+    "head",
+    -330.0,
+    -300.0
+   ]
+  },
+  "cap_front34": {
+   "texture": "cap_front34.png",
+   "size": [
+    414,
+    222
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -105.23,
+    -455.816
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "mask": "cap_front34_mask.png",
+   "layer": 6,
+   "z": 11,
+   "slot_set": "head",
+   "slots": [
+    "front34"
+   ],
+   "weights_lock": [
+    "head",
+    -330.0,
+    -300.0
+   ]
+  },
+  "cap_side": {
+   "texture": "cap_side.png",
+   "size": [
+    458,
+    202
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -124.734,
+    -455.816
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 12.0,
+   "mask": "cap_side_mask.png",
+   "layer": 6,
+   "z": 11,
+   "slot_set": "head",
+   "slots": [
+    "side"
+   ],
+   "weights_lock": [
+    "head",
+    -330.0,
+    -300.0
+   ]
+  }
+ },
+ "_about": "Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher.json). mask: R main colour, G accent, B white cloth."
+}

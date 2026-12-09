@@ -1,0 +1,29 @@
+{
+ "id": "glove_a",
+ "name": "임시 글러브 A",
+ "parts": {
+  "hand_l": {
+   "texture": "glove_a.png",
+   "size": [
+    135,
+    173
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    19.947,
+    -155.816
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_lower_l"
+   ],
+   "kind": "hand",
+   "cell": 10.0,
+   "layer": 7
+  }
+ },
+ "_about": "Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher.json). mask: R main colour, G accent, B white cloth."
+}

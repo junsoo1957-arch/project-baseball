@@ -23,6 +23,12 @@ extends Node2D
 ##   - grip fists (part.grip) turn with the cello; their drawn handle lies along it.
 ##   - cello stages (skin.prop_stages): the 70 % and 45 % drawings take over below their cello_len and are
 ##     scaled the rest of the way, so the length never jumps.
+## PB-ANIM-004 (the front-view pitcher reuses this rig unchanged in its batter behaviour):
+##   - skins_dir: another skins folder (prototypes/anim_004/skins).
+##   - skin.include: a loadout of part sets (body, face, cap, glove) merged in order; each part keeps its folder,
+##     so a face or an item swaps by naming another set.
+##   - per-part team masks (part.mask) for skins without an atlas.
+##   - pose.layers may name any part (legs during the leg lift); without a held prop the fists follow their arms.
 
 const SKINS := "res://prototypes/anim_003/skins/"
 const TEAM_SHADER := preload("res://prototypes/anim_003/team_mask.gdshader")
@@ -30,6 +36,8 @@ const Z := {"seat": -6, "leg": -5, "coat": 0, "epaulette": 1, "hair": 2, "ribbon
 
 var rig: Dictionary = {}
 var skin: Dictionary = {}
+## Folder the skins are read from (set before setup()).
+var skins_dir := SKINS
 var skin_id := ""
 var slot := "back"
 ## Opacity of each drawing slot in the last applied pose (R1 crossfade).
@@ -99,11 +107,24 @@ func set_skin(skin_name: String) -> void:
 	_prop = null
 	vertex_count = 0
 	skin_id = skin_name
-	skin = JSON.parse_string(FileAccess.get_file_as_string(SKINS + skin_name + "/skin.json"))
+	skin = JSON.parse_string(FileAccess.get_file_as_string(skins_dir + skin_name + "/skin.json"))
+	if skin.has("include"):
+		# A loadout: the part sets' parts in order (a later set replaces a part of the same name), each from its
+		# own folder; the loadout's own parts last.
+		var merged := {}
+		for set_name in skin["include"]:
+			var part_set: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(skins_dir + set_name + "/skin.json"))
+			for name in part_set["parts"]:
+				var info: Dictionary = part_set["parts"][name]
+				info["_dir"] = set_name
+				merged[name] = info
+		for name in skin.get("parts", {}):
+			merged[name] = skin["parts"][name]
+		skin["parts"] = merged
 	_atlas = null
 	_atlas_image = null
 	if skin.has("atlas"):
-		_atlas_image = Image.load_from_file(ProjectSettings.globalize_path(SKINS + skin_name + "/" + skin["atlas"]))
+		_atlas_image = Image.load_from_file(ProjectSettings.globalize_path(skins_dir + skin_name + "/" + skin["atlas"]))
 		_atlas = ImageTexture.create_from_image(_atlas_image)
 	_slot_sets = skin.get("slot_sets", {"torso": {"source": "turn", "slots": rig["slots"], "base": rig["slot_base"]}})
 	for name in skin["parts"]:
@@ -115,7 +136,8 @@ func set_skin(skin_name: String) -> void:
 			image = _atlas_image.get_region(Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])))
 			texture = _atlas
 		else:
-			image = Image.load_from_file(ProjectSettings.globalize_path(SKINS + skin_name + "/" + info["texture"]))
+			image = Image.load_from_file(ProjectSettings.globalize_path(skins_dir + str(info.get("_dir", skin_name)) + "/"
+				+ info["texture"]))
 			texture = ImageTexture.create_from_image(image)
 		_textures[name] = texture
 		match str(info["kind"]):
@@ -354,6 +376,17 @@ func apply(pose: Dictionary) -> void:
 			if part["kind"] in ["twist", "mesh"] and not part["info"].get("fade", false) and alpha > 0.0 \
 					and _covered(part["slots"][-1], order, weights):
 				alpha = 1.0
+		# A slot set with "swap" (PB-ANIM-004 pitcher) does not fade: the drawing of the strongest slot shows; a
+		# "fill" drawing of another shown slot stays opaque beneath it, so no gap opens while the turn crosses over.
+		var top_slot := ""
+		if bool(_slot_sets.get(part["set"], {}).get("swap", false)) and not part["slots"].is_empty():
+			top_slot = _strongest(weights)
+			if part["slots"].has(top_slot):
+				alpha = 1.0
+			elif alpha > 0.0 and part["info"].get("fill", false):
+				alpha = 1.0
+			else:
+				alpha = 0.0
 		var arm := _arm_side(name)
 		if arm != "" and near.has(arm):
 			var share: float = near[arm]
@@ -365,6 +398,10 @@ func apply(pose: Dictionary) -> void:
 		node.modulate.a = alpha
 		if not node.visible:
 			continue
+		# Back to the drawing's own order first, so a layer one key sets does not stick after it.
+		if not part.has("z0"):
+			part["z0"] = node.z_index
+		node.z_index = part["z0"]
 		match str(part["kind"]):
 			"twist":
 				_deform(part, globals, turn, float(pose["hips"]))
@@ -380,12 +417,29 @@ func apply(pose: Dictionary) -> void:
 		if arm != "":
 			node.z_index = int(layers.get("arm_" + arm, 6 if arm == "r" else -4))
 		elif name.begins_with("hand_"):
-			# On the handle (above the cello) and over its own sleeve; the top hand over the bottom one.
+			# On the handle (above the cello) and over its own sleeve; the top hand over the bottom one. Without a
+			# held prop (the pitcher) a hand just stays over its own arm.
 			var side: String = name.substr(5, 1)
-			node.z_index = maxi(int(layers.get("cello", 5)), int(layers.get("arm_" + side, 6 if side == "r" else -4))) \
+			var prop_z := int(layers.get("cello", 5)) if is_instance_valid(_prop) else -1000
+			node.z_index = maxi(prop_z, int(layers.get("arm_" + side, 6 if side == "r" else -4))) \
 				+ (2 if side == "r" else 1)
+		elif layers.has(name):
+			node.z_index = int(layers[name])
+		if top_slot != "":
+			if part["kind"] == "twist" and not part["info"].has("z"):
+				node.z_index = Z["coat"] + (order.size() if part["slots"].has(top_slot) else order.find(part["slot"]))
+			elif not part["slots"].has(top_slot):
+				node.z_index -= 1
 	if is_instance_valid(_prop):
 		_place_stages(pose["prop"], int(layers.get("cello", 5)))
+
+
+func _strongest(weights: Dictionary) -> String:
+	var best := ""
+	for slot_name in weights:
+		if best == "" or float(weights[slot_name]) > float(weights[best]):
+			best = slot_name
+	return best
 
 
 func _arm_side(name: String) -> String:
@@ -507,7 +561,7 @@ func _place_hand(part: Dictionary, globals: Dictionary, pose: Dictionary) -> voi
 	if part["info"].get("grip", false):
 		# Drawn around the handle (handle up the texture, toward the cello): the fist turns with the cello.
 		angle = (pose["prop"]["axis"] as Vector2).angle() + PI + deg_to_rad(float(part["info"].get("grip_turn", 0.0)))
-	var turn := Transform2D(angle, hand["at"])
+	var turn := Transform2D(angle, Vector2.ONE * float(hand.get("scale", 1.0)), 0.0, hand["at"])
 	var pivot := Transform2D(0.0, -((_rest[bone] as Transform2D).affine_inverse() * wrist_bind))
 	part["node"].transform = turn * pivot * about
 
@@ -648,10 +702,12 @@ static func twist(centre: float, angle: float, radius: float) -> Transform2D:
 
 ## Team colours on the coat and trim (skins with a mask atlas only): one shared material, so batching holds.
 func set_team(main: Color, accent: Color) -> bool:
-	if _atlas == null or not skin.has("mask"):
+	if _atlas == null:
+		return _set_part_masks(main, accent)
+	if not skin.has("mask"):
 		return false
 	var mask := ImageTexture.create_from_image(
-		Image.load_from_file(ProjectSettings.globalize_path(SKINS + skin_id + "/" + skin["mask"])))
+		Image.load_from_file(ProjectSettings.globalize_path(skins_dir + skin_id + "/" + skin["mask"])))
 	var material := ShaderMaterial.new()
 	material.shader = TEAM_SHADER
 	material.set_shader_parameter("team_mask", mask)
@@ -662,6 +718,25 @@ func set_team(main: Color, accent: Color) -> bool:
 	for stage in _stages:
 		stage["node"].material = material
 	return true
+
+
+## Skins without an atlas: each part with its own mask (part.mask, same size as its texture) gets a material.
+func _set_part_masks(main: Color, accent: Color) -> bool:
+	var any := false
+	for name in _parts:
+		var info: Dictionary = _parts[name]["info"]
+		if not info.has("mask"):
+			continue
+		var path := skins_dir + str(info.get("_dir", skin_id)) + "/" + str(info["mask"])
+		var material := ShaderMaterial.new()
+		material.shader = TEAM_SHADER
+		material.set_shader_parameter("team_mask", ImageTexture.create_from_image(
+			Image.load_from_file(ProjectSettings.globalize_path(path))))
+		material.set_shader_parameter("main_color", main)
+		material.set_shader_parameter("accent_color", accent)
+		_parts[name]["node"].material = material
+		any = true
+	return any
 
 
 func bone_global(name: String) -> Transform2D:

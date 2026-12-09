@@ -1,0 +1,320 @@
+{
+ "id": "body_a",
+ "name": "임시 투수 몸통 세트",
+ "parts": {
+  "torso_front": {
+   "texture": "torso_front.png",
+   "size": [
+    257,
+    324
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -56.95,
+    -282.713
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "kind": "twist",
+   "cell": 12.0,
+   "mask": "torso_front_mask.png",
+   "layer": 0,
+   "slot_set": "torso",
+   "slots": [
+    "front"
+   ],
+   "fill": true
+  },
+  "torso_front34": {
+   "texture": "torso_front34.png",
+   "size": [
+    223,
+    324
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -50.745,
+    -282.713
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "kind": "twist",
+   "cell": 12.0,
+   "mask": "torso_front34_mask.png",
+   "layer": 0,
+   "slot_set": "torso",
+   "slots": [
+    "front34"
+   ],
+   "fill": true
+  },
+  "torso_side": {
+   "texture": "torso_side.png",
+   "size": [
+    226,
+    324
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -59.167,
+    -282.713
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "chest"
+   ],
+   "kind": "twist",
+   "cell": 12.0,
+   "mask": "torso_side_mask.png",
+   "layer": 0,
+   "slot_set": "torso",
+   "slots": [
+    "side"
+   ],
+   "fill": true
+  },
+  "seat": {
+   "texture": "seat.png",
+   "size": [
+    238,
+    131
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -52.713,
+    -167.021
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "pelvis",
+    "leg_upper_r",
+    "leg_upper_l"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "mask": "seat_mask.png",
+   "layer": -3
+  },
+  "leg_r": {
+   "texture": "leg_r.png",
+   "size": [
+    130,
+    392
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -55.869,
+    -170.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_r",
+    "leg_lower_r",
+    "foot_r"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "mask": "leg_r_mask.png",
+   "layer": -2
+  },
+  "arm_r": {
+   "texture": "arm_r.png",
+   "size": [
+    108,
+    364
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -70.106,
+    -288.032
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "mask": "arm_r_mask.png",
+   "layer": 2
+  },
+  "arm_r_near": {
+   "texture": "arm_r_near.png",
+   "size": [
+    115,
+    250
+   ],
+   "anchor_px": [
+    61.38,
+    54.22
+   ],
+   "anchor_unit": [
+    -46.0,
+    -264.0
+   ],
+   "px_per_unit": [
+    2.256,
+    1.2408
+   ],
+   "bones": [
+    "arm_upper_r",
+    "arm_lower_r"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "mask": "arm_r_near_mask.png",
+   "near": 0.55,
+   "layer": 2
+  },
+  "leg_l": {
+   "texture": "leg_l.png",
+   "size": [
+    130,
+    392
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -1.791,
+    -170.0
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "leg_upper_l",
+    "leg_lower_l",
+    "foot_l"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "mask": "leg_l_mask.png",
+   "layer": -2
+  },
+  "arm_l": {
+   "texture": "arm_l.png",
+   "size": [
+    108,
+    364
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    22.092,
+    -288.032
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "mask": "arm_l_mask.png",
+   "layer": 2
+  },
+  "arm_l_near": {
+   "texture": "arm_l_near.png",
+   "size": [
+    115,
+    250
+   ],
+   "anchor_px": [
+    53.94,
+    54.22
+   ],
+   "anchor_unit": [
+    46.0,
+    -264.0
+   ],
+   "px_per_unit": [
+    2.256,
+    1.2408
+   ],
+   "bones": [
+    "arm_upper_l",
+    "arm_lower_l"
+   ],
+   "kind": "mesh",
+   "cell": 9.0,
+   "mask": "arm_l_near_mask.png",
+   "near": 0.55,
+   "layer": 2
+  },
+  "hand_r": {
+   "texture": "hand_r.png",
+   "size": [
+    81,
+    101
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -67.837,
+    -153.794
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "arm_lower_r"
+   ],
+   "kind": "hand",
+   "cell": 10.0,
+   "layer": 7
+  },
+  "hair_back": {
+   "texture": "hair_back.png",
+   "size": [
+    166,
+    179
+   ],
+   "anchor_px": [
+    0,
+    0
+   ],
+   "anchor_unit": [
+    -36.702,
+    -334.681
+   ],
+   "px_per_unit": 2.256,
+   "bones": [
+    "head",
+    "hair_1",
+    "hair_2"
+   ],
+   "kind": "mesh",
+   "cell": 10.0,
+   "layer": -7,
+   "z": -7
+  }
+ },
+ "_about": "Built by tools/build_anim004_pitcher_parts.py (temporary pitcher art, flat shapes). anchor_px (texture pixels) sits at anchor_unit (rig units, bind pose of rig_pitcher.json). mask: R main colour, G accent, B white cloth."
+}
