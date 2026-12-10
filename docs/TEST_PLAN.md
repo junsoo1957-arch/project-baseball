@@ -1164,3 +1164,18 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 최종 원화 품질 | NOT RUN · 이번 팔·장갑은 절차 생성 임시 원화(신규 원화 대량 제작은 범위 밖) |
 | 게임 통합, 판정 다이제스트·자동 경기 시드 회귀 | NOT RUN · 이번 범위에서 금지. 게임 코드 미변경으로 대신 확인 |
 | 실기기 성능(그림 교체 비용, 텍스처 메모리) | NOT RUN · 프로토타입은 데스크톱 소프트웨어 렌더에서만 실행 |
+
+## PB-ANIM-006-R1 일반 타자 독립 스테이지
+
+2026-12-10 · Godot 4.7.2.stable.official.ed1daf0bf, Linux x86_64, Mesa llvmpipe. Build 29 기준 `6cc60cd`, 복원한 POC `f60a92b`.
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| ZIP 검사, 내부·외부 SHA-256 대조, `git bundle verify`, 선행 커밋 대조, fast-forward | PASS · POC 최종 커밋 복원 |
+| `python3 prototypes/anim_006/premium/build_art.py`, `godot --headless --path . --script res://prototypes/anim_006/approach_stage.gd --check-only`, `python3 tests/check_project.py` | PASS |
+| 동일 투수, 시드 7, 동일 입력으로 A와 C 1배속 비교. 재현 명령은 [PB-ANIM-006-R1.md](PB-ANIM-006-R1.md) | PASS · 720×1280 기준 각 115프레임, 30fps. 두 결과 모두 `ball_in_play/perfect/out`. 임팩트 프레임 37에서 배트 접촉점 차이 0.000 리그 유닛 |
+| 임팩트 및 양손 확대 프레임 | 두 장갑이 배트 하나에 연결됨. 임팩트 커프 기준점 오차 0.000유닛. 전체 표본 중 11/115프레임에서 2유닛 초과, 최대 8.142유닛 |
+| 독립 스테이지 타자 레이어 적용 CPU 시간 | 중앙값 231µs, p95 519µs. 단일 적용 호출 115회. 경기장 렌더, GPU, PNG 저장 시간은 측정 범위 밖 |
+| `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<name>.gd` | PASS · `batting_test`, `batting_feel_test`, `live_batting_motion_test`, `arm_solver_test`, `anim003_haptics_test`, `auto_match_test`, `save_compat_test`. 자동 경기 100경기 56승·43패·1무로 기준 실행과 일치 |
+| `git diff --check`, Build 29 대비 `scripts/ scenes/ assets/ data/ tests/ project.godot export_presets.cfg` 비교 | PASS · 해당 경로 차이 없음 |
+| 최종 아트·모션 승인, Android 실기기 FPS·터치 반응·업데이트 보존 및 Build 30 통합 | NOT RUN · 독립 스테이지 검수 단계 |

@@ -5,7 +5,7 @@ extends SceneTree
 ## each field.render(), so judgement, input timing and the rig's motion stay exactly those of Build 29.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --script res://prototypes/anim_006/approach_stage.gd -- \
 ##     --out=/abs/dir [--variant=a|b|c|d] [--pvariant=a|c|d] [--mode=video|dump] [--fps=30] [--speed=1]
-##     [--encore] [--pitcher=test-rook] [--seed=7] [--tail=1.6] [--guides] [--pitcher_stills]
+##     [--premium] [--team-main=hex] [--team-accent=hex] [--encore] [--pitcher=test-rook] [--seed=7] [--tail=1.6] [--guides] [--pitcher_stills]
 ## Batter: a = Build 29 joint mesh as is; b = whole arms + fists + bat drawn per key pose, held between keys;
 ## c = hybrid: the rig's bat moves continuously, per-pose arm drawings hang from the rig's shoulders and are fitted
 ## (turned, stretched at most STRETCH) onto a per-pose two-fist grip drawing that rides the bat; d = whole-body key
@@ -38,6 +38,8 @@ var _fit := {"gap": 0.0, "stretch": 1.0}
 var _guide: Node2D
 var _guide_points: Dictionary = {}
 var _arm_pick: Dictionary = {}
+var _premium_body: Dictionary = {}
+var _apply_usec: Array[int] = []
 
 
 ## Re-applies the drawings after every frame's processing: the field's own _process re-applies the rig pose
@@ -58,6 +60,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if _args.has("premium") and (_args["variant"] != "c" or _args.has("encore")):
+		printerr("The premium skin is only available for the generic C batter.")
+		quit(2)
+		return
 	var out := str(_args["out"])
 	DirAccess.make_dir_recursive_absolute(out)
 	if _args.has("encore"):
@@ -107,7 +113,9 @@ func _run() -> void:
 		var feedback := maxf(0.0, elapsed - swung) if swung >= 0.0 else 0.0
 		_fit = {"gap": 0.0, "stretch": 1.0}
 		field.render(game, elapsed, feedback, (elapsed - swung) if swung >= 0.0 else -1.0)
+		var before := Time.get_ticks_usec()
 		var shown_b := _apply_batter(field.batter())
+		_apply_usec.append(Time.get_ticks_usec() - before)
 		var shown_p := _apply_pitcher(field.pitcher())
 		if dump:
 			_record(field.batter())
@@ -147,8 +155,8 @@ func _run() -> void:
 	else:
 		var file := FileAccess.open(out + "/frames.json", FileAccess.WRITE)
 		file.store_string(JSON.stringify({"variant": _args["variant"], "pvariant": _args["pvariant"],
-			"encore": _args.has("encore"), "fps": float(_args["fps"]), "speed": float(_args["speed"]),
-			"frames": _log}, " ", false) + "\n")
+			"encore": _args.has("encore"), "premium": _args.has("premium"), "fps": float(_args["fps"]), "speed": float(_args["speed"]),
+			"apply_usec": _apply_usec, "result": game.last, "frames": _log}, " ", false) + "\n")
 	print("ANIM006_STAGE mode=%s variant=%s pvariant=%s frames=%d result=%s/%s" % [_args["mode"], _args["variant"],
 		_args["pvariant"], frame, game.last.get("kind", ""), game.last.get("timing", "")])
 	quit()
@@ -204,28 +212,75 @@ func _build_batter_layer(batter: Node2D) -> void:
 		_guide.z_index = 200
 		rig.add_child(_guide)
 		_guide.draw.connect(_draw_guide)
+	var art_dir := "premium/" if _args.has("premium") else "art/"
+	if _args.has("premium"):
+		_premium_body["head"] = _sprite(rig, art_dir + "helmet_head.png", 4)
+		_premium_body["jersey"] = _sprite(rig, art_dir + "jersey.png", 0)
+		for name in ["seat", "leg_l", "leg_r"]:
+			var mesh: Polygon2D = rig._parts[name]["node"]
+			var texture_path: String = art_dir + name + ".png"
+			mesh.texture = _load_stage_texture(texture_path)
+			mesh.material = _palette_material(texture_path)
 	for key in _art["batter_keys"]:
 		var parts := {}
 		for side in ["r", "l"]:
-			parts["arm_" + side] = _sprite(rig, "art/batter_%s_arm_%s.png" % [key, side], 0)
-		parts["grip"] = _sprite(rig, "art/batter_%s_grip.png" % key, 0)
+			parts["arm_" + side] = _sprite(rig, art_dir + "batter_%s_arm_%s.png" % [key, side], 0)
+		parts["grip"] = _sprite(rig, art_dir + "batter_%s_grip.png" % key, 0)
 		if variant == "b":
 			parts["bat"] = _sprite(rig, "res://assets/characters/mesh/batter/skins/generic/bat.png", 0)
 		_sprites[key] = parts
 
 
-func _sprite(parent: Node2D, path: String, z: int) -> Sprite2D:
+func _load_stage_texture(path: String) -> Texture2D:
 	var full := path if path.begins_with("res://") else DIR + path
 	if not _textures.has(full):
 		_textures[full] = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(full)))
+	return _textures[full]
+
+
+func _palette_material(path: String) -> ShaderMaterial:
+	if not path.begins_with("premium/") or not _args.has("team-main"):
+		return null
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/ui/characters/mesh/team_mask.gdshader")
+	material.set_shader_parameter("team_mask", _load_stage_texture(path.get_basename() + "_mask.png"))
+	material.set_shader_parameter("main_color", Color.html(str(_args["team-main"])))
+	material.set_shader_parameter("accent_color", Color.html(str(_args.get("team-accent", "e6b655"))))
+	material.set_shader_parameter("navy_value", 0.40)
+	return material
+
+
+func _sprite(parent: Node2D, path: String, z: int) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = _textures[full]
+	sprite.texture = _load_stage_texture(path)
+	sprite.material = _palette_material(path)
 	sprite.centered = false
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sprite.visible = false
 	sprite.z_index = z
 	parent.add_child(sprite)
 	return sprite
+
+
+## Prototype-only rigid modules. The navy helmet keeps a rear-three-quarter eye line; the
+## body follows the C rig's chest and hip motion. The existing deforming meshes drive the lower body.
+func _pose_premium_body(rig: Node2D, pose: Dictionary) -> void:
+	for name in ["hair", "coat_back", "coat_side"]:
+		rig._parts[name]["node"].hide()
+	var head: Transform2D = pose["bones"]["head"]
+	var chest: Transform2D = pose["bones"]["chest"]
+	var pelvis: Transform2D = pose["bones"]["pelvis"]
+	var head_sprite: Sprite2D = _premium_body["head"]
+	var jersey_sprite: Sprite2D = _premium_body["jersey"]
+	var facing := cos(deg_to_rad(float(pose["turn"]) - 30.0))
+	var neck := head.origin + Vector2(0.0, 4.0)
+	var torso_scale := Vector2(lerpf(0.78, 1.0, absf(facing)), 1.0) * (139.0 / 389.0)
+	head_sprite.transform = Transform2D(head.get_rotation() + PI * .5, Vector2.ONE * (153.0 / 402.0), 0.0, neck) \
+		* Transform2D(0.0, -Vector2(237, 362))
+	jersey_sprite.transform = Transform2D(chest.get_rotation() + PI * .5, torso_scale, 0.0, pelvis.origin) \
+		* Transform2D(0.0, -Vector2(199, 344))
+	head_sprite.show()
+	jersey_sprite.show()
 
 
 ## The key drawing shown at clip time `t`: the nearest key in clip time (a swap at the midpoint between two keys).
@@ -257,6 +312,8 @@ func _apply_batter(batter: Node2D) -> String:
 		var feet := Vector2(info["feet_px"][0], info["feet_px"][1])
 		_sprites[key].transform = Transform2D(0.0, Vector2.ONE * scale, 0.0, ground - feet * scale)
 		return key
+	if not _premium_body.is_empty():
+		_pose_premium_body(rig, pose)
 	for name in ["arm_r", "arm_l", "hand_r", "hand_l"]:
 		rig._parts[name]["node"].visible = false
 	for ghost in rig._ghosts:
@@ -447,7 +504,7 @@ func _points(batter: Node2D) -> Dictionary:
 				out["fist_" + side] = _a(pose["hands"][side]["at"])
 			out["sweet"] = _a(batter.rig.prop_point(pose["prop"], "sweet_px"))
 		"b", "c":
-			for name in ["elbow_r", "elbow_l", "fist_r", "fist_l", "sweet"]:
+			for name in ["elbow_r", "elbow_l", "wrist_r", "wrist_l", "fist_r", "fist_l", "sweet"]:
 				if _guide_points.has(name):
 					out[name] = _a(_guide_points[name])
 	return out
