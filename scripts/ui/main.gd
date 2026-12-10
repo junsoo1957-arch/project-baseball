@@ -72,9 +72,16 @@ func _ready() -> void:
 	resized.connect(_resize_safe_screens)
 	_resize_safe_screens.call_deferred()
 	for id in Presentation.current().options:
+		if id == "vibration":
+			continue
 		var button := get_node("%" + str(id).capitalize()) as CheckButton
 		button.set_pressed_no_signal(Presentation.current().options[id])
 		button.toggled.connect(_set_option.bind(id, button))
+	# PB-GAMEPLAY-002-R1: Vibration off, weak, normal, strong.
+	for level in Presentation.VIBRATION_LEVELS.size():
+		%Vibration.add_item(tr("Vibration: " + Presentation.VIBRATION_LEVELS[level]))
+	%Vibration.select(Presentation.current().vibration_level if Presentation.current().options["vibration"] else 0)
+	%Vibration.item_selected.connect(_set_vibration)
 	if not _catalog.load_files():
 		%SaveStatus.text = Presentation.status(_catalog.last_error)
 		%Lobby.notice(%SaveStatus.text)
@@ -502,6 +509,15 @@ func _set_option(value: bool, id: String, button: CheckButton) -> void:
 	if not Presentation.current().save_option(id, value):
 		button.set_pressed_no_signal(Presentation.current().options[id])
 		%SaveStatus.text = tr("Settings could not be saved.")
+
+
+func _set_vibration(level: int) -> void:
+	if not Presentation.current().save_vibration_level(level):
+		%Vibration.select(Presentation.current().vibration_level if Presentation.current().options["vibration"] else 0)
+		%SaveStatus.text = tr("Settings could not be saved.")
+		return
+	# A short sample at the chosen strength (Android only; nothing elsewhere).
+	Presentation.current().haptic("hit", "practice", "settings-%d-%d" % [level, Time.get_ticks_msec()])
 
 
 func _safe_screen(child: Node) -> void:

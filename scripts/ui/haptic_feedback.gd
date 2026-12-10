@@ -8,6 +8,10 @@ extends Node
 ##   - The player setting (enabled) and a per-screen default (direct and practice on, auto play off) both gate it.
 ##   - The same event id plays once; pulses keep a quiet gap and a per-second cap, so a burst of events never
 ##     becomes a continuous buzz; one pulse never runs longer than max_pulse_ms.
+##   - PB-GAMEPLAY-002-R1: `level` (off, weak, normal, strong) is the player's Vibration setting. A result's own
+##     pattern is the normal level; its "levels" entry replaces it at weak and strong. Amplitude (0..1) only reaches
+##     the motor on devices with amplitude control (Android 8+ with a capable motor); elsewhere the device default
+##     strength plays, so the levels also differ in length and pulse count.
 ##   - Input.vibrate_handheld() only acts on Android and iOS (the Android export already asks for the VIBRATE
 ##     permission); elsewhere the call is skipped and the pulse is only logged, so unsupported devices run the
 ##     same code without errors.
@@ -16,6 +20,9 @@ signal pulsed(duration_ms: int, result: String)
 
 var enabled := true
 var context := "practice"
+## PB-GAMEPLAY-002-R1: strength level (LEVELS); "off" plays nothing.
+var level := "normal"
+const LEVELS := ["off", "weak", "normal", "strong"]
 ## Every pulse started: {"at_ms", "ms", "result"} (newest last); kept short.
 var history: Array = []
 ## Replaces the device call (tests): func(duration_ms: int, amplitude: float).
@@ -43,7 +50,14 @@ func set_context(screen: String) -> void:
 
 
 func active() -> bool:
-	return enabled and bool(_policy.get("contexts", {}).get(context, false))
+	return enabled and level != "off" and bool(_policy.get("contexts", {}).get(context, false))
+
+
+## The pattern spec of a result at the current level: {pattern or haptic_ms, amplitude}.
+func spec_for(result: String) -> Dictionary:
+	var spec: Dictionary = _results.get(result, {})
+	var own: Dictionary = spec.get("levels", {}).get(level, {})
+	return own if not own.is_empty() else spec
 
 
 ## True where Input.vibrate_handheld() reaches a motor.
@@ -58,7 +72,7 @@ func play(result: String, event_id: String = "") -> int:
 	if event_id != "" and event_id == _last_event:
 		return 0
 	_last_event = event_id
-	var spec: Dictionary = _results[result]
+	var spec := spec_for(result)
 	var amplitude := float(spec.get("amplitude", -1.0))
 	var now := _now()
 	var steps: Array = spec.get("pattern", [])

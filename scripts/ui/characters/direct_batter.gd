@@ -19,18 +19,31 @@ const Library := preload("res://scripts/ui/characters/rig_library.gd")
 const STYLES := "res://data/characters/batting_styles.json"
 ## Seconds before the ball reaches the plate when the stride (load to launch) begins.
 const LOAD_SECONDS := 0.45
-## Seconds the swinging strike takes to reach the contact pose from the pose at input.
+## PB-GAMEPLAY-002-R1: seconds before the plate when the front foot is down (the clip's plant). The stride eases in
+## and out over LOAD_SECONDS..PLANT_AHEAD, then the hands load from the plant to the launch, gathering speed, over the
+## last PLANT_AHEAD, so an early swing (up to the early window, 0.18 s) already starts from a planted front foot.
+const PLANT_AHEAD := 0.2
+## Seconds the swinging strike takes to reach the contact pose from the pose at input (accelerating).
 const WHIFF_BLEND := 0.095
+## PB-GAMEPLAY-002-R1: seconds the bat's sweep (from the pose at input to contact) stays on screen as a smear after a
+## contact. The contact pose shows on the input frame (no added delay); the smear draws the path the bat took.
+const SMEAR_SECONDS := 0.11
+## Samples of the bat path in the smear.
+const SMEAR_SAMPLES := 7
+## PB-GAMEPLAY-002-R1: seconds a take (no swing) relaxes forward from the pose at the end of the pitch to the idle
+## stance, and the longest a swing still under way takes to return to the stance when the next pitch is called.
+const TAKE_SECONDS := 0.5
+const RETURN_SECONDS := 0.55
 ## Bounds of the bat's length change when it aims at an off-centre ball (share of its drawn length).
 const BAT_STRETCH := Vector2(0.8, 1.25)
 ## Share of the ball's offset that the bat aims toward during the approach.
 const APPROACH_REACH := 0.35
 ## The lean is at most this share of the batter's height.
 const MAX_LEAN := 0.14
-## Idle sway: the clip from the stance to the end of the waggle, back and forth.
+## Idle sway: the clip from the stance to the end of the waggle, on two slow waves of unrelated periods so the
+## waggle never repeats like a metronome (PB-GAMEPLAY-002-R1; was a pingpong at constant speed).
 const IDLE_END := 0.46
-## Clip seconds per second when the batter returns to the stance after a swing ended early (a new pitch).
-const RETURN_SPEED := 2.5
+const IDLE_WAVES := [[0.15, 2.9, 0.0], [0.07, 1.27, 1.7]]
 
 static var _styles: Dictionary = {}
 
@@ -59,6 +72,13 @@ var _shown := 0.0
 var _pose: Dictionary = {}
 var _last_idle := 0.0
 var _gather_from := -1.0
+## PB-GAMEPLAY-002-R1: a forward blend from a held clip time toward what the batter is doing now (a take relaxing,
+## a swing returning): {from, clock, span}, empty when none.
+var _transition: Dictionary = {}
+var _take_seen := false
+## Bat path [grip, tip] in field pixels from the pose at the input to contact, for the smear.
+var _smear: Array = []
+var _last_playback := -1.0
 
 
 ## The style for a skin: default merged with the skin's own entry (one level deep).
@@ -214,10 +234,16 @@ func update(state: Dictionary) -> void:
 		since_release = -1.0
 	if playback >= 0.0:
 		_gather_from = -1.0
+		_take_seen = false
+		_transition.clear()
+		var at_input := approach_time(1.0, float(state.get("input_time", flight)), flight)
+		if playback < _last_playback or _last_playback < 0.0:
+			_smear = _bat_path(at_input, contact) if kind in ["foul", "ball_in_play"] else []
 		if kind == "swinging_strike":
-			var at_input := approach_time(1.0, float(state.get("input_time", flight)), flight)
 			if playback < WHIFF_BLEND:
-				time = lerpf(at_input, contact, smoothstep(0.0, WHIFF_BLEND, playback))
+				# The bat gathers speed into the swing (ease in), it does not glide to a stop at the contact pose.
+				var u := playback / WHIFF_BLEND
+				time = lerpf(at_input, contact, u * u)
 			else:
 				time = contact + playback - WHIFF_BLEND
 		else:
@@ -227,27 +253,70 @@ func update(state: Dictionary) -> void:
 			var offset: Vector2 = state.get("contact", _crossing) - _crossing
 			reach = offset * (1.0 - smoothstep(0.01, 0.38, playback))
 	elif not kind.is_empty():
-		var at_end := approach_time(1.0, float(state.get("input_time", flight)), flight)
-		time = at_end * (1.0 - smoothstep(0.0, 0.3, float(state.get("feedback", 0.0))))
+		# A take: the batter relaxes forward from the pose at the end of the pitch to the idle stance (no rewind).
+		if not _take_seen:
+			_take_seen = true
+			_start_transition(approach_time(1.0, float(state.get("input_time", flight)), flight), TAKE_SECONDS)
+		time = idle_time(idle)
 	elif since_release >= 0.0 or windup > 0.0:
+		_take_seen = false
 		if _gather_from < 0.0:
 			# The gather starts from the idle sway where it is (from the stance if a swing was still recovering).
 			_gather_from = _shown if _shown <= IDLE_END + 0.001 else 0.0
 		time = approach_time(windup, since_release, flight)
 		reach = Vector2(state.get("target", Vector2.ZERO)) * _zone_unit * load_weight * APPROACH_REACH
 	else:
+		_take_seen = false
 		_gather_from = -1.0
-		if _shown > IDLE_END + 0.001:
-			# A swing or take still under way when the next pitch was called: play it on to the stance.
-			time = _shown + delta * RETURN_SPEED
-			if time >= driver.length - 0.001:
-				time = 0.0
-		else:
-			time = move_toward(_shown, pingpong(idle, IDLE_END), delta * 1.2)
+		if _transition.is_empty() and _shown > IDLE_END + 0.001:
+			# A swing still under way (or just ended in the stance) when the next pitch was called: it eases forward
+			# into the idle sway instead of fast-forwarding the rest of the clip.
+			_start_transition(_shown, clampf((driver.length - _shown) * 0.5, 0.25, RETURN_SECONDS))
+		time = idle_time(idle) if not _transition.is_empty() else move_toward(_shown, idle_time(idle), delta * 1.2)
+	_last_playback = playback
+	if not _transition.is_empty():
+		_transition["clock"] = float(_transition["clock"]) + delta
+		var w := smoothstep(0.0, float(_transition["span"]), float(_transition["clock"]))
+		if w < 1.0:
+			_show_blend(float(_transition["from"]), time, w, delta, reach)
+			_track(playback, kind)
+			_fx.queue_redraw()
+			queue_redraw()
+			return
+		_transition.clear()
 	_show(time, reach)
 	_track(playback, kind)
 	_fx.queue_redraw()
 	queue_redraw()
+
+
+## Clip time of the idle sway at the free-running clock `idle`, inside the stance-to-waggle part of the clip.
+static func idle_time(idle: float) -> float:
+	var time := IDLE_END * 0.5
+	for wave: Array in IDLE_WAVES:
+		time += float(wave[0]) * sin(idle * TAU / float(wave[1]) + float(wave[2]))
+	return clampf(time, 0.0, IDLE_END)
+
+
+func _start_transition(from: float, span: float) -> void:
+	_transition = {"from": from, "clock": 0.0, "span": span}
+
+
+## A frame of a forward blend from clip time `from` to clip time `to` at weight w (see SwingDriver.pose_between).
+func _show_blend(from: float, to: float, w: float, seconds: float, reach := Vector2.ZERO) -> void:
+	_pose = driver.pose_between(from, to, w, seconds)
+	_shown = float(_pose["time"])
+	rig.apply(_pose)
+	_lean_toward(Vector2.ZERO, _crossing)
+
+
+## The bat's path from clip time `from` to `to` as [grip, tip] pairs in field pixels (prop only, no body solve).
+func _bat_path(from: float, to: float) -> Array:
+	var path := []
+	for i in SMEAR_SAMPLES:
+		var prop := driver.prop_at(lerpf(from, to, float(i) / float(SMEAR_SAMPLES - 1)))
+		path.append([_to_field(prop["grip"]), _to_field(rig.prop_point(prop, "tip_px"))])
+	return path
 
 
 ## Poses the swing at clip `time`; `reach` (field pixels) moves the sweet spot toward an off-centre ball: the bat turns
@@ -286,11 +355,17 @@ func _hold_time() -> float:
 ## LOAD_SECONDS before the ball reaches the plate. Display only.
 func approach_time(windup: float, since_release: float, flight: float) -> float:
 	var gathered := driver.event("load")
+	var plant := driver.event("plant")
 	var launch := driver.event("launch")
-	var load_weight := clampf(1.0 + (since_release - flight) / LOAD_SECONDS, 0.0, 1.0)
 	if since_release < 0.0:
 		return lerpf(maxf(_gather_from, 0.0), gathered, smoothstep(0.0, 1.0, windup))
-	return lerpf(gathered, launch, load_weight)
+	var to_plate := flight - since_release
+	if to_plate > PLANT_AHEAD:
+		# The stride: the front foot lifts, travels and sets down (ease in and out), no constant-speed slide.
+		return lerpf(gathered, plant, smoothstep(LOAD_SECONDS, PLANT_AHEAD, to_plate))
+	# Foot down: the hands load toward the launch, gathering speed into the plate.
+	var u := clampf(1.0 - to_plate / PLANT_AHEAD, 0.0, 1.0)
+	return lerpf(plant, launch, u * u * (2.0 - u))
 
 
 ## Leans the body toward what is left of an off-centre ball after the bat's aim: a shear about the feet that moves
@@ -349,13 +424,18 @@ func _draw() -> void:
 
 
 func _draw_fx() -> void:
-	if not effects_enabled or _state.is_empty():
+	if _state.is_empty():
 		return
 	var playback := float(_state.get("playback", -1.0))
 	var kind: String = _state.get("kind", "")
 	if playback < 0.0 or kind.is_empty():
 		return
 	var contact_kind := kind in ["foul", "ball_in_play"]
+	# The bat's sweep into the contact: part of the motion, so it draws with the effects off too (fainter).
+	if contact_kind and playback < SMEAR_SECONDS and _smear.size() >= 2:
+		_draw_smear((1.0 - playback / SMEAR_SECONDS) * (1.0 if effects_enabled else 0.6))
+	if not effects_enabled:
+		return
 	_draw_trail(contact_kind)
 	var flash: Dictionary = style.get("flash", {})
 	if contact_kind and playback < float(flash.get("seconds", 0.1)):
@@ -374,6 +454,20 @@ func _draw_fx() -> void:
 				continue
 			time = playback - finish
 		_draw_effect(effect, time - float(effect.get("start", 0.0)))
+
+
+## The swept area of the bat from the pose at the input to contact: quads between successive [grip, tip] samples,
+## clear at the start of the sweep and strongest at the contact end, fading as the follow-through plays.
+func _draw_smear(strength: float) -> void:
+	var colour := Color.html(style["trail"].get("color", "#ffffff"))
+	for i in range(1, _smear.size()):
+		var share := float(i) / float(_smear.size() - 1)
+		var quad := PackedVector2Array([_smear[i - 1][0], _smear[i - 1][1], _smear[i][1], _smear[i][0]])
+		var tint := Color(colour, 0.42 * share * share * strength)
+		# Drawn as a primitive (two triangles, no triangulation): a quad of the sweep may be thin or crossed.
+		_fx.draw_primitive(quad, PackedColorArray([tint, tint, tint, tint]), PackedVector2Array())
+	var last: Array = _smear[-1]
+	_fx.draw_line(_smear[-2][1], last[1], Color(colour, 0.7 * strength), _height * 0.012, true)
 
 
 func _draw_trail(contact_kind: bool) -> void:

@@ -1,0 +1,11 @@
+{
+ "schema_version": 1,
+ "_about": "PB-GAMEPLAY-002-R1 hit stop of direct batting and practice: after a contact the field holds the contact frame (batter, ball, effects anchor) for hitstop_ms before the follow-through and the ball flight play on. Display only: it starts after the judge has decided the result, the game clock, the input and the next pitch keep running, nothing here feeds back into judgement, probabilities or saves, and auto matches do not use the batting field. Results: whiff (swinging strike, never held), foul, hit (a ball in play without perfect timing), perfect (perfect timing that is not a home run), homerun. Values at most 90 ms.",
+ "hitstop_ms": {
+  "whiff": 0,
+  "foul": 30,
+  "hit": 45,
+  "perfect": 65,
+  "homerun": 90
+ }
+}

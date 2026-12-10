@@ -87,8 +87,8 @@ func _run() -> void:
 
 	main.get_node("%Lobby").get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.24-dev")
-		and identity.text.contains("27"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.25-dev")
+		and identity.text.contains("28"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
 	var before_preview := _profile(main)
@@ -108,6 +108,22 @@ func _run() -> void:
 
 	for key in Presentation.current().options:
 		var value: bool = Presentation.current().options[key]
+		if key == "vibration":
+			# PB-GAMEPLAY-002-R1: the Vibration control has four levels (off, weak, normal, strong); every level and
+			# the on/off flag persist, and selecting the starting level restores the start.
+			var levels: OptionButton = main.get_node("%Vibration")
+			var start := levels.selected
+			_check(levels.item_count == 4 and start == (Presentation.current().vibration_level if value else 0),
+				"Vibration levels did not show the saved level")
+			for level in [0, 1, 3, 2, 0]:
+				levels.select(level)
+				levels.item_selected.emit(level)
+				Presentation.current().load_options()
+				_check(Presentation.current().vibration_level == level
+					and Presentation.current().options["vibration"] == (level > 0), "Vibration level did not persist: %d" % level)
+			levels.select(start)
+			levels.item_selected.emit(start)
+			continue
 		var control: CheckButton = main.get_node("%" + key.capitalize())
 		control.button_pressed = not value
 		Presentation.current().load_options()

@@ -16,6 +16,13 @@ const SoundBank := {
 	"epic": [523.0, 0.6, 240.0], "signature": [392.0, 0.95, 300.0]
 }
 var options := {"sound": true, "vibration": true, "shake": true, "effects": true}
+## PB-GAMEPLAY-002-R1: Vibration strength, 0 off, 1 weak, 2 normal, 3 strong. options["vibration"] stays the on/off
+## of it (true when the level is above 0), so every older reader and the Build 26/27 settings file keep working.
+## Stored as "vibration_level" next to the old "vibration" flag; a file without it (Build 27 and before) reads ON as
+## normal and OFF as off.
+var vibration_level := 2
+const VIBRATION_LEVELS := ["off", "weak", "normal", "strong"]
+const DEFAULT_VIBRATION_LEVEL := 2
 var _audio: AudioStreamPlayer
 ## PB-ART-004-R1: players for sound files from data/audio/sound_events.json, by channel.
 var _voices: Dictionary = {}
@@ -56,17 +63,27 @@ func load_options() -> void:
 	for key in options:
 		var value: Variant = config.get_value("presentation", key, true)
 		options[key] = value if value is bool else true
+	var level: Variant = config.get_value("presentation", "vibration_level") \
+		if config.has_section_key("presentation", "vibration_level") else null
+	if not options["vibration"]:
+		vibration_level = 0
+	elif level is int and int(level) >= 1 and int(level) <= 3:
+		vibration_level = int(level)
+	else:
+		vibration_level = DEFAULT_VIBRATION_LEVEL
 
 
 func save_option(key: String, value: bool) -> bool:
 	if not options.has(key):
 		return false
-	var config := ConfigFile.new()
-	for id in options:
-		config.set_value("presentation", id, value if id == key else options[id])
-	if config.save(SETTINGS) != OK:
+	var level := vibration_level
+	if key == "vibration":
+		level = (vibration_level if vibration_level > 0 else DEFAULT_VIBRATION_LEVEL) if value else 0
+	if not _write_options(key, value, level):
 		return false
 	options[key] = value
+	if key == "vibration":
+		vibration_level = level
 	if key == "sound" and not value:
 		_audio.stop()
 		stop_loops()
@@ -167,9 +184,27 @@ func _play_file(event: Dictionary) -> void:
 	player.play()
 
 
+## PB-GAMEPLAY-002-R1: sets the Vibration level (0 off .. 3 strong) and saves it with the on/off flag.
+func save_vibration_level(level: int) -> bool:
+	level = clampi(level, 0, 3)
+	if not _write_options("vibration", level > 0, level):
+		return false
+	options["vibration"] = level > 0
+	vibration_level = level
+	return true
+
+
+func _write_options(key: String, value: bool, level: int) -> bool:
+	var config := ConfigFile.new()
+	for id in options:
+		config.set_value("presentation", id, value if id == key else options[id])
+	config.set_value("presentation", "vibration_level", level)
+	return config.save(SETTINGS) == OK
+
+
 func vibrate(duration: int = 25) -> void:
-	if options["vibration"] and OS.has_feature("android"):
-		Input.vibrate_handheld(duration, 0.38)
+	if options["vibration"] and vibration_level > 0 and OS.has_feature("android"):
+		Input.vibrate_handheld(roundi(duration * [0.0, 0.7, 1.0, 1.4][vibration_level]), 0.38)
 
 
 ## PB-INTEGRATION-007: the haptic feedback of a decided batting result (whiff, foul, hit, perfect, homerun,
@@ -179,6 +214,9 @@ func haptic(result: String, context: String, event_id: String = "") -> int:
 	if haptics == null:
 		return 0
 	haptics.enabled = bool(options["vibration"])
+	# On with no level stored yet (an older caller set only the flag) plays at the default level.
+	haptics.level = VIBRATION_LEVELS[(vibration_level if vibration_level > 0 else DEFAULT_VIBRATION_LEVEL)
+		if options["vibration"] else 0]
 	haptics.set_context(context)
 	return haptics.play(result, event_id)
 

@@ -291,6 +291,36 @@ func pose_at(t: float) -> Dictionary:
 	return pose
 
 
+## PB-GAMEPLAY-002-R1: a pose between two clip times, weight 0..1 from `from_t` to `to_t`, blended on the key fields
+## (numbers and vectors interpolated, picked fields such as layers switching at half way) and solved once, so the
+## body moves forward from one pose to the other instead of playing the clip backward or fast forward through the
+## poses between them (a take relaxing to the stance, a swing returning to the stance). The secondary chains step
+## `seconds` of real time with the blended pose, so hair and coat tails follow the move.
+func pose_between(from_t: float, to_t: float, weight: float, seconds: float) -> Dictionary:
+	var a := state_at(clampf(from_t, 0.0, length))
+	var b := state_at(clampf(to_t, 0.0, length))
+	var s := {}
+	var w := clampf(weight, 0.0, 1.0)
+	for field in b:
+		var from: Variant = a.get(field, b[field])
+		if field in _picked_fields or not (from is float or from is int or from is Vector2):
+			s[field] = b[field] if w >= 0.5 else from
+		else:
+			s[field] = lerp(from, b[field], w)
+	if _sim_time < 0.0:
+		_reset_sim()
+	for i in clampi(roundi(seconds / STEP), 0, 24):
+		_step(_sim_bones(s), s)
+	var pose := solve(s)
+	for chain in _chains:
+		var points: Array = _sim[chain["name"]]["p"]
+		var bones: Array = chain["bones"]
+		for i in bones.size():
+			pose["bones"][bones[i]] = Transform2D((points[i + 1] - points[i]).angle(), points[i])
+	pose["time"] = lerpf(from_t, to_t, w)
+	return pose
+
+
 func _reset_sim() -> void:
 	_sim_time = 0.0
 	var start := state_at(0.0)

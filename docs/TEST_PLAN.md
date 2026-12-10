@@ -1059,3 +1059,26 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 프로토타입의 Android 실기기 실행·프레임 시간 | NOT RUN · 프로토타입은 APK에서 제외. 통합 빌드에서 측정한다 |
 | 경기·연습 통합, APK 서명 빌드 | NOT RUN · 이번 범위에서 금지(최종 시각 승인 뒤) |
 | 사용자 최종 시각 승인 | 대기 · 승인 전 경기 통합 금지 |
+
+## PB-GAMEPLAY-002-R1 타격 플레이 품질 개선(Build 28)
+
+2026-12-10 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-gameplay-002-r1`, 기준 Build 27 `388784c` + 분석 문서 `1fac3ae`. 비교용 Build 27은 `1fac3ae`를 따로 체크아웃해 같은 명령으로 실행했다. 상세는 `docs/PB-GAMEPLAY-002-R1.md`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `run_all.sh`(`python3 tests/check_project.py` + `tests/*_test.gd` 64개, 각각 `--check-only`) | PASS · `TOTAL pass=64 fail=0`, check-only 실패 0 |
+| ↳ 실행 중 수정한 `presentation_test`(버전 28), `pitch_motion_r1_test`(결과별 히트스톱 추가), `batting_feel_test`(퍼펙트 파울) 단독 재실행 | PASS · 3개 모두 exit 0 |
+| `godot --headless --path . --script res://tests/full_body_visibility_test.gd` | PASS · `Full-body visibility: moments=30 failures=0`. 경기장 z를 0으로 되돌린 임시 사본은 FAIL(검사 유효성 확인, 사본 삭제) |
+| `godot --headless --path . --script res://tests/batting_feel_test.gd` | PASS · `Batting feel failures: 0` |
+| ↳ 개발 중 실패 | 지켜보기 블렌드가 다음 투구에서 시작되지 않음(`_take_seen` 미초기화) → 스윙 재생 분기에서 초기화 · `vibration_level` 키 없는 설정 파일에서 엔진 오류 출력 → `has_section_key` 확인 · 스미어 다각형 삼각분할 오류(`draw_colored_polygon`) → `draw_primitive` 사각형 |
+| `tests/build26_save_test.gd` | PASS · `BUILD26_SAVE cards=16 gold=2485 failures=0` |
+| 직접 타격 판정 다이제스트 5종(`direct_batting_capture.gd --offsets=...`, 일반·앙코르), Build 27 대 28 | PASS · 같다: `9fb12c1578a5621b`×2, `43a7b733734c8f4e`, `3d91665ad459976d`, `31186dbe2f8b0d43` |
+| `match_timing.gd -- --speed=<1\|4> --seeds=11,12,13`, Build 27 대 28 | PASS · 같다: 11 `7:1` 80타석 `1bbc33c45bb047c4`, 12 `5:0` 69타석 `38b05bd41970ea83`, 13 `1:5` 65타석 `73fb08dd2e7a4781`. 평균 1배속 69.6초, 4배속 12.7초 |
+| 입력 응답 `pitch_motion_r1_test`(입력 콜백 → 렌더·이펙트 대기열, 270회), 2회씩 | PASS · 중앙값 Build 27 3,493·3,536µs(히트스톱 0), 3,544·3,618µs(45) / Build 28 3,333·3,405µs(0), 3,350·3,307µs(45), 3,342·3,322µs(결과별). 모든 히트스톱에서 결과 동일 |
+| 성능 `xvfb-run godot --rendering-driver opengl3 --script res://tests/direct_batting_capture.gd -- --perf --appearances=4 ...`(창 360×640 재정의, 소프트웨어 렌더), 빌드·외형별 4회 | 측정 · 프레임 중앙값 평균 일반 18.70 → 20.45ms, 앙코르 19.22 → 20.77ms. 같은 빌드 안 편차 17.0~25.6ms, 2회차는 Build 28 앙코르가 더 빠름. 드로콜 중앙값 85·최대 123 동일, 프리미티브 5,912~5,932 → 5,934~5,950, 헤드리스 CPU 평균 8.88~8.95 대 8.91~8.94ms, 노드 1,110 → 1,124, 정적 메모리 +0.3MB |
+| 전후 이미지 `tests/batting_pose_capture.gd`(같은 시드·같은 각도 10순간), 일반·앙코르·시그니처 투수·헛스윙·지켜보기 | PASS · 결과 같음(인플레이 퍼펙트 아웃, 헛스윙 너무 빠름, 루킹 스트라이크). `docs/pb-gameplay-002-r1/*.jpg` |
+| `python3 tools/sync_mesh_assets.py --check` | PASS · `MESH_ASSETS files=67 stale=0 extra=0` |
+| `git diff --check` | PASS |
+| GitHub Actions 사전 점검: `android-build.yml` 테스트 단계 시간 | PASS · `pitch_motion_r1_test` 6.0초(제한 30초), `presentation_test` 3.5초(30초), `full_body_visibility_test` 2.0초·`batting_feel_test` 1.0초(새로 추가, 제한 60초). YAML 파싱 PASS |
+| 실기기 진동 단계 체감·진폭 제어 지원, 실기기 프레임 시간·발열, 터치 입력 지연 체감 | NOT RUN · Android 실기기 필요 |
+| Android SDK 내보내기·고정 서명·인증서 지문, 업데이트 설치 | NOT RUN · GitHub Actions·실기기에서만 확인 가능 |

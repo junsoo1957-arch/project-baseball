@@ -75,9 +75,10 @@ func _ready() -> void:
 		Arcade.button(%Pause, "navy")
 		Arcade.button(%Back, "navy")
 		Arcade.button(%AutoContinue, "violet", preload("res://assets/ui/arcade/field.svg"))
-		for duration in [0, 45]:
-			%HitstopChoice.add_item(tr("Hitstop %d ms") % duration)
-			%HitstopChoice.set_item_metadata(%HitstopChoice.item_count - 1, duration)
+		# PB-GAMEPLAY-002-R1: practice holds the contact like a match (per result); off for comparison.
+		for choice in [[-1, "Hitstop by result"], [0, "Hitstop off"]]:
+			%HitstopChoice.add_item(tr(choice[1]))
+			%HitstopChoice.set_item_metadata(%HitstopChoice.item_count - 1, choice[0])
 		%HitstopChoice.select(0)
 		for type in ["random"] + Practice.PITCH_TYPES:
 			%Pitch.add_item(tr("RANDOM PITCH") if type == "random" else tr(type.to_upper()))
@@ -377,6 +378,8 @@ func _record(now: int) -> void:
 	var outcome: String = pitch_result["outcome"]
 	if kind == "swinging_strike":
 		Presentation.current().play("miss")
+		# PB-GAMEPLAY-002-R1: a light tick for the swing and miss (none at the weak level).
+		Presentation.current().haptic("whiff", "practice" if _ticket.is_empty() else "direct", "pitch-%d" % _pitch_start)
 	var highlight := Color("#ffd175") if outcome == "home_run" else Color("#ffac92") if kind in ["foul", "swinging_strike"] or outcome == "strikeout" else Color("#a3f4cf") if outcome in ["single", "double", "triple"] else Color.WHITE
 	%Message.add_theme_color_override("font_color", highlight)
 	_stats["pitches"] += 1
@@ -388,12 +391,7 @@ func _record(now: int) -> void:
 	_stats["hits"] += int(outcome in ["single", "double", "triple", "home_run"])
 	_stats["home_runs"] += int(outcome == "home_run")
 	_stats["appearances"] += int(not outcome.is_empty())
-	var result_text := _label(kind)
-	if not outcome.is_empty():
-		result_text += " · %s" % _label(outcome)
-	if not timing.is_empty():
-		result_text = "%s · %s" % [_label(timing), result_text]
-	%Message.text = result_text
+	%Message.text = result_line(pitch_result)
 	if live_only:
 		%ResultBadge.show()
 	else:
@@ -538,6 +536,36 @@ func _exit_tree() -> void:
 
 static func _seconds(usec: int) -> float:
 	return float(usec) / 1000000.0
+
+
+## PB-GAMEPLAY-002-R1: what the player reads after a pitch: the result in plain words, then how the timing felt
+## when there was a swing ("2루타 · 타이밍 완벽", "헛스윙 · 너무 빠름", "볼"). Reads the decided result only.
+const RESULT_WORDS := {"single": "Base hit", "double": "Two-base hit", "triple": "Three-base hit",
+	"home_run": "Home run!", "out": "Out", "walk": "Walk"}
+const TIMING_WORDS := {"perfect": "Right on time", "early": "A bit early", "late": "A bit late",
+	"too_early": "Way early", "too_late": "Way late"}
+
+
+static func result_line(event: Dictionary) -> String:
+	var kind: String = event.get("kind", "")
+	var outcome: String = event.get("outcome", "")
+	var timing: String = event.get("timing", "")
+	var main := ""
+	match kind:
+		"ball_in_play":
+			main = RESULT_WORDS.get(outcome, "Out")
+		"foul":
+			main = "Foul ball"
+		"swinging_strike":
+			main = "Strikeout swinging" if outcome == "strikeout" else "Swing and miss"
+		"called_strike":
+			main = "Strikeout looking" if outcome == "strikeout" else "Strike"
+		_:
+			main = "Walk" if outcome == "walk" else "Ball"
+	var line := Presentation.phrase(main)
+	if TIMING_WORDS.has(timing) and outcome != "home_run":
+		line += "  ·  " + Presentation.phrase(TIMING_WORDS[timing])
+	return line
 
 
 static func _label(value: String) -> String:

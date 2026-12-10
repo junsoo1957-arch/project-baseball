@@ -87,7 +87,7 @@ func _latency() -> void:
 	root.add_child(screen)
 	screen.clock = func() -> int: return _tick
 	var reference: Array[Dictionary] = []
-	for duration in [0, 45]:
+	for duration in [0, 45, -1]: # -1: per-result hit stop (PB-GAMEPLAY-002-R1)
 		var timings: Array[int] = []
 		var trial := 0
 		for entry in FIXTURES:

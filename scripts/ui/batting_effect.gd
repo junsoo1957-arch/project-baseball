@@ -109,18 +109,19 @@ func _draw() -> void:
 			var ray := Vector2.from_angle(TAU * float(index) / count + 0.21)
 			var point := center + ray * size.x * float(_profile["spread"]) * unit * (0.5 + 0.12 * (index % 5))
 			_draw_particle(point, ray, color, mix)
-	if impact or not _result.is_empty():
-		var text := tr("HOME RUN") if _home_run else (tr("PERFECT") if impact else tr(_result.to_upper()))
-		if impact and not _result.is_empty():
-			text += "  ·  " + tr(_result.to_upper())
-		if _home_run and _grade == "perfect":
-			text += "  ·  " + tr("PERFECT")
+	# PB-GAMEPLAY-002-R1: one word at the impact (the hit, or a perfectly timed foul or out); the badge carries the
+	# rest, so the screen never stacks "PERFECT · DOUBLE · ..." like a judgement log.
+	if (impact or not _result.is_empty()) and _result != "foul":
+		var text := tr("Home run!") if _home_run else (tr(_HIT_WORDS[_result]) if _HIT_WORDS.has(_result) else tr("Solid contact"))
 		var font := get_theme_default_font()
 		var font_size := 39 if _home_run else 34
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var text_position := Vector2((size.x - width) * 0.5, size.y * 0.24 - unit * 13.0)
 		draw_string_outline(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 8, Color("#112135"))
 		draw_string(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(ink, maxf(0.55, mix)))
+
+
+const _HIT_WORDS := {"single": "Base hit", "double": "Two-base hit", "triple": "Three-base hit"}
 
 
 func _draw_particle(point: Vector2, ray: Vector2, color: Color, mix: float) -> void:

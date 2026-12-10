@@ -16,6 +16,13 @@ const MeshPitcher = preload("res://scripts/ui/characters/mesh_pitcher.gd")
 ## PB-INTEGRATION-007: the pitcher (2.5D, MeshPitcher) and the batter (2.5D mesh rig) both live in that world layer;
 ## the 3D actors pass is gone.
 var _world: Node2D
+## PB-GAMEPLAY-002-R1: the stadium draws on this child at the bottom of the field's own z stack. Rig parts drawn
+## behind their body (legs, seat, far arm, back hair: z -7..-1) sort by absolute z, so with the stadium on the field
+## itself at z 0 they went behind the stadium and the lower body vanished. The field is lifted by LIFT and the
+## backdrop lowered by LIFT: the stadium stays at the field's original z, every rig part, the ball layer, catcher,
+## effects and badges keep their order among themselves and now all draw above the stadium.
+var _backdrop: Control
+const LIFT := 16
 var _pitcher: MeshPitcher
 var _batter: DirectBatter
 var _front: Control
@@ -32,7 +39,12 @@ var stadium_index := 0
 ## PB-ART-003: art zoom about home plate, used with the wide dome in live matches.
 var stadium_zoom := 1.0
 var _catcher: Control
-var hitstop_ms := 0
+## PB-GAMEPLAY-002-R1: -1 (default) holds the contact frame per result from data/ui/hit_feedback.json (foul, hit,
+## perfect, home run; never a whiff). 0 turns the hold off; a positive value is the older comparison mode (that many
+## ms on perfect contact only). Display only: the judge, the game clock and the input never wait for it.
+var hitstop_ms := -1
+const HIT_FEEDBACK := "res://data/ui/hit_feedback.json"
+static var _hitstops: Dictionary = {}
 var _batter_track := Motion.get_track("batter")
 var _pitcher_track := Motion.get_track("pitcher")
 var _impact_index := Motion.event_index(_batter_track, "contact")
@@ -60,6 +72,14 @@ var _mitt := Vector2.INF
 func _ready() -> void:
 	if not live_framing:
 		return
+	z_index = LIFT
+	_backdrop = Control.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.z_index = -LIFT
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_backdrop)
+	_backdrop.draw.connect(_draw_backdrop)
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
@@ -194,6 +214,8 @@ func batter_cut_in_art() -> Dictionary:
 
 func _refresh() -> void:
 	queue_redraw()
+	if _backdrop != null:
+		_backdrop.queue_redraw()
 	if _front != null:
 		_world.transform = _world_transform()
 		_front.queue_redraw()
@@ -206,6 +228,8 @@ func set_venue(index: int, zoom: float) -> void:
 	if _pitcher != null:
 		_arrange_actors()
 	queue_redraw()
+	if _backdrop != null:
+		_backdrop.queue_redraw()
 
 
 ## PB-ART-003: club colours for the batter, pitcher and catcher. Display only.
@@ -325,16 +349,55 @@ static func track_ball(view: Vector2, elapsed: float, path: Dictionary) -> Vecto
 
 
 func _active_hitstop() -> int:
-	return hitstop_ms if _perfect_contact() else 0
+	if hitstop_ms >= 0:
+		return hitstop_ms if _perfect_contact() else 0
+	return result_hitstop(_game.last) if _game != null else 0
+
+
+## Milliseconds the contact frame holds for a decided pitch result (0 for anything but a contact).
+static func result_hitstop(event: Dictionary) -> int:
+	if event.get("kind", "") not in ["foul", "ball_in_play"]:
+		return 0
+	if _hitstops.is_empty():
+		_hitstops = JSON.parse_string(FileAccess.get_file_as_string(HIT_FEEDBACK))["hitstop_ms"]
+	# A foul holds as a foul even on perfect timing; only fair contact earns the longer holds.
+	var result := "foul" if event["kind"] == "foul" else "hit"
+	if result == "hit" and event.get("outcome", "") == "home_run":
+		result = "homerun"
+	elif result == "hit" and event.get("timing", "") == "perfect":
+		result = "perfect"
+	return clampi(int(_hitstops.get(result, 0)), 0, 90)
 
 
 func _draw() -> void:
 	draw_set_transform_matrix(_world_transform())
-	draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
+	if _backdrop == null:
+		draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
 	if _pitcher == null:
 		_draw_players()
 	if _game != null and _front == null:
 		_draw_zone_and_ball()
+
+
+func _draw_backdrop() -> void:
+	_backdrop.draw_set_transform_matrix(_world_transform())
+	_backdrop.draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
+
+
+## Absolute z of the stadium (the backdrop) for the full-body visibility check: every rig part must draw above it.
+func stadium_z() -> int:
+	return _absolute_z(_backdrop) if _backdrop != null else _absolute_z(self)
+
+
+static func _absolute_z(item: CanvasItem) -> int:
+	var z := 0
+	var node: Node = item
+	while node is CanvasItem:
+		z += (node as CanvasItem).z_index
+		if not (node as CanvasItem).z_as_relative:
+			break
+		node = node.get_parent()
+	return z
 
 
 func _draw_front() -> void:

@@ -1,5 +1,19 @@
 # 변경 이력
 
+## PB-GAMEPLAY-002-R1 · 2026-12-10
+
+**Build 28: 타격 플레이 품질 개선·기술 결함 수정**
+
+- 기준: Build 27 통합 `388784c`(`.import` 수정 포함) + 분석 문서(PB-GAMEPLAY-001-R2). 로컬 브랜치 `claude/pb-gameplay-002-r1`. 상세는 `docs/PB-GAMEPLAY-002-R1.md`.
+- 버전: `versionCode` 27 → 28, `versionName` `0.0.24-dev` → `0.0.25-dev`. 패키지 ID·고정 서명은 그대로다.
+- 하체 미표시: 실전 필드를 z 16으로 올리고 경기장은 새 자식 `Backdrop`(z −16)이 그린다. 일반 타자·앙코르·공통 투수의 다리·골반·왼팔·배트·뒷머리가 경기장 뒤로 숨지 않는다. 공·이펙트·배지 순서는 그대로다(`batting_field.gd`).
+- 스윙: 공이 홈에 오기 0.2초 전부터 plant → launch 가속, 컨택 첫 0.11초 배트 궤적(스미어), 헛스윙 ease-in, 피니시 → 대기와 지켜보기 → 대기를 포즈 블렌드(되감기 없음), 두 파형 합 대기 동작(`direct_batter.gd`, `swing_driver.gd` `pose_between`). 스윙 클립·입력 판정은 그대로다.
+- 히트스톱: 결과별 헛스윙 0, 파울 30, 안타 45, 퍼펙트 65, 홈런 90ms(`data/ui/hit_feedback.json`, 최대 90ms). 표시만 멈추고 판정·입력·기록은 그대로다. 연습 선택은 결과별/끔.
+- 진동: 끔/약/보통/강(`설정 → 진동`). 결과별 길이·패턴·진폭(`data/ui/haptic_feedback.json` `levels`). Build 27의 ON → 보통, OFF → 끔(`presentation.cfg` `vibration_level` 추가, 기존 bool 유지). 헛스윙도 약하게 울린다. 자동 경기는 무음. 최소 간격 40ms, 이벤트당 한 번.
+- 결과 문구: `정타 · 인플레이 · 아웃` 같은 판정 이름 나열 → `아웃  ·  타이밍 완벽`, `안타  ·  조금 늦음`, `헛스윙` 등. 큰 글자는 한 단어(`홈런!`, `안타`, `2루타`, `3루타`, `정타`), 파울은 큰 글자 없음.
+- 테스트: 새 `tests/full_body_visibility_test.gd`(3조합 × 10순간 전신 표시), `tests/batting_feel_test.gd`(진동 이전·단계·패턴, 히트스톱, 문구, 스윙 가속·대기·블렌드), 캡처 도구 `tests/batting_pose_capture.gd`. `presentation_test`(진동 선택 상자, 28), `pitch_motion_r1_test`(결과별 히트스톱에서도 결과 동일) 갱신.
+- 판정·확률·보상·저장 구조·이름은 바꾸지 않았다(직접 타격 다이제스트 5종, 자동 경기 1·4배속 시드 11~13이 Build 27과 같다).
+
 ## PB-GAMEPLAY-001-R2 · 2026-12-10
 
 **Build 27 실기기 피드백 분석·개선 계획 (문서만)**

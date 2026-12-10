@@ -74,10 +74,9 @@ layout_mode = 2
 text = "Sound effects"
 custom_minimum_size = Vector2(0, 64)
 
-[node name="Vibration" type="CheckButton" parent="Margins/SettingsView/SettingsScroll/SettingsPanel"]
+[node name="Vibration" type="OptionButton" parent="Margins/SettingsView/SettingsScroll/SettingsPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Vibration"
 custom_minimum_size = Vector2(0, 64)
 
 [node name="Shake" type="CheckButton" parent="Margins/SettingsView/SettingsScroll/SettingsPanel"]

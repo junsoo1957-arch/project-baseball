@@ -1,35 +1,128 @@
 {
  "schema_version": 1,
- "_about": "PB-INTEGRATION-007 haptic feedback per batting result (scripts/ui/haptic_feedback.gd). Played after the judgement has been made; nothing here feeds back into judgement, input timing, probabilities or saves. haptic_ms: one pulse; pattern: on/off milliseconds of a pulse train; amplitude 0..1 or -1 for the device default. The player's Vibration setting turns it all off; contexts: per screen (auto matches never vibrate). Values from PB-ANIM-003-R1, first values for device review on Android.",
+ "_about": "PB-INTEGRATION-007 haptic feedback per batting result (scripts/ui/haptic_feedback.gd). Played after the judgement has been made; nothing here feeds back into judgement, input timing, probabilities or saves. haptic_ms: one pulse; pattern: on/off milliseconds of a pulse train; amplitude 0..1 or -1 for the device default. The player's Vibration setting turns it all off; contexts: per screen (auto matches never vibrate). Values from PB-ANIM-003-R1, first values for device review on Android. PB-GAMEPLAY-002-R1: the player's Vibration setting has four levels (off, weak, normal, strong). Each result's own pattern and amplitude is the normal level; levels.weak and levels.strong replace them at those levels. pattern: on/off milliseconds (off steps at least haptics.min_gap_ms). amplitude 0..1 reaches the motor only on devices with amplitude control (Android 8+ with a capable motor); elsewhere the device default strength plays, so the levels also differ in length and pulse count.",
  "results": {
   "whiff": {
    "label": "헛스윙",
-   "haptic_ms": 0,
-   "amplitude": -1
+   "amplitude": 0.3,
+   "pattern": [
+    12
+   ],
+   "levels": {
+    "weak": {
+     "pattern": [],
+     "amplitude": 0.3
+    },
+    "strong": {
+     "pattern": [
+      18
+     ],
+     "amplitude": 0.4
+    }
+   }
   },
   "foul": {
    "label": "파울",
-   "haptic_ms": 15,
-   "amplitude": -1
+   "amplitude": 0.5,
+   "pattern": [
+    30
+   ],
+   "levels": {
+    "weak": {
+     "pattern": [
+      20
+     ],
+     "amplitude": 0.35
+    },
+    "strong": {
+     "pattern": [
+      35,
+      45,
+      20
+     ],
+     "amplitude": 0.7
+    }
+   }
   },
   "hit": {
    "label": "일반 타격",
-   "haptic_ms": 25,
-   "amplitude": -1
+   "amplitude": 0.7,
+   "pattern": [
+    45
+   ],
+   "levels": {
+    "weak": {
+     "pattern": [
+      35
+     ],
+     "amplitude": 0.5
+    },
+    "strong": {
+     "pattern": [
+      55,
+      45,
+      25
+     ],
+     "amplitude": 0.9
+    }
+   }
   },
   "perfect": {
    "label": "퍼펙트",
-   "haptic_ms": 40,
-   "amplitude": -1
+   "amplitude": 0.85,
+   "pattern": [
+    60,
+    45,
+    30
+   ],
+   "levels": {
+    "weak": {
+     "pattern": [
+      45
+     ],
+     "amplitude": 0.6
+    },
+    "strong": {
+     "pattern": [
+      70,
+      45,
+      40
+     ],
+     "amplitude": 1.0
+    }
+   }
   },
   "homerun": {
    "label": "홈런",
-   "haptic_ms": 60,
-   "amplitude": -1
+   "amplitude": 0.9,
+   "pattern": [
+    80,
+    50,
+    40,
+    50,
+    60
+   ],
+   "levels": {
+    "weak": {
+     "pattern": [
+      60
+     ],
+     "amplitude": 0.7
+    },
+    "strong": {
+     "pattern": [
+      100,
+      50,
+      60,
+      50,
+      120
+     ],
+     "amplitude": 1.0
+    }
+   }
   },
   "signature": {
    "label": "시그니처",
-   "haptic_ms": 0,
    "pattern": [
     30,
     45,
@@ -37,7 +130,27 @@
     45,
     50
    ],
-   "amplitude": -1
+   "amplitude": 0.85,
+   "levels": {
+    "weak": {
+     "pattern": [
+      30,
+      45,
+      30
+     ],
+     "amplitude": 0.6
+    },
+    "strong": {
+     "pattern": [
+      40,
+      45,
+      40,
+      45,
+      70
+     ],
+     "amplitude": 1.0
+    }
+   }
   }
  },
  "haptics": {
@@ -50,6 +163,13 @@
   },
   "min_gap_ms": 40,
   "max_pulses_per_second": 6,
-  "max_pulse_ms": 120
+  "max_pulse_ms": 120,
+  "levels": [
+   "off",
+   "weak",
+   "normal",
+   "strong"
+  ],
+  "default_level": "normal"
  }
 }
