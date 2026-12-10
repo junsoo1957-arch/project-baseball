@@ -1,6 +1,6 @@
 # PB-GAMEPLAY-002-R1 타격 플레이 품질 개선·기술 결함 수정 (Build 28)
 
-2026-12-10 · 로컬 브랜치 `claude/pb-gameplay-002-r1`. 기준은 실기기에 설치한 Build 27 통합 커밋 `388784c`(`.import` 끝 빈 줄 수정 포함, `57c629c` 위)와 분석 문서 커밋(PB-GAMEPLAY-001-R2, 이 브랜치에서 `1fac3ae`). 원격 푸시·main 병합은 하지 않았다.
+2026-12-10 · 로컬 브랜치 `claude/pb-gameplay-002-r1`, 구현 커밋 `f2e80ad`(이 문서의 검증 결과는 그 위 문서 커밋). 기준은 실기기에 설치한 Build 27 통합 커밋 `388784c`(`.import` 끝 빈 줄 수정 포함, `57c629c` 위)와 분석 문서 커밋(PB-GAMEPLAY-001-R2, 이 브랜치에서 `1fac3ae`). 원격 푸시·main 병합은 하지 않았다.
 
 버전: `versionCode` 27 → 28, `versionName` `0.0.24-dev` → `0.0.25-dev`. 패키지 ID·고정 서명·ARM64는 그대로다(업데이트 설치).
 
@@ -118,7 +118,8 @@
 | 성능(`direct_batting_capture --perf`, xvfb + 소프트웨어 렌더, 창 360×640, 4타석, 빌드별 4회) | 측정 · 프레임 중앙값 평균 일반 18.70 → 20.45ms, 앙코르 19.22 → 20.77ms(같은 빌드 안 편차 17.0~25.6ms로 큼, 한 회는 Build 28이 더 빠름). 드로콜 중앙값 85·최대 123 동일, 프리미티브 +0.3%(스미어), 헤드리스 CPU 프레임 평균 8.9ms 동일, 노드 +14, 메모리 +0.3MB. 실기기 프레임은 NOT RUN |
 | `git diff --check`, `git show --format= --check HEAD` | PASS |
 | GitHub Actions 사전 점검(`godot-test.yml` 전체 테스트, `android-build.yml` 테스트 단계 시간 제한) | PASS · `pitch_motion_r1_test` 6.0초(제한 30초), 새 테스트 2개를 Android 워크플로 테스트 단계에 추가(각 2초 내외, 제한 60초) |
-| `tools/sync_mesh_assets.py --check`, Android 내보내기 패키지 검사 | PASS · `files=67 stale=0`. 패키지 검사는 TEST_PLAN 참고 |
+| `tools/sync_mesh_assets.py --check`, Android 내보내기 패키지 검사 | PASS · `files=67 stale=0`. 패키지 `Verified 0.0.25-dev (28), f2e80ad…`, 895개 항목, 제외 폴더 0개 |
+| 영상(일반·앙코르·공통 투수, 1배속·0.25배속, Build 27 대 28 좌우 비교) | PASS · 녹화 다이제스트 두 빌드 같음. 전달 ZIP `videos/` |
 | 실기기: 진동 체감·진폭 제어, 프레임·발열, 터치 지연 체감, 실제 APK 서명 빌드 | NOT RUN · Android 실기기·GitHub Actions 필요 |
 
 ## 8. 남은 문제·실기기 확인 항목

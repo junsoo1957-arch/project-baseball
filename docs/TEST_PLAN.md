@@ -1080,5 +1080,9 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `python3 tools/sync_mesh_assets.py --check` | PASS · `MESH_ASSETS files=67 stale=0 extra=0` |
 | `git diff --check` | PASS |
 | GitHub Actions 사전 점검: `android-build.yml` 테스트 단계 시간 | PASS · `pitch_motion_r1_test` 6.0초(제한 30초), `presentation_test` 3.5초(30초), `full_body_visibility_test` 2.0초·`batting_feel_test` 1.0초(새로 추가, 제한 60초). YAML 파싱 PASS |
+| `git show --format= --check HEAD`(구현 커밋 `f2e80ad`) | PASS |
+| `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → `assets/` ZIP + `aapt` 대용(저장소 밖, 프리셋 값 출력) → `android_artifact.py --apk ... --aapt ...` | PASS · `Verified 0.0.25-dev (28), f2e80ad…, 61 art resources, 22 character settings, 171 character images, 26 mesh rig images, 20 character scripts`, 895개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개 |
+| ↳ 내보내기 뒤 | Godot가 추적 중인 메시 `.import` 26개 끝에 빈 줄을 다시 붙임 → `git checkout -- assets/characters/mesh`로 되돌림(커밋에는 포함되지 않음) |
+| 영상 `xvfb-run -s "-screen 0 1280x1440x24" godot --rendering-driver opengl3 --fixed-fps 30\|120 --write-movie ... --script res://tests/direct_batting_capture.gd -- --seek-home-run [--frame-usec=8333]`, 일반·앙코르 × 1배속·0.25배속 × Build 27·28, `ffmpeg` 좌우 비교 + 투수 확대 | PASS · 720×1280(녹화 동안만 저장소 밖 임시 `override.cfg`로 창 재정의, 녹화 뒤 삭제). 녹화 다이제스트 두 빌드 같음: 1배속 `31186dbe2f8b0d43`, 0.25배속 `d80769960a1ef4d9`. H.264 1080×960(투수 1080×540) 25초·53초. 전달 ZIP에만 포함 |
 | 실기기 진동 단계 체감·진폭 제어 지원, 실기기 프레임 시간·발열, 터치 입력 지연 체감 | NOT RUN · Android 실기기 필요 |
 | Android SDK 내보내기·고정 서명·인증서 지문, 업데이트 설치 | NOT RUN · GitHub Actions·실기기에서만 확인 가능 |
