@@ -1,0 +1,404 @@
+{
+ "schema_version": 1,
+ "_about": "PB-ANIM-005-POC B (prototype only): the Build 28 batter keys re-timed and re-posed from baseball swing reference. Toe touch about 0.165 s before contact, hips open before the shoulders (separation up to 58 degrees at the plant), hands drop into the slot with the barrel kept up and back (bat lag), lead arm long and rear elbow bent at contact, both arms long at extension, then an overshooting finish and a held pose (SD exaggeration). swivel_r / swivel_l (-1..1) key the elbow swivel for the constrained arm driver. The contact event (1.165, bat lag included) is unchanged so judgement timing stays the same.",
+ "length": 2.5,
+ "events": {
+  "load": 0.74,
+  "coil": 0.88,
+  "plant": 1.0,
+  "launch": 1.075,
+  "contact": 1.165,
+  "finish": 1.36
+ },
+ "phases": [
+  [
+   0.0,
+   "준비"
+  ],
+  [
+   0.6,
+   "힘 축적"
+  ],
+  [
+   0.88,
+   "스트라이드"
+  ],
+  [
+   1.0,
+   "착지"
+  ],
+  [
+   1.075,
+   "가속"
+  ],
+  [
+   1.165,
+   "임팩트"
+  ],
+  [
+   1.2,
+   "팔로스루"
+  ],
+  [
+   1.85,
+   "복귀"
+  ]
+ ],
+ "lag": {
+  "turn": 0.006,
+  "spine": 0.01,
+  "head_turn": 0.024,
+  "grip": 0.02,
+  "cello": 0.03,
+  "cello_len": 0.03,
+  "head": -0.01
+ },
+ "keys": [
+  {
+   "t": 0.0,
+   "pose": "stance",
+   "pelvis": [
+    -32.0,
+    -153.4
+   ],
+   "tilt": 0,
+   "spine": 0,
+   "turn": -6,
+   "hips": 0,
+   "head": 0,
+   "head_turn": 0,
+   "grip": [
+    66.4,
+    -288.6
+   ],
+   "cello": -16,
+   "cello_len": 1.0,
+   "toe_r": [
+    65.4,
+    -8.0
+   ],
+   "foot_r_angle": 0,
+   "foot_l": [
+    -97.6,
+    -23.5
+   ],
+   "foot_l_angle": 0,
+   "elbow_r": -1,
+   "elbow_l": -1,
+   "layers": {
+    "cello": 5,
+    "arm_r": 6,
+    "arm_l": -4
+   },
+   "swivel_r": -0.6,
+   "swivel_l": -0.8
+  },
+  {
+   "t": 0.24,
+   "pose": "waggle",
+   "pelvis": [
+    -31.0,
+    -151.0
+   ],
+   "grip": [
+    71.0,
+    -294.0
+   ],
+   "cello": -5
+  },
+  {
+   "t": 0.46,
+   "pose": "waggle",
+   "pelvis": [
+    -32.0,
+    -153.4
+   ],
+   "grip": [
+    66.0,
+    -289.0
+   ],
+   "cello": -20
+  },
+  {
+   "t": 0.74,
+   "pose": "load",
+   "ease": "inout",
+   "power": 2.2,
+   "pelvis": [
+    -12.0,
+    -147.0
+   ],
+   "tilt": -4,
+   "spine": -10,
+   "turn": -56,
+   "hips": -30,
+   "head": 7,
+   "head_turn": -14,
+   "grip": [
+    104.0,
+    -326.0
+   ],
+   "cello": -44,
+   "cello_len": 0.92,
+   "foot_l": [
+    -62.0,
+    -78.0
+   ],
+   "foot_l_angle": -30,
+   "swivel_r": -0.7,
+   "swivel_l": -0.9
+  },
+  {
+   "t": 0.88,
+   "pose": "stride",
+   "ease": "inout",
+   "power": 2.0,
+   "pelvis": [
+    -30.0,
+    -144.0
+   ],
+   "tilt": -1,
+   "spine": -6,
+   "turn": -58,
+   "hips": -26,
+   "head_turn": -12,
+   "grip": [
+    106.0,
+    -324.0
+   ],
+   "cello": -50,
+   "foot_l": [
+    -118.0,
+    -50.0
+   ],
+   "foot_l_angle": -12
+  },
+  {
+   "t": 1.0,
+   "pose": "plant",
+   "ease": "in",
+   "power": 1.6,
+   "pelvis": [
+    -46.0,
+    -134.0
+   ],
+   "tilt": 2,
+   "spine": -3,
+   "turn": -50,
+   "hips": 8,
+   "head": 5,
+   "head_turn": -8,
+   "grip": [
+    100.0,
+    -318.0
+   ],
+   "cello": -54,
+   "foot_l": [
+    -142.0,
+    -23.5
+   ],
+   "foot_l_angle": 0
+  },
+  {
+   "t": 1.075,
+   "pose": "launch",
+   "reach_r": 0.1,
+   "reach_l": 0.2,
+   "ease": "in",
+   "power": 2.0,
+   "pelvis": [
+    -54,
+    -129
+   ],
+   "tilt": 5,
+   "spine": 8,
+   "turn": -14,
+   "hips": 52,
+   "head": 1,
+   "head_turn": -2,
+   "grip": [
+    70.0,
+    -268.0
+   ],
+   "cello": -100,
+   "cello_len": 0.7,
+   "swivel_r": -1.0,
+   "swivel_l": -0.6
+  },
+  {
+   "t": 1.135,
+   "pose": "contact",
+   "reach_r": 0.45,
+   "reach_l": 0.5,
+   "ease": "in",
+   "power": 1.6,
+   "pelvis": [
+    -57,
+    -128
+   ],
+   "tilt": 6,
+   "spine": 14,
+   "turn": 58,
+   "hips": 84,
+   "head": -2,
+   "head_turn": 12,
+   "grip": [
+    20.0,
+    -218.0
+   ],
+   "cello": -270,
+   "cello_len": 0.9,
+   "foot_r_angle": 14,
+   "layers": {
+    "cello": -3,
+    "arm_r": -4,
+    "arm_l": -4
+   },
+   "swivel_r": -0.8,
+   "swivel_l": -0.2
+  },
+  {
+   "t": 1.2,
+   "pose": "extension",
+   "reach_r": 0.9,
+   "reach_l": 0.9,
+   "ease": "linear",
+   "pelvis": [
+    -57,
+    -128
+   ],
+   "spine": 16,
+   "turn": 92,
+   "hips": 92,
+   "head": -4,
+   "head_turn": 34,
+   "grip": [
+    12.0,
+    -236.0
+   ],
+   "cello": -350,
+   "cello_len": 0.5,
+   "foot_r_angle": 30,
+   "layers": {
+    "cello": -3,
+    "arm_r": -4,
+    "arm_l": -4
+   },
+   "swivel_l": 0.2
+  },
+  {
+   "t": 1.36,
+   "pose": "finish",
+   "reach_r": 0.35,
+   "reach_l": 0.3,
+   "ease": "out",
+   "power": 2.6,
+   "pelvis": [
+    -54,
+    -133
+   ],
+   "tilt": 5,
+   "spine": 12,
+   "turn": 112,
+   "hips": 94,
+   "head": -8,
+   "head_turn": 52,
+   "grip": [
+    -60.0,
+    -312.0
+   ],
+   "cello": -432,
+   "cello_len": 0.95,
+   "foot_r_angle": 36,
+   "layers": {
+    "cello": 5,
+    "arm_r": -4,
+    "arm_l": 6
+   },
+   "swivel_r": -0.6,
+   "swivel_l": 0.7
+  },
+  {
+   "t": 1.6,
+   "pose": "settle",
+   "ease": "inout",
+   "power": 2.0,
+   "turn": 102,
+   "hips": 88,
+   "spine": 9,
+   "grip": [
+    -56.0,
+    -304.0
+   ],
+   "cello": -422
+  },
+  {
+   "t": 1.85,
+   "pose": "hold",
+   "ease": "hold"
+  },
+  {
+   "t": 2.1,
+   "pose": "recover",
+   "reach_r": 0.0,
+   "reach_l": 0.0,
+   "ease": "inout",
+   "pelvis": [
+    -44.0,
+    -152.0
+   ],
+   "tilt": 0,
+   "spine": 3,
+   "turn": 40,
+   "hips": 30,
+   "head": 0,
+   "head_turn": 10,
+   "grip": [
+    20.0,
+    -300.0
+   ],
+   "cello": -390,
+   "cello_len": 1.0,
+   "foot_r_angle": 10,
+   "foot_l": [
+    -118.0,
+    -46.0
+   ],
+   "foot_l_angle": -10,
+   "layers": {
+    "cello": 5,
+    "arm_r": 6,
+    "arm_l": -4
+   },
+   "swivel_r": -0.6,
+   "swivel_l": -0.8
+  },
+  {
+   "t": 2.5,
+   "pose": "stance",
+   "ease": "inout",
+   "pelvis": [
+    -32.0,
+    -153.4
+   ],
+   "tilt": 0,
+   "spine": 0,
+   "turn": -6,
+   "hips": 0,
+   "head": 0,
+   "head_turn": 0,
+   "grip": [
+    66.4,
+    -288.6
+   ],
+   "cello": -376,
+   "cello_len": 1.0,
+   "foot_r_angle": 0,
+   "foot_l": [
+    -97.6,
+    -23.5
+   ],
+   "foot_l_angle": 0
+  }
+ ]
+}

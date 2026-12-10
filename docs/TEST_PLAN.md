@@ -1086,3 +1086,26 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 영상 `xvfb-run -s "-screen 0 1280x1440x24" godot --rendering-driver opengl3 --fixed-fps 30\|120 --write-movie ... --script res://tests/direct_batting_capture.gd -- --seek-home-run [--frame-usec=8333]`, 일반·앙코르 × 1배속·0.25배속 × Build 27·28, `ffmpeg` 좌우 비교 + 투수 확대 | PASS · 720×1280(녹화 동안만 저장소 밖 임시 `override.cfg`로 창 재정의, 녹화 뒤 삭제). 녹화 다이제스트 두 빌드 같음: 1배속 `31186dbe2f8b0d43`, 0.25배속 `d80769960a1ef4d9`. H.264 1080×960(투수 1080×540) 25초·53초. 전달 ZIP에만 포함 |
 | 실기기 진동 단계 체감·진폭 제어 지원, 실기기 프레임 시간·발열, 터치 입력 지연 체감 | NOT RUN · Android 실기기 필요 |
 | Android SDK 내보내기·고정 서명·인증서 지문, 업데이트 설치 | NOT RUN · GitHub Actions·실기기에서만 확인 가능 |
+
+## PB-ANIM-005-POC 야구 동작 자연스러움·애니메이션 기술 비교(독립 프로토타입)
+
+2026-12-10 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-005-poc`, 기준 Build 28 `cdace8b`. 상세는 `docs/PB-ANIM-005-POC.md`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://prototypes/anim_005/joint_metrics.gd -- --variant=<a0\|a\|b\|d\|e> --role=<batter\|pitcher> --csv=... --json=...` 10조합 | 측정 · 타자 A0 늘어남 1.184/1.40, 손목 86.3/88.9°, 그립 주먹 60° 초과 550/875ms, 뒤집힘 0/1. B 늘어남 1.0/1.036, 손목 50°, 그립 58/71ms, 뒤집힘 0/0. 투수 A0 뒤집힘 3, 손목 179.5°, 늘어남 1.25. B 뒤집힘 0, 손목 46.6°, 늘어남 1.036. D 투영 굽힘 타자 177.9°·투수 179.6°, 뒤집힘 5·2 |
+| ↳ 개발 중 실패 | ① 화면 고정 극 방식에서 빠른 팔 회전 중 팔꿈치가 3~4프레임 만에 뒤집힘(95~103°/프레임) → 연속 스위블 채널. ② 손목 ±180° 감김으로 스위블 탐색이 볼록하지 않음 → 극 기준 연속 오차와 HOPELESS 감쇠. ③ 프레임별 탐색에서 튐 → 클립 베이크 + 가우시안. ④ 투수 `_bake`에서 `pose["swivel"]` 누락(SCRIPT ERROR) → 설정 추가. ⑤ 핸드 브레이크에서 팔꿈치 88 → 5°가 13ms(2관절 IK 특이점) → 소프트 IK. ⑥ `swivel_keys.gd` 타입 추론 파스 오류 → 형 명시 |
+| `xvfb-run ... --script res://prototypes/anim_005/compare_stage.gd -- --times=... --skeleton=1` 키 포즈 시트(타자·투수 × 5방식) | PASS · `docs/pb-anim-005-poc/keypose_batter.jpg`, `keypose_pitcher.jpg`. 육안 확인: A0 빨강(한계 초과) 다수, B·E 없음, D 투영 접힘 |
+| `joint_closeup.gd`(일반·앙코르 × 메시·강체 × 0/45/90/120/145°) | PASS · `elbow_mesh_vs_rigid.jpg`. 메시는 90°에서 홈, 120~145°에서 팔뚝 쐐기 눌림. 강체 조각은 폭 유지 |
+| ↳ 개발 중 | E 1차: 관절 캡이 커서 무릎 보호대처럼 보임, 발목 겹침 띠의 외곽선이 삐져나옴 → 캡 크기 0.78~0.84, 겹침 기준 0.3 → 0.42, 발목은 정강이와 부드러운 가중치 유지 |
+| `godot --headless --path . --script res://prototypes/anim_005/perf.gd -- --rounds=3` | 측정 · 계산 + 적용/프레임: 타자 A0 535 + 197µs, B 728 + 196µs, E 733 + 209µs. 투수 A0 246 + 305µs, B 286 + 308µs. 베이크 준비 120~148ms(1회). E 정점 +51/+54 |
+| `compare_stage.gd --from --to --fps=60 --speed=<1\|0.25>` → `ffmpeg` H.264 6개 | PASS · `ffprobe` h264 60fps, 1200×460·1200×400·900×510·900×470. 1배속 6.65·4.85초(3회 반복), 0.25배속 3.0·2.4초. 프레임 육안 확인. 전달 ZIP에만 포함 |
+| `PIL` 각도 곡선 `angle_curves.png`(색 검증 `validate_palette.js "#257de0,#f47230"`) | PASS · CVD ΔE 26.6, 대비 WARN(주황 2.88:1) → 범례 + 점선/실선 이중 부호화 |
+| `godot --check-only` × `prototypes/anim_005/*.gd` 15개, `swing_b.json`·`pitch_b.json` 파싱 | PASS |
+| `git diff cdace8b -- scripts scenes assets data project.godot export_presets.cfg tests` | PASS · 변경 없음(게임 미통합) |
+| `git diff --check` | PASS |
+| `run_all.sh`(`python3 tests/check_project.py` + `tests/*_test.gd` 64개, 각각 `--check-only`, 작업용 스크립트) | PASS · `TOTAL pass=65 fail=0`, check-only 실패 0 |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>` 후 항목 검사 | PASS · 895개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개. 내보내기 뒤 Godot가 고친 메시 `.import`는 `git checkout -- assets/characters/mesh`로 되돌림 |
+| 실기기 1배속 체감(자연스러움·역동성·무게감) | NOT RUN · Android 실기기와 사용자 육안 검수 필요 |
+| 게임 통합(드라이버 이식, 키 교체, 판정 다이제스트·자동 경기 시드 회귀) | NOT RUN · 이번 범위에서 금지(승인 뒤 단계) |
+| C 방식(키 포즈 스프라이트) 프로토타입 | NOT RUN · 신규 원화 필요(범위 밖). 문서 비교만 |

@@ -1,0 +1,564 @@
+{
+ "schema_version": 1,
+ "_about": "PB-ANIM-005-POC B (prototype only): the Build 28 pitch keys re-timed from pitching reference. Foot plant 0.14 s before the release (was 0.08), the hips open before the shoulders (separation at the plant and a stretch key between), layback 0.035 s before the release, the glove tucked to the chest through the release, and hand turns (wrist_r) within 45 degrees of the forearm: the layback is shown by the forearm laid back, not by a wrist folded 150-170 degrees. The release event (1.02) is unchanged.",
+ "length": 2.6,
+ "events": {
+  "lift": 0.6,
+  "hand_break": 0.68,
+  "plant": 0.88,
+  "release": 1.02,
+  "finish": 1.32
+ },
+ "phases": [
+  [
+   0.0,
+   "세트"
+  ],
+  [
+   0.36,
+   "와인드업"
+  ],
+  [
+   0.6,
+   "다리 들기"
+  ],
+  [
+   0.68,
+   "체중 이동"
+  ],
+  [
+   0.88,
+   "착지"
+  ],
+  [
+   0.935,
+   "가속"
+  ],
+  [
+   1.02,
+   "릴리스"
+  ],
+  [
+   1.06,
+   "팔로스루"
+  ],
+  [
+   1.6,
+   "복귀"
+  ]
+ ],
+ "lag": {
+  "hips": -0.03,
+  "turn": -0.016,
+  "spine": -0.012,
+  "head_turn": -0.006,
+  "hand_r": 0.0,
+  "reach_r": -0.02,
+  "wrist_r": 0.006,
+  "head": -0.02
+ },
+ "keys": [
+  {
+   "t": 0.0,
+   "pose": "set",
+   "pelvis": [
+    2,
+    -132
+   ],
+   "tilt": 0,
+   "spine": -2,
+   "turn": -90,
+   "hips": -90,
+   "head": -4,
+   "head_turn": -30,
+   "foot_r": [
+    -6,
+    -38.0
+   ],
+   "foot_r_angle": 0,
+   "foot_l": [
+    16,
+    -28.0
+   ],
+   "foot_l_angle": 0,
+   "bend_r": -1,
+   "bend_l": -1,
+   "hand_r": [
+    -20.4,
+    -211.4
+   ],
+   "hand_l": [
+    -23.1,
+    -211.4
+   ],
+   "reach_r": 0,
+   "reach_l": 0.3,
+   "near": 0,
+   "wrist_r": 0,
+   "wrist_l": -60,
+   "elbow_r": 1,
+   "elbow_l": 1,
+   "layers": {
+    "arm_r": -4,
+    "arm_l": 6
+   },
+   "fore_r": 0,
+   "fore_l": 0
+  },
+  {
+   "t": 0.3,
+   "pose": "set hold",
+   "ease": "hold"
+  },
+  {
+   "t": 0.4,
+   "pose": "rocker",
+   "ease": "inout",
+   "power": 2.0,
+   "pelvis": [
+    8,
+    -134
+   ],
+   "spine": -4,
+   "turn": -96,
+   "hips": -94,
+   "hand_r": [
+    -17.7,
+    -227.8
+   ],
+   "hand_l": [
+    -20.4,
+    -227.8
+   ],
+   "head_turn": -32
+  },
+  {
+   "t": 0.6,
+   "pose": "leg lift",
+   "ease": "out",
+   "power": 2.2,
+   "pelvis": [
+    10,
+    -140
+   ],
+   "tilt": -4,
+   "spine": -10,
+   "turn": -112,
+   "hips": -116,
+   "head": -6,
+   "head_turn": -34,
+   "foot_l": [
+    -56,
+    -150
+   ],
+   "foot_l_angle": 46,
+   "bend_l": -1,
+   "hand_r": [
+    -16.3,
+    -244.0
+   ],
+   "hand_l": [
+    -19.0,
+    -244.0
+   ],
+   "layers": {
+    "arm_r": -4,
+    "arm_l": 6,
+    "leg_l": 5
+   }
+  },
+  {
+   "t": 0.68,
+   "pose": "hand break",
+   "ease": "linear",
+   "pelvis": [
+    4,
+    -136
+   ],
+   "tilt": 0,
+   "spine": -4,
+   "turn": -104,
+   "hips": -100,
+   "foot_l": [
+    -48,
+    -140
+   ],
+   "foot_l_angle": 30,
+   "hand_r": [
+    -23.1,
+    -222.3
+   ],
+   "hand_l": [
+    -16.3,
+    -222.3
+   ],
+   "head_turn": -30
+  },
+  {
+   "t": 0.79,
+   "pose": "drift",
+   "ease": "inout",
+   "power": 2.0,
+   "pelvis": [
+    12,
+    -128
+   ],
+   "tilt": 6,
+   "spine": -2,
+   "turn": -96,
+   "hips": -80,
+   "head_turn": -12,
+   "foot_l": [
+    40,
+    -60
+   ],
+   "foot_l_angle": 10,
+   "foot_r_angle": -6,
+   "hand_r": [
+    -76.2,
+    -189.7
+   ],
+   "hand_l": [
+    15.0,
+    -199.2
+   ],
+   "reach_l": 0.6,
+   "wrist_l": -90,
+   "elbow_r": 1,
+   "elbow_l": 1,
+   "wrist_r": 0,
+   "layers": {
+    "arm_r": -4,
+    "arm_l": 6,
+    "leg_l": -3
+   }
+  },
+  {
+   "t": 0.88,
+   "pose": "plant",
+   "ease": "out",
+   "power": 2.0,
+   "pelvis": [
+    20,
+    -112
+   ],
+   "tilt": 2,
+   "spine": -6,
+   "turn": -74,
+   "hips": -34,
+   "head_turn": -8,
+   "near": 0.05,
+   "foot_l": [
+    40,
+    0
+   ],
+   "foot_l_angle": 0,
+   "foot_r_angle": -14,
+   "hand_r": [
+    -65.3,
+    -264.5
+   ],
+   "hand_l": [
+    40.0,
+    -204.0
+   ],
+   "reach_l": 0.6,
+   "wrist_r": -30,
+   "elbow_r": 1,
+   "layers": {
+    "arm_r": 4,
+    "arm_l": 6
+   },
+   "reach_r": 0.05
+  },
+  {
+   "t": 0.935,
+   "pose": "stretch",
+   "ease": "in",
+   "power": 1.6,
+   "pelvis": [
+    22,
+    -109
+   ],
+   "tilt": 3,
+   "spine": 0,
+   "turn": -50,
+   "hips": 6,
+   "head_turn": -8,
+   "near": 0.06,
+   "hand_r": [
+    -72,
+    -290
+   ],
+   "wrist_r": -40,
+   "hand_l": [
+    40.0,
+    -200.0
+   ],
+   "reach_r": 0.15,
+   "reach_l": 0.45
+  },
+  {
+   "t": 0.985,
+   "pose": "layback",
+   "ease": "in",
+   "power": 2.0,
+   "pelvis": [
+    23,
+    -106
+   ],
+   "tilt": 4,
+   "spine": 6,
+   "turn": -12,
+   "hips": 22,
+   "head_turn": -8,
+   "near": 0.08,
+   "foot_r_angle": -24,
+   "hand_r": [
+    -80,
+    -312
+   ],
+   "hand_l": [
+    30.0,
+    -214.0
+   ],
+   "reach_l": 0.3,
+   "wrist_l": -30,
+   "wrist_r": -45,
+   "elbow_r": 1,
+   "layers": {
+    "arm_r": 4,
+    "arm_l": 6
+   },
+   "reach_r": 0.3
+  },
+  {
+   "t": 1.02,
+   "pose": "release",
+   "ease": "in",
+   "power": 2.0,
+   "pelvis": [
+    27,
+    -100
+   ],
+   "tilt": 6,
+   "spine": 10,
+   "turn": 12,
+   "hips": 30,
+   "head": 6,
+   "head_turn": 2,
+   "near": 0.14,
+   "foot_r": [
+    0,
+    -48
+   ],
+   "foot_r_angle": -44,
+   "hand_r": [
+    -44,
+    -250
+   ],
+   "reach_r": 0.9,
+   "wrist_r": -10,
+   "hand_l": [
+    24.0,
+    -212.0
+   ],
+   "reach_l": 0,
+   "wrist_l": -20,
+   "elbow_r": 1,
+   "layers": {
+    "arm_r": 10,
+    "arm_l": 5
+   }
+  },
+  {
+   "t": 1.055,
+   "pose": "deceleration",
+   "ease": "linear",
+   "power": 1.6,
+   "pelvis": [
+    31,
+    -97
+   ],
+   "spine": 12,
+   "turn": 32,
+   "hips": 38,
+   "hand_r": [
+    -20,
+    -176
+   ],
+   "reach_r": 1.0,
+   "wrist_r": 0,
+   "layers": {
+    "arm_r": 10,
+    "arm_l": 4
+   },
+   "near": 0.15
+  },
+  {
+   "t": 1.13,
+   "pose": "follow-through",
+   "ease": "out",
+   "power": 2.0,
+   "pelvis": [
+    35,
+    -95
+   ],
+   "tilt": 8,
+   "spine": 14,
+   "turn": 44,
+   "hips": 42,
+   "head": 6,
+   "head_turn": 10,
+   "near": 0.15,
+   "foot_r": [
+    12,
+    -72
+   ],
+   "foot_r_angle": -60,
+   "hand_r": [
+    46.2,
+    -120.0
+   ],
+   "reach_r": 0.35,
+   "wrist_r": 30,
+   "hand_l": [
+    34.0,
+    -205.0
+   ],
+   "elbow_r": 1,
+   "elbow_l": 1,
+   "layers": {
+    "arm_r": 10,
+    "arm_l": 4
+   },
+   "fore_r": 0.85
+  },
+  {
+   "t": 1.32,
+   "pose": "finish",
+   "ease": "out",
+   "power": 2.0,
+   "pelvis": [
+    33,
+    -100
+   ],
+   "tilt": 4,
+   "spine": 8,
+   "turn": 40,
+   "hips": 36,
+   "head": 4,
+   "head_turn": 6,
+   "near": 0.11,
+   "foot_r": [
+    8,
+    -60
+   ],
+   "foot_r_angle": -30,
+   "hand_r": [
+    40.1,
+    -138.0
+   ],
+   "reach_r": 0.1,
+   "wrist_r": 25,
+   "hand_l": [
+    34.0,
+    -189.7
+   ],
+   "fore_r": 0.6
+  },
+  {
+   "t": 1.56,
+   "pose": "fielding",
+   "ease": "inout",
+   "power": 2.0,
+   "pelvis": [
+    14,
+    -108
+   ],
+   "tilt": 0,
+   "spine": 2,
+   "turn": 8,
+   "hips": 6,
+   "head": 0,
+   "head_turn": 0,
+   "near": 0.04,
+   "foot_r": [
+    -26,
+    -4
+   ],
+   "foot_r_angle": 0,
+   "hand_r": [
+    -17.7,
+    -193.8
+   ],
+   "reach_r": 0,
+   "wrist_r": 0,
+   "hand_l": [
+    20.4,
+    -200.6
+   ],
+   "wrist_l": -40,
+   "elbow_r": 1,
+   "elbow_l": 1,
+   "layers": {
+    "arm_r": 6,
+    "arm_l": 5
+   },
+   "fore_r": 0
+  },
+  {
+   "t": 1.9,
+   "pose": "fielding hold",
+   "ease": "hold"
+  },
+  {
+   "t": 2.4,
+   "pose": "set",
+   "ease": "inout",
+   "power": 2.0,
+   "pelvis": [
+    2,
+    -132
+   ],
+   "tilt": 0,
+   "spine": -2,
+   "turn": -90,
+   "hips": -90,
+   "head": -4,
+   "head_turn": -30,
+   "near": 0,
+   "foot_r": [
+    -6,
+    -38.0
+   ],
+   "foot_l": [
+    16,
+    -28.0
+   ],
+   "bend_r": -1,
+   "bend_l": -1,
+   "hand_r": [
+    -20.4,
+    -211.4
+   ],
+   "hand_l": [
+    -23.1,
+    -211.4
+   ],
+   "reach_l": 0.3,
+   "wrist_l": -60,
+   "layers": {
+    "arm_r": -4,
+    "arm_l": 6
+   },
+   "fore_r": 0,
+   "fore_l": 0
+  },
+  {
+   "t": 2.6,
+   "pose": "set",
+   "ease": "hold"
+  }
+ ]
+}
