@@ -43,9 +43,8 @@ func _canonical(point: Vector2, key: String) -> Vector2:
 	if key == "ready":
 		# The knit and shoulder may deform slightly while the helmet and stance
 		# retain their height. The full correction follows the painted gloves.
-		var glove := smoothstep(367.0, 400.0, point.x)
-		var above_helmet := 1.0 - smoothstep(95.0, 120.0, point.y)
-		support *= 0.15 + 0.85 * maxf(glove, above_helmet)
+		var glove := smoothstep(373.0, 403.0, point.x)
+		support *= 0.15 + 0.85 * glove
 	var drift := goal - (ORIGIN + (grip - ground) * scale)
 	return mapped + drift * support
 
