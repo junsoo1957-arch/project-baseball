@@ -14,6 +14,10 @@ ART = [
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "art/r5").rglob("*.png"))),
     "assets/characters/sd_diamond_runner.svg",
     "assets/ui/club_crest_away.svg",
+    *(f"assets/characters/batter_review/{name}.png" for name in (
+        "batter_ready_composite", "batter_contact_composite", "acceleration",
+        "followthrough", "finish_left_candidate", "return_candidate",
+    )),
     *(f"assets/characters/r3/{role}/{pose}.png"
       for role, poses in (
           ("batter", ("ready", "load_candidate", "contact_candidate", "follow_candidate")),
@@ -93,14 +97,15 @@ def verify(apk, aapt):
                 raise SystemExit(f"Invalid compiled texture: {resource}")
         for config in ("data/ui/auto_dome_layout.json", "data/ui/r3_batter_preview.json",
                        "data/ui/r3_pitcher_preview.json", "data/ui/match_presentation.json",
-                       "data/config/free_recruit_config.json"):
+                       "data/config/free_recruit_config.json", "data/ui/batted_trajectories.json",
+                       "data/characters/batter_review_anchors.json", "data/characters/batter_review_candidates.json"):
             packaged = json.loads(archive.read("assets/" + config))
             if packaged != json.loads((ROOT / config).read_text(encoding="utf-8")):
                 raise SystemExit(f"Packaged settings differ from checkout: {config}")
         for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director"):
             if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
-        for script in ("batter_sprite", "batting_field", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
+        for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         verify_characters(archive, "assets/")

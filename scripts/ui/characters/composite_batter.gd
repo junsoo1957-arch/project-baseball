@@ -1,8 +1,10 @@
 extends RefCounted
-## Review-only art: each displayed pose contains exactly one baked-in bat.
+## Review art: each displayed pose contains exactly one baked-in bat.
 ## The live rig still advances and supplies the gameplay contact reference.
 
-const DIR := "res://prototypes/anim_006/r2/"
+const ART := "res://assets/characters/batter_review/"
+const ANCHORS := "res://data/characters/batter_review_anchors.json"
+const Cast := preload("res://scripts/ui/characters/mesh/mesh_cast.gd")
 const ORIGIN := Vector2(512, 1440)
 const PPU := 3.384
 const IMPACT_GRIP := Vector2(892, 767)
@@ -11,6 +13,10 @@ const IMPACT_HOLD := 0.10
 var _poses: Dictionary
 var _nodes: Dictionary
 var _rest_vertices: Dictionary
+var _deform_weights: Dictionary
+var _last_geometry: Array
+var _active_key := ""
+var _rendered_sweet := Vector2.INF
 var _rig: Node2D
 var _source_scale: float
 var _sweet_goal: Vector2
@@ -22,7 +28,7 @@ var _return_time: float
 
 func setup(batter: Node2D) -> void:
 	_rig = batter.rig
-	_poses = JSON.parse_string(FileAccess.get_file_as_string(DIR + "composite_anchors.json"))
+	_poses = Cast.json(ANCHORS).duplicate()
 	_contact_time = batter.driver.event("contact")
 	_finish_time = batter.driver.event("finish")
 	_return_time = batter.driver.length
@@ -34,11 +40,11 @@ func setup(batter: Node2D) -> void:
 
 
 func _texture_path(key: String) -> String:
-	return DIR + "art/batter_%s_composite.png" % key
+	return ART + "batter_%s_composite.png" % key
 
 
 func _build_pose(key: String) -> Polygon2D:
-	var tex := ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(_texture_path(key))))
+	var tex := load(_texture_path(key)) as Texture2D
 	var node := Polygon2D.new()
 	node.texture = tex
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -60,19 +66,24 @@ func _build_pose(key: String) -> Polygon2D:
 	xs.sort()
 	ys.sort()
 	var vertices := PackedVector2Array()
+	var weights := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var faces: Array[PackedInt32Array] = []
 	for y in ys:
 		for x in xs:
 			var source := Vector2(x, y)
 			uv.append(source)
-			vertices.append((_canonical(source, key) - ORIGIN) / PPU)
+			var vertex := (_canonical(source, key) - ORIGIN) / PPU
+			vertices.append(vertex)
+			var barrel := _barrel_influence(source, pose) if key == "contact" else 0.0
+			weights.append(Vector2(smoothstep(6.0, 125.0, -vertex.y), barrel))
 	var stride := xs.size()
 	for row in range(ys.size() - 1):
 		for column in range(stride - 1):
 			var a := row * stride + column
 			faces.append(PackedInt32Array([a, a + 1, a + stride + 1, a + stride]))
 	_rest_vertices[key] = vertices
+	_deform_weights[key] = weights
 	node.polygon = vertices
 	node.uv = uv
 	node.polygons = faces
@@ -92,13 +103,18 @@ func _canonical(point: Vector2, key: String) -> Vector2:
 	var hips := smoothstep(float(pose["hips_blend_from_y"]), float(pose["hips_blend_to_y"]), point.y)
 	mapped += shift * (1.0 - hips)
 	var sweet := _v(pose["barrel_sweet"])
+	return mapped + (_sweet_goal - _ground_fit(sweet, pose) - shift) * _barrel_influence(point, pose)
+
+
+func _barrel_influence(point: Vector2, pose: Dictionary) -> float:
+	var sweet := _v(pose["barrel_sweet"])
 	var seam := float(pose["barrel_seam_x"])
 	var along := maxf(0.0, (point.x - seam) / (sweet.x - seam))
 	var clear := 1.0 - smoothstep(sweet.y, float(pose["barrel_clear_y"]), point.y)
-	return mapped + (_sweet_goal - _ground_fit(sweet, pose) - shift) * along * clear
+	return along * clear
 
 
-func show_time(time: float) -> String:
+func show_time(time: float, _sweet_target := Vector2.INF) -> String:
 	var phase := "stance"
 	var key := "ready"
 	var shift := Vector2.ZERO
@@ -122,33 +138,57 @@ func show_time(time: float) -> String:
 	return phase
 
 
-func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adjustment: Vector2) -> void:
+func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adjustment: Vector2,
+		sweet_target := Vector2.INF) -> void:
+	if _active_key != key:
+		if not _active_key.is_empty():
+			_nodes[_active_key].hide()
+		_nodes[key].show()
+		_active_key = key
 	_rig.hide()
-	for name in _nodes:
-		var node: Polygon2D = _nodes[name]
-		node.visible = name == key
+	var active: Polygon2D = _nodes[key]
+	active.transform = _rig.transform
+	var geometry := [key, shift, tilt, grip_adjustment, sweet_target]
+	if _last_geometry == geometry:
+		return
+	_last_geometry = geometry
 	var pose: Dictionary = _poses[key]
 	var grip := _canonical(_v(pose["grip"]), key)
 	var pelvis := (_canonical(_v(pose["belt"]), key) - ORIGIN) / PPU
 	var lean := Transform2D(tilt, pelvis + shift - pelvis.rotated(tilt))
-	var active: Polygon2D = _nodes[key]
+	var barrel_shift := Vector2.ZERO
+	if key == "contact":
+		var nominal := (_canonical(_v(pose["barrel_sweet"]), key) - ORIGIN) / PPU
+		_rendered_sweet = _draw_point(nominal, lean, grip_adjustment)
+		if sweet_target.is_finite():
+			barrel_shift = sweet_target - _rendered_sweet
+			_rendered_sweet = sweet_target
+	else:
+		_rendered_sweet = Vector2.INF
 	var rest: PackedVector2Array = _rest_vertices[key]
+	var weights: PackedVector2Array = _deform_weights[key]
 	var animated := rest.duplicate()
 	for i in animated.size():
-		animated[i] = _draw_point(rest[i], lean, grip_adjustment)
+		var point := rest[i]
+		var weight := weights[i]
+		animated[i] = point.lerp(lean * point, weight.x) + grip_adjustment * weight.x + barrel_shift * weight.y
 	active.polygon = animated
-	active.transform = _rig.transform
 	_telemetry = {"art": key, "phase": phase,
 		"grip_px": _pair(ORIGIN + _draw_point((grip - ORIGIN) / PPU, lean, grip_adjustment) * PPU),
 		"ground_fit_grip_px": _pair(_ground_fit(_v(pose["grip"]), pose)),
 		"ground_px": _pair(_canonical(_ground(pose), key))}
 	if key == "contact":
-		var drawn := _draw_point((_canonical(_v(pose["barrel_sweet"]), key) - ORIGIN) / PPU, lean, grip_adjustment)
-		_telemetry["sweet_rig"] = _pair(drawn)
+		_telemetry["sweet_rig"] = _pair(_rendered_sweet)
 
 
-## Full movement above the knee band, diminishing to zero at the soles.
-## This shifts weight without translating the planted feet.
+func detach() -> void:
+	for node: Polygon2D in _nodes.values():
+		node.hide()
+		node.queue_free()
+	_nodes.clear()
+	_rig.show()
+
+
 func _draw_point(point: Vector2, lean: Transform2D, grip_adjustment: Vector2) -> Vector2:
 	var supported := smoothstep(6.0, 125.0, -point.y)
 	return point.lerp(lean * point, supported) + grip_adjustment * supported

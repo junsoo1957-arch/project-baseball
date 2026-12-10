@@ -28,11 +28,12 @@ func run() -> void:
 	await _case("test-ash", "test-rook", false)
 	await _case("test-ash", "test-birch", true)
 	await _case("test-ash", "signature-frost-ace", false)
+	await _case("test-ash", "signature-frost-ace", false, true)
 	print("Full-body visibility: moments=%d failures=%d" % [checked, failures])
 	quit(int(failures > 0))
 
 
-func _case(batter: String, pitcher: String, encore: bool) -> void:
+func _case(batter: String, pitcher: String, encore: bool, review := false) -> void:
 	if encore:
 		Skins.register({"players": {batter: "encore"}})
 	var field := Field.new()
@@ -43,6 +44,7 @@ func _case(batter: String, pitcher: String, encore: bool) -> void:
 	var kit := {"main": Color("#1d4f91"), "accent": Color.WHITE}
 	field.dress(kit, kit)
 	field.set_pitcher(pitcher, kit)
+	field.batter().set_review_art_enabled(review)
 	field.set_batter(batter, kit)
 	# A badge like the screen's own (PitchBadge, z 2) and an effect overlay (z 0) on the field.
 	var badge := Control.new()
@@ -71,12 +73,15 @@ func _case(batter: String, pitcher: String, encore: bool) -> void:
 				swung = input
 			field.render(game, elapsed, maxf(0.0, elapsed - swung) if swung >= 0.0 else 0.0,
 				(elapsed - swung) if swung >= 0.0 else -1.0)
-		_check_order(field, badge, "%s/%s%s t=%.2f" % [batter, pitcher, " encore" if encore else "", moment])
+		var label := "%s/%s t=%.2f" % [batter, pitcher, moment]
+		if review:
+			_check_review_body(field, label)
+		_check_order(field, badge, label, review)
 	field.free()
 	Skins.reset()
 
 
-func _check_order(field: Control, badge: Control, label: String) -> void:
+func _check_order(field: Control, badge: Control, label: String, review: bool) -> void:
 	checked += 1
 	var stadium: int = field.stadium_z()
 	var world: Node = field.get_node("World")
@@ -91,7 +96,10 @@ func _check_order(field: Control, badge: Control, label: String) -> void:
 		if item is Polygon2D or item is Sprite2D:
 			parts += 1
 			highest_body = maxi(highest_body, z)
-	check(parts > 20, "%s: too few rig parts drawn (%d)" % [label, parts])
+	if review:
+		check(parts >= 16, "%s: signature pitcher and review batter should both be drawn (%d)" % [label, parts])
+	else:
+		check(parts > 20, "%s: too few rig parts drawn (%d)" % [label, parts])
 	check(lowest > stadium, "%s: a rig part (z %d) is at or below the stadium (z %d)" % [label, lowest, stadium])
 	var front: int = Field._absolute_z(field.get_node("Front"))
 	check(front > stadium, "%s: the ball layer is below the stadium" % label)
@@ -102,6 +110,23 @@ func _check_order(field: Control, badge: Control, label: String) -> void:
 		if child is Control and child.name not in ["Backdrop", "Front"] and child != badge:
 			check(Field._absolute_z(child) >= front, "%s: overlay %s below the ball layer" % [label, child.name])
 	check(Field._absolute_z(field) - stadium == field.LIFT, "%s: stadium not at the field's own base" % label)
+
+
+func _check_review_body(field: Control, label: String) -> void:
+	var batter := field.batter() as Field.DirectBatter
+	var layer := batter._review_art
+	if layer == null:
+		check(false, label + ": review art must be active")
+		return
+	var pose: Polygon2D = layer._nodes[layer._active_key]
+	var drawn := 0
+	for mesh: Polygon2D in layer._nodes.values():
+		drawn += int(mesh.is_visible_in_tree())
+	check(drawn == 1 and not batter.rig.is_visible_in_tree(), label + ": one complete batter silhouette")
+	var bounds := Rect2(pose.polygon[0], Vector2.ZERO)
+	for vertex: Vector2 in pose.polygon:
+		bounds = bounds.expand(vertex)
+	check(bounds.end.y > -1.0 and bounds.size.y > 250.0, label + ": body extends from helmet to the ground")
 
 
 func _items(node: Node) -> Array[CanvasItem]:

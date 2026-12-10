@@ -1,5 +1,12 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-010 · Build 30 실기기 검수용
+
+- 기준 커밋은 `d58687549c938ffedb5045bcef6b5529ec196b9f`이고 작업 브랜치는 `pb-integration-010`이다. 직접 경기와 타격 연습에서 일반 타자는 R3 합본 6자세를 사용한다. 새 그림은 공통 네이비 검수복이며 중간 자세는 저해상도 후보다.
+- 시그니처 선수 6명은 기존 표시 분기를 유지한다. PB-GAMEPLAY-003의 투구·타구 표시와 타격 연출을 포함한다. 경기 판정·저장 코드는 Build 29와 동일하다.
+- `versionCode=30`, `versionName=0.0.27-dev`, `com.junsoo1957arch.projectbaseball`, Android ARM64. 고정 서명은 기존 GitHub Actions Secrets 및 키 별칭을 사용한다.
+- 실기기에서는 Build 29 앱이 설치된 상태에서 같은 인증서로 서명된 Build 30을 업데이트 설치한다. 기존 전적·선수·재화, 일반 타자 6자세, 앙코르와 다른 시그니처 동작, 타격·투구 표시를 확인한다. 최종 그래픽 승인과 실기기 검수는 별도 단계다.
+
 점검일 2026-12-09 (KST) · 대상 Android ARM64 · 개발 도구 Godot 4.7.2.
 기준은 오프라인 싱글플레이 프로토타입의 승인 GDD v0.2 P0다. 이후 구현된 P1 일부는 별도로 기록한다.
 

@@ -11,6 +11,7 @@ extends Node2D
 ## by aiming the bat at it about the grip, the body leaning for what is left (a shear about the feet, at most
 ## MAX_LEAN of the height) and, at the corners of the zone, shifting the last bit.
 
+const LinkedBatter := preload("res://scripts/ui/characters/linked_batter.gd")
 const MeshRig := preload("res://scripts/ui/characters/mesh/mesh_rig.gd")
 const SwingDriver := preload("res://scripts/ui/characters/mesh/swing_driver.gd")
 const Cast := preload("res://scripts/ui/characters/mesh/mesh_cast.gd")
@@ -79,6 +80,8 @@ var _take_seen := false
 ## Bat path [grip, tip] in field pixels from the pose at the input to contact, for the smear.
 var _smear: Array = []
 var _last_playback := -1.0
+var _review_art: LinkedBatter
+var _review_art_enabled := true
 
 
 ## The style for a skin: default merged with the skin's own entry (one level deep).
@@ -154,6 +157,7 @@ func setup(player: String, kit: Dictionary) -> void:
 	mesh_skin = wanted
 	# Each skin's bat has its own sweet spot: the one at the contact pose sits on the plate crossing.
 	_contact_sweet = rig.prop_point(driver.solve(driver.state_at(driver.event("contact")))["prop"], "sweet_px")
+	_refresh_review_art()
 	set_kit(kit)
 	_textures.clear()
 	for effect in style.get("effects", []):
@@ -164,6 +168,34 @@ func setup(player: String, kit: Dictionary) -> void:
 	if not portrait.is_empty() and ResourceLoader.exists(portrait):
 		_textures[portrait] = load(portrait)
 	_show(0.0)
+
+
+## The lab can select its own demonstration layer over the live rig.
+func set_review_art_enabled(enabled: bool) -> void:
+	_review_art_enabled = enabled
+	if rig != null:
+		_refresh_review_art()
+		_update_review_art()
+
+
+func _refresh_review_art() -> void:
+	var use_review := (_review_art_enabled and mesh_skin == "generic" and skin_id == Skins.default_skin()
+		and not player_id.begins_with("signature-"))
+	if use_review and _review_art == null:
+		_review_art = LinkedBatter.new()
+		_review_art.setup(self)
+	elif not use_review and _review_art != null:
+		_review_art.detach()
+		_review_art = null
+
+
+func _update_review_art() -> void:
+	if _review_art == null:
+		return
+	var target := Vector2.INF
+	if is_equal_approx(_shown, _contact_time()):
+		target = rig.prop_point(_pose["prop"], "sweet_px")
+	_review_art.show_time(_shown, target)
 
 
 ## Club colours on the drawn team areas (Encore's coat and trim, the common batter's helmet, sleeves and socks).
@@ -308,6 +340,7 @@ func _show_blend(from: float, to: float, w: float, seconds: float, reach := Vect
 	_shown = float(_pose["time"])
 	rig.apply(_pose)
 	_lean_toward(Vector2.ZERO, _crossing)
+	_update_review_art()
 
 
 ## The bat's path from clip time `from` to `to` as [grip, tip] pairs in field pixels (prop only, no body solve).
@@ -342,6 +375,7 @@ func _show(time: float, reach := Vector2.ZERO) -> void:
 		driver.reaim(_pose, prop)
 	rig.apply(_pose)
 	_lean_toward(rest, at)
+	_update_review_art()
 
 
 ## Swing-clip time the batter holds through a home run's ceremony (the "hold" key, else the finish).

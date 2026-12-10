@@ -20,8 +20,8 @@ extends SceneTree
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Skins = preload("res://scripts/ui/characters/character_skins.gd")
-const CompositeBatter = preload("res://prototypes/anim_006/r2/composite_batter.gd")
-const LinkedBatter = preload("res://prototypes/anim_006/r3/linked_batter.gd")
+const CompositeBatter = preload("res://scripts/ui/characters/composite_batter.gd")
+const LinkedBatter = preload("res://scripts/ui/characters/linked_batter.gd")
 const DIR := "res://prototypes/anim_006/"
 const STRETCH := 0.15
 
@@ -89,6 +89,7 @@ func _run() -> void:
 	await process_frame
 	field.dress(home, away)
 	field.set_pitcher(str(_args["pitcher"]), away)
+	field.batter().set_review_art_enabled(false)
 	field.set_batter(str(_args["batter"]), home)
 	var game := Practice.new()
 	game.begin(config, {"batter_skills": {"contact": 60, "power": 60, "discipline": 60},
