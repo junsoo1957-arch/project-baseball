@@ -1203,3 +1203,11 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - PASS · R1·R2 각 115프레임 30fps/1배속 비교. 동일 투구·입력·결과(`ball_in_play/perfect/out`). 수동 원화 기준점에서 임팩트 그립 보정 전 191.01px, 보정 후 0.00px. 화면에 그린 배트 접촉점과 기존 리그 기준점의 오차 0.003 리그 유닛. 준비 그립은 원화 위치를 유지해 가이드와 164.27px 차이.
 - PASS · `git diff --check`와 Build 29 대비 경기·저장 코드, 에셋, 테스트, Android export preset 변경 없음 확인. 정상 속도 비교 영상과 PNG 캡처.
 - NOT RUN · Android 실기기 FPS 및 풀 스윙 모션 검수. 피니시와 중간 원화가 필요하며 Build 30은 승인 대기다.
+
+## PB-ANIM-006-R3 / PB-GAMEPLAY-003
+
+- PASS · 첨부 ZIP, R2 번들 SHA-256 및 `git bundle verify`. R2 `fecfeb4` 보존. Godot 4.7.2 Linux에서 프로젝트 검사와 메인 스크립트 파싱을 확인했다.
+- PASS · 본판 `tests/*_test.gd` 기존 65개와 신규 1개, `balance_report.gd`, `tactics_report.gd`, `match_intervention_report.gd`를 실행했다. 각각 임시 사용자 경로에서 `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<파일>` 사용. 69개 통과, 실패 0.
+- PASS · 독립 스테이지 정상 속도와 0.25배속 비교. R2/R3 결과 `ball_in_play/perfect/out` 일치. 준비·임팩트·피니시 그립 기준점 오차 0.000/0.000/0.004px, 임팩트 배럴 오차 0.003 리그 유닛. 관측한 저해상도 중간 자세의 실루엣 전환은 최종 아트 검수 대상으로 둔다.
+- PASS · PB-GAMEPLAY-003 고정 입력 전후 기록. 투구 4종(140/124/132/121km/h)과 땅볼·라인드라이브·뜬공·홈런의 구속과 결정 결과 일치. 신규 테스트에서 투구 단조 진행, 타구 바운드 및 늦은 타격 접점 일치를 검증했다.
+- NOT RUN · Android 실기기 FPS·진동·최종 애니메이션 품질. Build 30 통합은 별도 승인 대상.
