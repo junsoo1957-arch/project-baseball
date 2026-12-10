@@ -1109,3 +1109,31 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 실기기 1배속 체감(자연스러움·역동성·무게감) | NOT RUN · Android 실기기와 사용자 육안 검수 필요 |
 | 게임 통합(드라이버 이식, 키 교체, 판정 다이제스트·자동 경기 시드 회귀) | NOT RUN · 이번 범위에서 금지(승인 뒤 단계) |
 | C 방식(키 포즈 스프라이트) 프로토타입 | NOT RUN · 신규 원화 필요(범위 밖). 문서 비교만 |
+
+## PB-ANIM-005-R1 자연스러운 야구 애니메이션 실전 통합(Build 29)
+
+2026-12-10 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-005-r1`, 기준 `387dba3`(Build 28 `cdace8b` + PoC 프로토타입). 비교 대상 Build 28은 `cdace8b` 분리 작업 트리. 상세는 `docs/PB-ANIM-005-R1.md`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `run_all.sh`(`python3 tests/check_project.py` + `tests/*_test.gd` 65개, 각각 `--check-only` 뒤 실행, 작업용 스크립트) | PASS · `TOTAL pass=66 fail=0`, check-only 실패 0. 새 `arm_solver_test`: `ARM_SOLVER_TEST failures=0` |
+| `arm_solver_test` 검사 내용 | 미리 굽기 최신 여부, 게임 모션 3개 `constrained`, 이벤트 시각(임팩트 1.165·릴리스 1.02·하이킥 1.18초) 불변, 1/120초 간격 전 구간 늘어남 ≤1.045·팔꿈치 ≤145°·손목 ≤50°(글러브 손 제외)·팔꿈치 튐 ≤30°, 주먹–그립 <6, 뒷발 앞꿈치·착지 앞발·투수 착지발 미끄러짐 <0.5, 릴리스 순간 공 위치 = `release_point`, 조준 배트 +25°에서 두 손 그립 유지, 실행 중 탐색 없이 미리 굽은 값 사용 |
+| `godot --headless --path . --script res://tools/bake_arm_swivels.gd -- --check` | PASS · OK 3개, 최대 차이 0.0000 |
+| `python3 tools/sync_mesh_assets.py --check` | PASS · `files=64 stale=0 extra=0` |
+| `digests.sh`(직접 타격 `direct_batting_capture.gd` 다이제스트 5종 + `match_timing.gd --speed=1\|4 --seeds=11,12,13`), Build 28 기준 파일과 비교 | PASS · 일치. `9fb12c1578a5621b`(일반·앙코르), `43a7b733734c8f4e`, `3d91665ad459976d`, `31186dbe2f8b0d43`, 자동 경기 `1bbc33c45bb047c4`·`38b05bd41970ea83`·`73fb08dd2e7a4781`(1·4배속). 차이는 벽시계 경과 시간 12.3 → 12.4초 한 줄뿐 |
+| 같은 명령 + `--pitcher=signature-frost-ace`(하이킥 투수) | PASS · `9fb12c1578a5621b`(Build 28과 Build 29 같음) |
+| 실전 관절 추적 `direct_batting_capture.gd -- --appearances=6 --offsets=-0.12,0,take,0.04,-0.03,0.09,0.01 [--player-skin=test-cinder-01:encore \| --pitcher=signature-frost-ace] --trace=<csv>` 두 트리, `trace_stats.py`(작업용) | 측정 · 타자 손목 최대 89.9/177.8° → 50.0/66.2°(앙코르 60° 초과 33ms 1프레임), 팔꿈치 152 → 119.4°, 늘어남 1.40 → 1.041, 팔꿈치 튐 110.5 → 54.8°, 착지 앞발 미끄러짐 2.3/3.0 → 0.52/0.45. 투수 던지는 손 손목 175.3 → 43.6°, 늘어남 1.25 → 1.00(하이킥 1.005), 팔꿈치 170.4 → 145.0°. 표는 상세 문서 3절 |
+| ↳ 측정 도구 보정 | 1차 통계가 의도된 임팩트 점프·헛스윙 혼합·복귀 역재생까지 세어 튐·뜸을 부풀림 → 클립이 앞으로 진행하는 프레임만 사용(0 ≤ Δclip ≤ 0.05, 뜸은 Δclip > 0.01) |
+| 클립 순차 가속(120Hz, `seq.gd` 작업용, 두 트리) | 측정 · 골반 → 몸통 → 배트 최고 속도: Build 28 1.096 / 1.096 / 1.154초, Build 29 1.071 / 1.129 / 1.154초 |
+| 성능 `direct_batting_capture.gd -- --perf --appearances=4 ...` 헤드리스 + `xvfb-run ... --rendering-driver opengl3 --resolution 360x640`, 빌드·외형별 3회 교대 | 측정 · 헤드리스 중앙값 6.90ms 동일. opengl3 소프트웨어 렌더 중앙값 평균 일반 8.85 → 9.28ms, 앙코르 8.90 → 9.59ms(같은 빌드 편차 8.57~9.81ms). p95 12.00 → 12.56·12.94 → 13.62ms. 노드·텍스처 메모리 같음, 정적 +0.3MB |
+| 드라이버 계산 벤치(`bench.gd` 작업용, 3,000회 × 2) | 측정 · 타자 solve + reaim 69~82 → 133~146µs, 공통 투수 97~98 → 115~123µs, 하이킥 97~103 → 112~129µs, 드라이버 생성 1.3~1.6 → 2.2ms |
+| 입력 반응 | PASS · 다이제스트의 `open_frames`(입력 가능 프레임) 같음, `pitch_motion_r1_test`·`direct_batter_test`·`batting_feel_test` PASS |
+| 저장·진동 설정 호환 | PASS · `build26_save_test`, `save_compat_test`, `profile_store_test`, `league_persistence_test`, `anim003_haptics_test`, `batting_feel_test`, `presentation_test`(진동 단계 저장·반영, Build 29 표시) |
+| `godot --headless --path . --import` 뒤 `git status` | 확인 · 추적 중인 메시 `.import` 26개 끝에 빈 줄이 붙음(Godot 4.7 형식) → 이 형식으로 커밋, `.gitattributes` `*.import whitespace=-blank-at-eof` 추가. 이후 `git diff --check` PASS, 내보내기 뒤 추가 변경 없음 |
+| `python3 tests/android_artifact.py` → `godot --headless --path . --export-pack "Android Debug" pack.zip` → `assets/` ZIP + `aapt` 대용(저장소 밖, 프리셋 값 출력) → `android_artifact.py --apk ... --aapt ...`(커밋 전, HEAD `387dba3`) | PASS · `Verified 0.0.26-dev (29), 387dba3…, 61 art resources, 22 character settings, 171 character images, 26 mesh rig images, 21 character scripts`. 897개 항목, `prototypes/`·`tools/`·`tests/`·`docs/`·`art_source/` 0개. 생성된 빌드 정보 파일은 추적 대상이 아님(`.gitignore`) |
+| 영상 `xvfb-run -s "-screen 0 1280x1440x24" godot --rendering-driver opengl3 --fixed-fps 30\|120 --write-movie ... --script res://tests/direct_batting_capture.gd -- ... [--frame-usec=8333]` 9종 × 두 빌드, `ffmpeg` 좌우 비교 | PASS · 영상 9개, H.264 1080×960 30fps(1배속 9~31초, 0.25배속 16.5~16.9초). 녹화 다이제스트 두 빌드 같음(`838dbbbf8284b6be`, `8182afd06b15c48a`, `50827cccf7626672`, `f29ca02a492f671b`, `6aaa93617cc5a6e3`). 창 재정의 `override.cfg`는 녹화 뒤 삭제. 전달 ZIP에만 포함 |
+| 정지 이미지 `tests/batting_pose_capture.gd -- --out=... [--encore] [--pitcher=signature-frost-ace]` 두 트리 | PASS · `docs/pb-anim-005-r1/` 5장. 육안: 앙코르 주먹–팔뚝 연결, 타자·투수 팔 늘어남 없음. 앙코르 복귀 순간 머리 슬롯 교차 페이드 겹침(기존 동작, Build 28 영상에도 있음) |
+| `git diff --check` | PASS |
+| `git show --format= --check HEAD` | 커밋 뒤 실행, 결과는 CHANGELOG에 적음 |
+| 실기기 1배속 체감(역동성·관절·배트 속도), 진동 세기·히트스톱 동기 체감, 프레임 시간·발열·입력 지연 | NOT RUN · Android 실기기 필요 |
+| Android SDK 서명 APK 빌드·설치·업데이트 설치(versionCode 29) | NOT RUN · GitHub Actions·실기기에서만 확인 가능 |

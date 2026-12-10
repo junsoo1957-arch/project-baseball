@@ -46,6 +46,8 @@ extends Node2D
 
 const SKINS := "res://assets/characters/mesh/batter/skins/"
 const TEAM_SHADER := preload("res://scripts/ui/characters/mesh/team_mask.gdshader")
+## PB-ANIM-005-R1: most a grip fist turns off the handle's line toward its forearm (grip_angle()).
+const GRIP_SLIP := 20.0
 const Z := {"seat": -6, "leg": -5, "coat": 0, "epaulette": 1, "hair": 2, "ribbon": 3}
 
 var rig: Dictionary = {}
@@ -614,11 +616,19 @@ func _place_hand(part: Dictionary, globals: Dictionary, pose: Dictionary) -> voi
 	var about: Transform2D = _rest[bone].affine_inverse() * part["bind"]
 	var angle := float(hand["angle"])
 	if part["info"].get("grip", false):
-		# Drawn around the handle (handle up the texture, toward the cello): the fist turns with the cello.
-		angle = (pose["prop"]["axis"] as Vector2).angle() + PI + deg_to_rad(float(part["info"].get("grip_turn", 0.0)))
+		angle = grip_angle(part["info"], hand, pose["prop"])
 	var turn := Transform2D(angle, Vector2.ONE * float(hand.get("scale", 1.0)), 0.0, hand["at"])
 	var pivot := Transform2D(0.0, -((_rest[bone] as Transform2D).affine_inverse() * wrist_bind))
 	part["node"].transform = turn * pivot * about
+
+
+## A grip fist (drawn around the handle, handle up the texture, toward the cello) turns with the cello. PB-ANIM-005-R1:
+## where that turn bends the wrist past the driver's hand angle (constrained arms give hand.bat_turn), the fist
+## slips toward its forearm by at most GRIP_SLIP degrees: the handle crosses the fist a little off its drawn line
+## instead of the wrist folding.
+static func grip_angle(info: Dictionary, hand: Dictionary, prop: Dictionary) -> float:
+	var slip := clampf(float(hand.get("bat_turn", 0.0)), -deg_to_rad(GRIP_SLIP), deg_to_rad(GRIP_SLIP))
+	return (prop["axis"] as Vector2).angle() + PI + deg_to_rad(float(info.get("grip_turn", 0.0))) - slip
 
 
 ## Positions the held prop: grip on the hands, texture axis along the cello angle, shortened along its axis.

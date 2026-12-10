@@ -87,8 +87,8 @@ func _run() -> void:
 
 	main.get_node("%Lobby").get_node("%Settings").pressed.emit()
 	var identity: Label = main.get_node("%BuildInfo")
-	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.25-dev")
-		and identity.text.contains("28"), "Development version/build must be visible outside developer tools")
+	_check(identity.is_visible_in_tree() and identity.text.contains("0.0.26-dev")
+		and identity.text.contains("29"), "Development version/build must be visible outside developer tools")
 	main.get_node("%Developer").pressed.emit()
 	_check(main.get_node("%SystemCheck").is_visible_in_tree(), "Developer menu is unavailable")
 	var before_preview := _profile(main)

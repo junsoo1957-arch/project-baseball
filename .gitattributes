@@ -1,0 +1,4 @@
+# Godot writes an empty "[params]" section followed by a blank line in
+# .import files. Keep that canonical form in Git (so imports and exports leave
+# the tree clean) without git diff --check reporting it as whitespace damage.
+*.import whitespace=-blank-at-eof

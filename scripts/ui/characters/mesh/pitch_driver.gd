@@ -16,6 +16,12 @@ extends "res://scripts/ui/characters/mesh/swing_driver.gd"
 ##   layers: draw order of the arms, legs and hands per pose
 ## The ball: in the glove until the hand break, in the throwing hand until the release, then free (pose.ball).
 ## The release point is the ball in the hand at events.release exactly, so the flight starts where the hand is.
+## PB-ANIM-005-R1: with "arms": "constrained" (arm_solver.gd) the arms keep their drawn length (a hand out of reach
+## eases toward full reach, soft IK, instead of stretching or snapping straight), the elbow follows the baked swivel
+## channel (swivel_bake) instead of a +-1 side switched at a key's midpoint, and wrist_r / wrist_l are where the hand
+## wants to point against the forearm: the elbow swivels toward it and the rest is clamped to the wrist limit.
+## "wrist_free": sides whose hand turn is applied as keyed, on the keyed swivel (the glove: its turn is part of
+## the drawing, not a wrist bend).
 
 const PITCH_PLANTED := ["foot_r", "foot_l", "foot_r_angle", "foot_l_angle"]
 const PITCH_PICKED := ["layers", "elbow_r", "elbow_l", "bend_r", "bend_l", "pose"]
@@ -25,9 +31,11 @@ const LEG_SHARE_MIN := 0.5
 ## The held ball's centre from the wrist in the forearm's frame (rig units at hand scale 1): from the skin's grip
 ## hand with the ball drawn in (mesh_rig.gd ball_offset()); unset, rig.ball_offset along the forearm.
 var ball_offset := Vector2.INF
+var _wrist_free: Array = []
 
 
 func _init(rig_data: Dictionary, motion: Dictionary) -> void:
+	_wrist_free = motion.get("wrist_free", [])
 	super(rig_data, motion)
 
 
@@ -88,12 +96,28 @@ func solve(s: Dictionary) -> Dictionary:
 	var arm_share := {}
 	var stretch := {}
 	var hands := {}
+	var swivel := {}
 	for side: String in ["r", "l"]:
 		var upper := "arm_upper_" + side
 		var lower := "arm_lower_" + side
 		var share := 1.0 - (1.0 - near_share) * clampf(float(s["reach_" + side]), 0.0, 1.0)
 		var l1: float = _len[upper] * share * big
 		var l2: float = _len[lower] * share * big
+		if constrained:
+			var target: Vector2 = s["hand_" + side]
+			target += ArmSolver.reach(shoulders[side], target, l1, l2, 0.0, true)[1]
+			var free := side in _wrist_free
+			var keyed := deg_to_rad(float(s["wrist_" + side]))
+			var solved := ArmSolver.solve(shoulders[side], target, l1, l2, float(s["swivel_" + side]),
+				NAN if free else keyed, _len[upper], _len[lower], big, true, _baking and not free)
+			bones[upper] = solved["upper"]
+			bones[lower] = solved["lower"]
+			var hand_turn := keyed if free else deg_to_rad(float(solved["wrist"]))
+			hands[side] = {"at": solved["hand"], "angle": float(solved["forearm"]) + hand_turn, "scale": big}
+			arm_share[side] = share
+			stretch[side] = solved["stretch"]
+			swivel[side] = solved["swivel"]
+			continue
 		var arm := ik(shoulders[side], s["hand_" + side], l1, l2, float(s["elbow_" + side]), PITCH_ARM_STRETCH)
 		bones[upper] = Transform2D(arm[0], Vector2(arm[2] * share * big, big), 0.0, shoulders[side])
 		bones[lower] = Transform2D(arm[1], Vector2(arm[2] * share * big, big), 0.0, arm[3])
@@ -118,7 +142,7 @@ func solve(s: Dictionary) -> Dictionary:
 			leg[3] + Vector2.from_angle(leg[1]) * l2 * leg[2])
 	return {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
 		"shoulders": shoulders, "stretch": stretch, "hands": hands, "arm_share": arm_share, "head_turn": s["head_turn"],
-		"head_twist": head_twist, "scale": big}
+		"head_twist": head_twist, "scale": big, "swivel": swivel}
 
 
 ## On-screen share of a leg's length (R1 leg foreshortening): fore 0 keeps the full leg (the knee folds to reach
@@ -162,6 +186,7 @@ func pose_at(t: float) -> Dictionary:
 ##   "keys": {pose name: {field: value}}  fields changed on the base key of that name (the first one)
 ##   "insert": [key, ...]         extra keys (sorted in by t); "events", "lag", "phases", "length": replaced
 ## so a signature pitcher keeps the common rig, the release sync and the ball flight of the common pitch.
+## The base's swivel_bake is for the base's timeline: a variant carries its own (tools/bake_arm_swivels.gd).
 static func load_motion(path: String) -> Dictionary:
 	var motion: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not motion.has("base"):
@@ -196,6 +221,9 @@ static func load_motion(path: String) -> Dictionary:
 	keys.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
 	var out := base.duplicate()
 	out.erase("base")
+	out.erase("swivel_bake")
+	if motion.has("swivel_bake"):
+		out["swivel_bake"] = motion["swivel_bake"]
 	out["keys"] = keys
 	out["events"] = motion.get("events", events)
 	out["lag"] = motion.get("lag", base.get("lag", {}))

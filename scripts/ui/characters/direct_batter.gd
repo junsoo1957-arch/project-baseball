@@ -338,6 +338,8 @@ func _show(time: float, reach := Vector2.ZERO) -> void:
 		prop["len"] = float(prop["len"]) * stretch
 		at = rig.transform * rig.prop_point(prop, "sweet_px")
 		rest = (target - rig.prop_point(prop, "sweet_px")) * rig.scale.x
+		# PB-ANIM-005-R1: the arms follow the aimed bat (both fists stay on the handle, the wrists within limit).
+		driver.reaim(_pose, prop)
 	rig.apply(_pose)
 	_lean_toward(rest, at)
 
@@ -363,9 +365,12 @@ func approach_time(windup: float, since_release: float, flight: float) -> float:
 	if to_plate > PLANT_AHEAD:
 		# The stride: the front foot lifts, travels and sets down (ease in and out), no constant-speed slide.
 		return lerpf(gathered, plant, smoothstep(LOAD_SECONDS, PLANT_AHEAD, to_plate))
-	# Foot down: the hands load toward the launch, gathering speed into the plate.
+	# Foot down: the hips fire and the hands load toward the launch, gathering speed into the plate. PB-ANIM-005-R1:
+	# a cubic ease in, so the clip leaves the plant slowly (the weight settles on the front foot) and reaches the
+	# launch faster than real time (3 x (launch - plant) / PLANT_AHEAD: 1.1x on the R1 swing) instead of arriving at
+	# a third of it: the explosion is seen before the contact pose of the input frame.
 	var u := clampf(1.0 - to_plate / PLANT_AHEAD, 0.0, 1.0)
-	return lerpf(plant, launch, u * u * (2.0 - u))
+	return lerpf(plant, launch, u * u * u)
 
 
 ## Leans the body toward what is left of an off-centre ball after the bat's aim: a shear about the feet that moves

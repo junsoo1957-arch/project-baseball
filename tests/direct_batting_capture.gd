@@ -7,8 +7,13 @@ extends SceneTree
 ##   --capture-dir=/abs/dir [--size=720x1280] [--seed=N] [--player-skin=test-cinder-01:encore] [--appearances=N]
 ##   [--until-home-run] [--seek-home-run] [--pitch-stills] [--frame-usec=8333 with --fixed-fps 120: 0.25x]
 ## Probe (headless, no captures): ... -- --probe --seed=N   prints each pitch's result.
+## PB-ANIM-005-R1 trace: ... -- --trace=/abs/file.csv  writes the batter's and the pitcher's joints every frame as the
+## game shows them (tests/motion_trace.gd), with the frame, the pitch and the result of each swing.
+## --pitcher=<original player id>: recording only, dresses the opposing pitcher as that player once each direct screen
+## opens (e.g. signature-frost-ace for the signature high kick). Looks and motion only; pitches and judging unchanged.
 
 const Skins := preload("res://scripts/ui/characters/character_skins.gd")
+const Trace := preload("res://tests/motion_trace.gd")
 ## Clock step per frame (--frame-usec=N); 8333 with --fixed-fps 120 encoded at 30 fps gives a 0.25x video.
 var FRAME_USEC := 33333
 
@@ -38,6 +43,11 @@ var _now := 0
 var _main: Control
 var _shots := 0
 var _home_runs := 0
+var _trace_path := ""
+var _trace := PackedStringArray()
+var _frame := 0
+var _mark := ""
+var _pitcher_id := ""
 
 
 func _initialize() -> void:
@@ -60,6 +70,10 @@ func _initialize() -> void:
 				_offsets.append(null if item == "take" else float(item))
 		elif argument.begins_with("--frame-usec="):
 			FRAME_USEC = int(argument.trim_prefix("--frame-usec="))
+		elif argument.begins_with("--pitcher="):
+			_pitcher_id = argument.trim_prefix("--pitcher=")
+		elif argument.begins_with("--trace="):
+			_trace_path = argument.trim_prefix("--trace=")
 		elif argument == "--perf":
 			_perf = true
 		elif argument == "--pitch-stills":
@@ -108,6 +122,10 @@ func _run() -> void:
 		if _until_home_run and home_run:
 			break
 	print("DIRECT_CAPTURE appearances=%d home_runs=%d" % [played, _home_runs])
+	if not _trace_path.is_empty():
+		var file := FileAccess.open(_trace_path, FileAccess.WRITE)
+		file.store_string("frame,pitch,mark," + ",".join(Trace.HEADER) + "\n" + "\n".join(_trace) + "\n")
+		print("DIRECT_TRACE rows=%d %s" % [_trace.size(), _trace_path])
 	if _perf and _frame_usec.size() > 10:
 		var sorted := _frame_usec.duplicate()
 		sorted.sort()
@@ -135,6 +153,9 @@ func _batting(screen: Control) -> Control:
 			batting.clock = func() -> int: return _now
 			# The first pitch began on the real clock: restart its count on the frame clock.
 			batting._pitch_start = _now
+			if not _pitcher_id.is_empty():
+				var field: Node = batting.get_node("%Field")
+				field.set_pitcher(_pitcher_id, field.pitcher().kit())
 			if _seed > 0:
 				batting._game._rng.seed = _seed
 				_seed += 1
@@ -155,6 +176,8 @@ func _appearance(batting: Control, index: int) -> bool:
 		var game = batting._game
 		if game == null:
 			continue
+		if not _trace_path.is_empty():
+			_trace_row(batting, game._pitches)
 		if batting._recorded and game._pitches != logged and not _offsets.is_empty():
 			logged = game._pitches
 			_pitch_counter += 1
@@ -183,6 +206,7 @@ func _appearance(batting: Control, index: int) -> bool:
 					_seed_home_run(game, float(_now - batting._pitch_start) / 1000000.0)
 				batting._swing()
 				var last: Dictionary = game.last
+				_mark = "swing:%s:%s" % [last.get("kind", ""), last.get("outcome", "")]
 				if _probe:
 					print("PITCH appearance=%d kind=%s timing=%s outcome=%s" % [index, last.get("kind"), last.get("timing"), last.get("outcome", "")])
 				home_run = last.get("outcome", "") == "home_run"
@@ -192,6 +216,16 @@ func _appearance(batting: Control, index: int) -> bool:
 			batting.set_meta("probe_logged_%d" % game._pitches, true)
 			print("PITCH appearance=%d kind=%s" % [index, game.last.get("kind")])
 	return home_run
+
+
+func _trace_row(batting: Control, pitch: int) -> void:
+	var field: Node = batting.get_node("%Field")
+	for who in ["batter", "pitcher"]:
+		var actor: Object = field._batter if who == "batter" else field._pitcher
+		if actor == null or actor._pose.is_empty():
+			continue
+		_trace.append("%d,%d,%s,%s" % [_frame, pitch, _mark, Trace.line(Trace.row(who, actor._pose, actor.driver, actor.rig))])
+	_mark = ""
 
 
 func _seed_home_run(game: Object, elapsed: float) -> void:
@@ -215,6 +249,7 @@ func _seed_home_run(game: Object, elapsed: float) -> void:
 func _tick() -> void:
 	await process_frame
 	_now += FRAME_USEC
+	_frame += 1
 	if _perf:
 		var tick := Time.get_ticks_usec()
 		if _last_tick > 0:

@@ -24,6 +24,11 @@ extends RefCounted
 ##   - pose.head_turn and pose.head_twist (centre, angle, radius) let the rig pick and skin head drawings by angle.
 ## PB-ANIM-004: the pitcher driver (pitch_driver.gd) extends this one: it reuses the key
 ## interpolation, lags, IK, twist and the spring chains and overrides solve(), _prepare(), _planted() and _picked().
+## PB-ANIM-005-R1: a motion with "arms": "constrained" takes its arms from arm_solver.gd (no rubber stretch: a grip out
+## of reach slides the shoulder and then the bat toward the body, pose.grip_shift; continuous elbow swivel; wrist
+## limit). Its swivel curves and fist wraps are baked offline into the motion (swivel_bake, tools/bake_arm_swivels.gd),
+## so run time reads them back by clip time and does no search and no set-up solve. Motions without the flag (the
+## PB-ANIM-003/004 prototypes) keep the earlier arm.
 
 const STEP := 1.0 / 240.0
 const DEPTH_RISE := 0.22
@@ -34,6 +39,9 @@ const PICKED := ["layers", "elbow_r", "elbow_l", "pose"]
 const PROP_FIELDS := ["grip", "cello", "cello_len"]
 ## Most an arm may stretch (cartoon reach) before the shoulder has to slide toward the grip.
 const ARM_STRETCH := 1.4
+## Constrained arms: the fields the grip shift needs besides PROP_FIELDS (shoulders: chest, lean, turn, arm depth).
+const SHOULDER_FIELDS := ["pelvis", "tilt", "spine", "turn", "reach_r", "reach_l"]
+const ArmSolver := preload("res://scripts/ui/characters/mesh/arm_solver.gd")
 
 var length := 0.0
 var events: Dictionary = {}
@@ -58,10 +66,18 @@ var _hand_wrap: Dictionary = {}
 var _sim_turn := {}
 var _planted_fields: Array = PLANTED
 var _picked_fields: Array = PICKED
+## PB-ANIM-005-R1 constrained arms ("arms": "constrained"), the stored swivel_bake and whether a bake is being made.
+var constrained := false
+var _bake: Dictionary = {}
+var _baking := false
 
 
 func _init(rig_data: Dictionary, motion: Dictionary) -> void:
 	rig = rig_data
+	constrained = str(motion.get("arms", "")) == "constrained"
+	if constrained:
+		motion = ArmSolver.add_swivels(motion)
+		_bake = motion.get("swivel_bake", {})
 	length = float(motion["length"])
 	events = motion.get("events", {})
 	_lag = motion.get("lag", {})
@@ -93,6 +109,7 @@ func _init(rig_data: Dictionary, motion: Dictionary) -> void:
 		"head_turn": 0.0, "grip": Vector2.ZERO, "cello": 0.0, "cello_len": 1.0, "toe_r": _tails["foot_r"],
 		"foot_r_angle": 0.0, "foot_l": _rest["foot_l"].origin, "foot_l_angle": 0.0, "elbow_r": -1.0,
 		"elbow_l": -1.0, "layers": {}, "pose": "", "reach_r": 0.0, "reach_l": 0.0}
+	_default_state(state)
 	for key in motion["keys"]:
 		for field in key:
 			if field in ["t", "ease", "power"]:
@@ -107,6 +124,13 @@ func _init(rig_data: Dictionary, motion: Dictionary) -> void:
 	_prepare()
 
 
+## Key fields every key state starts from; a subclass adds its own. Constrained arms add the swivel channels.
+func _default_state(state: Dictionary) -> void:
+	if constrained:
+		state["swivel_r"] = -1.0
+		state["swivel_l"] = -1.0
+
+
 ## Fields interpolated without overshoot (planted feet); a subclass names its own.
 func _planted() -> Array:
 	return PLANTED
@@ -118,8 +142,12 @@ func _picked() -> Array:
 
 
 ## Once the keys are read: the fists' wrap around the handle at the stance (the angle between the cello axis and
-## each forearm).
+## each forearm). Constrained arms read it from the bake (tools/bake_arm_swivels.gd stores it with the swivels).
 func _prepare() -> void:
+	if _bake.has("wrap"):
+		for side: String in ["r", "l"]:
+			_hand_wrap[side] = float(_bake["wrap"][side])
+		return
 	var stance := solve(state_at(0.0))
 	for side: String in ["r", "l"]:
 		_hand_wrap[side] = angle_difference(stance["bones"]["arm_lower_" + side].get_rotation(),
@@ -168,6 +196,11 @@ func state_at(t: float, fields: Array = []) -> Dictionary:
 		var u3 := u2 * u
 		out[field] = 0.5 * ((2.0 * a) + (-p0 + b) * u + (2.0 * p0 - 5.0 * a + 4.0 * b - p3) * u2 \
 			+ (-p0 + 3.0 * a - 3.0 * b + p3) * u3)
+	if constrained and not _baking and not _bake.is_empty():
+		var at := clampf(t, 0.0, length)
+		for side in ["r", "l"]:
+			if out.has("swivel_" + side):
+				out["swivel_" + side] = ArmSolver.read_bake(_bake, side, at)
 	return out
 
 
@@ -186,16 +219,12 @@ func solve(s: Dictionary) -> Dictionary:
 	var head := Transform2D(_rest["head"].get_rotation() + lean + deg_to_rad(s["head"]), neck)
 	var head_twist := {"centre": neck.x, "angle": deg_to_rad(s["head_turn"]), "radius": float(rig.get("head_radius", 60.0))}
 	bones["head"] = twist(neck.x, head_twist["angle"], head_twist["radius"]) * head
-	# Shoulders on a circle about the spine; the one turned away rises a little (the camera looks down).
-	var half := float(rig["shoulder_half_width"])
-	var centre: Vector2 = Vector2(_rest["arm_upper_r"].origin.x + _rest["arm_upper_l"].origin.x,
-		_rest["arm_upper_r"].origin.y + _rest["arm_upper_l"].origin.y) * 0.5 - _rest["chest"].origin
-	var shoulders := {}
-	for side: String in ["r", "l"]:
-		var sign := 1.0 if side == "r" else -1.0
-		var offset: Vector2 = centre + Vector2(sign * half * cos(turn), -sign * half * sin(turn) * DEPTH_RISE)
-		shoulders[side] = chest + offset.rotated(lean)
+	var shoulders := _shoulders(chest, lean, turn)
 	var prop := _prop(s)
+	var arms := {}
+	if constrained:
+		arms = _constrained_arms(s, shoulders, prop, bones)
+		prop = arms["prop"]
 	var axis: Vector2 = prop["axis"]
 	var grip: Vector2 = prop["grip"]
 	var targets := {"r": grip, "l": grip - axis * float(rig["grip_spacing"]) * maxf(float(prop["len"]), 0.45)}
@@ -203,7 +232,7 @@ func solve(s: Dictionary) -> Dictionary:
 	var arm_share := {}
 	var reach_slide := float(rig.get("shoulder_reach", 0.0))
 	var near_share := float(rig.get("arm_near_share", 1.0))
-	for side: String in ["r", "l"]:
+	for side: String in ([] if constrained else ["r", "l"]):
 		var upper: String = "arm_upper_" + side
 		var lower: String = "arm_lower_" + side
 		# Arm pointing along the camera axis: shorter on screen (both bones alike).
@@ -242,18 +271,138 @@ func solve(s: Dictionary) -> Dictionary:
 	# Fists on their grip points, turned part of the way with the cello (relative to their stance wrap).
 	var hands := {}
 	var follow := float(rig.get("hand_follow", 0.0))
-	for side: String in ["r", "l"]:
+	for side: String in ([] if constrained else ["r", "l"]):
 		var forearm: float = bones["arm_lower_" + side].get_rotation()
 		var wrapped: float = axis.angle() - float(_hand_wrap.get(side, 0.0))
 		hands[side] = {"at": targets[side], "angle": lerp_angle(forearm, wrapped, follow)}
-	return {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
+	var pose := {"bones": bones, "turn": s["turn"], "hips": s["hips"], "layers": s["layers"], "pose": s["pose"],
 		"shoulders": shoulders, "stretch": stretch, "hands": hands, "prop": prop, "arm_share": arm_share,
 		"head_turn": s["head_turn"], "head_twist": head_twist}
+	if constrained:
+		for field in ["shoulders", "stretch", "hands", "arm_share", "grip_shift", "swivel"]:
+			pose[field] = arms[field]
+		pose["state"] = s
+	return pose
 
 
-## The held prop at time t without solving the body (smear and ghost samples).
+## PB-ANIM-005-R1 (constrained arms): re-solves the arms of a solved pose for its held prop moved afterwards
+## (direct_batter.gd turns the bat about the top hand's grip toward an off-centre ball), so the lower fist stays on
+## the handle; the elbows keep the baked swivel (a search here, as in the bake but unsmoothed, folded the lead elbow
+## to the limit in one frame). The grip stays where it is (no shift: the aimed sweet spot must stay on the ball).
+func reaim(pose: Dictionary, prop: Dictionary) -> void:
+	if not constrained or not pose.has("state"):
+		pose["prop"] = prop
+		return
+	var arms := _constrained_arms(pose["state"], pose["shoulders"], prop, pose["bones"], false)
+	for field in ["shoulders", "stretch", "hands", "arm_share", "swivel"]:
+		pose[field] = arms[field]
+	pose["prop"] = arms["prop"]
+
+
+## Lengths of the two arm bones on screen for a key state: [upper, lower, share] (arm depth shortens both alike).
+func _arm_lengths(s: Dictionary, side: String) -> Array:
+	var share := 1.0 - (1.0 - float(rig.get("arm_near_share", 1.0))) * clampf(float(s["reach_" + side]), 0.0, 1.0)
+	return [float(_len["arm_upper_" + side]) * share, float(_len["arm_lower_" + side]) * share, share]
+
+
+## Constrained arms: the shoulders slide toward the grip as far as rig.shoulder_reach allows, then the bat comes
+## toward the body until both fists are in reach (a few rounds: the hands share one handle); returns the shifted
+## prop, the slid shoulders and the shift.
+func _fit_grip(s: Dictionary, shoulders: Dictionary, prop: Dictionary) -> Dictionary:
+	var axis: Vector2 = prop["axis"]
+	var spacing := float(rig["grip_spacing"]) * maxf(float(prop["len"]), 0.45)
+	var slide := float(rig.get("shoulder_reach", 0.0))
+	var shift := Vector2.ZERO
+	var reached := shoulders.duplicate()
+	for round in 4:
+		var worst := Vector2.ZERO
+		for side: String in ["r", "l"]:
+			var lengths := _arm_lengths(s, side)
+			var target: Vector2 = prop["grip"] + shift - (axis * spacing if side == "l" else Vector2.ZERO)
+			var fit := ArmSolver.reach(shoulders[side], target, lengths[0], lengths[1], slide)
+			reached[side] = fit[0]
+			if (fit[1] as Vector2).length() > worst.length():
+				worst = fit[1]
+		if worst.length() < 0.01:
+			break
+		shift += worst
+	var out := prop.duplicate()
+	out["grip"] = prop["grip"] + shift
+	return {"prop": out, "shoulders": reached, "shift": shift}
+
+
+func _constrained_arms(s: Dictionary, shoulders: Dictionary, prop: Dictionary, bones: Dictionary, fit_grip := true) -> Dictionary:
+	var fit := _fit_grip(s, shoulders, prop) if fit_grip else {"prop": prop, "shoulders": shoulders, "shift": Vector2.ZERO}
+	prop = fit["prop"]
+	var axis: Vector2 = prop["axis"]
+	var spacing := float(rig["grip_spacing"]) * maxf(float(prop["len"]), 0.45)
+	var targets := {"r": prop["grip"], "l": prop["grip"] - axis * spacing}
+	var out := {"prop": prop, "shoulders": fit["shoulders"], "grip_shift": fit["shift"], "hands": {}, "stretch": {},
+		"arm_share": {}, "swivel": {}}
+	for side: String in ["r", "l"]:
+		var lengths := _arm_lengths(s, side)
+		var want := NAN
+		if _hand_wrap.has(side):
+			want = axis.angle() - float(_hand_wrap[side])
+		var arm := ArmSolver.solve(fit["shoulders"][side], targets[side], lengths[0], lengths[1], float(s["swivel_" + side]),
+			want, _len["arm_upper_" + side], _len["arm_lower_" + side], 1.0, false, _baking)
+		bones["arm_upper_" + side] = arm["upper"]
+		bones["arm_lower_" + side] = arm["lower"]
+		var angle := float(arm["forearm"]) + deg_to_rad(float(arm["wrist"]))
+		# bat_turn: how far the bat would turn this fist from its angle (a grip fist slips a little toward its angle,
+		# mesh_rig.gd GRIP_SLIP).
+		out["hands"][side] = {"at": arm["hand"], "angle": angle,
+			"bat_turn": 0.0 if is_nan(want) else angle_difference(angle, want)}
+		out["stretch"][side] = arm["stretch"]
+		out["arm_share"][side] = lengths[2]
+		out["swivel"][side] = arm["swivel"]
+	return out
+
+
+## The held prop at time t without solving the body (smear and ghost samples); with constrained arms it includes the
+## grip shift (the shoulders only, no arm or leg solve).
 func prop_at(t: float) -> Dictionary:
-	return _prop(state_at(clampf(t, 0.0, length), PROP_FIELDS))
+	if not constrained:
+		return _prop(state_at(clampf(t, 0.0, length), PROP_FIELDS))
+	var s := state_at(clampf(t, 0.0, length), PROP_FIELDS + SHOULDER_FIELDS)
+	var tilt := deg_to_rad(float(s["tilt"]))
+	var lean := tilt + deg_to_rad(float(s["spine"]))
+	var chest: Vector2 = s["pelvis"] + (_rest["chest"].origin - _rest["pelvis"].origin).rotated(lean)
+	return _fit_grip(s, _shoulders(chest, lean, deg_to_rad(float(s["turn"]))), _prop(s))["prop"]
+
+
+## Shoulder joints on a circle about the spine; the one turned away rises a little (the camera looks down).
+func _shoulders(chest: Vector2, lean: float, turn: float) -> Dictionary:
+	var half := float(rig["shoulder_half_width"])
+	var centre: Vector2 = Vector2(_rest["arm_upper_r"].origin.x + _rest["arm_upper_l"].origin.x,
+		_rest["arm_upper_r"].origin.y + _rest["arm_upper_l"].origin.y) * 0.5 - _rest["chest"].origin
+	var shoulders := {}
+	for side: String in ["r", "l"]:
+		var sign := 1.0 if side == "r" else -1.0
+		shoulders[side] = chest + (centre + Vector2(sign * half * cos(turn), -sign * half * sin(turn) * DEPTH_RISE)).rotated(lean)
+	return shoulders
+
+
+## PB-ANIM-005-R1 bake (tools/bake_arm_swivels.gd; needs a driver made from the motion without its swivel_bake): the
+## wrist-aware swivel solved every 1 / ArmSolver.BAKE_HZ s with the search, smoothed, stored at ArmSolver.STORE_HZ
+## (3 decimals) with the stance fist wraps.
+func bake_swivels() -> Dictionary:
+	_baking = true
+	var curves := {"r": PackedFloat32Array(), "l": PackedFloat32Array()}
+	for i in int(ceil(length * ArmSolver.BAKE_HZ)) + 1:
+		var pose := solve(state_at(float(i) / ArmSolver.BAKE_HZ))
+		for side in ["r", "l"]:
+			curves[side].append(float(pose["swivel"][side]))
+	_baking = false
+	var out := {"hz": ArmSolver.STORE_HZ, "wrap": {}}
+	for side in ["r", "l"]:
+		var smooth := ArmSolver.smooth(curves[side], ArmSolver.BAKE_HZ, ArmSolver.BAKE_SIGMA)
+		var stored := []
+		for i in int(ceil(length * ArmSolver.STORE_HZ)) + 1:
+			stored.append(snappedf(ArmSolver.sample(smooth, ArmSolver.BAKE_HZ, float(i) / ArmSolver.STORE_HZ), 0.001))
+		out[side] = stored
+		out["wrap"][side] = snappedf(float(_hand_wrap.get(side, 0.0)), 0.0001)
+	return out
 
 
 ## Grip, angle (0 = tip up, clockwise +), axis, length share along the axis and width across it.

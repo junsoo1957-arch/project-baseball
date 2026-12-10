@@ -4,16 +4,19 @@ The prototype folders stay the source (tools/build_anim003_final_parts.py, build
 them); this copies only what the game draws, so the Android export never packs part sheets, process reports or
 prototype skins:
 
-  batter/rig.json, swing.json                     prototypes/anim_003/rig_back.json, swing.json
+  batter/rig.json                                 prototypes/anim_003/rig_back.json
   batter/skins/encore_r2/                         atlas.png, atlas_mask.png, skin.json (Encore, final)
   batter/skins/generic/                           the temporary common batter, plus a team mask per part
-  pitcher/rig.json, pitch.json                    prototypes/anim_004/rig_pitcher.json, pitch.json
-  pitcher/signatures/high_kick.json               base path moved to the game's pitch.json
+  pitcher/rig.json                                prototypes/anim_004/rig_pitcher.json
   pitcher/skins/final_*                           the final common pitcher sets, loadouts final_a / final_b, atlas
 
 Generic batter team mask (no drawn mask exists): R = how blue a pixel is (the drawn team colour (34, 66, 140) is
 1, white and skin 0), so helmet, sleeves, belt, number and socks take the club colour; skin.team_values tells the
 shader the drawn value of that blue (0.549) so it maps to the club colour exactly.
+
+PB-ANIM-005-R1: the game's motion files (batter/swing.json, pitcher/pitch.json, pitcher/signatures/high_kick.json)
+are their own source from here on (constrained arms, re-keyed motion, swivel_bake written by
+tools/bake_arm_swivels.gd); the prototype motions stay with the prototypes and are no longer copied.
 
 Every PNG gets an "image" importer .import file (mesh_rig.gd load_image() reads the pixels to build its meshes).
 
@@ -33,11 +36,12 @@ ROOT = Path(__file__).resolve().parents[1]
 A3 = ROOT / "prototypes/anim_003"
 A4 = ROOT / "prototypes/anim_004"
 OUT = ROOT / "assets/characters/mesh"
-GAME_PITCH = "res://assets/characters/mesh/pitcher/pitch.json"
 TEAM_BLUE = np.array([34.0, 66.0, 140.0])
 PITCHER_SETS = ["final_body", "final_face_a", "final_face_b", "final_cap_a", "final_glove_a", "final_glove_b",
                 "final_a", "final_b"]
 IMPORT = '[remap]\n\nimporter="image"\ntype="Image"\n'
+# PB-ANIM-005-R1: game files with their own source (not written or flagged extra by this tool).
+OWN = {"batter/swing.json", "pitcher/pitch.json", "pitcher/signatures/high_kick.json"}
 
 
 def text_json(data):
@@ -69,7 +73,6 @@ def plan():
         files[dst] = Path(src).read_bytes()
 
     copy(A3 / "rig_back.json", "batter/rig.json")
-    copy(A3 / "swing.json", "batter/swing.json")
     for name in ("atlas.png", "atlas_mask.png", "skin.json"):
         copy(A3 / "skins/encore_r2" / name, f"batter/skins/encore_r2/{name}")
     generic = json.loads((A3 / "skins/generic/skin.json").read_text())
@@ -86,10 +89,6 @@ def plan():
     files["batter/skins/generic/skin.json"] = text_json(generic)
 
     copy(A4 / "rig_pitcher.json", "pitcher/rig.json")
-    copy(A4 / "pitch.json", "pitcher/pitch.json")
-    kick = json.loads((A4 / "signatures/high_kick.json").read_text())
-    kick["base"] = GAME_PITCH
-    files["pitcher/signatures/high_kick.json"] = text_json(kick)
     for name in ("atlas.png", "atlas_mask.png", "ball.png"):
         copy(A4 / "skins/final_atlas" / name, f"pitcher/skins/final_atlas/{name}")
     for set_name in PITCHER_SETS:
@@ -119,7 +118,8 @@ def main():
         if not args.check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-    extra = [str(p.relative_to(OUT)) for p in OUT.rglob("*") if p.is_file() and str(p.relative_to(OUT)) not in files]
+    extra = [str(p.relative_to(OUT)) for p in OUT.rglob("*") if p.is_file() and str(p.relative_to(OUT)) not in files
+             and str(p.relative_to(OUT)) not in OWN]
     if args.check:
         for rel in stale:
             print("STALE", rel)

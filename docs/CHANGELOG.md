@@ -1,5 +1,35 @@
 # 변경 이력
 
+## PB-ANIM-005-R1 · 2026-12-10 · Build 29 (0.0.26-dev, versionCode 29)
+
+**자연스러운 야구 애니메이션 실전 통합 (A 관절 제약 솔버 + B 야구 타이밍 키)**
+
+- 기준: `387dba3`(Build 28 `cdace8b` + PoC). 로컬 브랜치 `claude/pb-anim-005-r1`. 상세는 `docs/PB-ANIM-005-R1.md`, 이미지는 `docs/pb-anim-005-r1/`.
+- 실전 통합:
+  - `scripts/ui/characters/mesh/arm_solver.gd`(새 파일): 늘어남 1.04배, 팔꿈치 145°, 손목 50° 제한, 스위블 채널, 소프트 IK.
+  - `swing_driver.gd`, `pitch_driver.gd`: 모션 `"arms": "constrained"`이면 제약 팔 사용. 투수 글러브 손은 `wrist_free`.
+  - `direct_batter.gd`: 공 조준 뒤 `reaim()`. 접근 마지막 구간 시간 곡선을 `u³`로 바꿔 런치 직전 가속을 키웠다.
+  - `mesh_rig.gd`: 그립 주먹이 팔 각도 쪽으로 최대 20° 미끄러짐(`GRIP_SLIP`).
+  - 모션 `swing.json`, `pitch.json`, `signatures/high_kick.json`을 B 키로 교체했다. 이벤트 시각은 그대로다.
+  - 스위블은 `tools/bake_arm_swivels.gd`로 미리 굽는다(`swivel_bake`). 실행 중 탐색은 없다.
+- 수치(실전 추적, Build 28 → 29):
+  - 타자 손목 최대 89.9/177.8°(일반/앙코르) → 50.0/66.2°
+  - 팔꿈치 152 → 119.4°
+  - 늘어남 1.40 → 1.041
+  - 착지 앞발 미끄러짐 2.3~3.0 → 0.5 이하
+  - 투수 던지는 손 손목 175 → 44°, 늘어남 1.25 → 1.00
+  - 골반 → 몸통 → 배트 최고 속도가 순서대로 나온다(Build 28은 골반·몸통 동시).
+- 판정·자동 경기·저장: 직접 타격 다이제스트 5종, 자동 경기 시드 11~13 1·4배속 모두 Build 28과 같다. 저장 구조와 진동 설정은 바꾸지 않았다.
+- 테스트·도구:
+  - `tests/arm_solver_test.gd`(새 파일), `tests/motion_trace.gd`(새 파일)
+  - `direct_batting_capture.gd`: `--trace`, `--pitcher`(녹화 전용) 옵션
+  - `tools/sync_mesh_assets.py`: 게임 소유 모션 3개를 복사 대상에서 뺐다.
+- `.import` EOF 빈 줄: 추적 중인 메시 `.import` 26개를 Godot 4.7이 쓰는 형식으로 커밋했다. `.gitattributes`에 `*.import whitespace=-blank-at-eof`를 넣었다. 가져오기·내보내기 뒤 작업 트리가 바뀌지 않고, `git diff --check`·`git show --check`가 통과한다.
+- 남은 문제:
+  - 앙코르 복귀 때 머리 슬롯 교차 페이드 겹침(기존 동작)
+  - 앙코르 팔로스루 리드 손목 66°(1프레임). 추가 그립 원화 사양은 상세 문서 2.4절에 있다.
+- 실기기 체감, 진동, 프레임 시간, 서명 APK 설치: NOT RUN.
+
 ## PB-ANIM-005-POC · 2026-12-10
 
 **야구 동작 자연스러움 개선·애니메이션 기술 비교 (독립 프로토타입, 게임 미통합)**
