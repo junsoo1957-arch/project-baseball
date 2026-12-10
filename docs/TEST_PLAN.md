@@ -1158,6 +1158,7 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --stat 6cc60cd -- scripts scenes assets data project.godot export_presets.cfg tests` | PASS · 변경 없음(게임·Build 29 미변경) |
 | `run_all.sh`(`python3 tests/check_project.py` + `tests/*_test.gd` 65개, 각각 `--check-only` 뒤 실행, 작업용 스크립트) | PASS · `TOTAL pass=66 fail=0`, check-only 실패 0 |
 | `godot --headless --path . --export-pack "Android Debug" <pack.zip>`(작업 트리) | PASS · `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개. 전체 1027개 항목 중 Git 밖 로컬 전달 폴더(`PB-ANIM-005-R1_delivery/` 118개, `PB-INTEGRATION-007-FINAL_delivery/` 1개)의 `.import`가 섞임 → 커밋 뒤 깨끗한 작업 트리에서 다시 검사(아래 행). 내보내기 뒤 추적 파일 변경 없음 |
+| 커밋 뒤 깨끗한 작업 트리(`git worktree add --detach <dir> 9bd0107`)에서 `godot --headless --path . --import` → `--export-pack "Android Debug"` | PASS · 894개 항목, `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/`·전달 폴더 0개, 이번 임시 원화·문서 이미지 0개. 작업 트리 추적 파일 변경 없음. 빌드 정보 파일 생성(`tests/android_artifact.py`)은 이번에 실행하지 않음(Build 29 897개와의 차이는 이 생성 파일) |
 | `git diff --check` | PASS |
 | 실기기 1배속 체감(실루엣 자연스러움, 교체 깜박임) | NOT RUN · Android 실기기와 사용자 육안 검수 필요 |
 | 최종 원화 품질 | NOT RUN · 이번 팔·장갑은 절차 생성 임시 원화(신규 원화 대량 제작은 범위 밖) |
