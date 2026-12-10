@@ -1,0 +1,140 @@
+{
+ "px_per_unit": 3.384,
+ "canvas": [
+  1024,
+  1536
+ ],
+ "ground_y": 1440,
+ "foot_x": 512,
+ "poses": {
+  "ready": {
+   "grip_px": [
+    837,
+    513
+   ],
+   "rear_elbow_px": [
+    802,
+    689
+   ],
+   "rear_wrist_px": [
+    843,
+    553
+   ],
+   "lead_elbow_px": [
+    606,
+    621
+   ],
+   "lead_wrist_px": [
+    809,
+    547
+   ],
+   "shoulder_r_px": [
+    659,
+    646
+   ],
+   "shoulder_l_px": [
+    447,
+    634
+   ],
+   "chest_px": [
+    499,
+    835
+   ],
+   "pelvis_px": [
+    521,
+    929
+   ],
+   "helmet_circle_px": [
+    507,
+    425,
+    222
+   ]
+  },
+  "contact": {
+   "grip_px": [
+    892,
+    767
+   ],
+   "rear_elbow_px": [
+    710,
+    865
+   ],
+   "rear_wrist_px": [
+    858,
+    797
+   ],
+   "lead_elbow_px": [
+    716,
+    750
+   ],
+   "lead_wrist_px": [
+    838,
+    753
+   ],
+   "shoulder_r_px": [
+    684,
+    733
+   ],
+   "shoulder_l_px": [
+    584,
+    762
+   ],
+   "chest_px": [
+    553,
+    923
+   ],
+   "pelvis_px": [
+    511,
+    1013
+   ],
+   "helmet_circle_px": [
+    705,
+    533,
+    222
+   ]
+  },
+  "finish": {
+   "grip_px": [
+    376,
+    505
+   ],
+   "rear_elbow_px": [
+    509,
+    648
+   ],
+   "rear_wrist_px": [
+    408,
+    533
+   ],
+   "lead_elbow_px": [
+    597,
+    587
+   ],
+   "lead_wrist_px": [
+    401,
+    486
+   ],
+   "shoulder_r_px": [
+    562,
+    678
+   ],
+   "shoulder_l_px": [
+    651,
+    769
+   ],
+   "chest_px": [
+    539,
+    904
+   ],
+   "pelvis_px": [
+    509,
+    997
+   ],
+   "helmet_circle_px": [
+    784,
+    507,
+    222
+   ]
+  }
+ }
+}

@@ -1,0 +1,102 @@
+{
+ "_about": "PB-ANIM-006-R2 three key batter poses for the C hybrid layer. Rig units relative to the rig ground origin (x right, y down). Shoulders follow the Build 29 rig (keys_batter.json); grip and bat follow pose_art.json except the finish bat, which wraps behind the head. Elbows and wrists are the proposed silhouettes, not IK output. layer: front = above the torso, back = under the torso. Target proportion (2.8 heads, total ~366 units): shoulders and chest drop by torso_drop units from the Build 29 rig and the helmet is drawn as a 131-unit circle centred 300 units above ground; ready and finish hands follow the shoulders, the contact grip stays fixed.",
+ "poses": {
+  "ready": {
+   "title": "1. 준비(ready, 클립 0.23)",
+   "note": "오른팔 팔꿈치는 바깥 아래로 L자. 왼팔은 등 위쪽(헬멧 아래)을 가로질러 그립으로. 두 팔 모양이 서로 달라야 한다",
+   "grip": [
+    62.3,
+    -273.8
+   ],
+   "bat_angle": -93,
+   "bat_len": 0.94,
+   "rear": {
+    "elbow": [
+     52,
+     -222
+    ],
+    "wrist": [
+     64,
+     -262
+    ],
+    "layer": "front"
+   },
+   "lead": {
+    "elbow": [
+     -6,
+     -242
+    ],
+    "wrist": [
+     54,
+     -264
+    ],
+    "layer": "front"
+   }
+  },
+  "contact": {
+   "title": "2. 임팩트(contact, 클립 1.165)",
+   "note": "오른팔 팔꿈치는 옆구리 쪽으로 내려 굽힌다. 왼팔은 곧게, 몸통 뒤에서 나와 그립으로. 그립 중심은 고정(공–배트 일치)",
+   "grip": [
+    59.8,
+    -198.9
+   ],
+   "bat_angle": -6,
+   "bat_len": 0.68,
+   "rear": {
+    "elbow": [
+     6,
+     -170
+    ],
+    "wrist": [
+     50,
+     -190
+    ],
+    "layer": "front"
+   },
+   "lead": {
+    "elbow": [
+     8,
+     -204
+    ],
+    "wrist": [
+     44,
+     -203
+    ],
+    "layer": "back"
+   }
+  },
+  "finish": {
+   "title": "3. 피니시(finish, 클립 1.4)",
+   "note": "양손은 왼어깨 위. 배트는 머리 뒤를 감아 오른쪽 아래를 향한다(Build 29는 왼쪽 위로 뻗음). 오른팔이 턱 아래를 가로지른다",
+   "grip": [
+    -89.3,
+    -276.4
+   ],
+   "bat_angle": 22,
+   "bat_len": 0.7,
+   "rear": {
+    "elbow": [
+     -50,
+     -234
+    ],
+    "wrist": [
+     -80,
+     -268
+    ],
+    "layer": "front"
+   },
+   "lead": {
+    "elbow": [
+     -24,
+     -252
+    ],
+    "wrist": [
+     -82,
+     -282
+    ],
+    "layer": "back"
+   }
+  }
+ },
+ "torso_drop": 24
+}

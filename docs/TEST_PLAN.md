@@ -1179,3 +1179,19 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<name>.gd` | PASS · `batting_test`, `batting_feel_test`, `live_batting_motion_test`, `arm_solver_test`, `anim003_haptics_test`, `auto_match_test`, `save_compat_test`. 자동 경기 100경기 56승·43패·1무로 기준 실행과 일치 |
 | `git diff --check`, Build 29 대비 `scripts/ scenes/ assets/ data/ tests/ project.godot export_presets.cfg` 비교 | PASS · 해당 경로 차이 없음 |
 | 최종 아트·모션 승인, Android 실기기 FPS·터치 반응·업데이트 보존 및 Build 30 통합 | NOT RUN · 독립 스테이지 검수 단계 |
+
+## PB-ANIM-006-R2 일반 타자 핵심 자세 원화 규격·구조 개선안
+
+2026-12-10 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-006-r2`, 기준 R1 `ac38c30`. 상세는 `docs/PB-ANIM-006-R2.md`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| `sha256sum -c PB-ANIM-006-R1.bundle.sha256`, `git bundle verify`, `git fetch <bundle> pb-anim-006-r1` | PASS · `ac38c30`, 선행 `6cc60cd`, POC `f60a92b` 포함 |
+| `xvfb-run -a -s "-screen 0 1280x1440x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --script res://prototypes/anim_006/approach_stage.gd -- --out=<dir> --mode=stills --variant=c --premium --pvariant=a` | PASS · `result=ball_in_play/perfect`, 7장. `design_vs_r1.jpg` 작성 |
+| 승인 디자인 대비 비율(수동 측정) | 측정 · 머리/몸통/하체 승인 0.37/0.20/0.43, R1 0.34/0.28/0.38. 허벅지 폭/헬멧 폭 0.46 대 0.27. 오차 ±5% |
+| `python3 prototypes/anim_006/r2/make_guides.py docs/pb-anim-006-r2` | PASS · `R2_GUIDES poses=3`, 1024×1536 3장과 `guide_anchors.json`. 육안 확인 |
+| `git diff --stat ac38c30 -- scripts scenes assets data project.godot export_presets.cfg tests` | PASS · 변경 없음 |
+| `git diff --check` | PASS |
+| 전체 회귀 `run_all.sh` | NOT RUN · 게임 코드·데이터 변경 없음. 작업 지시(반복 검증 최소화)에 따름 |
+| 영상 녹화 | NOT RUN · 원화 적용 전이라 새 영상 없음 |
+| 신규 원화 적용, 실기기 1배속 체감, Build 30 통합 | NOT RUN · 개발 총괄 확인 뒤 진행(범위 밖) |
