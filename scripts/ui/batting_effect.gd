@@ -80,7 +80,8 @@ func shake() -> Vector2:
 			or (_grade != "perfect" and not _home_run):
 		return Vector2.ZERO
 	var strength := (9.0 if _home_run else 5.0) * maxf(0.0, 1.0 - _clock / 0.22)
-	return Vector2(sin(_clock * 170.0), cos(_clock * 135.0)) * strength
+	var kick := _clock / .22
+	return Vector2(sin(kick * TAU), -sin(kick * PI) * .42) * strength
 
 
 func camera_scale() -> float:
@@ -102,7 +103,10 @@ func _draw() -> void:
 	var reach := size.x * (0.44 if _home_run else (0.33 if impact else 0.15))
 	if vivid:
 		if impact or _grade in ["early", "late"]:
-			draw_rect(Rect2(Vector2.ZERO, size), Color(ink, pow(mix, 12.0) * (0.16 if impact else 0.07)))
+			draw_rect(Rect2(Vector2.ZERO, size), Color(ink, pow(mix, 14.0) * (0.065 if impact else 0.025)))
+		var spark := 1.0 - smoothstep(0.0, .105, _clock)
+		if spark > 0.0:
+			_draw_impact(center, ink, spark, impact)
 		draw_arc(center, lerpf(8.0, reach, unit), 0.0, TAU, 48, color, 5.0 * mix + 1.0, true)
 		var count := int(_profile["particles"]) if impact or preset_id != "DEFAULT" else 5
 		for index in count:
@@ -119,6 +123,19 @@ func _draw() -> void:
 		var text_position := Vector2((size.x - width) * 0.5, size.y * 0.24 - unit * 13.0)
 		draw_string_outline(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 8, Color("#112135"))
 		draw_string(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(ink, maxf(0.55, mix)))
+
+
+func _draw_impact(center: Vector2, tint: Color, spark: float, strong: bool) -> void:
+	var scale := size.y / 720.0
+	var glow := Color(tint, .65 * spark)
+	var core := Color(1.0, .97, .78, .82 * spark)
+	var reach := (32.0 if strong else 17.0) * scale
+	draw_circle(center, 7.0 * scale * spark, core, true, -1, true)
+	for index in 8:
+		var ray := Vector2.from_angle(float(index) * TAU / 8.0 + .18)
+		var length := reach * (1.0 if index % 2 == 0 else .60)
+		draw_line(center + ray * 4.0 * scale, center + ray * length * (1.1 - .27 * spark),
+			glow, maxf(1.0, 3.0 * scale * spark), true)
 
 
 const _HIT_WORDS := {"single": "Base hit", "double": "Two-base hit", "triple": "Three-base hit"}

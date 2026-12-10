@@ -8,6 +8,7 @@ const Batter = preload("res://scripts/ui/batter_sprite.gd")
 const Stadium = preload("res://scripts/ui/stadium_art.gd")
 const Motion = preload("res://scripts/ui/motion_track.gd")
 const Trajectory = preload("res://scripts/ui/batted_trajectory.gd")
+const PitchView = preload("res://scripts/ui/pitch_view.gd")
 const Catcher = preload("res://scripts/ui/match/catcher_foreground.gd")
 const DirectBatter = preload("res://scripts/ui/characters/direct_batter.gd")
 const MeshPitcher = preload("res://scripts/ui/characters/mesh_pitcher.gd")
@@ -134,6 +135,7 @@ func _update_actors() -> void:
 ## Called when a pitch starts. A windup already begun in the previous pitch's feedback carries on at its own rate,
 ## so the ball still leaves the hand exactly at the judge's release time.
 func begin_pitch(lead: bool) -> void:
+	_mitt = Vector2.INF
 	_windup_span = _pending_span if lead else 0.0
 	_pending_span = 0.0
 	next_pitch_in = -1.0
@@ -258,7 +260,10 @@ func render(game: Practice, elapsed: float, feedback: float, swing_time: float) 
 		var flight := float(game.pitch["flight"])
 		_catcher.receive(-1.0 if in_play else elapsed - game.preparation() - catch_seconds(),
 			_crossing() + Vector2(game.sample(flight)["offset"]) * _zone_unit())
-		_mitt = _catcher.mitt() if not in_play else Vector2.INF
+		# Hold the last receiving point during a hit. The batter, impact
+		# effect and outbound ball must all see the same late-contact anchor.
+		if not in_play:
+			_mitt = _catcher.mitt()
 	_refresh()
 
 
@@ -488,14 +493,20 @@ func contact_position(event: Dictionary) -> Vector2:
 
 
 func project_ball(time: float, offset: Vector2) -> Vector2:
-	var depth: float = _game.sample(time)["depth"]
 	var flight := float(_game.pitch["flight"])
+	var target: Vector2 = _crossing() + Vector2(_game.pitch["target"]) * _zone_unit()
+	var depth := clampf(time / flight, 0.0, 1.0)
+	var at_plate := PitchView.incoming(_release(), target, depth, str(_game.pitch["type"]))
+	# An explicit target override, if present, keeps the preview API meaningful.
+	at_plate += (offset - Vector2(_game.sample(time)["offset"])) * _zone_unit()
 	var extension := maxf(0.0, time - flight)
-	var at_plate := _release().lerp(_crossing(), depth) + offset * _zone_unit()
-	if extension > 0.0 and _mitt.is_finite():
-		# PB-ANIM-001: past the plate the ball carries into the catcher's mitt, reaching it as the late window ends.
-		return at_plate.lerp(_mitt, clampf(extension / maxf(.01, catch_seconds() - flight), 0, 1))
-	return at_plate + Vector2(0, extension * .55 * size.y)
+	var continuation := at_plate + Vector2(0, extension * .55 * size.y)
+	if extension <= 0.0 or not _mitt.is_finite():
+		return continuation
+	# A live mitt is only relevant at the end. An incoming ball should not
+	# follow the periodic movement of the glove throughout the contact window.
+	var arrival := extension / maxf(.01, catch_seconds() - flight)
+	return continuation.lerp(_mitt, smoothstep(.68, 1.0, arrival))
 
 
 func _draw_zone_and_ball() -> void:
@@ -511,7 +522,7 @@ func _draw_zone_and_ball() -> void:
 			var color := Color("#b3fddc") if _game.in_zone(target) else Color("#ffbf88")
 			_canvas.draw_arc(_crossing() + target * _zone_unit(), size.y * .014, 0, TAU, 24, color, 2.0, true)
 		_draw_flight(time)
-	elif not _game.last.is_empty() and _feedback < .75:
+	elif not _game.last.is_empty():
 		var kind: String = _game.last["kind"]
 		if kind in ["foul", "ball_in_play"]:
 			_draw_hit()
@@ -540,14 +551,20 @@ func _draw_hit() -> void:
 	var duration: float = path["seconds"]
 	if time > duration:
 		return
-	if Presentation.current().options["effects"]:
+	var flight := Trajectory.motion(origin, size.y, time, path)
+	var radius := size.y * lerpf(.020, .006, time / duration)
+	var point: Vector2 = flight["ball"]
+	var shadow: Vector2 = flight["shadow"]
+	_shadow(shadow, Vector2(radius * 1.35, radius * .40), lerpf(.44, .12, clampf(flight["height"] * 3.0, 0, 1)))
+	if Presentation.current().options["effects"] and not flight["landed"]:
 		for index in range(1, 4):
-			var previous := time - index * .016
+			var previous := time - index * .009
 			if previous <= 0.0:
 				continue
-			_canvas.draw_circle(Trajectory.sample(origin, size.y, previous, path), size.y * (.015 - index * .002),
-				Color(1.0, .78, .46, .26 - index * .049), true, -1, true)
-	_ball(Trajectory.sample(origin, size.y, time, path), size.y * lerpf(.020, .007, time / duration))
+			var trailing := Trajectory.sample(origin, size.y, previous, path)
+			_canvas.draw_line(trailing, point, Color(1.0, .79, .49, .23 / index),
+				maxf(1.0, radius * (.88 - index * .18)), true)
+	_ball(point, radius)
 
 
 func _shadow(center: Vector2, radius: Vector2, opacity: float) -> void:
