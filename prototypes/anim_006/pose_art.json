@@ -1,0 +1,183 @@
+{
+  "_about": "PB-ANIM-006-POC pose art spec (prototype only). batter_keys: the key poses of the back-view swing at their swing-clip times (assets/characters/mesh/batter/swing.json events), with the art direction of the per-pose drawings: grip_offset = centre of the two fists from the chest bone (rig units), placed where the drawn references put the hands (B01 stance, r3 contact / follow), not where the rig's projected arms reach; bat = \"aim\" (the bat points from the gloves to the rig's own sweet spot, so it meets the ball exactly as in Build 29) or [screen angle in degrees, 0 = right, -90 = up; length share] after the contact, where no ball constrains it; grip_view = which side of the gloves shows (back: knuckles, front: thumbs); elbow_* = the elbow as [share along shoulder->wrist, sideways share of that length, + = screen right of the line]; near_* = 1 when the forearm points toward the camera (drawn shorter and wider); z_* = draw order against the rig parts (coat 0..2, bat 5, rig arm r 6 / l -4). The generator make_pose_art.py turns these plus keys_batter.json (rig poses at the key times, approach_stage.gd --mode=dump) into art/. d_batter: whole-body frames (existing r3 back-view drawings) with their feet point in texture pixels; units_per_px = rig units per texture pixel (1.1: the drawn batter as tall on screen as the Build 29 batter, helmet top to shoe soles).",
+  "px_per_unit": 2.256,
+  "batter_keys": {
+    "ready": {
+      "t": 0.23,
+      "grip_view": "back",
+      "grip_offset": [100, -95],
+      "elbow_r": [0.55, 0.42],
+      "elbow_l": [0.5, 0.16],
+      "z_arm_r": 6,
+      "z_arm_l": -4,
+      "z_grip": 8,
+      "z_bat": 5,
+      "bat": "aim"
+    },
+    "load": {
+      "t": 0.81,
+      "grip_view": "back",
+      "grip_offset": [92, -112],
+      "elbow_r": [0.55, 0.4],
+      "elbow_l": [0.5, 0.14],
+      "z_arm_r": 6,
+      "z_arm_l": -4,
+      "z_grip": 8,
+      "z_bat": 5,
+      "bat": "aim"
+    },
+    "launch": {
+      "t": 1.075,
+      "grip_view": "back",
+      "grip_offset": [92, -72],
+      "elbow_r": [0.45, 0.32],
+      "elbow_l": [0.5, 0.08],
+      "z_arm_r": 6,
+      "z_arm_l": 3,
+      "z_grip": 8,
+      "z_bat": 5,
+      "bat": "aim"
+    },
+    "contact": {
+      "t": 1.165,
+      "grip_view": "front",
+      "grip_offset": [100, -22],
+      "elbow_r": [0.45, 0.2],
+      "elbow_l": [0.5, 0.03],
+      "z_arm_r": 6,
+      "z_arm_l": 3,
+      "z_grip": 8,
+      "z_bat": 5,
+      "bat": "aim"
+    },
+    "extension": {
+      "t": 1.2,
+      "grip_view": "front",
+      "grip_offset": [108, -48],
+      "elbow_r": [0.5, 0.06],
+      "elbow_l": [0.5, 0.04],
+      "z_arm_r": 6,
+      "z_arm_l": 3,
+      "z_grip": 8,
+      "z_bat": 5,
+      "bat": [-62, 0.62]
+    },
+    "finish": {
+      "t": 1.4,
+      "grip_view": "front",
+      "grip_offset": [-48, -118],
+      "elbow_r": [0.5, -0.25],
+      "elbow_l": [0.5, -0.3],
+      "z_arm_r": 3,
+      "z_arm_l": 6,
+      "z_grip": 8,
+      "z_bat": -6,
+      "bat": [-158, 0.95]
+    },
+    "recoil": {
+      "t": 1.85,
+      "grip_view": "front",
+      "grip_offset": [30, -105],
+      "elbow_r": [0.5, 0.55],
+      "elbow_l": [0.5, -0.45],
+      "z_arm_r": 3,
+      "z_arm_l": 6,
+      "z_grip": 8,
+      "z_bat": -6,
+      "bat": "aim"
+    },
+    "relax": {
+      "t": 2.1,
+      "grip_view": "back",
+      "grip_offset": [70, -85],
+      "elbow_r": [0.5, 0.3],
+      "elbow_l": [0.5, 0.1],
+      "z_arm_r": 6,
+      "z_arm_l": 3,
+      "z_grip": 8,
+      "z_bat": 5,
+      "bat": "aim"
+    }
+  },
+  "d_batter": {
+    "units_per_px": 1.1,
+    "frames": {
+      "ready": {
+        "t": 0.23,
+        "texture": "res://assets/characters/r3/batter/ready.png",
+        "feet_px": [259.5, 440]
+      },
+      "load": {
+        "t": 0.81,
+        "texture": "res://assets/characters/r3/batter/load_candidate.png",
+        "feet_px": [258.0, 440]
+      },
+      "contact": {
+        "t": 1.165,
+        "texture": "res://assets/characters/r3/batter/contact_candidate.png",
+        "feet_px": [249.5, 448]
+      },
+      "follow": {
+        "t": 1.4,
+        "texture": "res://assets/characters/r3/batter/follow_candidate.png",
+        "feet_px": [256.5, 440]
+      },
+      "back": {
+        "t": 2.4,
+        "texture": "res://assets/characters/r3/batter/ready.png",
+        "feet_px": [259.5, 440]
+      }
+    }
+  },
+  "c_pitcher": {
+    "_about": "Pitcher C: the existing cocked throwing arm (Pitcher_Sheet03_R2, recoloured) replaces the rig's throwing arm and fist from `from` to `to` (pitch clip seconds; events plant 0.88, release 1.02), hung from the rig's right shoulder and turned (at most max_turn degrees) so its ball sits toward the rig's hand.",
+    "texture": "art/pitcher_cocked_arm_r.png",
+    "from": 0.9,
+    "to": 1.0,
+    "px_per_unit": 4.0,
+    "shoulder_px": [245, 300],
+    "ball_px": [75, 50],
+    "max_turn": 25,
+    "z": 6
+  },
+  "d_pitcher": {
+    "_about": "Pitcher D: the four existing r3 front-view pitcher drawings (a different character design) on the rig's ground point; no release drawing exists.",
+    "units_per_px": 1.155,
+    "frames": {
+      "set": {
+        "t": 0.3,
+        "texture": "res://assets/characters/r3/pitcher/set.png",
+        "feet_px": [255.0, 440]
+      },
+      "leg_lift": {
+        "t": 0.72,
+        "texture": "res://assets/characters/r3/pitcher/leg_lift.png",
+        "feet_px": [256.5, 440]
+      },
+      "follow": {
+        "t": 1.1,
+        "texture": "res://assets/characters/r3/pitcher/follow_candidate.png",
+        "feet_px": [266.0, 440]
+      },
+      "recover": {
+        "t": 1.5,
+        "texture": "res://assets/characters/r3/pitcher/recover.png",
+        "feet_px": [260.5, 440]
+      },
+      "set_again": {
+        "t": 2.4,
+        "texture": "res://assets/characters/r3/pitcher/set.png",
+        "feet_px": [255.0, 440]
+      }
+    }
+  },
+  "pitcher_keys": {
+    "set": 0.3,
+    "leg_lift": 0.6,
+    "hand_break": 0.7,
+    "cocking": 0.93,
+    "release": 1.02,
+    "follow": 1.1,
+    "finish": 1.32
+  }
+}

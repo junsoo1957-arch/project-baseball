@@ -1138,3 +1138,28 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 커밋 뒤 Android 팩 검사(같은 절차, HEAD `726425b`) | PASS · `Verified 0.0.26-dev (29), 726425b…, 61 art resources, 22 character settings, 171 character images, 26 mesh rig images, 21 character scripts`, 897개 항목, 제외 폴더 0개. 내보내기 뒤 `git status` 추적 파일 변경 없음(`.import` EOF 재발 없음) |
 | 실기기 1배속 체감(역동성·관절·배트 속도), 진동 세기·히트스톱 동기 체감, 프레임 시간·발열·입력 지연 | NOT RUN · Android 실기기 필요 |
 | Android SDK 서명 APK 빌드·설치·업데이트 설치(versionCode 29) | NOT RUN · GitHub Actions·실기기에서만 확인 가능 |
+
+## PB-ANIM-006-POC 자세 기반 팔·손 애니메이션 기술 검증(독립 프로토타입)
+
+2026-12-10 · Linux x86_64, Godot 4.7.2. 로컬 브랜치 `claude/pb-anim-006-poc`, 기준 Build 29 `6cc60cd`. 상세는 `docs/PB-ANIM-006-POC.md`.
+
+| 실제 검증 | 결과 |
+| --- | --- |
+| Build 29 정지 이미지 `xvfb-run -a -s "-screen 0 1280x1440x24" godot --path . --rendering-driver opengl3 --script res://tests/batting_pose_capture.gd -- --out=... [--encore] [--pitcher=signature-frost-ace]` | PASS · 3종 모두 `result=ball_in_play/perfect/out`. `b29_analysis.jpg` 작성. 육안: 임팩트 때 배트가 가슴에서 나오고 손이 원 1개로 보임. 어깨→손 화면 길이 25유닛(참조 원화 약 100) |
+| `xvfb-run ... --script res://prototypes/anim_006/approach_stage.gd -- --mode=dump` | PASS · `keys_batter.json` 8키 |
+| `python3 prototypes/anim_006/make_pose_art.py` | PASS · `ANIM006_ART keys=8 files=26`(`art/` 약 492KB, 임시 원화 25장 + `meta.json`) |
+| `approach_stage.gd -- --mode=stills --variant=a\|b\|c\|d --pvariant=a\|c\|d [--guides] [--pitcher_stills]` | PASS · 모든 실행 `ANIM006_STAGE ... result=ball_in_play/perfect`. `abcd_keys.jpg`, `joint_guide.jpg`, `pitcher_acd.jpg`, `pose_art_sheet.jpg` 작성 |
+| `approach_stage.gd -- --mode=video --fps=30 --speed=1\|0.25` × (a/a, b/a, c/c, d/d) → `compose.py`(작업용) → `ffmpeg` H.264 6개 | PASS · `ffprobe` h264 30fps. 타자 1440×604, 전체 1440×704, 투수 960×544. 1배속 115프레임(3.83초), 0.25배속 459프레임(15.3초). 프레임 육안 확인. 전달 ZIP에만 포함 |
+| ↳ 개발 중 실패 | ① `dump`·`variant` 타입 추론 파스 오류 → 형 명시. ② 경기장 자체 `_process`가 리그 자세를 다시 적용해 스크린샷에서 덮어쓰기 → 우선순위 100000 훅 노드 + 캡처 대기 중 일시정지. ③ 투수 스프라이트를 타자 사전에 넣어 "Unable to iterate on object of type 'Object'" → `_psprites` 분리. ④ `make_pitcher_arm` NameError(메인 가드 뒤 정의) → 가드를 파일 끝으로. ⑤ C 팔 끝–장갑 틈 최대 44유닛 → 호 보간, 이웃 키 팔 선택(히스테리시스 5%), recoil 키, 늘임 12 → 15%. ⑥ D 타자 과대 → `units_per_px` 1.33 → 1.1 |
+| 관절 이동량 `jumps.py`(작업용, `frames.json`의 `points`, 입력 −0.4~+0.6초) | 측정 · 1배속 위/아래 주먹 A 86.9/98.3, B 184.5/160.1, C 75.4/49.7. 팔꿈치 R/L A 54.4/60.9, B 100.5/75.0, C 46.1/48.5. 스위트 스폿 A·C 407.4, B 446.9. 교체(키/팔) B 5/10, C 5/11. 0.25배속 주먹 A 78.7/96.3, B 183.8/159.4, C 72.0/48.5 |
+| C 팔 끝–장갑 커프 틈(`fit_gap`) | 측정 · 최대 1배속 8.1, 0.25배속 11.3유닛(장갑 반지름 15). 2유닛 초과 1배속 11/115, 0.25배속 38/459 프레임. 임팩트~피니시 ≤1.7, 스윙 전 ≤7.5, 피니시→복귀 ≤11.3 |
+| 픽셀 차이 지표 `metrics.py`(작업용) | 측정했으나 사용 안 함 · 카메라 이동과 타격 섬광이 값을 지배해 방식 비교에 의미 없음 |
+| `godot --headless --path . --check-only --script res://prototypes/anim_006/approach_stage.gd`, `python3 -m py_compile prototypes/anim_006/make_pose_art.py`, `pose_art.json`·`keys_batter.json`·`art/meta.json` 파싱 | PASS |
+| `git diff --stat 6cc60cd -- scripts scenes assets data project.godot export_presets.cfg tests` | PASS · 변경 없음(게임·Build 29 미변경) |
+| `run_all.sh`(`python3 tests/check_project.py` + `tests/*_test.gd` 65개, 각각 `--check-only` 뒤 실행, 작업용 스크립트) | PASS · `TOTAL pass=66 fail=0`, check-only 실패 0 |
+| `godot --headless --path . --export-pack "Android Debug" <pack.zip>`(작업 트리) | PASS · `prototypes/`·`tools/`·`art_source/`·`tests/`·`docs/` 0개. 전체 1027개 항목 중 Git 밖 로컬 전달 폴더(`PB-ANIM-005-R1_delivery/` 118개, `PB-INTEGRATION-007-FINAL_delivery/` 1개)의 `.import`가 섞임 → 커밋 뒤 깨끗한 작업 트리에서 다시 검사(아래 행). 내보내기 뒤 추적 파일 변경 없음 |
+| `git diff --check` | PASS |
+| 실기기 1배속 체감(실루엣 자연스러움, 교체 깜박임) | NOT RUN · Android 실기기와 사용자 육안 검수 필요 |
+| 최종 원화 품질 | NOT RUN · 이번 팔·장갑은 절차 생성 임시 원화(신규 원화 대량 제작은 범위 밖) |
+| 게임 통합, 판정 다이제스트·자동 경기 시드 회귀 | NOT RUN · 이번 범위에서 금지. 게임 코드 미변경으로 대신 확인 |
+| 실기기 성능(그림 교체 비용, 텍스처 메모리) | NOT RUN · 프로토타입은 데스크톱 소프트웨어 렌더에서만 실행 |
