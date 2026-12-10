@@ -185,3 +185,19 @@ arm_lead(왼팔, 가려지는 부분까지 끝까지) / grip(양손 장갑, 손�
 - 회귀 테스트: NOT RUN. 게임 코드·데이터 변경이 없어 생략했다. R1 `regression.log`는 Codex 실행 결과다.
 - 영상: 이번에 새로 녹화하지 않았다(R1 비교 영상 참고).
 - 실기기 1배속 체감, 신규 원화 적용, Build 30 통합: NOT RUN(원화 승인 전, 범위 밖).
+
+## 10. 첨부 원화 적용 검수
+
+- Claude의 `8cf1b88`을 SHA-256과 `git bundle verify`로 확인한 뒤 복원했다. 첨부 RGBA 원본 중 준비·임팩트 2장을 독립 스테이지에 적용했다.
+- 발 중심과 지면을 작업 좌표 (512,1440)에 맞췄다. 임팩트는 원화의 짧은 몸통과 상하체 비율을 이용해 골반 위쪽을 보정하고, 노출된 배트 구간을 판정 기준점에 정렬했다. 원화 합본 한 장씩만 표시한다. 준비 자세의 손은 그림을 보존하기 위해 가이드 위치에 강제로 옮기지 않았다.
+- 발을 고정하고 체중 이동·무릎 굽힘을 표시 메시로 반영한다. 임팩트 후 짧게 유지하고 준비 자세로 감속 복귀한다. 준비→임팩트·복귀는 원화 교체를 포함하며, 실제 팔로스루 검수에는 피니시와 중간 원화가 필요하다.
+- 필요한 원화는 왼어깨 위 양손과 머리 뒤 오른쪽 아래로 감기는 배트의 정확한 피니시, `load/launch/extension/recoil/relax` 중간 자세, 배트를 뺀 연속 좌우 팔·양손·몸통 레이어 및 공통 하체 레이어다. 1024×1536 RGBA와 기준점 규격은 4~5장을 따른다.
+
+재현 명령
+
+```sh
+godot --path . --audio-driver Dummy --rendering-driver opengl3 --fixed-fps 60 \
+  --script res://prototypes/anim_006/approach_stage.gd -- \
+  --out=/tmp/pb-r2 --variant=c --r2-composite --pvariant=a \
+  --mode=video --fps=30 --speed=1 --tail=2.6 --jpeg
+```

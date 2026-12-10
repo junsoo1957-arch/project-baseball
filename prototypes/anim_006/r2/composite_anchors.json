@@ -1,0 +1,34 @@
+{
+  "measurement": "Manual landmarks in the handoff's cropped PNGs, image space with y increasing down.",
+  "ready": {
+    "left_sole": [47, 849],
+    "right_sole": [444, 851],
+    "helmet_top": [228, 102],
+    "helmet_width": 310,
+    "neck": [230, 368],
+    "belt": [203, 545],
+    "left_hip": [156, 602],
+    "right_hip": [269, 602],
+    "left_knee": [97, 686],
+    "right_knee": [379, 686],
+    "grip": [415, 346]
+  },
+  "contact": {
+    "left_sole": [85, 835],
+    "right_sole": [507, 849],
+    "helmet_top": [241, 102],
+    "helmet_width": 315,
+    "neck": [218, 371],
+    "belt": [216, 539],
+    "left_hip": [176, 598],
+    "right_hip": [279, 598],
+    "left_knee": [136, 685],
+    "right_knee": [383, 686],
+    "grip": [419, 411],
+    "barrel_sweet": [603, 391],
+    "barrel_seam_x": 443,
+    "barrel_clear_y": 443,
+    "hips_blend_from_y": 431,
+    "hips_blend_to_y": 802
+  }
+}

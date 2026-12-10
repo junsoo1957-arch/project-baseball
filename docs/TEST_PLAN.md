@@ -1195,3 +1195,11 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 전체 회귀 `run_all.sh` | NOT RUN · 게임 코드·데이터 변경 없음. 작업 지시(반복 검증 최소화)에 따름 |
 | 영상 녹화 | NOT RUN · 원화 적용 전이라 새 영상 없음 |
 | 신규 원화 적용, 실기기 1배속 체감, Build 30 통합 | NOT RUN · 개발 총괄 확인 뒤 진행(범위 밖) |
+
+## PB-ANIM-006-R2 첨부 원화 검수
+
+- PASS · 두 ZIP 검사, SHA-256 대조, `git bundle verify` 및 `8cf1b88` 복원. Godot 4.7.2 Linux에서 스테이지 파싱과 프로젝트 검사 실행.
+- PASS · 기존 타격·타격감·라이브 모션·팔 솔버·진동·자동 경기·저장 호환성 headless 테스트 7개. 자동 경기 100경기 56승·43패·1무.
+- PASS · R1·R2 각 115프레임 30fps/1배속 비교. 동일 투구·입력·결과(`ball_in_play/perfect/out`). 수동 원화 기준점에서 임팩트 그립 보정 전 191.01px, 보정 후 0.00px. 화면에 그린 배트 접촉점과 기존 리그 기준점의 오차 0.003 리그 유닛. 준비 그립은 원화 위치를 유지해 가이드와 164.27px 차이.
+- PASS · `git diff --check`와 Build 29 대비 경기·저장 코드, 에셋, 테스트, Android export preset 변경 없음 확인. 정상 속도 비교 영상과 PNG 캡처.
+- NOT RUN · Android 실기기 FPS 및 풀 스윙 모션 검수. 피니시와 중간 원화가 필요하며 Build 30은 승인 대기다.

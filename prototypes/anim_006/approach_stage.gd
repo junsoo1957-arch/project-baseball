@@ -4,8 +4,8 @@ extends SceneTree
 ## and the pitcher by one of three. The game code is not changed: the stage hides rig parts and adds drawings after
 ## each field.render(), so judgement, input timing and the rig's motion stay exactly those of Build 29.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --script res://prototypes/anim_006/approach_stage.gd -- \
-##     --out=/abs/dir [--variant=a|b|c|d] [--pvariant=a|c|d] [--mode=video|dump] [--fps=30] [--speed=1]
-##     [--premium] [--team-main=hex] [--team-accent=hex] [--encore] [--pitcher=test-rook] [--seed=7] [--tail=1.6] [--guides] [--pitcher_stills]
+##     --out=/abs/dir [--variant=a|b|c|d] [--pvariant=a|c|d] [--mode=video|stills|dump] [--fps=30] [--speed=1] [--jpeg]
+##     [--premium | --r2-composite] [--team-main=hex] [--team-accent=hex] [--encore] [--pitcher=test-rook] [--seed=7] [--tail=1.6] [--guides] [--pitcher_stills]
 ## Batter: a = Build 29 joint mesh as is; b = whole arms + fists + bat drawn per key pose, held between keys;
 ## c = hybrid: the rig's bat moves continuously, per-pose arm drawings hang from the rig's shoulders and are fitted
 ## (turned, stretched at most STRETCH) onto a per-pose two-fist grip drawing that rides the bat; d = whole-body key
@@ -20,6 +20,7 @@ extends SceneTree
 const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Skins = preload("res://scripts/ui/characters/character_skins.gd")
+const CompositeBatter = preload("res://prototypes/anim_006/r2/composite_batter.gd")
 const DIR := "res://prototypes/anim_006/"
 const STRETCH := 0.15
 
@@ -39,6 +40,7 @@ var _guide: Node2D
 var _guide_points: Dictionary = {}
 var _arm_pick: Dictionary = {}
 var _premium_body: Dictionary = {}
+var _composite: CompositeBatter
 var _apply_usec: Array[int] = []
 
 
@@ -60,6 +62,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if _args.has("r2-composite") and (_args["variant"] != "c" or _args.has("premium") or _args.has("encore")):
+		printerr("R2 composites are available only for the generic C stage without --premium.")
+		quit(2)
+		return
 	if _args.has("premium") and (_args["variant"] != "c" or _args.has("encore")):
 		printerr("The premium skin is only available for the generic C batter.")
 		quit(2)
@@ -103,6 +109,7 @@ func _run() -> void:
 	var step := 1.0 / 120.0 if dump or stills else float(_args["speed"]) / float(_args["fps"])
 	var elapsed := 0.0
 	var swung := -1.0
+	var frame_suffix := "jpg" if _args.has("jpeg") else "png"
 	var frame := 0
 	while elapsed <= end + 0.0001:
 		game.advance(elapsed)
@@ -141,11 +148,17 @@ func _run() -> void:
 			await process_frame
 			await process_frame
 			game.paused = false
-			root.get_texture().get_image().save_png("%s/frame_%05d.png" % [out, frame])
+			var capture := root.get_texture().get_image()
+			var path := "%s/frame_%05d.%s" % [out, frame, frame_suffix]
+			if frame_suffix == "jpg":
+				capture.save_jpg(path, 0.92)
+			else:
+				capture.save_png(path)
 			_log.append({"frame": frame, "elapsed": snappedf(elapsed, 0.0001), "input": snappedf(input, 0.0001),
 				"batter_clip": snappedf(field.batter()._shown, 0.0001), "batter_drawing": shown_b,
 				"fit_gap": snappedf(float(_fit["gap"]), 0.001), "fit_stretch": snappedf(float(_fit["stretch"]), 0.001),
 				"arm_pick": _arm_pick.duplicate(), "points": _points(field.batter()),
+				"composite": _composite.telemetry() if _composite != null else {},
 				"pitcher_clip": snappedf(field.pitcher().shown, 0.0001), "pitcher_drawing": shown_p})
 		frame += 1
 		elapsed += step
@@ -155,7 +168,7 @@ func _run() -> void:
 	else:
 		var file := FileAccess.open(out + "/frames.json", FileAccess.WRITE)
 		file.store_string(JSON.stringify({"variant": _args["variant"], "pvariant": _args["pvariant"],
-			"encore": _args.has("encore"), "premium": _args.has("premium"), "fps": float(_args["fps"]), "speed": float(_args["speed"]),
+			"encore": _args.has("encore"), "premium": _args.has("premium"), "r2_composite": _composite != null, "fps": float(_args["fps"]), "speed": float(_args["speed"]),
 			"apply_usec": _apply_usec, "result": game.last, "frames": _log}, " ", false) + "\n")
 	print("ANIM006_STAGE mode=%s variant=%s pvariant=%s frames=%d result=%s/%s" % [_args["mode"], _args["variant"],
 		_args["pvariant"], frame, game.last.get("kind", ""), game.last.get("timing", "")])
@@ -194,6 +207,10 @@ func _due_pitcher_still(t: float) -> String:
 # --- batter -------------------------------------------------------------------------------------------------------
 
 func _build_batter_layer(batter: Node2D) -> void:
+	if _args.has("r2-composite"):
+		_composite = CompositeBatter.new()
+		_composite.setup(batter)
+		return
 	var rig: Node2D = batter.rig
 	var variant: String = str(_args["variant"])
 	if variant == "d":
@@ -293,6 +310,8 @@ func _key_at(t: float, keys: Dictionary) -> String:
 
 
 func _apply_batter(batter: Node2D) -> String:
+	if _composite != null:
+		return _composite.show_time(batter._shown)
 	var variant: String = str(_args["variant"])
 	var rig: Node2D = batter.rig
 	var pose: Dictionary = batter._pose
@@ -495,6 +514,8 @@ func _draw_guide() -> void:
 
 ## Joint points shown this frame (rig units): the rig's own for A, the fitted drawings' for B / C (D has none).
 func _points(batter: Node2D) -> Dictionary:
+	if _composite != null:
+		return {"sweet": _a(batter.rig.prop_point(batter._pose["prop"], "sweet_px"))}
 	var out := {}
 	match str(_args["variant"]):
 		"a":
