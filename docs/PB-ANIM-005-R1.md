@@ -210,6 +210,7 @@ godot --headless --path . --script res://tests/direct_batting_capture.gd -- --ap
 - 패키지를 `assets/` 아래로 옮긴 ZIP + `aapt` 대용 스크립트(저장소 밖, 프리셋 값 출력)로 `android_artifact.py --apk ... --aapt ...`
 - 결과: PASS. `Verified 0.0.26-dev (29), 387dba3…, 61 art resources, 22 character settings, 171 character images, 26 mesh rig images, 21 character scripts`
   - 897개 항목. `prototypes/`, `tools/`, `tests/`, `docs/`, `art_source/` 0개. `arm_solver.gdc` 포함
+- 커밋 뒤(`726425b`) 같은 검사: PASS, `Verified 0.0.26-dev (29), 726425b…`. 내보내기 뒤 추적 파일 변경 없음.
 - 실제 서명 APK 빌드와 설치는 이 환경에 Android SDK가 없어 NOT RUN이다(GitHub Actions 워크플로가 담당).
 
 **`.import` 파일 EOF 공백 오류 재발 방지**
@@ -217,6 +218,7 @@ godot --headless --path . --script res://tests/direct_batting_capture.gd -- --ap
 - 해결:
   1. 26개를 Godot가 쓰는 형식 그대로 커밋했다. 이제 가져오기와 내보내기 뒤에도 작업 트리가 깨끗하다(`--import`와 `--export-pack` 뒤 `git status` 변경 없음).
   2. `.gitattributes`에 `*.import whitespace=-blank-at-eof`를 넣었다. 이 형식의 빈 줄을 `git diff --check`와 `git show --check`가 오류로 보지 않는다. 다른 파일의 공백 검사는 그대로다.
+- 확인: 구현 커밋 `726425b`에서 `git show --format= --check HEAD` PASS. 커밋 뒤 `--export-pack` 후 `git status` 추적 파일 변경 없음.
 
 ## 5. 실전 검수(영상·이미지)
 

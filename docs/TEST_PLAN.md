@@ -1134,6 +1134,7 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 영상 `xvfb-run -s "-screen 0 1280x1440x24" godot --rendering-driver opengl3 --fixed-fps 30\|120 --write-movie ... --script res://tests/direct_batting_capture.gd -- ... [--frame-usec=8333]` 9종 × 두 빌드, `ffmpeg` 좌우 비교 | PASS · 영상 9개, H.264 1080×960 30fps(1배속 9~31초, 0.25배속 16.5~16.9초). 녹화 다이제스트 두 빌드 같음(`838dbbbf8284b6be`, `8182afd06b15c48a`, `50827cccf7626672`, `f29ca02a492f671b`, `6aaa93617cc5a6e3`). 창 재정의 `override.cfg`는 녹화 뒤 삭제. 전달 ZIP에만 포함 |
 | 정지 이미지 `tests/batting_pose_capture.gd -- --out=... [--encore] [--pitcher=signature-frost-ace]` 두 트리 | PASS · `docs/pb-anim-005-r1/` 5장. 육안: 앙코르 주먹–팔뚝 연결, 타자·투수 팔 늘어남 없음. 앙코르 복귀 순간 머리 슬롯 교차 페이드 겹침(기존 동작, Build 28 영상에도 있음) |
 | `git diff --check` | PASS |
-| `git show --format= --check HEAD` | 커밋 뒤 실행, 결과는 CHANGELOG에 적음 |
+| `git show --format= --check HEAD`(구현 커밋 `726425b`) | PASS · `.import` 26개의 Godot 형식 빈 줄 포함, 오류 없음 |
+| 커밋 뒤 Android 팩 검사(같은 절차, HEAD `726425b`) | PASS · `Verified 0.0.26-dev (29), 726425b…, 61 art resources, 22 character settings, 171 character images, 26 mesh rig images, 21 character scripts`, 897개 항목, 제외 폴더 0개. 내보내기 뒤 `git status` 추적 파일 변경 없음(`.import` EOF 재발 없음) |
 | 실기기 1배속 체감(역동성·관절·배트 속도), 진동 세기·히트스톱 동기 체감, 프레임 시간·발열·입력 지연 | NOT RUN · Android 실기기 필요 |
 | Android SDK 서명 APK 빌드·설치·업데이트 설치(versionCode 29) | NOT RUN · GitHub Actions·실기기에서만 확인 가능 |
