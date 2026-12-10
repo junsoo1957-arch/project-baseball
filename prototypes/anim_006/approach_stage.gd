@@ -5,7 +5,7 @@ extends SceneTree
 ## each field.render(), so judgement, input timing and the rig's motion stay exactly those of Build 29.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --script res://prototypes/anim_006/approach_stage.gd -- \
 ##     --out=/abs/dir [--variant=a|b|c|d] [--pvariant=a|c|d] [--mode=video|stills|dump] [--fps=30] [--speed=1] [--jpeg]
-##     [--premium | --r2-composite] [--team-main=hex] [--team-accent=hex] [--encore] [--pitcher=test-rook] [--seed=7] [--tail=1.6] [--guides] [--pitcher_stills]
+##     [--premium | --r2-composite | --r3-linked] [--team-main=hex] [--team-accent=hex] [--encore] [--pitcher=test-rook] [--seed=7] [--tail=1.6] [--guides] [--pitcher_stills]
 ## Batter: a = Build 29 joint mesh as is; b = whole arms + fists + bat drawn per key pose, held between keys;
 ## c = hybrid: the rig's bat moves continuously, per-pose arm drawings hang from the rig's shoulders and are fitted
 ## (turned, stretched at most STRETCH) onto a per-pose two-fist grip drawing that rides the bat; d = whole-body key
@@ -21,6 +21,7 @@ const Practice = preload("res://scripts/domain/batting_practice.gd")
 const Field = preload("res://scripts/ui/batting_field.gd")
 const Skins = preload("res://scripts/ui/characters/character_skins.gd")
 const CompositeBatter = preload("res://prototypes/anim_006/r2/composite_batter.gd")
+const LinkedBatter = preload("res://prototypes/anim_006/r3/linked_batter.gd")
 const DIR := "res://prototypes/anim_006/"
 const STRETCH := 0.15
 
@@ -62,8 +63,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	if _args.has("r2-composite") and (_args["variant"] != "c" or _args.has("premium") or _args.has("encore")):
-		printerr("R2 composites are available only for the generic C stage without --premium.")
+	if (_args.has("r2-composite") or _args.has("r3-linked")) and (
+			_args["variant"] != "c" or _args.has("premium") or _args.has("encore")):
+		printerr("Linked composites are available only for the generic C stage without --premium.")
 		quit(2)
 		return
 	if _args.has("premium") and (_args["variant"] != "c" or _args.has("encore")):
@@ -168,7 +170,7 @@ func _run() -> void:
 	else:
 		var file := FileAccess.open(out + "/frames.json", FileAccess.WRITE)
 		file.store_string(JSON.stringify({"variant": _args["variant"], "pvariant": _args["pvariant"],
-			"encore": _args.has("encore"), "premium": _args.has("premium"), "r2_composite": _composite != null, "fps": float(_args["fps"]), "speed": float(_args["speed"]),
+			"encore": _args.has("encore"), "premium": _args.has("premium"), "r2_composite": _args.has("r2-composite"), "r3_linked": _args.has("r3-linked"), "fps": float(_args["fps"]), "speed": float(_args["speed"]),
 			"apply_usec": _apply_usec, "result": game.last, "frames": _log}, " ", false) + "\n")
 	print("ANIM006_STAGE mode=%s variant=%s pvariant=%s frames=%d result=%s/%s" % [_args["mode"], _args["variant"],
 		_args["pvariant"], frame, game.last.get("kind", ""), game.last.get("timing", "")])
@@ -207,8 +209,8 @@ func _due_pitcher_still(t: float) -> String:
 # --- batter -------------------------------------------------------------------------------------------------------
 
 func _build_batter_layer(batter: Node2D) -> void:
-	if _args.has("r2-composite"):
-		_composite = CompositeBatter.new()
+	if _args.has("r2-composite") or _args.has("r3-linked"):
+		_composite = LinkedBatter.new() if _args.has("r3-linked") else CompositeBatter.new()
 		_composite.setup(batter)
 		return
 	var rig: Node2D = batter.rig

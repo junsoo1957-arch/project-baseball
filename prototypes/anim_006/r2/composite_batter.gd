@@ -33,9 +33,12 @@ func setup(batter: Node2D) -> void:
 		_nodes[key] = _build_pose(key)
 
 
+func _texture_path(key: String) -> String:
+	return DIR + "art/batter_%s_composite.png" % key
+
+
 func _build_pose(key: String) -> Polygon2D:
-	var tex := ImageTexture.create_from_image(Image.load_from_file(
-		ProjectSettings.globalize_path(DIR + "art/batter_%s_composite.png" % key)))
+	var tex := ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(_texture_path(key))))
 	var node := Polygon2D.new()
 	node.texture = tex
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -43,8 +46,9 @@ func _build_pose(key: String) -> Polygon2D:
 	var pose: Dictionary = _poses[key]
 	var width := tex.get_width()
 	var height := tex.get_height()
-	var xs := _axis(width)
-	var ys := _axis(height)
+	var spacing := 12 if height < 300 else 32
+	var xs := _axis(width, spacing)
+	var ys := _axis(height, spacing)
 	for name in ["left_sole", "right_sole", "helmet_top", "neck", "belt", "left_knee", "right_knee", "grip"]:
 		_insert(xs, float(pose[name][0]))
 		_insert(ys, float(pose[name][1]))
@@ -114,6 +118,11 @@ func show_time(time: float) -> String:
 		var restored := smoothstep(_finish_time + IMPACT_HOLD, _return_time, time)
 		shift = Vector2(-7.0, 2.0) * (1.0 - restored)
 		tilt = deg_to_rad(-3.0) * (1.0 - restored)
+	_display(key, phase, shift, tilt, Vector2.ZERO)
+	return phase
+
+
+func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adjustment: Vector2) -> void:
 	_rig.hide()
 	for name in _nodes:
 		var node: Polygon2D = _nodes[name]
@@ -126,23 +135,23 @@ func show_time(time: float) -> String:
 	var rest: PackedVector2Array = _rest_vertices[key]
 	var animated := rest.duplicate()
 	for i in animated.size():
-		animated[i] = _weighted_lean(rest[i], lean)
+		animated[i] = _draw_point(rest[i], lean, grip_adjustment)
 	active.polygon = animated
 	active.transform = _rig.transform
 	_telemetry = {"art": key, "phase": phase,
-		"grip_px": _pair(ORIGIN + _weighted_lean((grip - ORIGIN) / PPU, lean) * PPU),
+		"grip_px": _pair(ORIGIN + _draw_point((grip - ORIGIN) / PPU, lean, grip_adjustment) * PPU),
 		"ground_fit_grip_px": _pair(_ground_fit(_v(pose["grip"]), pose)),
 		"ground_px": _pair(_canonical(_ground(pose), key))}
 	if key == "contact":
-		var drawn := _weighted_lean((_canonical(_v(pose["barrel_sweet"]), key) - ORIGIN) / PPU, lean)
+		var drawn := _draw_point((_canonical(_v(pose["barrel_sweet"]), key) - ORIGIN) / PPU, lean, grip_adjustment)
 		_telemetry["sweet_rig"] = _pair(drawn)
-	return phase
 
 
 ## Full movement above the knee band, diminishing to zero at the soles.
 ## This shifts weight without translating the planted feet.
-func _weighted_lean(point: Vector2, lean: Transform2D) -> Vector2:
-	return point.lerp(lean * point, smoothstep(6.0, 125.0, -point.y))
+func _draw_point(point: Vector2, lean: Transform2D, grip_adjustment: Vector2) -> Vector2:
+	var supported := smoothstep(6.0, 125.0, -point.y)
+	return point.lerp(lean * point, supported) + grip_adjustment * supported
 
 
 func telemetry() -> Dictionary:
@@ -167,9 +176,9 @@ func _pair(point: Vector2) -> Array[float]:
 	return [snappedf(point.x, 0.001), snappedf(point.y, 0.001)]
 
 
-func _axis(limit: int) -> Array[float]:
+func _axis(limit: int, spacing: int) -> Array[float]:
 	var coordinates: Array[float] = [0.0, float(limit)]
-	for value in range(32, limit, 32):
+	for value in range(spacing, limit, spacing):
 		coordinates.append(float(value))
 	return coordinates
 

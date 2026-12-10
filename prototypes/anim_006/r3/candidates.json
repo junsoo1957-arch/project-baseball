@@ -1,0 +1,26 @@
+{
+  "acceleration": {
+    "file": "acceleration.png", "left_sole": [70, 183], "right_sole": [171, 183],
+    "helmet_top": [100, 4], "neck": [96, 90], "belt": [105, 123],
+    "left_knee": [81, 151], "right_knee": [148, 153], "grip": [68, 110],
+    "goal": [415, 856]
+  },
+  "followthrough": {
+    "file": "followthrough.png", "left_sole": [50, 178], "right_sole": [147, 178],
+    "helmet_top": [80, 5], "neck": [79, 83], "belt": [95, 115],
+    "left_knee": [63, 141], "right_knee": [128, 139], "grip": [75, 94],
+    "goal": [534, 692]
+  },
+  "finish": {
+    "file": "finish_left_candidate.png", "left_sole": [53, 199], "right_sole": [156, 201],
+    "helmet_top": [89, 10], "neck": [82, 91], "belt": [97, 129],
+    "left_knee": [74, 162], "right_knee": [132, 157], "grip": [19, 63],
+    "goal": [376, 505]
+  },
+  "return": {
+    "file": "return_candidate.png", "left_sole": [23, 194], "right_sole": [117, 196],
+    "helmet_top": [68, 13], "neck": [66, 100], "belt": [72, 125],
+    "left_knee": [39, 157], "right_knee": [98, 157], "grip": [23, 79],
+    "goal": [446, 561]
+  }
+}
