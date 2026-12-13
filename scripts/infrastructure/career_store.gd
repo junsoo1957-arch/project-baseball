@@ -2,9 +2,10 @@ extends RefCounted
 ## Owns the review-only checkpoint file. Director/manager profile calls never enter this store.
 
 const Setup = preload("res://scripts/services/career_setup.gd")
+const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
 const DEFAULT_DIRECTORY := "user://career-001-review"
-const VERSION := 2
+const VERSION := 3
 const FILE := "career-review.json"
 const RECORD_KEYS := Growth.RECORD_KEYS
 var status := ""
@@ -51,14 +52,30 @@ func _load(saved: Dictionary) -> void:
 	_data = saved.duplicate(true)
 	if _data["version"] == VERSION:
 		return
-	_data["version"] = VERSION
 	if not _data.has("athlete"):
+		_data["version"] = VERSION
 		return
-	_data["progress"] = Growth.new_progress()
-	if _data["stage"] == "complete":
-		var legacy: Dictionary = _data["result"]
-		legacy.merge({"fixture": _fixture_key(1), "legacy": true}, true)
-		Growth.append_record(_data["progress"], legacy["record"], true)
+	if _data["version"] == 1:
+		_data["progress"] = Growth.new_progress()
+		if _data["stage"] == "complete":
+			var legacy: Dictionary = _data["result"]
+			legacy.merge({"fixture": _fixture_key(1), "legacy": true}, true)
+			Growth.append_record(_data["progress"], legacy["record"], true)
+	_data["version"] = VERSION
+	var schedule := Tournament.new_schedule()
+	_data["tournament"] = schedule
+	var games := int(_data["progress"]["games"])
+	var stage: String = _data["stage"]
+	if games > 0:
+		# Old builds kept only the latest receipt. Retain all career totals and hand off that
+		# real result as the first tournament evaluation. Earlier history stays in career totals.
+		schedule["previous_games"] = games - 1
+		schedule["matches"]["1"] = _data["result"].merged({"imported": true}, true)
+		schedule["day"] = {"complete": 1, "training": 2, "training_result": 2, "match_ready": 3}[stage]
+	elif stage == "match_ready":
+		schedule["day"] = 1
+	if stage in ["training_result", "match_ready"]:
+		schedule["training_days"]["2" if games > 0 else "0"] = _data["training"].duplicate(true)
 
 
 func opening_step(skip := false) -> bool:
@@ -91,12 +108,12 @@ func register_athlete(athlete: Dictionary) -> bool:
 		skills[key] = int(config["starter_skill"])
 	var next := state()
 	next.merge({"stage": "training", "athlete": player, "condition": int(config["starter_condition"]), "xp": 0,
-		"skills": skills, "seed": uid.decode_u32(0), "progress": Growth.new_progress()}, true)
+		"skills": skills, "seed": uid.decode_u32(0), "progress": Growth.new_progress(), "tournament": Tournament.new_schedule()}, true)
 	return _save(next)
 
 
 func train(action: String) -> bool:
-	if _data.get("stage") != "training":
+	if _data.get("stage") != "training" or not pending_dialogue().is_empty():
 		return false
 	var next := state()
 	var config := Setup.review_config()
@@ -114,6 +131,7 @@ func train(action: String) -> bool:
 		receipt["skill_delta"] = next["skills"][action] - before
 	next.merge({"stage": "training_result", "training": receipt, "xp": mini(Growth.MAX_TOTAL, int(next["xp"]) + receipt["xp"]),
 		"condition": receipt["condition_after"]}, true)
+	next["tournament"]["training_days"][str(int(next["tournament"]["day"]))] = receipt.duplicate(true)
 	return _save(next)
 
 
@@ -121,12 +139,32 @@ func prepare_match() -> bool:
 	if _data.get("stage") != "training_result":
 		return false
 	var next := state()
-	next["stage"] = "match_ready"
+	var day := int(next["tournament"]["day"])
+	next["tournament"]["day"] = Tournament.TRAINING_NEXT[day]
+	next["stage"] = "training" if day == 4 else "match_ready"
+	return _save(next)
+
+
+func pending_dialogue() -> String:
+	if not _data.has("tournament"):
+		return ""
+	return Tournament.pending(_data["tournament"], _data["stage"])
+
+
+func choose_dialogue(scene: String, choice: String) -> bool:
+	if scene.is_empty() or pending_dialogue() != scene:
+		return false
+	if not Tournament.settings()["scenes"][scene]["choices"].has(choice):
+		return _fail("선택지를 확인해 주세요.")
+	var next := state()
+	next["tournament"]["choices"][scene] = choice
 	return _save(next)
 
 
 func fixture_key() -> String:
-	return _fixture_key(int(_data["progress"]["games"]) + 1) if _data.get("stage") == "match_ready" else ""
+	if _data.get("stage") != "match_ready" or not pending_dialogue().is_empty():
+		return ""
+	return _fixture_key(int(_data["progress"]["games"]) + 1)
 
 
 func fixture_seed() -> int:
@@ -139,9 +177,10 @@ func _fixture_key(number: int) -> String:
 
 
 func complete_match(receipt: Dictionary) -> bool:
-	if _data.get("stage") != "match_ready":
+	var expected := fixture_key()
+	if expected.is_empty():
 		return false
-	if receipt.get("fixture") != fixture_key() or not _valid_result(receipt, _data["athlete"]["position"], false):
+	if receipt.get("fixture") != expected or not _valid_result(receipt, _data["athlete"]["position"], false):
 		return _fail("현재 일정의 확정 경기 결과를 확인할 수 없습니다.")
 	var next := state()
 	var record: Dictionary = receipt["record"]
@@ -150,14 +189,33 @@ func complete_match(receipt: Dictionary) -> bool:
 	Growth.append_record(progress, record, false)
 	next["stage"] = "complete"
 	next["result"] = receipt.merged({"award": award, "legacy": false}, true)
+	var schedule: Dictionary = next["tournament"]
+	var day := int(schedule["day"])
+	schedule["matches"][str(day)] = next["result"].duplicate(true)
+	if day == 6:
+		schedule["evaluation"] = Tournament.assess(schedule["matches"], next["athlete"]["position"] == "SP", true)
 	return _save(next)
 
 
 func next_training() -> bool:
 	if _data.get("stage") != "complete":
 		return false
+	var day := int(_data["tournament"]["day"])
+	if not Tournament.NEXT_TRAINING.has(day):
+		return false
 	var next := state()
 	next["stage"] = "training"
+	next["tournament"]["day"] = Tournament.NEXT_TRAINING[day]
+	return _save(next)
+
+
+func enter_draft_wait() -> bool:
+	if _data.get("stage") != "complete" or int(_data["tournament"]["day"]) != 6 \
+			or not pending_dialogue().is_empty():
+		return false
+	var next := state()
+	next["stage"] = "draft_wait"
+	next["tournament"]["day"] = 7
 	return _save(next)
 
 
@@ -218,7 +276,7 @@ func _read(path: String) -> Dictionary:
 
 func _valid(data: Dictionary) -> bool:
 	var version: Variant = data.get("version")
-	if version != 1 and version != VERSION:
+	if version != 1 and version != 2 and version != VERSION:
 		return false
 	var stage: Variant = data.get("stage")
 	if stage == "opening":
@@ -227,7 +285,7 @@ func _valid(data: Dictionary) -> bool:
 		return false
 	if stage == "creation":
 		return not data.has("athlete")
-	if stage not in ["training", "training_result", "match_ready", "complete"]:
+	if stage not in ["training", "training_result", "match_ready", "complete", "draft_wait"] or (stage == "draft_wait" and version != VERSION):
 		return false
 	var athlete: Variant = data.get("athlete")
 	if athlete is not Dictionary or not _valid_athlete(athlete) or athlete.get("id") is not String or (
@@ -248,7 +306,7 @@ func _valid(data: Dictionary) -> bool:
 		if stage == "complete":
 			return _valid_result(data.get("result"), athlete["position"], true)
 		return not data.has("result") and (stage != "training" or data["xp"] == 0 and not data.has("training"))
-	return _valid_progress(data)
+	return _valid_progress(data) and (version == 2 or _valid_tournament(data))
 
 
 func _valid_training(receipt: Variant, data: Dictionary, position: String, legacy: bool) -> bool:
@@ -289,6 +347,63 @@ func _valid_progress(data: Dictionary) -> bool:
 	return _valid_result(result, data["athlete"]["position"], legacy)
 
 
+func _valid_tournament(data: Dictionary) -> bool:
+	var schedule: Variant = data.get("tournament")
+	if schedule is not Dictionary or not _integer(schedule.get("day"), 0, 7) \
+			or not _integer(schedule.get("previous_games"), 0, int(data["progress"]["games"])):
+		return false
+	var day := int(schedule["day"])
+	var stage: String = data["stage"]
+	var matches: Variant = schedule.get("matches")
+	var training: Variant = schedule.get("training_days")
+	var choices: Variant = schedule.get("choices")
+	if matches is not Dictionary or training is not Dictionary or choices is not Dictionary:
+		return false
+	if stage in ["training", "training_result"]:
+		if not Tournament.TRAINING_NEXT.has(day) or (stage == "training_result") != training.has(str(day)):
+			return false
+	elif stage == "draft_wait":
+		if day != 7 or not choices.has("closing"):
+			return false
+	elif day not in Tournament.MATCH_DAYS:
+		return false
+	var recorded := 0
+	var last := {}
+	for match_day in Tournament.MATCH_DAYS:
+		var key := str(match_day)
+		if match_day < day or (match_day == day and stage == "complete"):
+			var result: Variant = matches.get(key)
+			if result is not Dictionary or result.get("legacy") is not bool \
+					or not _valid_result(result, data["athlete"]["position"], result["legacy"]):
+				return false
+			last = result
+			recorded += 1
+		elif matches.has(key):
+			return false
+	if recorded != matches.size() or recorded + int(schedule["previous_games"]) != int(data["progress"]["games"]):
+		return false
+	if recorded > 0 and last.get("fixture") != data["result"]["fixture"]:
+		return false
+	for key in training:
+		if key not in ["0", "2", "4", "5"] or int(key) > day or training[key] is not Dictionary:
+			return false
+	if day >= 5 and not training.has("4") or day >= 6 and not training.has("5"):
+		return false
+	var availability := {"joker": 1, "phantom": 3, "encore": 4, "closing": 6}
+	for scene in choices:
+		if not availability.has(scene) or availability[scene] > day \
+				or not Tournament.settings()["scenes"][scene]["choices"].has(choices[scene]):
+			return false
+	if day >= 5 and not choices.has("encore"):
+		return false
+	if recorded == 3:
+		var report: Variant = schedule.get("evaluation")
+		return report is Dictionary and report.get("recorded_games") == 3 and report.get("tag") in Tournament.TAGS \
+			and _integer(report.get("chances"), 0, 30000) and _integer(report.get("denominator"), 0, int(report["chances"])) \
+			and _integer(report.get("success"), 0, int(report["denominator"]))
+	return not schedule.has("evaluation")
+
+
 func _valid_athlete(player: Dictionary) -> bool:
 	var name_value: Variant = player.get("name")
 	if name_value is not String or name_value != name_value.strip_edges() or name_value.length() < 2 \
@@ -318,10 +433,10 @@ func _valid_result(receipt: Variant, position: String, legacy: bool) -> bool:
 		if not _integer(record.get(key), 0, 10000):
 			return false
 	if position == "SP":
-		return record["batters_faced"] > 0 and record["outs_recorded"] <= record["batters_faced"] and (
+		return record["outs_recorded"] <= record["batters_faced"] and (
 			legacy or record["home_runs_allowed"] <= record["hits_allowed"]
 			and record["hits_allowed"] + record["outs_recorded"] <= record["batters_faced"])
-	return record["plate_appearances"] > 0 and record["home_runs"] <= record["hits"] and (
+	return record["home_runs"] <= record["hits"] and (
 		record["hits"] <= record["plate_appearances"] if legacy else (
 			record["hits"] <= record["at_bats"] and record["at_bats"] + record["walks"] == record["plate_appearances"]))
 

@@ -35,13 +35,13 @@ func _migration() -> void:
 	legacy.open()
 	var loaded := legacy.state()
 	_check(FileAccess.get_file_as_string(file) == original, "opening preserves v1 bytes")
-	_check(loaded.get("version") == 2 and loaded.get("stage") == "complete", "v1 complete loads")
+	_check(loaded.get("version") == 3 and loaded.get("stage") == "complete", "v1 complete loads")
 	if loaded.get("stage") != "complete":
 		return
 	_check(loaded["result"]["record"]["hits"] == 3 and loaded["progress"]["totals"]["hits"] == 3
 		and loaded["progress"]["covered_games"] == 0 and loaded["progress"]["match_xp"] == 0,
 		"historical hits retained without fabricating at-bats or backpay")
-	_check(legacy.next_training() and legacy.train("rest") and legacy.prepare_match(),
+	_check(legacy.next_training() and legacy.train("rest") and legacy.prepare_match() and legacy.choose_dialogue("phantom", "respect"),
 		"migrated profile can grow again")
 	var next := Store.new(directory)
 	next.open()
@@ -61,7 +61,7 @@ func _rewards() -> void:
 	_check(store.complete_match(first) and not store.complete_match(first), "same fixture is awarded once")
 	var one := store.state()
 	_check(one["progress"]["match_xp"] > 0, "real participation earns XP")
-	_check(store.next_training() and store.train("power") and store.prepare_match(), "second cycle ready")
+	_check(store.next_training() and store.train("power") and store.prepare_match() and store.choose_dialogue("phantom", "self"), "second cycle ready")
 	var second := _receipt(store.fixture_key())
 	_check(not store.complete_match(first), "previous result cannot apply to new schedule")
 	_check(store.complete_match(second), "second result applied")
@@ -135,7 +135,7 @@ func _play() -> void:
 func _ready_match(store: Store) -> void:
 	store.open()
 	_check(store.opening_step(true) and store.register_athlete(PLAYER) and store.train("contact")
-		and store.prepare_match(), "create ready fixture")
+		and store.prepare_match() and store.choose_dialogue("joker", "friend"), "create ready fixture")
 
 
 func _receipt(fixture: String) -> Dictionary:

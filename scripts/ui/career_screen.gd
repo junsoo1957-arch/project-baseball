@@ -3,6 +3,7 @@ extends Control
 signal back_requested
 
 const Store = preload("res://scripts/infrastructure/career_store.gd")
+const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
 const Setup = preload("res://scripts/services/career_setup.gd")
 const Opening = preload("res://scripts/ui/career_opening.gd")
@@ -65,13 +66,45 @@ func _render() -> void:
 		_label(_body, "커리어 저장본 확인", 44, GOLD)
 		return
 	var profile := _store.state()
+	var pending := _store.pending_dialogue()
+	if not pending.is_empty() and pending != "closing":
+		_dialogue(pending)
+		return
 	match profile["stage"]:
 		"opening": _opening(int(profile["opening_page"]))
 		"creation": _creation()
 		"training": _training(profile)
-		"training_result": _training_result(profile, true)
+		"training_result": _training_result(profile)
 		"match_ready": _match_ready(profile)
 		"complete": _completed(profile)
+		"draft_wait": _draft_wait(profile)
+
+
+func _dialogue(scene: String) -> void:
+	var spec: Dictionary = Tournament.settings()["scenes"][scene]
+	_label(_body, spec["episode"], 36, GOLD)
+	_label(_body, spec["setting"], 22)
+	if scene == "encore":
+		_picture(_body, PORTRAIT, 350)
+	elif scene != "closing":
+		_picture(_body, STADIUM, 220)
+	var panel := _card()
+	_label(panel, spec["speaker"], 29, GOLD)
+	_label(panel, spec["line"], 25)
+	var choices: Dictionary = spec["choices"]
+	for id in choices:
+		_button(_body, choices[id][0], func(): _changed(_store.choose_dialogue(scene, id)), "Story_" + id, "Primary")
+	_label(_body, "검수용 대사", 19)
+
+
+func _scene_response(scene: String, profile: Dictionary) -> void:
+	var choices: Dictionary = profile["tournament"]["choices"]
+	if not choices.has(scene):
+		return
+	var spec: Dictionary = Tournament.settings()["scenes"][scene]
+	var panel := _card()
+	_label(panel, spec["speaker"], 25, GOLD)
+	_label(panel, spec["choices"][choices[scene]][1], 24)
 
 
 func _opening(page: int) -> void:
@@ -150,10 +183,14 @@ func _creation() -> void:
 
 
 func _training(profile: Dictionary) -> void:
-	var games := int(profile["progress"]["games"])
-	_label(_body, "EP.02  마지막 여름" if games == 0 else "다음 경기 준비", 43, GOLD)
-	_summary(profile, "D%d · 훈련 또는 휴식" % (2 * games))
-	_label(_body, "첫 경기를 앞두고 한 가지 훈련을 하거나 휴식하세요.", 25)
+	var day := int(profile["tournament"]["day"])
+	var titles := {0: "EP.02 · 마지막 여름", 2: "EP.03 · 다음 기회를 준비하며",
+		4: "EP.05 · 프로의 무대", 5: "EP.05 · 마지막 경기 준비"}
+	_label(_body, titles[day], 37, GOLD)
+	_summary(profile, "D%d · 훈련 또는 휴식" % day)
+	if day == 4:
+		_scene_response("encore", profile)
+	_label(_body, "오늘의 훈련이나 휴식을 한 가지 선택하세요.", 24)
 	for skill in profile["skills"]:
 		_training_button(skill, Setup.SKILLS[skill] + " 집중 훈련", "focused_training")
 	_training_button("balanced_training", "균형 훈련", "balanced_training")
@@ -168,32 +205,33 @@ func _training_button(action: String, text: String, rule: String) -> void:
 		"Neutral" if action == "rest" else "Primary")
 
 
-func _training_result(profile: Dictionary, with_next: bool) -> void:
-	if with_next:
-		_label(_body, "EP.02  준비 결과", 43, GOLD)
-		_summary(profile, "D%d · 준비 완료" % (2 * int(profile["progress"]["games"])))
+func _training_result(profile: Dictionary) -> void:
+	var day := int(profile["tournament"]["day"])
+	_label(_body, "훈련 · 휴식 기록", 42, GOLD)
+	_summary(profile, "D%d · 준비 완료" % day)
 	var receipt: Dictionary = profile["training"]
 	_label(_body, "컨디션  %d → %d   ·   획득 XP +%d" % [
 		receipt["condition_before"], receipt["condition_after"], receipt["xp"]], 25)
 	if receipt["skill_delta"] > 0:
 		_label(_body, "%s +%d" % [Setup.SKILLS[receipt["action"]], receipt["skill_delta"]], 29, GOLD)
-	elif receipt["action"] == "rest":
-		_label(_body, "휴식으로 컨디션이 회복됐습니다.", 25)
-	else:
-		_label(_body, "훈련 XP를 쌓았습니다.", 25)
-	if with_next:
-		_button(_body, "첫 경기 일정 확정", func(): _changed(_store.prepare_match()), "PrepareMatch", "Primary")
+	var label := "D5 준비로 이동" if day == 4 else "D%d 경기 준비" % Tournament.TRAINING_NEXT[day]
+	_button(_body, label, func(): _changed(_store.prepare_match()), "PrepareMatch", "Primary")
 
 
 func _match_ready(profile: Dictionary) -> void:
-	var games := int(profile["progress"]["games"])
-	_label(_body, "%d번째 아마추어 경기" % (games + 1), 43, GOLD)
-	_summary(profile, "D%d · 경기 대기" % (2 * games + 1))
-	_picture(_body, STADIUM, 255)
-	if profile["athlete"]["position"] == "SP":
-		_label(_body, "선발 자동 등판 · 경기 후 투구 기록을 확인합니다.", 24)
+	var day := int(profile["tournament"]["day"])
+	_label(_body, "%d번째 아마추어 경기" % (Tournament.MATCH_DAYS.find(day) + 1), 42, GOLD)
+	_summary(profile, "D%d · 경기 대기" % day)
+	if day == 1:
+		_scene_response("joker", profile)
+	elif day == 3:
+		_scene_response("phantom", profile)
 	else:
-		_label(_body, "직접 타격은 내 타석에만 열립니다. 나머지 타석은 자동 진행합니다.", 24)
+		_label(_body, "감독 · " + Tournament.settings()["match_dialogue"]["last_intro"], 24)
+	_picture(_body, STADIUM, 220)
+	if profile["athlete"]["position"] == "SP":
+		_label(_body, "선발 자동 등판 · 경기 후 투구 기록을 확인합니다.", 23)
+	else:
 		_button(_body, "내 타석 직접 타격", _launch_match.bind(true), "LaunchCareerDirect", "Primary")
 	_button(_body, "전체 자동 진행", _launch_match, "LaunchCareerMatch", "Primary")
 	_label(_body, "경기 도중 나가면 이번 경기 시작 전부터 이어집니다.", 20)
@@ -229,10 +267,7 @@ func _launch_match(direct := false) -> void:
 	_match_screen.launch_mode("manual" if direct else "auto")
 
 
-func _match_completed(result: Dictionary, participants: PackedStringArray, card_id: String, fixture_key: String) -> void:
-	if not card_id in participants:
-		_match_screen.show_save_status("검수 경기에서 선수 출전 기록을 확인할 수 없습니다.")
-		return
+func _match_completed(result: Dictionary, _participants: PackedStringArray, card_id: String, fixture_key: String) -> void:
 	var record: Dictionary = _match_screen.home_record(card_id)
 	var summary := {}
 	for key in Store.RECORD_KEYS:
@@ -256,8 +291,10 @@ func _retry_result() -> void:
 func _completed(profile: Dictionary) -> void:
 	var progress: Dictionary = profile["progress"]
 	var games := int(progress["games"])
-	_label(_body, "선수 프로필 · 성장", 43, GOLD)
-	_summary(profile, "D%d · %d경기 출전" % [2 * games - 1, games])
+	var schedule: Dictionary = profile["tournament"]
+	var day := int(schedule["day"])
+	_label(_body, {1: "EP.03 · 첫 평가", 3: "EP.04 · 서로의 기록", 6: "EP.06 · 마지막 기회"}[day], 39, GOLD)
+	_summary(profile, "D%d · %d경기 완료" % [day, games])
 	var result: Dictionary = profile["result"]
 	var label := {"WIN": "승리", "LOSS": "패배", "DRAW": "무승부"}
 	var latest := _card()
@@ -291,7 +328,77 @@ func _completed(profile: Dictionary) -> void:
 	if receipt["skill_delta"] > 0:
 		change += "   ·   능력 +%d" % receipt["skill_delta"]
 	_label(training, change, 22)
-	_button(_body, "다음 훈련 또는 휴식", func(): _changed(_store.next_training()), "NextCareerTraining", "Primary")
+	if day == 6:
+		_evaluation(profile)
+		if _store.pending_dialogue() == "closing":
+			_dialogue("closing")
+		else:
+			_scene_response("closing", profile)
+			_button(_body, "드래프트 대기 화면", func(): _changed(_store.enter_draft_wait()), "EnterDraftWait", "Primary")
+	else:
+		_postgame_dialogue(profile, day)
+		_button(_body, "다음 훈련 또는 휴식", func(): _changed(_store.next_training()), "NextCareerTraining", "Primary")
+
+
+func _postgame_dialogue(profile: Dictionary, day: int) -> void:
+	var schedule: Dictionary = profile["tournament"]
+	var result: Dictionary = schedule["matches"][str(day)]
+	var tag: String = Tournament.assess({"game": result}, profile["athlete"]["position"] == "SP", false)["tag"]
+	var review: Dictionary = Tournament.settings()["match_dialogue"]
+	var panel := _card()
+	if day == 1 and schedule["choices"].has("joker") and not result.get("imported", false):
+		_label(panel, "카일 베넷 · 대회 공용 평가표", 25, GOLD)
+		_label(panel, review["first_review"][tag], 24)
+	else:
+		_label(panel, "감독 · 경기 기록 검토", 25, GOLD)
+		_label(panel, review["coach_review"][tag], 24)
+	_label(panel, "감독 · " + review["team_review"][result["result"]], 22)
+	if day == 3:
+		_label(panel, "차도현 · " + review["phantom_neutral"], 23)
+		_label(panel, "라이벌 성적 비교 대기", 19)
+
+
+func _evaluation(profile: Dictionary) -> void:
+	var schedule: Dictionary = profile["tournament"]
+	var report: Dictionary = schedule["evaluation"]
+	var lines := {"strong": "강점 확인", "competitive": "경쟁력 확인", "uncertain": "추가 검토",
+		"insufficient": "표본 부족", "no_appearance": "출전 기록 없음"}
+	var panel := _card()
+	_label(panel, "최종 평가 · " + lines[report["tag"]], 29, GOLD)
+	_label(panel, Tournament.settings()["match_dialogue"]["evaluation"][report["tag"]], 24)
+	var pitching: bool = profile["athlete"]["position"] == "SP"
+	var detail := "상대 타자 %d · 탈삼진 %d" % [report["denominator"], report["success"]] if pitching else (
+		"평가 가능 타수 %d · 안타 %d" % [report["denominator"], report["success"]])
+	_label(panel, "경기 기록 %d건   ·   %s" % [report["recorded_games"], detail], 21)
+	_label(panel, "검수용 평가 · 예상 지명 순위 미산정", 19)
+	var matches: Dictionary = schedule["matches"]
+	var aggregate := Growth.new_progress()
+	for day in Tournament.MATCH_DAYS:
+		var game: Dictionary = matches[str(day)]
+		var label := "이전 경기 인계" if game.get("imported", false) else "D%d" % day
+		_label(panel, "%s   ·   홈 %d : %d 원정" % [label, game["runs_for"], game["runs_against"]], 21)
+		Growth.append_record(aggregate, game["record"], game["legacy"])
+	_label(panel, "대회 합산 개인 기록", 23, GOLD)
+	var totals: Dictionary = aggregate["totals"]
+	totals["average_hits"] = aggregate["covered_hits"]
+	_record(panel, profile["athlete"]["position"], totals, aggregate["covered_games"] > 0)
+	if aggregate["covered_games"] < aggregate["games"]:
+		_label(panel, "일부 상세 지표는 %d경기 기록 기준입니다." % aggregate["covered_games"], 19)
+
+
+func _draft_wait(profile: Dictionary) -> void:
+	_label(_body, "D7 · 드래프트 대기", 42, GOLD)
+	_label(_body, "아마추어 마지막 평가를 저장했습니다. 아직 지명 결과는 없습니다.", 24)
+	_summary(profile, "아마추어 대회 종료")
+	_evaluation(profile)
+	var log := _card()
+	_label(log, "스토리 진행 기록", 28, GOLD)
+	var choices: Dictionary = profile["tournament"]["choices"]
+	var scenes: Dictionary = Tournament.settings()["scenes"]
+	for scene in Tournament.SCENES:
+		if choices.has(scene):
+			_label(log, "%s · %s" % [scenes[scene]["speaker"], scenes[scene]["choices"][choices[scene]][0]], 21)
+
 
 
 func _record(parent: Control, position: String, box: Dictionary, full: bool) -> void:

@@ -24,7 +24,7 @@ func _run() -> void:
 		var store := Store.new(main.career_directory)
 		store.open()
 		if not (store.opening_step(true) and store.register_athlete(PLAYER) and store.train("contact")
-				and store.prepare_match()):
+				and store.prepare_match() and store.choose_dialogue("joker", "friend")):
 			push_error("Capture preparation failed")
 			quit(1)
 			return
@@ -74,6 +74,7 @@ func _run() -> void:
 	await _press(career, "Training_power")
 	await _hold(1.25)
 	await _press(career, "PrepareMatch")
+	await _press(career, "Story_respect")
 	await _hold(1.3)
 	await _press(career, "LaunchCareerMatch")
 	await _hold(1.6)

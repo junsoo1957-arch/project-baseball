@@ -47,6 +47,7 @@ func _run() -> void:
 	await _press(screen, "Training_power")
 	await _hold(1.8)
 	await _press(screen, "PrepareMatch")
+	await _press(screen, "Story_friend")
 	await _hold(1.4)
 	await _press(screen, "LaunchCareerMatch")
 	var match_screen: Control = screen._match_screen

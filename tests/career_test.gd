@@ -77,7 +77,7 @@ func _pitcher_fixture() -> void:
 	var initial: int = store.state()["condition"]
 	_check(store.train("rest") and store.state()["condition"] > initial and store.state()["xp"] == 0,
 		"rest restores condition without XP")
-	_check(store.prepare_match(), "pitcher D1")
+	_check(store.prepare_match() and store.choose_dialogue("joker", "friend"), "pitcher D1")
 	var profile := store.state()
 	var fixture := Fixture.fixture(profile)
 	_check(not fixture.is_empty(), "pitcher fixture")
@@ -134,6 +134,7 @@ func _ui_case() -> void:
 	main.get_node("%Lobby").get_node("%Career").pressed.emit()
 	career = main._career_screen
 	_check(career._store.state().get("stage") == "match_ready", "continue D1 via lobby")
+	_press(career, "Story_friend")
 	_press(career, "LaunchCareerMatch")
 	var screen: Control = career._match_screen
 	_press(screen, "Back")
