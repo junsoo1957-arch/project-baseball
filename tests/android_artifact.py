@@ -10,7 +10,11 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 INFO = "data/ui/android_build.json"
 PACKAGE = "com.junsoo1957arch.projectbaseball"
-ART = [
+LOBBY_TEXTURES = re.findall(
+    r'type="Texture2D" path="res://([^"]+)"',
+    (ROOT / "scenes/lobby/lobby.tscn").read_text(encoding="utf-8"),
+)
+ART = [*LOBBY_TEXTURES,
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "art/r5").rglob("*.png"))),
     "assets/characters/sd_diamond_runner.svg",
     "assets/ui/club_crest_away.svg",
@@ -90,14 +94,14 @@ def verify(apk, aapt):
     with ZipFile(apk) as archive:
         if json.loads(archive.read("assets/" + INFO)) != expected:
             raise SystemExit("Embedded build provenance differs from checkout")
-        for resource in ART:
+        for resource in sorted(set(ART)):
             descriptor = archive.read("assets/" + resource + ".import").decode("utf-8")
             target = match(r'^path="res://([^"]+\.ctex)"$', descriptor)
             if archive.open("assets/" + target).read(4) != b"GST2":
                 raise SystemExit(f"Invalid compiled texture: {resource}")
         for config in ("data/ui/auto_dome_layout.json", "data/ui/r3_batter_preview.json",
                        "data/ui/r3_pitcher_preview.json", "data/ui/match_presentation.json",
-                       "data/config/free_recruit_config.json", "data/ui/batted_trajectories.json",
+                       "data/config/free_recruit_config.json", "data/ui/batted_trajectories.json", "data/ui/ko.json",
                        "data/characters/batter_review_anchors.json", "data/characters/batter_review_candidates.json"):
             packaged = json.loads(archive.read("assets/" + config))
             if packaged != json.loads((ROOT / config).read_text(encoding="utf-8")):
@@ -105,11 +109,17 @@ def verify(apk, aapt):
         for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director"):
             if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
-        for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art", "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme"):
+        for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art",
+                       "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme",
+                       "lobby", "lobby_action", "lobby_theme", "lobby_button", "lobby_mascot"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
+        lobby_remap = archive.read("assets/scenes/lobby/lobby.tscn.remap").decode("utf-8")
+        lobby_scene = match(r'^path="res://([^"]+\.scn)"$', lobby_remap)
+        if archive.getinfo("assets/" + lobby_scene).file_size <= 0:
+            raise SystemExit("Compiled lobby scene is missing or empty")
         verify_characters(archive, "assets/")
-    print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(ART)} art resources, "
+    print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(set(ART))} art resources, "
           f"{len(CHARACTER_JSON)} character settings, {len(CHARACTER_ART)} character images, "
           f"{len(MESH_IMAGES)} mesh rig images, {len(CHARACTER_SCRIPTS)} character scripts")
 

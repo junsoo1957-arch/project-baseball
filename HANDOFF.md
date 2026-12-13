@@ -1,5 +1,11 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-011 · Build 31 실기기 검수용
+
+- Build 30 `3a72bc6` 위 PB-GAMEPLAY-004 `433d020`과 PB-UI-004 `2f2968b`를 `pb-integration-011`에서 병합했다. 변경 이력과 테스트 계획의 두 충돌은 양쪽 기록을 함께 유지했다.
+- 로비의 새 배치·대표 타자 대기 동작과 직접 타격의 투구 릴리스·카메라·효과를 이어서 검수할 수 있다. 저장·판정·선수 데이터·시그니처 원화는 기존 Build 30 기준이다.
+- `versionCode=31`, `versionName=0.0.28-dev`, Android ARM64, 패키지 `com.junsoo1957arch.projectbaseball`. 기존 Actions Secrets와 키 별칭을 사용한다. 실기기에서는 Build 30과 인증서가 일치하는 Build 31을 업데이트 설치한 후 기존 데이터와 로비·타격 동작을 검수한다.
+
 ## PB-INTEGRATION-010 · Build 30 실기기 검수용
 
 - 기준 커밋은 `d58687549c938ffedb5045bcef6b5529ec196b9f`이고 작업 브랜치는 `pb-integration-010`이다. 직접 경기와 타격 연습에서 일반 타자는 R3 합본 6자세를 사용한다. 새 그림은 공통 네이비 검수복이며 중간 자세는 저해상도 후보다.
