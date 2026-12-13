@@ -28,6 +28,7 @@ var _rig: Node2D
 var _clock := 0.0
 var _catch := -1.0
 var _target := Vector2.INF
+var _arrival_mitt := Vector2.INF
 var _mitt_layers := {}
 
 
@@ -46,14 +47,29 @@ func _arrange() -> void:
 		return
 	_rig.visible = not kit.is_empty() and size.y >= 40.0
 	_rig.place(Vector2(size.x * 0.5, size.y * FOOT), size.y * HEIGHT)
+	_arrival_mitt = Vector2.INF
 
 
 ## Seconds since the pitch reached the glove (negative before it arrives); below zero the catcher waits.
 ## PB-ANIM-001: with `target` (this control's coordinates, where the pitch crosses the plate) the catcher rises
 ## and reaches the glove toward it, gives with the catch and settles back into the crouch.
 func receive(seconds_after_arrival: float, target := Vector2.INF) -> void:
+	var changed := target != _target
 	_catch = seconds_after_arrival
 	_target = target
+	if _rig != null and _rig.visible and target.is_finite() and (changed or not _arrival_mitt.is_finite()):
+		# Sample the receiving pose once. Its socket is the flight destination even while the glove is still rising.
+		var catch_at := Library.event_time("back/catch", "catch")
+		_rig.pose("catch", catch_at)
+		_catch = 0.0
+		_reach_for_ball(catch_at)
+		_arrival_mitt = mitt()
+		_catch = seconds_after_arrival
+		_process(0.0)
+
+
+func arrival_mitt() -> Vector2:
+	return _arrival_mitt
 
 
 func _process(delta: float) -> void:
