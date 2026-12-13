@@ -1296,3 +1296,17 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `godot --headless --path . --script res://tests/pitch_005_test.gd` (위 240FPS 회귀 실행에도 포함) | PASS · 두 투수 × 네 구종 × 30·60·120FPS 표본. 360×640에서 릴리스 0.1ms 직전 손의 공과 비행 시작점의 차이 최대 0.038px. 플레이트 전후 속도 차이 최대 0.63px/s(0.1ms 간격 수치 근사). 착지발 고정, 골반→어깨→손 회전 순서, 복귀 연속성 및 수신 좌표 검증 |
 | `godot --path . --rendering-method gl_compatibility --fixed-fps 60 --resolution 360x640 --write-movie <영상>.avi --script res://prototypes/anim_006/pitch_capture.gd` | PASS · Xorg/Mesa llvmpipe에서 Build 31과 수정 후 촬영. 동일 시드 7의 투구 4개에서 구속·플레이트 도달 시간·루킹 판정 일치. 정상·0.25배속 비교와 구종 모음 MP4를 디코딩해 확인 |
 | Android APK, 실기기 터치 및 시각 품질 | NOT RUN · Build 32 통합 전 독립 브랜치 검수 |
+
+## PB-INTEGRATION-012 · Build 32
+
+2026-12-13 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf, JDK 21, Android SDK Build Tools 35.0.0.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `git merge-base`, `git rev-list`, `git diff --check` 및 각 입력의 파일 비교 | PASS · 두 입력이 Build 31에서 분기했고 PB-CAREER-001~003 이력과 PB-PITCH-005가 한 번씩 포함된다. 구현 파일은 입력과 일치한다. 양쪽 변경 이력·테스트 기록을 병합했다. |
+| `python3 tests/check_project.py`, Godot `--editor --import`, `--quit-after 3`, 메인 스크립트 `--check-only` | PASS · 최초 가져오기 때 샌드박스가 편집기의 로컬 소켓을 막았다. 소켓을 허용해 가져오기를 다시 실행했다. |
+| 모든 `tests/*_test.gd`와 통계 스크립트를 Godot headless로 개별 실행 | 검수 ZIP의 `Regression-results.txt`에 통합 후 실제 전체 집계와 로그를 기록한다. 시간에 민감한 캐릭터 랩은 표준 headless로 실행했다. |
+| 워크플로 YAML 및 `bash -n`, 새 CI 명령 4개 `timeout 60s godot --headless --path . --script res://tests/<파일>` | PASS · PITCH-005, CAREER-001/002/003. 판정·투구, 구단 프로필 독립, 저장 규격 1/2→3, 저장 실패와 중복 방지, 직접 타격 및 야수·투수 자동 경기 검증. CI 설정의 나머지 단계는 Build 31과 일치한다. |
+| Xorg 360×640 Godot에서 `tests/career_tournament_capture.gd`와 새 프로세스 `-- --resume` | PASS · D0~D7, D1/D3/D6의 세 경기·대화 선택·최종 평가, 새 프로세스에서 결과 복원. 오디오는 가상 디스플레이의 Dummy 드라이버로 실행했다. |
+| Godot Android 내보내기, `unzip -tq`, `zipalign -c -P 16 4`, `aapt dump badging`, `tests/android_artifact.py --apk … --aapt …` | 실제 로컬 APK 결과, 매니페스트 및 커리어·투구 리소스 검증을 검수 ZIP의 `Android-verify.txt`에 기록한다. |
+| GitHub Actions 원격 실행, 고정 인증서 확인, Android 실기기 업데이트 | NOT RUN · 원격 반영과 비밀값 없는 독립 통합 환경. 기존 고정 서명 설정을 비공개로 유지한다. |

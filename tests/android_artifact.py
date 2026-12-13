@@ -102,11 +102,16 @@ def verify(apk, aapt):
         for config in ("data/ui/auto_dome_layout.json", "data/ui/r3_batter_preview.json",
                        "data/ui/r3_pitcher_preview.json", "data/ui/match_presentation.json",
                        "data/config/free_recruit_config.json", "data/ui/batted_trajectories.json", "data/ui/ko.json",
-                       "data/characters/batter_review_anchors.json", "data/characters/batter_review_candidates.json"):
+                       "data/characters/batter_review_anchors.json", "data/characters/batter_review_candidates.json",
+                       "data/config/career_review.json", "data/config/career_growth_review.json",
+                       "data/config/career_tournament_review.json"):
             packaged = json.loads(archive.read("assets/" + config))
             if packaged != json.loads((ROOT / config).read_text(encoding="utf-8")):
                 raise SystemExit(f"Packaged settings differ from checkout: {config}")
-        for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director"):
+        for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director",
+                       "scripts/domain/career_growth", "scripts/domain/career_tournament",
+                       "scripts/infrastructure/career_store", "scripts/services/career_setup",
+                       "scripts/ui/career_opening", "scripts/ui/career_screen"):
             if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art",
@@ -114,10 +119,11 @@ def verify(apk, aapt):
                        "lobby", "lobby_action", "lobby_theme", "lobby_button", "lobby_mascot"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
-        lobby_remap = archive.read("assets/scenes/lobby/lobby.tscn.remap").decode("utf-8")
-        lobby_scene = match(r'^path="res://([^"]+\.scn)"$', lobby_remap)
-        if archive.getinfo("assets/" + lobby_scene).file_size <= 0:
-            raise SystemExit("Compiled lobby scene is missing or empty")
+        for scene in ("scenes/lobby/lobby", "scenes/career/career_screen"):
+            remap = archive.read(f"assets/{scene}.tscn.remap").decode("utf-8")
+            compiled = match(r'^path="res://([^"]+\.scn)"$', remap)
+            if archive.getinfo("assets/" + compiled).file_size <= 0:
+                raise SystemExit(f"Compiled scene missing or empty: {scene}")
         verify_characters(archive, "assets/")
     print(f"Verified {expected['version']} ({expected['version_code']}), {expected['commit']}, {len(set(ART))} art resources, "
           f"{len(CHARACTER_JSON)} character settings, {len(CHARACTER_ART)} character images, "
