@@ -7,7 +7,9 @@ const Growth = preload("res://scripts/domain/career_growth.gd")
 const DEFAULT_DIRECTORY := "user://career-001-review"
 const Draft = preload("res://scripts/domain/career_draft.gd")
 const Pro = preload("res://scripts/domain/career_pro.gd")
-const VERSION := 5
+const Season = preload("res://scripts/domain/career_season.gd")
+const CareerLeague = preload("res://scripts/services/career_league.gd")
+const VERSION := 6
 const FILE := "career-review.json"
 const RECORD_KEYS := Growth.RECORD_KEYS
 var status := ""
@@ -54,10 +56,12 @@ func _load(saved: Dictionary) -> void:
 	_data = saved.duplicate(true)
 	if _data["version"] == VERSION:
 		return
-	if _data["version"] == 4:
-		_data["version"] = VERSION
+	if _data["version"] == 4 or _data["version"] == 5:
 		if _data["stage"] == "pro_home":
-			_data["pro"] = Pro.new_state(_data)
+			if _data["version"] == 4:
+				_data["pro"] = Pro.new_state(_data)
+			_start_league(_data)
+		_data["version"] = VERSION
 		return
 	if _data["version"] == 3 or not _data.has("athlete"):
 		_data["version"] = VERSION
@@ -170,6 +174,10 @@ func choose_dialogue(scene: String, choice: String) -> bool:
 
 func fixture_key() -> String:
 	if _has_pro():
+		if _season_closed():
+			var retry: Dictionary = _data["season"]["retry"]
+			return "%s:renewal-trial:%d:%d" % [_data["athlete"]["id"], _data["season"]["number"], retry["attempt"]] \
+				if retry.get("ready", false) else ""
 		var pro: Dictionary = _data["pro"]
 		return Pro.fixture_id(_data["athlete"]["id"], Pro.kind(pro), int(pro["cycle"])) if Pro.ready(pro) else ""
 	if _data.get("stage") == "tryout_ready":
@@ -181,6 +189,8 @@ func fixture_key() -> String:
 
 func fixture_seed() -> int:
 	if _has_pro():
+		if _season_closed():
+			return int(_data["seed"]) ^ hash(fixture_key())
 		return int(_data["seed"]) ^ ((int(_data["pro"]["cycle"]) + 1) * 3266489917)
 	if _data.get("stage") == "tryout_ready":
 		return int(_data["seed"]) ^ (int(_data["draft"]["attempt"]) * 2246822519)
@@ -348,6 +358,9 @@ func advance_pro_welcome() -> bool:
 		next["pro"] = Pro.new_state(next)
 		if next["pro"].is_empty():
 			return _fail("프로 커리어 검수 설정을 확인해 주세요.")
+		_start_league(next)
+		if next["season"].is_empty():
+			return _fail("시즌 검수 설정을 확인해 주세요.")
 	return _save(next, true)
 
 
@@ -360,7 +373,7 @@ func pro_plan(plan: String) -> bool:
 
 
 func pro_train(action: String, expected_day: int) -> bool:
-	if not _has_pro() or _data["pro"]["day"] != expected_day:
+	if not _has_pro() or _season_closed() or _data["pro"]["day"] != expected_day:
 		return false
 	var next := state()
 	if not Pro.prepare(next["pro"], action):
@@ -396,6 +409,8 @@ func _has_pro() -> bool:
 
 
 func _complete_pro(receipt: Dictionary) -> bool:
+	if _season_closed():
+		return _complete_renewal_trial(receipt)
 	var next := state()
 	var pro: Dictionary = next["pro"]
 	for row in pro["recent"]:
@@ -403,11 +418,136 @@ func _complete_pro(receipt: Dictionary) -> bool:
 			return _fail("이미 저장된 프로 경기 결과입니다.")
 	if not pro["debut"].is_empty() and pro["debut"]["game"]["match_id"] == receipt["match_id"]:
 		return _fail("이미 저장된 데뷔 경기입니다.")
-	var contender := Setup.contender(next)
+	var contender := Setup.league_slot_contender(next)
 	if contender.is_empty():
 		return _fail("구단의 포지션 평가 정보를 불러오지 못했습니다.")
-	Pro.settle(pro, receipt, next["athlete"]["position"], contender)
+	var ledger := CareerLeague.advance(next, receipt, Pro.kind(pro) == "first_team")
+	if ledger == null:
+		return _fail("시즌 공식 경기 기록을 확정할 수 없습니다.")
+	var personal := receipt.duplicate()
+	personal.erase("league_match")
+	Pro.settle(pro, personal, next["athlete"]["position"], contender)
+	if ledger.is_complete():
+		_close_season(next, ledger)
 	return _save(next, true)
+
+
+func season_choice(choice: String) -> bool:
+	if not _has_pro() or choice not in Season.RIVAL_CHOICES or _data["season"]["number"] != 1 \
+			or not _data["season"]["rival_choice"].is_empty() or _data["season"]["ledger"]["results"].is_empty():
+		return false
+	var next := state()
+	next["season"]["rival_choice"] = choice
+	if _season_closed():
+		next["season"]["archive"].back()["rival_choice"] = choice
+	return _save(next, true)
+
+
+func season_goal(goal: String) -> bool:
+	if not _season_closed() or goal not in Season.GOALS:
+		return false
+	var next := state()
+	next["season"]["goal"] = goal
+	next["season"]["archive"].back()["goal"] = goal
+	return _save(next, true)
+
+
+func answer_renewal(offer_id: String, accepted: bool) -> bool:
+	if not _season_closed():
+		return false
+	var current: Dictionary = _data["season"]
+	var offer: Dictionary = current["offer"]
+	if offer.get("id") != offer_id or offer.get("status") != "open" or current["contract"]["through"] > current["number"]:
+		return false
+	var next := state()
+	next["season"]["offer"]["status"] = "accepted" if accepted else "declined"
+	return _save(next, true)
+
+
+func schedule_renewal_trial() -> bool:
+	if not _season_closed():
+		return false
+	var next := state()
+	var league: Dictionary = next["season"]
+	var old: Dictionary = league["retry"]
+	if league["contract"]["through"] > league["number"] or league["offer"].get("status") not in ["declined", "failed"] \
+			or old.get("ready", false):
+		return false
+	var attempt := int(old.get("attempt", 0)) + 1
+	league["retry"] = {"attempt": attempt, "ready": true, "results": old.get("results", {})}
+	return _save(next, true)
+
+
+func _complete_renewal_trial(receipt: Dictionary) -> bool:
+	var next := state()
+	var league: Dictionary = next["season"]
+	var retry: Dictionary = league["retry"]
+	if not retry.get("ready", false):
+		return false
+	for result in retry["results"].values():
+		if result["match_id"] == receipt["match_id"]:
+			return false
+	var box: Dictionary = receipt["record"]
+	var pitching: bool = next["athlete"]["position"] == "SP"
+	var sample: int = int(box["batters_faced" if pitching else "plate_appearances"])
+	var gains: int = int(box["strikeouts"]) if pitching else int(box["hits"] + box["walks"])
+	var rule: Dictionary = league["rules"]
+	var qualified: bool = sample >= rule["retry_min_bf" if pitching else "retry_min_pa"] \
+		and gains >= float(sample) * rule["retry_pitcher_rate" if pitching else "retry_batter_rate"]
+	retry["ready"] = false
+	retry["results"][str(int(retry["attempt"]))] = receipt.duplicate(true)
+	if qualified:
+		league["offer"] = Season.salary_offer(league, league["archive"].back(), next["athlete"]["id"], not pitching, int(retry["attempt"]))
+	else:
+		league["offer"]["status"] = "failed"
+	return _save(next, true)
+
+
+func next_pro_season(number: int) -> bool:
+	if not _season_closed() or _data["season"]["number"] != number:
+		return false
+	var next := state()
+	var league: Dictionary = next["season"]
+	var offer: Dictionary = league["offer"]
+	if int(league["contract"]["through"]) < number + 1:
+		if offer.get("status") != "accepted" or offer.get("from") != number + 1:
+			return _fail("다음 시즌 출전을 위해 유효한 계약이 필요합니다.")
+		var contract := offer.duplicate()
+		contract.erase("status")
+		contract.erase("attempt")
+		league["contract"] = contract
+	league["archive"].back()["renewal"] = offer.duplicate()
+	league["archive"].back()["renewal_trials"] = league["retry"].get("results", {}).duplicate(true)
+	league["previous_appearances"] = CareerLeague.appearances(league["ledger"], league["previous_appearances"])
+	league["opening_book"] = next["pro"]["book"].duplicate(true)
+	league["opening_skills"] = next["pro"]["skills"].duplicate()
+	league["number"] = number + 1
+	league["ledger"] = Season.new_ledger(next["athlete"]["id"], number + 1, league["rules"])
+	league["offer"] = {}
+	league["retry"] = {}
+	league["rival_choice"] = ""
+	league["goal"] = ""
+	return _save(next, true)
+
+
+func _season_closed() -> bool:
+	return _has_pro() and _data["season"]["archive"].size() == int(_data["season"]["number"])
+
+
+func _close_season(next: Dictionary, ledger: Season.Ledger) -> void:
+	var current: Dictionary = next["season"]
+	var summary := Season.summarize(next, current, ledger)
+	current["archive"].append(summary)
+	if current["contract"]["through"] == current["number"]:
+		current["offer"] = Season.salary_offer(current, summary, next["athlete"]["id"], next["athlete"]["position"] != "SP")
+
+
+func _start_league(profile: Dictionary) -> void:
+	profile["season"] = Season.start(profile)
+	var prior: int = int(profile["pro"]["book"]["first_team"]["appearances"])
+	if prior > 0 and not profile["season"].is_empty():
+		var key := Season.prospect_key(profile["season"]["contract"]["club"], profile["athlete"]["id"])
+		profile["season"]["previous_appearances"][key] = prior
 
 
 func _current_offer(offer_id: String) -> Dictionary:
@@ -482,13 +622,14 @@ func _read(path: String) -> Dictionary:
 
 func _valid(data: Dictionary) -> bool:
 	var version: Variant = data.get("version")
-	if version != 1 and version != 2 and version != 3 and version != 4 and version != VERSION:
+	if version != 1 and version != 2 and version != 3 and version != 4 and version != 5 and version != VERSION:
 		return false
 	var stage: Variant = data.get("stage")
 	var started_draft: bool = stage in Draft.STAGES
 	if started_draft != data.has("draft") or (started_draft and version < 4):
 		return false
-	if (version == VERSION and stage == "pro_home") != data.has("pro"):
+	if (version >= 5 and stage == "pro_home") != data.has("pro") \
+			or (version == VERSION and stage == "pro_home") != data.has("season"):
 		return false
 	if stage == "opening":
 		return _integer(data.get("opening_page"), 0, 3) and not data.has("athlete")
@@ -520,7 +661,8 @@ func _valid(data: Dictionary) -> bool:
 		return not data.has("result") and (stage != "training" or data["xp"] == 0 and not data.has("training"))
 	return _valid_progress(data) and (version == 2 or _valid_tournament(data)) \
 		and (not started_draft or _valid_draft(data)) \
-		and (not data.has("pro") or _valid_pro(data))
+		and (not data.has("pro") or _valid_pro(data)) \
+		and (not data.has("season") or _valid_season(data))
 
 
 func _valid_training(receipt: Variant, data: Dictionary, position: String, legacy: bool) -> bool:
@@ -864,6 +1006,131 @@ func _valid_pro_game(row: Variant, position: String, id: String, cycle: int, sta
 		and row.get("appeared") == (row["record"][key] > 0) and award is Dictionary \
 		and _integer(award.get("xp"), 0, Growth.MAX_TOTAL) and _integer(award.get("skill_delta"), 0, 100) \
 		and award.get("skill") in Setup.skill_keys(position)
+
+
+func _valid_season(data: Dictionary) -> bool:
+	var current: Variant = data["season"]
+	if current is not Dictionary or not Season.valid_rules(current.get("rules")) \
+			or not _integer(current.get("number"), 1, Growth.MAX_TOTAL) or current.get("ledger") is not Dictionary:
+		return false
+	var number := int(current["number"])
+	var athlete: Dictionary = data["athlete"]
+	var draft: Dictionary = data["draft"]["contract"]
+	var ledger := Season.Ledger.new()
+	if not ledger.restore(current["ledger"]) or current["ledger"]["season_id"] != "%s:season:%d" % [athlete["id"], number] \
+			or current["ledger"]["clubs"] != Pro.LEAGUE_CLUBS \
+			or ledger.progress()["scheduled"] != 20 * int(current["rules"]["round_robin_cycles"]):
+		return false
+	var archive: Variant = current.get("archive")
+	if archive is not Array or archive.size() != number - int(not ledger.is_complete()):
+		return false
+	for index in archive.size():
+		var snapshot: Variant = archive[index]
+		var event_id := "%s:season:%d" % [athlete["id"], index + 1]
+		if snapshot is not Dictionary or snapshot.get("id") != event_id or snapshot.get("number") != index + 1 \
+				or snapshot.get("team") != draft["club_id"] or snapshot.get("awards") is not Dictionary \
+				or snapshot["awards"].get("id") != event_id + ":awards" or snapshot.get("book") is not Dictionary \
+				or snapshot.get("standings") is not Array or snapshot.get("rivals") is not Array:
+			return false
+	var contract: Variant = current.get("contract")
+	if contract is not Dictionary or not _integer(contract.get("from"), 1, number) \
+			or not _integer(contract.get("through"), number, Growth.MAX_TOTAL) or contract.get("club") != draft["club_id"] \
+			or not _integer(contract.get("annual"), 0, 1000000):
+		return false
+	if contract["from"] == 1:
+		if contract.get("id") != draft["id"] or contract["annual"] != draft["annual"] or contract["through"] != draft["years"]:
+			return false
+	else:
+		var agreement: Variant = archive[int(contract["from"]) - 2].get("renewal")
+		if agreement is not Dictionary or agreement.get("status") != "accepted":
+			return false
+		for key in ["id", "from", "through", "annual", "club"]:
+			if contract.get(key) != agreement.get(key):
+				return false
+	var opening: Variant = current.get("opening_book")
+	var skills: Variant = current.get("opening_skills")
+	if opening is not Dictionary or skills is not Dictionary or current.get("previous_appearances") is not Dictionary:
+		return false
+	for key in data["pro"]["skills"]:
+		if not _integer(skills.get(key), 1, int(data["pro"]["skills"][key])):
+			return false
+	for mode in Pro.KINDS:
+		var start: Variant = opening.get(mode)
+		var total: Dictionary = data["pro"]["book"][mode]
+		if start is not Dictionary or start.get("totals") is not Dictionary:
+			return false
+		for key in ["games", "appearances", "match_xp"]:
+			if not _integer(start.get(key), 0, int(total[key])):
+				return false
+		for key in total["totals"]:
+			if not _integer(start["totals"].get(key), 0, int(total["totals"][key])):
+				return false
+	if not _valid_season_records(current, data, ledger):
+		return false
+	if current.get("rival_choice") not in [""] + Season.RIVAL_CHOICES or current.get("goal") not in [""] + Season.GOALS:
+		return false
+	var offer: Variant = current.get("offer")
+	var retry: Variant = current.get("retry")
+	if offer is not Dictionary or retry is not Dictionary:
+		return false
+	if not ledger.is_complete():
+		return offer.is_empty() and retry.is_empty()
+	var expected := Season.summarize(data, current, ledger)
+	var saved: Dictionary = archive.back()
+	# Compare recomputed snapshots with the same JSON numeric types used on disk.
+	for key in ["book", "standings", "rivals", "awards", "contract"]:
+		if JSON.stringify(JSON.parse_string(JSON.stringify(saved.get(key)))) != \
+				JSON.stringify(JSON.parse_string(JSON.stringify(expected[key]))):
+			return false
+	if contract["through"] > number:
+		return offer.is_empty() and retry.is_empty()
+	if offer.get("status") not in ["open", "accepted", "declined", "failed"] or not _integer(offer.get("attempt"), 0, Growth.MAX_TOTAL):
+		return false
+	var candidate := Season.salary_offer(current, expected, athlete["id"], athlete["position"] != "SP", int(offer["attempt"]))
+	for key in ["id", "from", "through", "club", "annual"]:
+		if offer.get(key) != candidate[key]:
+			return false
+	if retry.is_empty():
+		return offer["attempt"] == 0
+	var results: Variant = retry.get("results")
+	if not _integer(retry.get("attempt"), 1, Growth.MAX_TOTAL) or retry.get("ready") is not bool \
+			or results is not Dictionary or results.size() != int(retry["attempt"]) - int(retry["ready"]):
+		return false
+	var used := {}
+	for index in results.size():
+		var row: Variant = results.get(str(index + 1))
+		var fixture := "%s:renewal-trial:%d:%d" % [athlete["id"], number, index + 1]
+		if not _valid_result(row, athlete["position"], false) or row.get("fixture") != fixture or used.has(row["match_id"]):
+			return false
+		used[row["match_id"]] = true
+	return true
+
+
+func _valid_season_records(current: Dictionary, data: Dictionary, ledger: Season.Ledger) -> bool:
+	var pro: Dictionary = data["pro"]
+	var year := Season.year_book(pro["book"], current["opening_book"])
+	var signed: String = current["contract"]["club"]
+	var club_games := 0
+	for row in ledger.standings():
+		if row["club_id"] == signed:
+			club_games = int(row["games"])
+			break
+	if club_games != int(year["evaluation"]["games"] + year["first_team"]["games"]):
+		return false
+	var athlete: String = data["athlete"]["id"]
+	var official: Dictionary = {}
+	var official_games := 0
+	for row in ledger.player_records():
+		if row["club_id"] == signed and row["player_id"] == athlete:
+			official = row["stats"]
+			official_games = int(row["games"])
+			break
+	if official_games != year["first_team"]["games"]:
+		return false
+	for key in RECORD_KEYS:
+		if official.get(key, 0) != year["first_team"]["totals"][key]:
+			return false
+	return true
 
 
 func _valid_athlete(player: Dictionary) -> bool:

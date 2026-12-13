@@ -5,6 +5,8 @@ signal back_requested
 const Store = preload("res://scripts/infrastructure/career_store.gd")
 const Draft = preload("res://scripts/domain/career_draft.gd")
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
+const Season = preload("res://scripts/domain/career_season.gd")
+const CareerCatalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Pro = preload("res://scripts/domain/career_pro.gd")
 const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
@@ -25,6 +27,7 @@ var _status: Label
 var _match_screen: Control
 var _pending_result: Dictionary = {}
 var _pro_story := ""
+var _view_season := 0
 
 
 func _ready() -> void:
@@ -248,13 +251,16 @@ func _launch_match(direct := false) -> void:
 	if fixture.is_empty():
 		_message("선발 명단을 준비하지 못했습니다.")
 		return
+	var away: bool = fixture.get("career_away", false)
+	if direct and away:
+		return
 	var card_id: String = fixture["card_id"]
 	_match_screen = MatchScreen.instantiate()
 	add_child(_match_screen)
 	_match_screen.setup(fixture["home"], fixture["away"], fixture["catalog"])
 	_match_screen.career_fixture(_store.fixture_seed(), Setup.colors(profile["athlete"]["appearance"]),
 		card_id if direct else "")
-	_match_screen.match_completed.connect(_match_completed.bind(card_id, fixture_key))
+	_match_screen.match_completed.connect(_match_completed.bind(card_id, fixture_key, away))
 	_match_screen.back_requested.connect(func():
 		_match_screen = null
 		_render()
@@ -264,17 +270,25 @@ func _launch_match(direct := false) -> void:
 	_match_screen.launch_mode("manual" if direct else "auto")
 
 
-func _match_completed(result: Dictionary, _participants: PackedStringArray, card_id: String, fixture_key: String) -> void:
-	var record: Dictionary = _match_screen.home_record(card_id)
+func _match_completed(result: Dictionary, _participants: PackedStringArray, card_id: String, fixture_key: String, away: bool) -> void:
+	var record: Dictionary = _match_screen.career_record(card_id, away)
 	var summary := {}
 	for key in Store.RECORD_KEYS:
 		summary[key] = int(record.get(key, 0))
 	_pending_result = result.merged({"record": summary, "fixture": fixture_key})
+	if fixture_key.contains(":pro:first_team:"):
+		_pending_result["league_match"] = _match_screen.career_scorecard()
+	if away:
+		_pending_result["runs_for"] = result["runs_against"]
+		_pending_result["runs_against"] = result["runs_for"]
+		_pending_result["result"] = {"WIN": "LOSS", "LOSS": "WIN", "DRAW": "DRAW"}[result["result"]]
 	if _store.complete_match(_pending_result):
 		_pending_result.clear()
 		var message := "입단 테스트 경기 기록 저장"
 		if _store.state()["stage"] == "complete":
 			message = "커리어 저장 · 경기 XP +%d" % _store.state()["result"]["award"]["xp"]
+		elif fixture_key.contains(":renewal-trial:"):
+			message = "재계약 입단 테스트 기록 저장"
 		elif _store.state()["stage"] == "pro_home":
 			var saved: Dictionary = _store.state()["pro"]["recent"].back()
 			message = "프로 커리어 저장 · 경기 XP +%d" % saved["award"]["xp"]
@@ -526,12 +540,22 @@ func _pro_home(profile: Dictionary) -> void:
 	if pro.is_empty():
 		_label(_body, "프로 커리어 검수 설정을 확인해 주세요.", 30, GOLD)
 		return
+	var year: Dictionary = profile["season"]
+	if year.is_empty():
+		_label(_body, "시즌 검수 설정을 확인해 주세요.", 30, GOLD)
+		return
+	if _pro_story == "rivals":
+		_rival_report(profile)
+		return
 	if not _pro_story.is_empty():
 		_pro_story_page(profile)
 		return
+	if _view_season > 0 or year["archive"].size() == year["number"]:
+		_season_report(profile)
+		return
 	var athlete: Dictionary = profile["athlete"]
 	var signed: Dictionary = profile["draft"]["contract"]
-	_label(_body, "프로 커리어", 42, GOLD)
+	_label(_body, "프로 커리어 · 시즌 %d" % year["number"], 42, GOLD)
 	var hero := _card()
 	_label(hero, "%02d   %s" % [profile["draft"]["membership"]["jersey"], athlete["name"]], 34, GOLD)
 	_label(hero, "%s   ·   %s" % [signed["club_name"], Setup.POSITIONS[athlete["position"]]], 23)
@@ -541,7 +565,7 @@ func _pro_home(profile: Dictionary) -> void:
 	for skill in Setup.skill_keys(athlete["position"]):
 		skills.append("%s %d" % [Setup.SKILLS[skill], pro["skills"][skill]])
 	_label(hero, "   ·   ".join(skills), 23)
-	_label(hero, "프로 훈련 XP %d" % pro["training_xp"], 21)
+	_label(hero, "프로 훈련 XP %d · 계약 연봉 %d점" % [pro["training_xp"], year["contract"]["annual"]], 21)
 	if pro["plan"].is_empty():
 		_label(_body, "EP.09 · 프로는 다르다", 30, GOLD)
 		_pro_line(_body, "coach_intro")
@@ -555,14 +579,20 @@ func _pro_home(profile: Dictionary) -> void:
 	var calendar := _card()
 	var game_day := int(pro["day"] + pro["rules"]["prep_days"] - pro["prep"])
 	var competition := Pro.kind(pro)
-	var opponent := Pro.opponent(signed["club_id"], int(pro["cycle"]))
+	var fixture := Season.upcoming(year, signed["club_id"])
+	var away: bool = fixture["away"] == signed["club_id"]
+	var opponent: String = fixture["home"] if away else fixture["away"]
 	_label(calendar, "D%d · %s" % [game_day, _competition_name(competition)], 28, GOLD)
-	_label(calendar, "상대 구단 · " + Pro.LEAGUE_CLUBS[opponent], 22)
+	_label(calendar, "구단 일정 · %s · %s" % [Pro.LEAGUE_CLUBS[opponent], "원정" if away else "홈"], 22)
+	if competition == "evaluation":
+		_label(calendar, "구단 공식 경기와 별도로 본인 평가 경기를 진행합니다.", 20)
 	if Pro.ready(pro):
 		if competition == "first_team" and pro["debut"].is_empty():
 			_label(calendar, "첫 1군 선발 출전 예정", 22)
 		if athlete["position"] == "SP":
 			_label(calendar, "선발 자동 등판", 22)
+		elif away and competition == "first_team":
+			_label(calendar, "원정 공식 경기 · 자동 진행", 21)
 		else:
 			_button(calendar, "내 타석 직접 타격", _launch_match.bind(true), "LaunchCareerDirect", "Primary")
 		_button(calendar, "전체 자동 진행", _launch_match, "LaunchCareerMatch", "Primary")
@@ -573,6 +603,16 @@ func _pro_home(profile: Dictionary) -> void:
 		for skill in Setup.skill_keys(athlete["position"]):
 			_button(calendar, Setup.SKILLS[skill] + " 집중 훈련", _pro_train.bind(skill, day), "ProTrain_" + skill)
 	_pro_review_panel(profile)
+	if year["number"] == 1 and not year["ledger"]["results"].is_empty():
+		_button(_body, "EP.12 · 동기들의 전쟁", _open_pro_story.bind("rivals"), "SeasonRivals")
+	if not year["archive"].is_empty():
+		_button(_body, "이전 시즌 기록", _show_season.bind(int(year["number"]) - 1), "SeasonHistory")
+	var this_year := Season.year_book(pro["book"], year["opening_book"])
+	for kind in Pro.KINDS:
+		var season_line: Dictionary = this_year[kind]
+		var season_panel := _card()
+		_label(season_panel, "시즌 %d · %s · %d출전" % [year["number"], _competition_name(kind), season_line["appearances"]], 24, GOLD)
+		_record(season_panel, athlete["position"], season_line["totals"], true)
 	if pro["cycle"] > 0:
 		var latest: Dictionary = pro["recent"].back()
 		_label(_body, "최근 경기 · %s · 홈 %d : %d 원정" % [_competition_name(latest["competition"]),
@@ -600,9 +640,163 @@ func _pro_home(profile: Dictionary) -> void:
 		_record(panel, athlete["position"], line["totals"], true)
 
 
+func _show_season(number: int) -> void:
+	_view_season = number
+	_render()
+
+
+func _season_report(profile: Dictionary) -> void:
+	var year: Dictionary = profile["season"]
+	var number := _view_season if _view_season > 0 else int(year["number"])
+	var saved: Dictionary = year["archive"][number - 1]
+	var first: Dictionary = saved["book"]["first_team"]
+	_label(_body, "EP.13 · 나의 가치" if number == 1 else "시즌 %d 결산" % number, 40, GOLD)
+	if number == 1:
+		_season_line(_body, "season_unplayed" if first["appearances"] == 0 else "season_first")
+	if number == year["number"]:
+		if not profile["pro"]["debut"].is_empty() and not profile["pro"]["debut"]["seen"]:
+			_button(_body, "EP.11 · 첫 공식 기록 확인", _open_pro_story.bind("debut"), "ProDebut")
+		_renewal_panel(year)
+	else:
+		_button(_body, "현재 일정", _show_season.bind(0), "SeasonCurrent", "Primary")
+		var trials: Dictionary = saved.get("renewal_trials", {})
+		if not trials.is_empty():
+			_label(_body, "오프시즌 재평가 %d경기 · 공식 성적과 별도 보관" % trials.size(), 21)
+		if number > 1:
+			_button(_body, "시즌 %d 기록" % (number - 1), _show_season.bind(number - 1), "SeasonPrevious")
+		if number + 1 <= year["archive"].size():
+			_button(_body, "시즌 %d 기록" % (number + 1), _show_season.bind(number + 1), "SeasonNextRecord")
+	for kind in Pro.KINDS:
+		var line: Dictionary = saved["book"][kind]
+		var panel := _card()
+		_label(panel, "%s · %d출전" % [_competition_name(kind), line["appearances"]], 24, GOLD)
+		_record(panel, profile["athlete"]["position"], line["totals"], true)
+	var growth := _card()
+	_label(growth, "시즌 능력 변화", 24, GOLD)
+	for key in saved["opening_skills"]:
+		_label(growth, "%s %d → %d" % [Setup.SKILLS[key], saved["opening_skills"][key], saved["closing_skills"][key]], 21)
+	var table := _card()
+	_label(table, "최종 구단 순위", 24, GOLD)
+	for row in saved["standings"]:
+		_label(table, "%d위 %s · %d승 %d패 %d무 · %d득점 %d실점" %
+			[row["rank"], row["name"], row["wins"], row["losses"], row["draws"], row["runs_for"], row["runs_against"]], 20)
+	var awards := _card()
+	_label(awards, "시즌 시상 · 적격 신인 %d명" % saved["awards"]["rookies"].size(), 24, GOLD)
+	var titles := {"rookie": "신인상", "hitter": "타자상", "pitcher": "투수상"}
+	for key in titles:
+		_label(awards, titles[key] + " · " + _award_name(saved, key, profile), 21)
+	for rival in saved["rivals"]:
+		_rival_card(rival)
+	var career := _card()
+	_label(career, "1군 통산 · %d출전" % profile["pro"]["book"]["first_team"]["appearances"], 24, GOLD)
+	_record(career, profile["athlete"]["position"], profile["pro"]["book"]["first_team"]["totals"], true)
+
+
+func _renewal_panel(year: Dictionary) -> void:
+	var panel := _card()
+	var contract: Dictionary = year["contract"]
+	var offer: Dictionary = year["offer"]
+	_label(panel, "계약 연봉 %d점 · 시즌 %d~%d" % [contract["annual"], contract["from"], contract["through"]], 24, GOLD)
+	_label(panel, "검수용 계약 수치", 19)
+	if contract["through"] > year["number"]:
+		_season_line(panel, "contract_fixed")
+	elif offer["status"] == "open":
+		_season_line(panel, "contract_offer")
+		_label(panel, "재계약 제안 · 연봉 %d점 · 시즌 %d~%d" % [offer["annual"], offer["from"], offer["through"]], 23)
+		_button(panel, "재계약 수락", func(): _changed(_store.answer_renewal(offer["id"], true)), "AcceptRenewal", "Primary")
+		_button(panel, "제안 거절", func(): _changed(_store.answer_renewal(offer["id"], false)), "DeclineRenewal")
+	elif offer["status"] == "accepted":
+		_season_line(panel, "contract_accepted")
+		_label(panel, "다음 시즌 계약 연봉 %d점" % offer["annual"], 22)
+	else:
+		_season_line(panel, "contract_declined")
+		var retry: Dictionary = year["retry"]
+		if retry.get("ready", false):
+			_label(panel, "오프시즌 실전 재평가 · %d차" % retry["attempt"], 22)
+			_button(panel, "재계약 입단 테스트 시작", _launch_match, "LaunchRenewalTrial", "Primary")
+		else:
+			if not retry.get("results", {}).is_empty():
+				_label(panel, "직전 테스트에서 재평가 기준을 충족하지 못했습니다.", 20)
+			_button(panel, "새 입단 테스트 일정", func(): _changed(_store.schedule_renewal_trial()), "ScheduleRenewalTrial")
+	if contract["through"] > year["number"] or offer.get("status") == "accepted":
+		_button(panel, "다음 시즌 준비", func():
+			_view_season = 0
+			_changed(_store.next_pro_season(int(year["number"]))), "NextProSeason", "Primary")
+	if year["number"] == 1:
+		_button(_body, "EP.12 · 동기 기록 보기", _open_pro_story.bind("rivals"), "SeasonRivals")
+	var goals := {"debut": "1군 출전 도전", "starter": "주전 자리 도전", "record": "개인 기록 개선"}
+	if year["goal"].is_empty():
+		_label(_body, "다음 시즌 목표", 23)
+		for goal in Season.GOALS:
+			_button(_body, goals[goal], func(): _changed(_store.season_goal(goal)), "SeasonGoal_" + goal)
+	else:
+		_label(_body, "다음 시즌 목표 · " + goals[year["goal"]], 22)
+
+
+func _rival_report(profile: Dictionary) -> void:
+	var year: Dictionary = profile["season"]
+	var ledger := Season.Ledger.new()
+	ledger.restore(year["ledger"])
+	var rivals := Season.rival_rows(ledger.player_records(), year["rules"])
+	var personal: Dictionary = Season.year_book(profile["pro"]["book"], year["opening_book"])["first_team"]
+	_label(_body, "EP.12 · 동기들의 전쟁", 40, GOLD)
+	_season_line(_body, "rival_intro")
+	_season_line(_body, "rival_ready" if personal["appearances"] > 0 else "rival_unplayed")
+	var panel := _card()
+	_label(panel, profile["athlete"]["name"] + " · 내 공식 기록", 24, GOLD)
+	if personal["appearances"] == 0:
+		_label(panel, "1군 출전 기록 없음", 22)
+	else:
+		_record(panel, profile["athlete"]["position"], personal["totals"], true)
+	for rival in rivals:
+		_rival_card(rival)
+		_season_line(_body, Season.rival_comparison(personal["totals"], rival,
+			profile["athlete"]["position"] == "SP", year["rules"]))
+	if year["rival_choice"].is_empty():
+		for choice in Season.RIVAL_CHOICES:
+			_button(_body, _season_text("rival_goal_" + choice), func(): _changed(_store.season_choice(choice)), "RivalChoice_" + choice)
+	else:
+		_label(_body, "나의 목표 · " + _season_text("rival_goal_" + year["rival_choice"]), 22)
+	_button(_body, "시즌 화면으로", _open_pro_story.bind(""), "BackToSeason")
+
+
+func _rival_card(rival: Dictionary) -> void:
+	var panel := _card()
+	_label(panel, rival["name"], 24, GOLD)
+	_label(panel, Pro.LEAGUE_CLUBS[rival["club"]] + " · " + Setup.POSITIONS[rival["position"]], 21)
+	if rival["record"].is_empty():
+		_label(panel, "공식 출전 기록 없음", 21)
+	else:
+		_record(panel, rival["position"], rival["record"], true)
+
+
+func _award_name(saved: Dictionary, kind: String, profile: Dictionary) -> String:
+	var match_key: String = saved["awards"][kind]
+	for candidate in saved["awards"]["ranked"]:
+		if candidate["key"] != match_key:
+			continue
+		if candidate["player_id"] == profile["athlete"]["id"]:
+			return profile["athlete"]["name"]
+		for rival in saved["rivals"]:
+			if candidate["player_id"] == rival["id"]:
+				return rival["name"]
+		var catalog := CareerCatalog.new()
+		if catalog.load_files():
+			return catalog.find_player(candidate["player_id"]).get("name", candidate["player_id"])
+	return "적격자 없음"
+
+
+func _season_text(key: String) -> String:
+	return Season.settings().get("dialogue", {}).get(key, "")
+
+
+func _season_line(parent: Control, key: String) -> void:
+	_label(parent, _season_text(key), 23)
+
+
 func _pro_review_panel(profile: Dictionary) -> void:
 	var pro: Dictionary = profile["pro"]
-	var contender := Setup.contender(profile)
+	var contender := Setup.league_slot_contender(profile)
 	var panel := _card()
 	_label(panel, "포지션 경쟁 · " + Setup.POSITIONS[profile["athlete"]["position"]], 25, GOLD)
 	if not contender.is_empty():

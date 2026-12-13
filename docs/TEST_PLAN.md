@@ -1343,3 +1343,20 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 모바일과 배포 | NOT RUN · Android APK, Actions 실행과 실기기 성능은 Build 33 통합 승인 후 별도 검증 |
 
 신규 검증 명령은 \`godot --headless --path . --script res://tests/career_pro_test.gd\`다. 전체 회귀 및 통계 검사는 \`tests/*_test.gd\`와 \`tests/*_report.gd\`를 개별 프로세스로 실행했다. 실행 영상은 Godot 데스크톱 Compatibility 렌더러로 360×640, 24 FPS에 기록했다.
+
+## PB-CAREER-006 · 프로 시즌 결산 및 재계약
+
+기준은 PB-CAREER-005 커밋 3011943a26b72424d6f2024a68ad30b1cf8a65ce다. 원격 공식 마스터 v0.9의 EP.12~13 및 FR-07 방향을 검토했다. Godot 4.7.2 Linux x86-64에서 격리된 저장 경로로 실행했다.
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| 프로 공식 시즌 | PASS · 5개 구단 20경기 완료. 팀당 8경기와 구단 승패·득실을 기록했다. 같은 스코어카드로 개인 공식 기록을 정산했다. |
+| 역할별 후보와 시상 | PASS · 실제 시즌에서 적격 신인 19명과 양 역할 시상 결과를 계산했다. 낮은 표본·이전 출전자는 조건에 따라 후보에서 제외된다. 비후보 주인공의 수상은 발생하지 않았다. |
+| EP.12 실제 기록 | PASS · 카일과 차도현의 공식 경기 데이터를 별도 역할로 비교했다. 공개 기록과 독백 경로를 사용했다. |
+| 유효 계약·재계약 | PASS · 고정 다년 연봉은 다음 시즌에 유지했다. 만료 제안 거절, 부진한 재평가, 새 실전 재평가의 제안 및 수락, 개막 이후 효력과 중복 요청 거부를 확인했다. |
+| 미데뷔와 마이그레이션 | PASS · 미데뷔 프로필이 시즌 3까지 진행됐다. 버전 5의 기존 기록, 데뷔와 재정 기록은 보존됐다. |
+| 저장 무결성 | PASS · 최종 경기 저장 실패 시 결산·수상 미확정. 계약 쓰기 실패 시 상태 유지. 이미 저장한 결산, 계약과 통산을 백업에서 복원했다. |
+| 전체 자동 검사 | PASS · 회귀 76개와 통계 3개. |
+| Android 및 배포 | NOT RUN · Actions와 APK 실기기 검수는 Build 33 통합 승인 이후 범위다. |
+
+신규 테스트는 \`godot --headless --path . --script res://tests/career_season_test.gd\`로 실행했다. 전체 회귀·통계는 \`tests/*_test.gd\`와 \`tests/*_report.gd\`를 개별 headless 프로세스로 실행했다. 검수 영상은 기존 Godot 실제 UI에서 360×640, 24 FPS로 캡처했다.

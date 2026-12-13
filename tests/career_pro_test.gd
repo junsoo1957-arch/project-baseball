@@ -4,6 +4,7 @@ const Store = preload("res://scripts/infrastructure/career_store.gd")
 const Setup = preload("res://scripts/services/career_setup.gd")
 const Pro = preload("res://scripts/domain/career_pro.gd")
 const AutoMatch = preload("res://scripts/services/auto_match.gd")
+const League = preload("res://scripts/services/career_league.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const BUILD32_PRO := "res://tests/fixtures/pb_career_004/pro_home.json"
@@ -156,6 +157,12 @@ func _no_appearance() -> void:
 
 
 func _prep(store: FailingStore) -> void:
+	var season: Dictionary = store.state()["season"]
+	if season["archive"].size() == season["number"]:
+		var offer: Dictionary = season["offer"]
+		if offer.get("status") == "open":
+			_check(store.answer_renewal(offer["id"], true), "accept a valid renewal before further fixtures")
+		_check(store.next_pro_season(int(season["number"])), "roll over closed schedule")
 	var action := "balanced_training"
 	if _pro(store)["condition"] < 65:
 		action = "rest"
@@ -168,6 +175,9 @@ func _play(store: FailingStore, direct: bool) -> Dictionary:
 	var fixture := Setup.fixture(store.state())
 	var game := AutoMatch.new()
 	var card_id: String = fixture["card_id"]
+	var user_side := Match.TeamSide.AWAY if fixture.get("career_away", false) else Match.TeamSide.HOME
+	var other_side := Match.TeamSide.HOME if user_side == Match.TeamSide.AWAY else Match.TeamSide.AWAY
+	direct = direct and user_side == Match.TeamSide.HOME
 	if not _check(game.start_match(fixture["home"], fixture["away"], fixture["catalog"],
 			_json("res://data/config/match_config.json"), _json("res://data/config/plate_appearance_config.json"),
 			_json(Catalog.TEST_SCHEMA), store.fixture_seed(), "manual" if direct else "auto",
@@ -184,12 +194,15 @@ func _play(store: FailingStore, direct: bool) -> Dictionary:
 			return {}
 	if not _check(game.finish_match(), "real fixture ends"):
 		return {}
-	var box: Dictionary = game.team_state(Match.TeamSide.HOME)["records"][card_id]
+	var box: Dictionary = game.team_state(user_side)["records"][card_id]
 	var summary := {}
 	for key in Store.RECORD_KEYS:
 		summary[key] = int(box.get(key, 0))
-	return {"fixture": store.fixture_key(), "match_id": game.state()["match_id"], "result": game.result(),
-		"runs_for": game.score(Match.TeamSide.HOME), "runs_against": game.score(Match.TeamSide.AWAY), "record": summary}
+	var runs_for := game.score(user_side)
+	var runs_against := game.score(other_side)
+	var result := "WIN" if runs_for > runs_against else ("LOSS" if runs_for < runs_against else "DRAW")
+	return {"fixture": store.fixture_key(), "match_id": game.state()["match_id"], "result": result,
+		"runs_for": runs_for, "runs_against": runs_against, "record": summary, "league_match": League.snapshot(game)}
 
 
 func _receipt(store: FailingStore, pitching: bool, sample: int, success: int, walks := 0) -> Dictionary:
@@ -201,8 +214,31 @@ func _receipt(store: FailingStore, pitching: bool, sample: int, success: int, wa
 		record.merge({"batters_faced": sample, "outs_recorded": success, "strikeouts": success}, true)
 	else:
 		record.merge({"plate_appearances": sample, "at_bats": sample - walks, "hits": success, "walks": walks}, true)
-	return {"fixture": store.fixture_key(), "match_id": "%032d" % _receipt_id,
+	var receipt := {"fixture": store.fixture_key(), "match_id": "%032d" % _receipt_id,
 		"result": "LOSS", "runs_for": 1, "runs_against": 2, "record": record}
+	if store.fixture_key().contains(":pro:first_team:"):
+		var fixture := Setup.fixture(store.state())
+		var game := AutoMatch.new()
+		if not _check(game.start_match(fixture["home"], fixture["away"], fixture["catalog"],
+				_json("res://data/config/match_config.json"), _json("res://data/config/plate_appearance_config.json"),
+				_json(Catalog.TEST_SCHEMA), store.fixture_seed()), "official synthetic scorecard has real fixture lineups"):
+			return {}
+		var raw := League.snapshot(game)
+		raw["match_id"] = receipt["match_id"]
+		var away: bool = fixture.get("career_away", false)
+		raw["home_score"] = 2 if away else 1
+		raw["away_score"] = 1 if away else 2
+		var team: Dictionary = raw["away" if away else "home"]
+		var card := str(fixture["card_id"])
+		team["records"][card].merge(record, true)
+		for side in ["home", "away"]:
+			var side_team: Dictionary = raw[side]
+			for id in side_team["batting_order"]:
+				if id != card:
+					side_team["records"][id]["runs"] = raw[side + "_score"]
+					break
+		receipt["league_match"] = raw
+	return receipt
 
 
 func _load(name: String, pitching := false) -> FailingStore:

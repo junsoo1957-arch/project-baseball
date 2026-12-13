@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const Loader = preload("res://scripts/infrastructure/test_club_loader.gd")
 const Pro = preload("res://scripts/domain/career_pro.gd")
+const Season = preload("res://scripts/domain/career_season.gd")
 const Card = preload("res://scripts/domain/player_card.gd")
 const ReviewConfig = "res://data/config/career_review.json"
 const POSITIONS := {"C": "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", "SS": "유격수",
@@ -36,6 +37,9 @@ static func review_config() -> Dictionary:
 
 
 static func fixture(profile: Dictionary) -> Dictionary:
+	var league: Dictionary = profile.get("season", {})
+	if not league.is_empty() and league["retry"].is_empty() and Pro.kind(profile["pro"]) == "first_team":
+		return league_fixture(profile, Season.upcoming(league, league["contract"]["club"]), true)
 	var athlete: Dictionary = profile["athlete"]
 	var schema: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_SCHEMA))
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_PLAYERS))
@@ -111,3 +115,79 @@ static func _pro_lineup(club: Object, catalog: Catalog) -> bool:
 		if not club.register_card(card, player) or not club.assign_starter(position, card.card_instance_id).is_empty():
 			return false
 	return true
+
+
+static func league_fixture(profile: Dictionary, schedule: Dictionary, enter_player: bool) -> Dictionary:
+	if schedule.is_empty():
+		return {}
+	var league: Dictionary = profile["season"]
+	var athlete: Dictionary = profile["athlete"]
+	var source: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_PLAYERS))
+	var schema: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.TEST_SCHEMA))
+	if source is not Dictionary or source.get("players") is not Array:
+		return {}
+	var originals := Catalog.new()
+	if not originals.load_data(source, schema):
+		return {}
+	var clubs := Pro.LEAGUE_CLUBS.keys()
+	clubs.sort()
+	# Assign distinct roster-template players to the five clubs at each position.
+	var pools := {}
+	for id in originals.player_ids():
+		var position: String = originals.find_player(id)["position"]
+		if not pools.has(position):
+			pools[position] = []
+		pools[position].append(id)
+	for position in pools:
+		pools[position].sort()
+	var replacements := {}
+	for rival in league["rules"]["rivals"].values():
+		var slot: Array = pools[rival["position"]]
+		var template := originals.find_player(slot[clubs.find(rival["club"])])
+		template = template.merged({"name": rival["name"], "player_id": rival["id"]}, true)
+		source["players"].append(template)
+		replacements[rival["club"] + ":" + rival["position"]] = rival["id"]
+	var career_player := {"player_id": athlete["id"], "name": athlete["name"], "position": athlete["position"],
+		"role": "pitcher" if athlete["position"] == "SP" else "batter", "grade": "C", "skills": profile["pro"]["skills"]}
+	source["players"].append(career_player)
+	var catalog := Catalog.new()
+	if not catalog.load_data(source, schema):
+		return {}
+
+	var card_id: String = athlete["id"] + "-fixture"
+	var result := {"catalog": catalog, "card_id": card_id}
+	var signed: String = league["contract"]["club"]
+	for side in ["home", "away"]:
+		var id: String = schedule[side]
+		var club := Loader.load_club(catalog)
+		if club == null:
+			return {}
+		club.club_id = id
+		club.club_name = Pro.LEAGUE_CLUBS[id]
+		var positions := club.batting_order()
+		positions.append(club.pitcher_position)
+		for position in positions:
+			var picks: Array = pools[position]
+			var player_id: String = replacements.get(id + ":" + position, picks[clubs.find(id)])
+			var slot_id := "pro-slot:%s:%s" % [position, player_id]
+			if enter_player and id == signed and position == athlete["position"]:
+				player_id = athlete["id"]
+				slot_id = card_id
+			if not club.register_card(Card.new(slot_id, player_id), catalog.find_player(player_id)) \
+					or not club.assign_starter(position, slot_id).is_empty():
+				return {}
+		result[side] = club
+	result["career_away"] = schedule["away"] == signed
+	return result
+
+
+static func league_slot_contender(profile: Dictionary) -> Dictionary:
+	var league: Dictionary = profile["season"]
+	var club: String = league["contract"]["club"]
+	var fixture_data := {"home": club, "away": Pro.opponent(club, 0)}
+	var pool := league_fixture(profile, fixture_data, false)
+	if pool.is_empty():
+		return {}
+	var card = pool["home"].find_card(pool["home"].starter_id(profile["athlete"]["position"]))
+	var player: Dictionary = pool["catalog"].find_player(card.player_id)
+	return {"id": player["player_id"], "name": player["name"], "level": Pro.skill_mean(player["skills"])}
