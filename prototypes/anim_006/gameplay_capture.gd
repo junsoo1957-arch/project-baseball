@@ -18,6 +18,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(360, 640)
 	_settings = JSON.parse_string(FileAccess.get_file_as_string(Practice.CONFIG))
 	var field := Field.new()
@@ -27,8 +28,11 @@ func _run() -> void:
 	root.add_child(field)
 	var impact := Effect.new()
 	impact.size = field.size
+	impact.z_index = Field.LIFT
 	root.add_child(impact)
+	impact.world_to_screen = field.screen_contact
 	var banner := Label.new()
+	banner.z_index = Field.LIFT + 1
 	banner.position = Vector2(14.0, 14.0)
 	banner.add_theme_font_size_override("font_size", 16)
 	banner.add_theme_constant_override("outline_size", 6)

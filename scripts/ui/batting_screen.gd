@@ -91,6 +91,7 @@ func _ready() -> void:
 	_effect = Effect.new()
 	_effect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	%Field.add_child(_effect)
+	_effect.world_to_screen = %Field.screen_contact
 	batting_effect.connect(_show_contact)
 	if not live_only:
 		for label in Stadium.LABELS:
@@ -398,7 +399,8 @@ func _record(now: int) -> void:
 		_update_stats()
 	_effect.haptic_context = "practice" if _ticket.is_empty() else "direct"
 	batting_effect.emit({"kind": kind, "timing": timing, "outcome": outcome,
-		"contact_at": pitch_result.get("contact_at", Vector2.ZERO), "ticket": _ticket.duplicate(),
+		"contact_at": pitch_result.get("contact_at", Vector2.ZERO),
+		"flight_time": pitch_result.get("flight_time", 0.0), "ticket": _ticket.duplicate(),
 		"event_id": "pitch-%d" % _pitch_start})
 	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
 		%AutoContinue.hide()
@@ -584,7 +586,7 @@ func _show_contact(event: Dictionary) -> void:
 		var info := presentation.duplicate()
 		info["home_runs"] = int(info.get("home_runs", 0)) + 1
 		info["cut_in_art"] = %Field.batter_cut_in_art()
-		_cut_in.play({"kind": "home_run", "outcome": "home_run", "cut_in": true, "motion": 1.6, "hold": 2.8,
+		_cut_in.play({"kind": "home_run", "outcome": "home_run", "cut_in": true, "motion": 2.08, "hold": 2.8,
 			"runs": runs, "half": int(_request.get("match_state", {}).get("half", 1))}, info)
 
 

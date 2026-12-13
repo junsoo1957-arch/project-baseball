@@ -24,6 +24,7 @@ var _mound := Vector2.ZERO
 var _set_end := 0.0
 var _set_return := 0.0
 var _release_scale := 1.0
+var _release_socket := Vector2.ZERO
 ## Held keys after the release ([from, to] motion seconds): the follow-through skips them, so the pitcher is back in
 ## the set sooner and the next windup can lead in during the feedback.
 var _holds: Array = []
@@ -63,9 +64,16 @@ func setup(player: String, kit: Dictionary) -> void:
 				_set_return = float(key["t"])
 			if index > 0 and str(key.get("ease", "")) == "hold" and float(keys[index - 1]["t"]) > release:
 				_holds.append([float(keys[index - 1]["t"]), float(key["t"])])
-	if rig.ball_offset() != Vector2.INF:
-		driver.ball_offset = rig.ball_offset()
-	_release_scale = float(driver.solve(driver.state_at(driver.event("release"))).get("scale", 1.0))
+	var ball_offset := rig.ball_offset()
+	if ball_offset.is_finite():
+		driver.ball_offset = ball_offset
+	var release := driver.pose_at(release_time())
+	_release_scale = float(release.get("scale", 1.0))
+	var hand_point := driver.ball_in_hand(release)
+	release["ball"] = {"state": "hand", "at": hand_point}
+	rig.apply(release)
+	var painted := rig.drawn_ball_point()
+	_release_socket = painted if painted.is_finite() else hand_point
 	set_kit(kit)
 	show_time(0.0)
 
@@ -144,7 +152,7 @@ func ball_drawn() -> bool:
 
 ## Where the ball leaves the hand, in field pixels (the centre of the ball the grip hand draws at the release).
 func release_point() -> Vector2:
-	return rig.transform * driver.release_point()
+	return rig.transform * _release_socket
 
 
 ## Radius of the ball at the release in field pixels (the drawn ball's), the flight's starting size.
@@ -157,7 +165,8 @@ func release_radius() -> float:
 func held_ball_point() -> Vector2:
 	if not ball_in_hand():
 		return Vector2.INF
-	return rig.transform * (_pose["ball"]["at"] as Vector2)
+	var painted := rig.drawn_ball_point()
+	return rig.transform * (painted if painted.is_finite() else Vector2(_pose["ball"]["at"]))
 
 
 func _draw() -> void:

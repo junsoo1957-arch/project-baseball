@@ -9,6 +9,8 @@ const POSE_KEYS := ["ready", "acceleration", "contact", "followthrough", "finish
 
 var _times: Array[float]
 var _grips: Array[Vector2]
+var _heads: Array[Vector2]
+var _impact_offset := Vector2.ZERO
 
 
 func setup(batter: Node2D) -> void:
@@ -21,6 +23,7 @@ func setup(batter: Node2D) -> void:
 		_contact_time + .11, _finish_time + .055, _finish_time + .50, _return_time]
 	for key in POSE_KEYS:
 		_grips.append(_canonical(_v(_poses[key]["grip"]), key))
+		_heads.append(_canonical(_v(_poses[key]["helmet_top"]), key))
 
 
 func _texture_path(key: String) -> String:
@@ -62,5 +65,18 @@ func show_time(time: float, sweet_target := Vector2.INF) -> String:
 		key = POSE_KEYS[interval + 1]
 	var grip_path := _grips[interval].lerp(_grips[interval + 1], blend)
 	var authored := _canonical(_v(_poses[key]["grip"]), key)
-	_display(key, key, Vector2.ZERO, 0.0, (grip_path - authored) / PPU, sweet_target)
+	var grip_adjustment := (grip_path - authored) / PPU
+	var head_path := _heads[interval].lerp(_heads[interval + 1], blend)
+	var helmet_adjustment := (head_path - _canonical(_v(_poses[key]["helmet_top"]), key)) / PPU
+	if time < _contact_time:
+		_impact_offset = Vector2.ZERO
+	var visible_target := sweet_target
+	if key == "contact":
+		var nominal := (_sweet_goal - ORIGIN) / PPU
+		if sweet_target.is_finite():
+			_impact_offset = sweet_target - nominal
+		elif _impact_offset != Vector2.ZERO:
+			# Keep the off-centre reach on the painted barrel as hitstop ends.
+			visible_target = nominal + grip_adjustment + _impact_offset * (1.0 - smoothstep(_contact_time, _contact_time + .065, time))
+	_display(key, key, Vector2.ZERO, 0.0, grip_adjustment, visible_target, helmet_adjustment)
 	return key

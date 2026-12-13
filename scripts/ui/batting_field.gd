@@ -68,6 +68,9 @@ var _pitch_clock := 0.0
 ## field (waiting for the next pitch); the field then plays the follow-through and the swing on to their rest poses.
 var _rendered := false
 var _mitt := Vector2.INF
+var _impact_anchor := Vector2.INF
+var _camera := Transform2D.IDENTITY
+var _return_from := Transform2D.IDENTITY
 
 
 func _ready() -> void:
@@ -135,6 +138,8 @@ func _update_actors() -> void:
 ## Called when a pitch starts. A windup already begun in the previous pitch's feedback carries on at its own rate,
 ## so the ball still leaves the hand exactly at the judge's release time.
 func begin_pitch(lead: bool) -> void:
+	_return_from = _camera
+	_impact_anchor = Vector2.INF
 	_mitt = Vector2.INF
 	_windup_span = _pending_span if lead else 0.0
 	_pending_span = 0.0
@@ -173,7 +178,6 @@ func set_pitcher(player_id: String, kit: Dictionary) -> void:
 func _update_batter() -> void:
 	if _batter == null:
 		return
-	_world.transform = _world_transform()
 	_batter.effects_enabled = Presentation.current().options["effects"]
 	if _game == null or _game.pitch.is_empty():
 		_batter.update({"elapsed": -1.0, "idle": _idle_clock})
@@ -215,11 +219,12 @@ func batter_cut_in_art() -> Dictionary:
 
 
 func _refresh() -> void:
+	_camera = _world_transform()
 	queue_redraw()
 	if _backdrop != null:
 		_backdrop.queue_redraw()
 	if _front != null:
-		_world.transform = _world_transform()
+		_world.transform = _camera
 		_front.queue_redraw()
 
 
@@ -246,6 +251,8 @@ func dress(offense: Dictionary, defense: Dictionary) -> void:
 
 
 func render(game: Practice, elapsed: float, feedback: float, swing_time: float) -> void:
+	if _game != game or game.last.is_empty():
+		_impact_anchor = Vector2.INF
 	_game = game
 	_rendered = true
 	_elapsed = elapsed
@@ -320,7 +327,7 @@ func _process(delta: float) -> void:
 			_swing_time += delta
 		_update_actors()
 		_update_batter()
-	if _swing_time < 0.0 or _swing_time > .60:
+	if not rendered or _swing_time < 0.0 or _swing_time > .60:
 		if _batter != null and (_game == null or _game.pitch.is_empty() or _game.phase == Practice.Phase.PREPARING):
 			_update_batter()
 		_refresh()
@@ -331,26 +338,54 @@ func _perfect_contact() -> bool:
 
 
 func _world_transform() -> Transform2D:
-	# Leave the contact frame, ball and effect on their common pixel anchor.
-	if _feedback < maxf(.055, _active_hitstop() / 1000.0):
+	if not Presentation.current().options["effects"]:
 		return Transform2D.IDENTITY
-	var tracking := Vector2.ZERO
-	if _game != null and _game.last.get("kind") in ["foul", "ball_in_play"] and Presentation.current().options["effects"]:
-		var path := Trajectory.profile(Trajectory.choose(_game.last))
-		var time := Batter.playback_time(_feedback, _active_hitstop())
-		tracking = track_ball(size, time, path)
-	var zoom := visual_zoom
-	if size.x > 0.0 and size.y > 0.0:
-		zoom += 2.0 * maxf(absf(tracking.x) / size.x, absf(tracking.y) / size.y)
-	return Transform2D(Vector2(zoom, 0), Vector2(0, zoom),
-		visual_shake + size * (1.0 - zoom) * .5 + tracking)
+	var last := _game.last if _game != null else {}
+	if last.get("kind") not in ["foul", "ball_in_play"]:
+		return _return_from.interpolate_with(Transform2D.IDENTITY, _ease(0.0, .18, _elapsed))
+	var time := Batter.playback_time(_feedback, _active_hitstop())
+	var path := Trajectory.profile(Trajectory.choose(last))
+	var weight := _follow_weight(time, float(path["seconds"]))
+	var lead := track_ball(size, time, path)
+	var perfect: bool = last["timing"] == "perfect"
+	var homer: bool = last["outcome"] == "home_run"
+	var zoom := 1.0 + weight * (.16 if homer else (.105 if perfect else .08))
+	var kick := _ease(0.0, .055, time) * (1.0 - _ease(.15, .28, time))
+	zoom += maxf(0.0, visual_zoom - 1.0) * kick
+	var offset := size * (1.0 - zoom) * .5 + lead + visual_shake * kick
+	var backdrop := _art()
+	# Keep the park filling the screen even during a wide pan.
+	offset = offset.clamp(size - backdrop.end * zoom, -backdrop.position * zoom)
+	return Transform2D(Vector2(zoom, 0), Vector2(0, zoom), offset)
 
 
 static func track_ball(view: Vector2, elapsed: float, path: Dictionary) -> Vector2:
-	var duration: float = path["seconds"]
-	var weight := smoothstep(.09, .24, elapsed) * (1.0 - smoothstep(duration * .70, duration + .06, elapsed))
-	var travel := Trajectory.sample(Vector2.ZERO, view.y, minf(elapsed, duration), path)
-	return (-travel * .27).clamp(-view * .10, view * .10) * weight
+	var duration := float(path["seconds"])
+	var time := minf(elapsed, duration)
+	var now := Trajectory.sample(Vector2.ZERO, view.y, time, path)
+	var lead := Trajectory.sample(Vector2.ZERO, view.y, minf(time + .115, duration), path)
+	return Vector2(
+		_view_shift(now.x, lead.x, view.x * .10),
+		_view_shift(now.y, lead.y, view.y * .12)
+	) * _follow_weight(elapsed, duration)
+
+
+static func _view_shift(position: float, lead: float, limit: float) -> float:
+	return -limit * tanh(lerpf(position, lead, .62) * .51 / maxf(1.0, limit))
+
+
+static func _follow_weight(elapsed: float, duration: float) -> float:
+	return _ease(.025, .24, elapsed) * (1.0 - _ease(duration * .68, duration + .11, elapsed))
+
+
+static func _ease(start: float, end: float, time: float) -> float:
+	var t := clampf(inverse_lerp(start, end, time), 0.0, 1.0)
+	return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+
+
+## The impact overlay follows the same world transform as the ball and bat.
+func screen_contact(position: Vector2) -> Vector2:
+	return _camera * (position * size)
 
 
 func _active_hitstop() -> int:
@@ -375,7 +410,7 @@ static func result_hitstop(event: Dictionary) -> int:
 
 
 func _draw() -> void:
-	draw_set_transform_matrix(_world_transform())
+	draw_set_transform_matrix(_camera)
 	if _backdrop == null:
 		draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
 	if _pitcher == null:
@@ -385,7 +420,7 @@ func _draw() -> void:
 
 
 func _draw_backdrop() -> void:
-	_backdrop.draw_set_transform_matrix(_world_transform())
+	_backdrop.draw_set_transform_matrix(_camera)
 	_backdrop.draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
 
 
@@ -409,7 +444,7 @@ func _draw_front() -> void:
 	if _game == null:
 		return
 	_canvas = _front
-	_front.draw_set_transform_matrix(_world_transform())
+	_front.draw_set_transform_matrix(_camera)
 	_draw_zone_and_ball()
 	_canvas = self
 func _draw_players() -> void:
@@ -442,9 +477,9 @@ func _draw_players() -> void:
 	var pivot: Vector2 = region.position + _batter_track[index]["origin"] * scale
 	_shadow(pivot, Vector2(97, 12) * scale, .24)
 	if index == 0:
-		draw_set_transform_matrix(_world_transform() * Batter.idle_transform(pivot, _idle_clock))
+		draw_set_transform_matrix(_camera * Batter.idle_transform(pivot, _idle_clock))
 	draw_texture_rect(_batter_track[index]["image"], region, false, Color("#fff5df"))
-	draw_set_transform_matrix(_world_transform())
+	draw_set_transform_matrix(_camera)
 
 
 func _pitcher_sprite_scale() -> float:
@@ -476,9 +511,9 @@ func _draw_pitcher(windup: float, follow: float, flight_time: float) -> void:
 	var offset := _mound() - RIG_MOUND * rig_unit
 	var pixels := Vector2.ONE * rig_unit / size
 	var rig_transform := Transform2D(Vector2(pixels.x, 0), Vector2(0, pixels.y), offset)
-	draw_set_transform_matrix(_world_transform() * rig_transform)
+	draw_set_transform_matrix(_camera * rig_transform)
 	Rig.draw_pitcher(self, pose)
-	draw_set_transform_matrix(_world_transform())
+	draw_set_transform_matrix(_camera)
 	if _game != null and _game.phase == Practice.Phase.PREPARING:
 		_ball(pose["hand"] * rig_unit + offset, size.y * .007)
 
@@ -487,9 +522,13 @@ func contact_position(event: Dictionary) -> Vector2:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return Vector2(.5, .78)
 	var offset: Vector2 = event.get("contact_at", Vector2.ZERO)
-	if _game == null or _game.last.is_empty() or not _game.last.has("flight_time"):
+	if _game == null or not event.has("flight_time"):
 		return (_crossing() + offset * _zone_unit()) / size
-	return project_ball(float(_game.last["flight_time"]), offset) / size
+	# The mitt can continue animating, but this pitch has already been hit.
+	# Capture the same incoming point for the barrel, sound flash and first outgoing frame.
+	if not _impact_anchor.is_finite():
+		_impact_anchor = project_ball(float(event["flight_time"]), offset) / size
+	return _impact_anchor
 
 
 func project_ball(time: float, offset: Vector2) -> Vector2:
@@ -537,34 +576,57 @@ func _draw_flight(time: float) -> void:
 	var depth: float = sample["depth"]
 	var center := project_ball(time, sample["offset"])
 	# PB-INTEGRATION-007: the flight starts at the size of the ball the pitcher's hand drew.
-	var start := _pitcher.release_radius() if _pitcher != null else size.y * .007
-	var radius := lerpf(start, size.y * .020, depth * depth)
+	var radius := _pitch_radius(depth)
 	var ground := _mound().lerp(_plate(), depth)
 	_shadow(Vector2(center.x, ground.y), Vector2(radius * 1.28, radius * .34), .29)
 	_ball(center, radius)
 
 
+func _pitch_radius(depth: float) -> float:
+	var start := _pitcher.release_radius() if _pitcher != null else size.y * .007
+	return lerpf(start, size.y * .020, depth * depth)
+
+
 func _draw_hit() -> void:
 	var origin := contact_position(_game.last) * size
-	var path := Trajectory.profile(Trajectory.choose(_game.last))
+	var id := Trajectory.choose(_game.last)
+	var path := Trajectory.profile(id)
 	var time := Batter.playback_time(_feedback, _active_hitstop())
 	var duration: float = path["seconds"]
 	if time > duration:
 		return
 	var flight := Trajectory.motion(origin, size.y, time, path)
-	var radius := size.y * lerpf(.020, .006, time / duration)
+	var depth := clampf(float(_game.last["flight_time"]) / float(_game.pitch["flight"]), 0.0, 1.0)
+	var radius := lerpf(_pitch_radius(depth), size.y * .006, smoothstep(0.0, duration, time))
+	var opacity := 1.0 - _ease(duration - .09, duration, time)
 	var point: Vector2 = flight["ball"]
 	var shadow: Vector2 = flight["shadow"]
-	_shadow(shadow, Vector2(radius * 1.35, radius * .40), lerpf(.44, .12, clampf(flight["height"] * 3.0, 0, 1)))
-	if Presentation.current().options["effects"] and not flight["landed"]:
-		for index in range(1, 4):
-			var previous := time - index * .009
-			if previous <= 0.0:
-				continue
-			var trailing := Trajectory.sample(origin, size.y, previous, path)
-			_canvas.draw_line(trailing, point, Color(1.0, .79, .49, .23 / index),
-				maxf(1.0, radius * (.88 - index * .18)), true)
-	_ball(point, radius)
+	_shadow(shadow, Vector2(radius * 1.35, radius * .40),
+		lerpf(.44, .12, clampf(flight["height"] * 3.0, 0, 1)) * opacity)
+	if Presentation.current().options["effects"]:
+		if not flight["landed"]:
+			_draw_flight_tail(origin, time, point, radius, path, id, opacity)
+		elif id == "ground":
+			var dust := 1.0 - smoothstep(0.0, .13, float(flight["landing_age"]))
+			if dust > 0.0:
+				for index in 4:
+					var drift := Vector2(float(index) - 1.5, -1.0) * radius * (1.0 - dust)
+					_canvas.draw_circle(shadow + drift, radius * (.25 + .4 * (1.0 - dust)),
+						Color(.98, .77, .47, dust * .32), true, -1, true)
+	_ball(point, radius, opacity)
+
+
+func _draw_flight_tail(origin: Vector2, time: float, point: Vector2, radius: float,
+		path: Dictionary, id: String, opacity: float) -> void:
+	var strong := id == "home_run"
+	var interval := .021 if strong else (.014 if id == "line" else .009)
+	var tint := Color("#ffc44e") if strong else Color("#fae4b9")
+	var gain := .48 if strong else (.31 if id == "line" else .18)
+	for index in range(1, 5):
+		var previous := maxf(0.0, time - index * interval)
+		var trailing := Trajectory.sample(origin, size.y, previous, path)
+		_canvas.draw_line(trailing, point, Color(tint, opacity * gain / index),
+			maxf(1.0, radius * (1.0 - index * .14)), true)
 
 
 func _shadow(center: Vector2, radius: Vector2, opacity: float) -> void:
@@ -575,8 +637,8 @@ func _shadow(center: Vector2, radius: Vector2, opacity: float) -> void:
 		_canvas.draw_colored_polygon(points, Color(.12, .11, .09, opacity * .35))
 
 
-func _ball(position: Vector2, radius: float) -> void:
-	_canvas.draw_circle(position, radius * 1.12, INK, true, -1, true)
-	_canvas.draw_circle(position, radius, Color("#fff8e8"), true, -1, true)
+func _ball(position: Vector2, radius: float, opacity := 1.0) -> void:
+	_canvas.draw_circle(position, radius * 1.12, Color(INK, opacity), true, -1, true)
+	_canvas.draw_circle(position, radius, Color(Color("#fff8e8"), opacity), true, -1, true)
 	_canvas.draw_line(position - Vector2(radius * .55, radius * .35),
-		position + Vector2(radius * .4, radius * .55), Color("#c14b40"), maxf(1.0, radius * .18), true)
+		position + Vector2(radius * .4, radius * .55), Color(Color("#c14b40"), opacity), maxf(1.0, radius * .18), true)

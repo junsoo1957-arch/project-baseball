@@ -15,6 +15,7 @@ var _nodes: Dictionary
 var _rest_vertices: Dictionary
 var _deform_weights: Dictionary
 var _last_geometry: Array
+var _head_weights: Dictionary
 var _active_key := ""
 var _rendered_sweet := Vector2.INF
 var _rig: Node2D
@@ -67,6 +68,7 @@ func _build_pose(key: String) -> Polygon2D:
 	ys.sort()
 	var vertices := PackedVector2Array()
 	var weights := PackedVector2Array()
+	var head_weights := PackedFloat32Array()
 	var uv := PackedVector2Array()
 	var faces: Array[PackedInt32Array] = []
 	for y in ys:
@@ -77,6 +79,7 @@ func _build_pose(key: String) -> Polygon2D:
 			vertices.append(vertex)
 			var barrel := _barrel_influence(source, pose) if key == "contact" else 0.0
 			weights.append(Vector2(smoothstep(6.0, 125.0, -vertex.y), barrel))
+			head_weights.append(_helmet_influence(source, pose))
 	var stride := xs.size()
 	for row in range(ys.size() - 1):
 		for column in range(stride - 1):
@@ -84,6 +87,7 @@ func _build_pose(key: String) -> Polygon2D:
 			faces.append(PackedInt32Array([a, a + 1, a + stride + 1, a + stride]))
 	_rest_vertices[key] = vertices
 	_deform_weights[key] = weights
+	_head_weights[key] = head_weights
 	node.polygon = vertices
 	node.uv = uv
 	node.polygons = faces
@@ -139,7 +143,7 @@ func show_time(time: float, _sweet_target := Vector2.INF) -> String:
 
 
 func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adjustment: Vector2,
-		sweet_target := Vector2.INF) -> void:
+		sweet_target := Vector2.INF, helmet_adjustment := Vector2.INF) -> void:
 	if _active_key != key:
 		if not _active_key.is_empty():
 			_nodes[_active_key].hide()
@@ -148,7 +152,7 @@ func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adju
 	_rig.hide()
 	var active: Polygon2D = _nodes[key]
 	active.transform = _rig.transform
-	var geometry := [key, shift, tilt, grip_adjustment, sweet_target]
+	var geometry := [key, shift, tilt, grip_adjustment, sweet_target, helmet_adjustment]
 	if _last_geometry == geometry:
 		return
 	_last_geometry = geometry
@@ -167,11 +171,15 @@ func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adju
 		_rendered_sweet = Vector2.INF
 	var rest: PackedVector2Array = _rest_vertices[key]
 	var weights: PackedVector2Array = _deform_weights[key]
+	var helmets: PackedFloat32Array = _head_weights[key]
 	var animated := rest.duplicate()
 	for i in animated.size():
 		var point := rest[i]
 		var weight := weights[i]
-		animated[i] = point.lerp(lean * point, weight.x) + grip_adjustment * weight.x + barrel_shift * weight.y
+		var support := grip_adjustment * weight.x
+		if helmet_adjustment.is_finite():
+			support = support.lerp(helmet_adjustment, helmets[i])
+		animated[i] = point.lerp(lean * point, weight.x) + support + barrel_shift * weight.y
 	active.polygon = animated
 	_telemetry = {"art": key, "phase": phase,
 		"grip_px": _pair(ORIGIN + _draw_point((grip - ORIGIN) / PPU, lean, grip_adjustment) * PPU),
@@ -179,6 +187,17 @@ func _display(key: String, phase: String, shift: Vector2, tilt: float, grip_adju
 		"ground_px": _pair(_canonical(_ground(pose), key))}
 	if key == "contact":
 		_telemetry["sweet_rig"] = _pair(_rendered_sweet)
+
+
+func _helmet_influence(source: Vector2, pose: Dictionary) -> float:
+	var top := _v(pose["helmet_top"])
+	var neck := _v(pose["neck"])
+	var height := maxf(neck.y - top.y, 1.0)
+	var from_side := absf(source.x - top.x)
+	var from_grip := source.distance_to(_v(pose["grip"]))
+	return (1.0 - smoothstep(neck.y - height * .13, neck.y + height * .17, source.y)) \
+		* (1.0 - smoothstep(height * .46, height * .71, from_side)) \
+		* smoothstep(height * .24, height * .55, from_grip)
 
 
 func detach() -> void:

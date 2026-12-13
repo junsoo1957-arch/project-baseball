@@ -6,7 +6,7 @@ const Click = preload("res://assets/audio/bat_contact.wav")
 const SoundEvents = preload("res://scripts/ui/sound_events.gd")
 const Haptics = preload("res://scripts/ui/haptic_feedback.gd")
 const HAPTICS := "res://data/ui/haptic_feedback.json"
-const BAT_IMPACTS := {"contact": .20, "good": .27, "hit": .35, "perfect": .39, "home_run": .47}
+const BAT_IMPACTS := {"contact": .20, "good": .27, "hit": .35, "perfect": .51, "home_run": .61}
 const SoundBank := {
 	"swing": [150.0, 0.08, -45.0], "miss": [225.0, 0.11, -150.0],
 	"hit": [545.0, 0.13, 125.0], "contact": [440.0, 0.09, -180.0],
@@ -243,6 +243,9 @@ func _synth(cue: String) -> AudioStreamWAV:
 		# A short broadband attack over the existing result cue. Keep it
 		# synchronous with the spark, and leave the haptic event untouched.
 		var attack := crack * maxf(0.0, 1.0 - t / .030) * (noise * .76 + sin(TAU * 1510.0 * t) * .24)
+		if cue == "home_run" or cue == "perfect":
+			var ring := 0.16 if cue == "home_run" else 0.10
+			attack += ring * sin(TAU * (180.0 * t - 290.0 * t * t)) * exp(-28.0 * t)
 		pcm.encode_s16(sample * 2, clampi(int(22000.0 * (envelope * tone + attack)), -32768, 32767))
 	stream.data = pcm
 	return stream

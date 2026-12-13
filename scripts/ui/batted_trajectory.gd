@@ -51,7 +51,7 @@ static func motion(origin: Vector2, field_height: float, time: float, path: Dict
 	var direction := Vector2(sin(bearing), -cos(bearing) * .55)
 	var ground := origin + field_height * (direction * travel + Vector2(0, initial_height))
 	return {"ball": origin if t == 0.0 else ground - Vector2(0, field_height * maxf(0.0, elevation)),
-		"shadow": ground, "height": maxf(0.0, elevation), "landed": after_landing > 0.0}
+		"shadow": ground, "height": maxf(0.0, elevation), "landed": after_landing > 0.0, "landing_age": after_landing}
 
 
 static func _bounce(elapsed: float, touchdown_speed: float, gravity: float, rebound: float) -> float:
