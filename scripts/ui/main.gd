@@ -29,6 +29,8 @@ const TacticsScreen = preload("res://scenes/home/tactics_screen.tscn")
 const OfflineScreen = preload("res://scenes/home/offline_screen.tscn")
 
 const BattingScreen = preload("res://scenes/batting/batting_screen.tscn")
+const CareerScreen = preload("res://scenes/career/career_screen.tscn")
+const CareerStore = preload("res://scripts/infrastructure/career_store.gd")
 
 const LeagueScreen = preload("res://scripts/ui/league_screen.gd")
 const LeagueSession = preload("res://scripts/services/league_session.gd")
@@ -46,6 +48,8 @@ var _recruit_screen: Control
 var _collection_screen: Control
 var _growth_screen: Control
 var save_directory := ProfileStore.DEFAULT_DIRECTORY
+var career_directory := CareerStore.DEFAULT_DIRECTORY
+var _career_screen: Control
 var _store: ProfileStore
 var _save_screen: Control
 var _balance_screen: Control
@@ -231,6 +235,25 @@ func _on_lobby_route(route: StringName) -> void:
 		&"practice": _on_batting_practice_pressed()
 		&"tactics": _on_tactics_pressed()
 		&"rewards": _on_offline_rewards_pressed()
+		&"career": _open_career()
+
+
+func _open_career() -> void:
+	if is_instance_valid(_career_screen):
+		return
+	_career_screen = CareerScreen.instantiate()
+	_career_screen.save_directory = career_directory
+	_career_screen.back_requested.connect(_close_career)
+	add_child(_career_screen)
+	$Margins.hide()
+
+
+func _close_career() -> void:
+	remove_child(_career_screen)
+	_career_screen.queue_free()
+	_career_screen = null
+	_show_home()
+	$Margins.show()
 
 
 func _on_facilities_pressed() -> void:

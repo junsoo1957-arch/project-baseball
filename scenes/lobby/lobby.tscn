@@ -320,6 +320,15 @@ artwork = ExtResource("practice")
 title = "BATTING PRACTICE"
 layout = "badge"
 
+[node name="Career" type="Button" parent="Layout/Scroll/Page/Stage/RightDock"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("action")
+tone = "Badge"
+artwork = ExtResource("roster")
+title = "선수 커리어"
+layout = "badge"
+
 [node name="Body" type="MarginContainer" parent="Layout/Scroll/Page"]
 unique_name_in_owner = true
 layout_mode = 2
