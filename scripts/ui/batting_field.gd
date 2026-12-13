@@ -270,7 +270,7 @@ func render(game: Practice, elapsed: float, feedback: float, swing_time: float) 
 		# Hold the last receiving point during a hit. The batter, impact
 		# effect and outbound ball must all see the same late-contact anchor.
 		if not in_play:
-			_mitt = _catcher.mitt()
+			_mitt = _catcher.arrival_mitt()
 	_refresh()
 
 
@@ -534,18 +534,15 @@ func contact_position(event: Dictionary) -> Vector2:
 func project_ball(time: float, offset: Vector2) -> Vector2:
 	var flight := float(_game.pitch["flight"])
 	var target: Vector2 = _crossing() + Vector2(_game.pitch["target"]) * _zone_unit()
-	var depth := clampf(time / flight, 0.0, 1.0)
-	var at_plate := PitchView.incoming(_release(), target, depth, str(_game.pitch["type"]))
+	var release := _release()
+	var pitch_type := str(_game.pitch["type"])
+	var position_on_path := PitchView.incoming(release, target, time / flight, pitch_type)
+	if time > flight:
+		# Match the projected velocity at the plate, without bending toward a moving mitt.
+		var velocity := PitchView.plate_tangent(release, target, pitch_type) / flight
+		position_on_path = PitchView.receive(target, velocity, _mitt, catch_seconds() - flight, time - flight)
 	# An explicit target override, if present, keeps the preview API meaningful.
-	at_plate += (offset - Vector2(_game.sample(time)["offset"])) * _zone_unit()
-	var extension := maxf(0.0, time - flight)
-	var continuation := at_plate + Vector2(0, extension * .55 * size.y)
-	if extension <= 0.0 or not _mitt.is_finite():
-		return continuation
-	# A live mitt is only relevant at the end. An incoming ball should not
-	# follow the periodic movement of the glove throughout the contact window.
-	var arrival := extension / maxf(.01, catch_seconds() - flight)
-	return continuation.lerp(_mitt, smoothstep(.68, 1.0, arrival))
+	return position_on_path + (offset - Vector2(_game.sample(time)["offset"])) * _zone_unit()
 
 
 func _draw_zone_and_ball() -> void:
@@ -584,7 +581,7 @@ func _draw_flight(time: float) -> void:
 
 func _pitch_radius(depth: float) -> float:
 	var start := _pitcher.release_radius() if _pitcher != null else size.y * .007
-	return lerpf(start, size.y * .020, depth * depth)
+	return PitchView.radius(start, size.y * .020, depth)
 
 
 func _draw_hit() -> void:

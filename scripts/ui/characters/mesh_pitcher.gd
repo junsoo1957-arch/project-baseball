@@ -25,9 +25,9 @@ var _set_end := 0.0
 var _set_return := 0.0
 var _release_scale := 1.0
 var _release_socket := Vector2.ZERO
-## Held keys after the release ([from, to] motion seconds): the follow-through skips them, so the pitcher is back in
-## the set sooner and the next windup can lead in during the feedback.
+## Held keys after release, in motion seconds. Shorten the pause in fielding stance for the next windup.
 var _holds: Array = []
+const RECOVERY_HOLD := 0.08
 
 
 ## Dresses the pitcher as a player (original pitcher id; "" gives the first look and the common pitch) in a kit.
@@ -106,12 +106,14 @@ func hand_break_time() -> float:
 	return driver.event("hand_break")
 
 
-## Motion time `since_release` seconds after the release: real time, past the held keys of the follow-through.
+## Run the moving poses at clip speed and shorten only the fielding hold.
 func follow_time(since_release: float) -> float:
 	var time := release_time() + maxf(since_release, 0.0)
 	for hold in _holds:
-		if time > float(hold[0]):
-			time += float(hold[1]) - float(hold[0])
+		var start := float(hold[0])
+		var duration := float(hold[1]) - start
+		var displayed := minf(duration, RECOVERY_HOLD)
+		time += (duration - displayed) * smoothstep(start, start + displayed, time)
 	return minf(time, driver.length)
 
 
@@ -128,9 +130,8 @@ func windup_time(to_release: float, span: float) -> float:
 	var whole := release - _set_end
 	if span >= whole:
 		return release - clampf(to_release, 0.0, whole)
-	var x := clampf(to_release, 0.0, span)
-	var bend := (whole - span) / (span * span)
-	return release - (x + bend * x * x)
+	var remaining := clampf(to_release, 0.0, span)
+	return release - remaining - (whole - span) * smoothstep(0.0, span, remaining)
 
 
 func show_time(time: float) -> void:

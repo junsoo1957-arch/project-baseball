@@ -1247,3 +1247,16 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - PASS · Godot 4.7.2 Linux 프로젝트 import·시작·파싱, 신규 로비 7개 화면 비율, 타구 카메라 및 연속 연습, 직접 경기의 판정 접점, 일반 타자와 시그니처 6명 분기를 로컬 테스트에서 확인했다. 회귀 실행 결과를 검수 ZIP에 첨부한다.
 - PASS · 워크플로 YAML을 읽어 로비 배치 및 경기 검증 등록, 기존 SDK·내보내기·고정 서명·업로드 단계 보존을 확인했다.
 - Android 패키지 매니페스트와 리소스 검증 결과는 검수 ZIP의 `Android-verify.txt`에 기록한다. GitHub Actions 고정 서명 APK 실행과 실기기 업데이트는 별도 검수 대상이다.
+
+## PB-PITCH-005 · 투구 모션 및 비행
+
+2026-12-13 UTC. Linux, Godot 4.7.2.stable.official.ed1daf0bf. 기준 Build 31 `59873bc`.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `git diff --check`, `godot --headless --path . --quit-after 3` | PASS · 필수 파일과 JSON 검사, 공백 검사, 프로젝트 시작 |
+| `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<파일>` | 테스트 70개와 통계 3개 실행. 최초 최종 실행 72개 PASS. `character_lab_test.gd`는 홈런 1회가 기록됐으나 제한 프레임 안에서 컷인 표시 검출 실패 |
+| `godot --headless --path . --script res://tests/character_lab_test.gd` | PASS · 표준 headless 재실행으로 홈런 컷인과 저장 분리 확인. 최종 73개 PASS |
+| `godot --headless --path . --script res://tests/pitch_005_test.gd` (위 240FPS 회귀 실행에도 포함) | PASS · 두 투수 × 네 구종 × 30·60·120FPS 표본. 360×640에서 릴리스 0.1ms 직전 손의 공과 비행 시작점의 차이 최대 0.038px. 플레이트 전후 속도 차이 최대 0.63px/s(0.1ms 간격 수치 근사). 착지발 고정, 골반→어깨→손 회전 순서, 복귀 연속성 및 수신 좌표 검증 |
+| `godot --path . --rendering-method gl_compatibility --fixed-fps 60 --resolution 360x640 --write-movie <영상>.avi --script res://prototypes/anim_006/pitch_capture.gd` | PASS · Xorg/Mesa llvmpipe에서 Build 31과 수정 후 촬영. 동일 시드 7의 투구 4개에서 구속·플레이트 도달 시간·루킹 판정 일치. 정상·0.25배속 비교와 구종 모음 MP4를 디코딩해 확인 |
+| Android APK, 실기기 터치 및 시각 품질 | NOT RUN · Build 32 통합 전 독립 브랜치 검수 |
