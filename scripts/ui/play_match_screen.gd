@@ -39,6 +39,9 @@ var _focus_lost := false
 var _finishing := false
 var _reported_match_id := ""
 var _save_status := ""
+var _career_seed: Variant = null
+var _career_kit: Dictionary = {}
+var _career_batter := ""
 var _game := AutoMatch.new()
 var _growth: Growth
 var _home: Club
@@ -80,6 +83,19 @@ func select_mode(mode: String) -> void:
 	var index := AutoMatch.MODES.find(mode)
 	if index >= 0:
 		%Mode.select(index)
+
+
+## An isolated career fixture reuses the regular screen without its repeat/new-game affordance.
+func career_fixture(seed_value: int, kit: Dictionary, direct_batter := "") -> void:
+	_career_seed = seed_value
+	_career_kit = kit
+	_career_batter = direct_batter
+	%RewardPanel.hide()
+	_dress()
+
+
+func home_record(card_id: String) -> Dictionary:
+	return _game.team_state(Match.TeamSide.HOME).get("records", {}).get(card_id, {})
 
 
 # Lobby shortcuts lock the selected mode; the legacy match menu remains configurable.
@@ -158,14 +174,14 @@ func _read_json(path: String) -> Variant:
 
 
 func _start() -> void:
-	if _game.is_active() or _blocked():
+	if _game.is_active() or _blocked() or (_career_seed != null and _game.phase == AutoMatch.Phase.FINAL):
 		return
 	_timer.stop()
 	_save_status = ""
 	_view.reset()
 	_director.reset()
-	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, null,
-		AutoMatch.MODES[%Mode.selected], _intervention)
+	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, _career_seed,
+		AutoMatch.MODES[%Mode.selected], _intervention, _career_batter)
 	_view.get_node("%RunnerField").set_roster(_director.roster(_game))
 	%Body.scroll_vertical = 0
 	if not _fixed_mode.is_empty() and _game.phase == AutoMatch.Phase.READY:
@@ -420,6 +436,8 @@ func _refresh_runner_field(state: Dictionary) -> void:
 # are unchanged. 1x and 2x wait for the current cue; 4x and quick finish keep the plain engine pace.
 func _dress() -> void:
 	var kits := Palette.match_kits(_home.club_id, true, _away.club_id, false)
+	if not _career_kit.is_empty():
+		kits["home"] = Palette.kit(_career_kit["main"], _career_kit["accent"])
 	_director.kits = kits
 	_view.set_kits(kits)
 	%Hud.set_clubs(_away.club_id, _away.club_name, _home.club_id, _home.club_name, kits)
@@ -485,7 +503,7 @@ func _update_controls() -> void:
 	%Auto.visible = _fixed_mode.is_empty()
 	%Next.visible = _fixed_mode.is_empty()
 	%Start.disabled = active
-	%Start.visible = not active
+	%Start.visible = not active and (_career_seed == null or _game.phase != AutoMatch.Phase.FINAL)
 	%Start.text = tr("PLAY AGAIN") if _game.phase == AutoMatch.Phase.FINAL else tr("START MATCH")
 	%LiveControls.visible = active and not has_offer
 	%Auto.disabled = _finishing or _game.phase != AutoMatch.Phase.READY
@@ -500,7 +518,7 @@ func _update_controls() -> void:
 	%Back.disabled = _finishing
 	%Speed.disabled = _finishing or not active
 	%ChangeTactics.disabled = _finishing or _game.phase != AutoMatch.Phase.PAUSED
-	%ChangeTactics.visible = active and not has_offer
+	%ChangeTactics.visible = active and not has_offer and _career_seed == null
 	%Phase.visible = _finishing or has_offer or _game.phase != AutoMatch.Phase.AUTO
 	%Phase.text = Presentation.status(_game.error_text) if _game.phase == AutoMatch.Phase.ERROR else tr(PHASE_LABELS[_game.phase])
 	if _finishing:

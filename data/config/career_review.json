@@ -1,0 +1,8 @@
+{
+  "kind": "PB-CAREER-001 review only",
+  "starter_skill": 54,
+  "starter_condition": 68,
+  "focused_training": {"xp": 28, "skill_gain": 1, "condition_delta": -8},
+  "balanced_training": {"xp": 20, "skill_gain": 0, "condition_delta": -5},
+  "rest": {"xp": 0, "skill_gain": 0, "condition_delta": 14}
+}

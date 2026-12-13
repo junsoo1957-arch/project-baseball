@@ -1,0 +1,49 @@
+{
+  "athlete": {
+    "appearance": "burgundy",
+    "background": "unknown",
+    "bats": "R",
+    "goal": "team",
+    "id": "career-5199964f7f6ea8f7fdce799501ee888c",
+    "name": "김해준",
+    "number": 17.0,
+    "position": "C",
+    "talent": "balanced",
+    "throws": "R"
+  },
+  "condition": 60.0,
+  "opening": "viewed",
+  "result": {
+    "match_id": "18c4f8de8c6c0b272782b01910235f15",
+    "opponent": "아마추어 원정팀",
+    "record": {
+      "batters_faced": 0,
+      "hits": 3,
+      "home_runs": 0,
+      "outs_recorded": 0,
+      "plate_appearances": 4,
+      "runs_allowed": 0,
+      "runs_batted_in": 1,
+      "strikeouts": 1
+    },
+    "result": "WIN",
+    "runs_against": 4,
+    "runs_for": 5
+  },
+  "seed": 1335269713.0,
+  "skills": {
+    "contact": 54.0,
+    "discipline": 54.0,
+    "power": 55.0
+  },
+  "stage": "complete",
+  "training": {
+    "action": "power",
+    "condition_after": 60.0,
+    "condition_before": 68.0,
+    "skill_delta": 1.0,
+    "xp": 28.0
+  },
+  "version": 1.0,
+  "xp": 28.0
+}

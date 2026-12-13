@@ -1247,3 +1247,39 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - PASS · Godot 4.7.2 Linux 프로젝트 import·시작·파싱, 신규 로비 7개 화면 비율, 타구 카메라 및 연속 연습, 직접 경기의 판정 접점, 일반 타자와 시그니처 6명 분기를 로컬 테스트에서 확인했다. 회귀 실행 결과를 검수 ZIP에 첨부한다.
 - PASS · 워크플로 YAML을 읽어 로비 배치 및 경기 검증 등록, 기존 SDK·내보내기·고정 서명·업로드 단계 보존을 확인했다.
 - Android 패키지 매니페스트와 리소스 검증 결과는 검수 ZIP의 `Android-verify.txt`에 기록한다. GitHub Actions 고정 서명 APK 실행과 실기기 업데이트는 별도 검수 대상이다.
+
+## PB-CAREER-001 · 선수 커리어 초기 체험
+
+2026-12-13 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf · 기준 Build 31 `59873bc`.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `git diff --check`, `godot --headless --path . --quit-after 3` | PASS · 기존 필수 파일·JSON, 공백 검사, 메인 씬 기동 |
+| `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<파일>` | 총 73개. 첫 회귀에서 감독 모드 복귀 시 숨은 부모 화면을 복원하지 않아 `save_compat_test.gd` 실패. 복귀 경로를 수정한 뒤 `save_compat_test`, `lobby_layout_test`, `lobby_navigation_test`, `smoke_test`, `career_test` 재실행 PASS. 나머지 기존 검사 PASS |
+| `godot --headless --disable-render-loop --fixed-fps 240 --path . --script res://tests/career_test.gd` | PASS · 오프닝 재연·스킵, 입력·포지션 검사, 훈련·휴식, 훈련/경기 저장 실패 주입 및 중복 방지, 이전 체크포인트 복구·미래 규격 보호, 실제 야수·투수 출전 기록, 감독 프로필 불변 |
+| `godot --path . --rendering-method gl_compatibility --fixed-fps 30 --resolution 360x640 --write-movie <파일>.avi --script res://tests/career_capture.gd`, 같은 데이터 경로로 새 프로세스 `-- --resume` | PASS · Xorg/Mesa llvmpipe의 실제 로비·커리어·경기 화면을 촬영하고 앱 재실행 후 결과 재로드 확인. MP4 디코딩 검증 |
+| Android APK·실기기 확인 및 통합 | NOT RUN · 별도 승인 범위 |
+
+## PB-CAREER-002 · 직접 타격 및 반복 육성
+
+2026-12-13 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf · 기준 PB-CAREER-001 `5c0f5b5`.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `python3 -m json.tool data/config/career_growth_review.json`, `git diff --check`, `godot --headless --path . --quit-after 3` | PASS · 기본 프로젝트, 임시 성장 설정, 공백 검사, 메인 씬 실행 |
+| `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<파일>` | PASS · 회귀 테스트 71개 및 통계 3개. 감독 모드, 기존 직접 경기, 서명 선수 및 PB-CAREER-001 취소·저장 실패·복구 포함 |
+| `godot --headless --path . --script res://tests/career_progress_test.gd` | PASS · 등록 카드만 기존 직접 타격 화면 진입, 타격 입력 및 규칙 엔진 결과 반영, 타석 중복 결과와 이전 경기 거부, 2경기 성장 및 규격 1 실측 저장본 호환, 타수 미기록 구간 구분 |
+| `godot --path . --rendering-method gl_compatibility --fixed-fps 30 --resolution 360x640 --write-movie <파일>.avi --script res://tests/career_progress_capture.gd` 및 같은 데이터 경로의 새 프로세스 `-- --resume` | PASS · 360×640 Linux Godot에서 첫 경기 내 타석 직접 입력, 다음 훈련 및 두 번째 경기 자동 완료. 새 프로세스가 2경기와 경기 XP 32를 다시 불러왔다. MP4 디코딩 확인 |
+| Android APK·실기기 검수·직접 투구 | NOT RUN · Android 통합 전 독립 브랜치. 현재 Build 31 직접 경기의 지원 범위는 타격 |
+
+## PB-CAREER-003 · 아마추어 대회 및 라이벌 스토리
+
+2026-12-13 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf · 기준 PB-CAREER-002 `10fa504`.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py`, `python3 -m json.tool data/config/career_tournament_review.json`, `git diff --check`, `godot --headless --path . --quit-after 3` | PASS · 기본 프로젝트와 설정, 메인 씬 실행, Git 공백 검사 |
+| `godot --headless --disable-render-loop --fixed-fps 240 --max-fps 0 --path . --script res://tests/<파일>` | PASS · 회귀 72개 및 통계 3개. 기존 PB-CAREER-001/002, 감독 모드, 저장 호환성, 경기 판정 및 UI 경로 포함 |
+| `godot --headless --path . --script res://tests/career_tournament_test.gd` | PASS · 야수와 선발투수로 각 3경기, D0/D2/D4/D5 개별 훈련 저장, D7 복구, 선택 저장 실패와 재시도, 최종전 저장 오류 시 XP·평가 미반영, 중복 및 이전 일정 결과 차단, 이전 실제 저장본 인계, 출전 없음과 표본 부족 분기 |
+| `godot --path . --rendering-method gl_compatibility --fixed-fps 30 --resolution 360x640 --write-movie <파일>.avi --script res://tests/career_tournament_capture.gd` 및 새 프로세스 `-- --resume` | PASS · Linux Xorg/Mesa 360×640의 실제 UI 동선, 3경기 엔진 주행, 대화 선택, D7 및 재실행 후 선택과 경기 기록을 녹화했다. MP4 디코딩 검사 |
+| Android APK 및 실기기 검수 | NOT RUN · 독립 브랜치 검수 |

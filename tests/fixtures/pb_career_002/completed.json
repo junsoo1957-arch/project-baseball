@@ -1,0 +1,82 @@
+{
+  "athlete": {
+    "appearance": "burgundy",
+    "background": "unknown",
+    "bats": "R",
+    "goal": "team",
+    "id": "career-89f8d8d43c30f04bc5f9d1c92587dc95",
+    "name": "정하준",
+    "number": 11.0,
+    "position": "SS",
+    "talent": "contact",
+    "throws": "R"
+  },
+  "condition": 52.0,
+  "opening": "skipped",
+  "progress": {
+    "covered_games": 2.0,
+    "covered_hits": 2.0,
+    "games": 2.0,
+    "match_xp": 32,
+    "totals": {
+      "at_bats": 9.0,
+      "batters_faced": 0.0,
+      "hits": 2.0,
+      "hits_allowed": 0.0,
+      "home_runs": 1.0,
+      "home_runs_allowed": 0.0,
+      "outs_recorded": 0.0,
+      "plate_appearances": 10.0,
+      "runs": 2.0,
+      "runs_allowed": 0.0,
+      "runs_batted_in": 1.0,
+      "strikeouts": 2.0,
+      "walks": 1.0
+    }
+  },
+  "result": {
+    "award": {
+      "skill": "power",
+      "skill_delta": 1,
+      "xp": 16
+    },
+    "fixture": "career-89f8d8d43c30f04bc5f9d1c92587dc95:amateur:2",
+    "legacy": false,
+    "match_id": "9771d6a138f4a0feadacf8248536dc28",
+    "opponent": "아마추어 원정팀",
+    "record": {
+      "at_bats": 5,
+      "batters_faced": 0,
+      "hits": 1,
+      "hits_allowed": 0,
+      "home_runs": 1,
+      "home_runs_allowed": 0,
+      "outs_recorded": 0,
+      "plate_appearances": 5,
+      "runs": 1,
+      "runs_allowed": 0,
+      "runs_batted_in": 1,
+      "strikeouts": 2,
+      "walks": 0
+    },
+    "result": "LOSS",
+    "runs_against": 8,
+    "runs_for": 7
+  },
+  "seed": 3570989193.0,
+  "skills": {
+    "contact": 55.0,
+    "discipline": 54.0,
+    "power": 56.0
+  },
+  "stage": "complete",
+  "training": {
+    "action": "power",
+    "condition_after": 52.0,
+    "condition_before": 60.0,
+    "skill_delta": 1.0,
+    "xp": 28.0
+  },
+  "version": 2.0,
+  "xp": 56.0
+}

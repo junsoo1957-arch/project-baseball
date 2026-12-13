@@ -13,7 +13,7 @@ const Approved := preload("res://scripts/ui/approved_ui.gd")
 const BUTTON_ROUTES := {
 	"Settings": &"settings", "PlayMatch": &"manual", "AutoMatch": &"auto",
 	"OfflineRewards": &"rewards", "TutorialShortcut": &"tutorial", "BattingPractice": &"practice",
-	"TeamTactics": &"tactics", "PlayerCollection": &"collection", "EquipmentShortcut": &"equipment",
+	"TeamTactics": &"tactics", "PlayerCollection": &"collection", "EquipmentShortcut": &"equipment", "Career": &"career",
 	"FacilitiesShortcut": &"facilities", "MissionsShortcut": &"missions",
 	"HomeTab": &"home", "MatchTab": &"match", "MyTeam": &"team",
 	"RecruitPlayers": &"recruit", "PlayerGrowth": &"growth", "LeagueTab": &"league",
