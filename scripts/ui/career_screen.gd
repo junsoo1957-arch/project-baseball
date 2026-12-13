@@ -3,6 +3,7 @@ extends Control
 signal back_requested
 
 const Store = preload("res://scripts/infrastructure/career_store.gd")
+const Growth = preload("res://scripts/domain/career_growth.gd")
 const Setup = preload("res://scripts/services/career_setup.gd")
 const Opening = preload("res://scripts/ui/career_opening.gd")
 const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
@@ -149,8 +150,9 @@ func _creation() -> void:
 
 
 func _training(profile: Dictionary) -> void:
-	_label(_body, "EP.02  마지막 여름", 43, GOLD)
-	_summary(profile, "D0 · 첫 훈련")
+	var games := int(profile["progress"]["games"])
+	_label(_body, "EP.02  마지막 여름" if games == 0 else "다음 경기 준비", 43, GOLD)
+	_summary(profile, "D%d · 훈련 또는 휴식" % (2 * games))
 	_label(_body, "첫 경기를 앞두고 한 가지 훈련을 하거나 휴식하세요.", 25)
 	for skill in profile["skills"]:
 		_training_button(skill, Setup.SKILLS[skill] + " 집중 훈련", "focused_training")
@@ -169,7 +171,7 @@ func _training_button(action: String, text: String, rule: String) -> void:
 func _training_result(profile: Dictionary, with_next: bool) -> void:
 	if with_next:
 		_label(_body, "EP.02  준비 결과", 43, GOLD)
-		_summary(profile, "D0 · 준비 완료")
+		_summary(profile, "D%d · 준비 완료" % (2 * int(profile["progress"]["games"])))
 	var receipt: Dictionary = profile["training"]
 	_label(_body, "컨디션  %d → %d   ·   획득 XP +%d" % [
 		receipt["condition_before"], receipt["condition_after"], receipt["xp"]], 25)
@@ -184,41 +186,50 @@ func _training_result(profile: Dictionary, with_next: bool) -> void:
 
 
 func _match_ready(profile: Dictionary) -> void:
-	_label(_body, "첫 아마추어 경기", 43, GOLD)
-	_summary(profile, "D1 · 경기 대기")
-	_picture(_body, STADIUM, 315)
-	_label(_body, "아마추어 홈팀  vs  아마추어 원정팀", 26)
-	_label(_body, "선발로 출전합니다. 경기는 자동으로 진행되며 중단하면 경기 시작 전부터 이어집니다.", 24)
-	_button(_body, "첫 경기 시작 · 자동 진행", _launch_match, "LaunchCareerMatch", "Primary")
+	var games := int(profile["progress"]["games"])
+	_label(_body, "%d번째 아마추어 경기" % (games + 1), 43, GOLD)
+	_summary(profile, "D%d · 경기 대기" % (2 * games + 1))
+	_picture(_body, STADIUM, 255)
+	if profile["athlete"]["position"] == "SP":
+		_label(_body, "선발 자동 등판 · 경기 후 투구 기록을 확인합니다.", 24)
+	else:
+		_label(_body, "직접 타격은 내 타석에만 열립니다. 나머지 타석은 자동 진행합니다.", 24)
+		_button(_body, "내 타석 직접 타격", _launch_match.bind(true), "LaunchCareerDirect", "Primary")
+	_button(_body, "전체 자동 진행", _launch_match, "LaunchCareerMatch", "Primary")
+	_label(_body, "경기 도중 나가면 이번 경기 시작 전부터 이어집니다.", 20)
 
 
-func _launch_match() -> void:
+func _launch_match(direct := false) -> void:
 	if is_instance_valid(_match_screen):
 		return
 	if not _pending_result.is_empty():
 		_retry_result()
 		return
 	var profile := _store.state()
+	var fixture_key := _store.fixture_key()
+	if fixture_key.is_empty() or (direct and profile["athlete"]["position"] == "SP"):
+		return
 	var fixture := Setup.fixture(profile)
 	if fixture.is_empty():
 		_message("선발 명단을 준비하지 못했습니다.")
 		return
+	var card_id: String = fixture["card_id"]
 	_match_screen = MatchScreen.instantiate()
 	add_child(_match_screen)
 	_match_screen.setup(fixture["home"], fixture["away"], fixture["catalog"])
-	_match_screen.career_fixture(int(profile["seed"]), Setup.colors(profile["athlete"]["appearance"]))
-	var card_id: String = fixture["card_id"]
-	_match_screen.match_completed.connect(_match_completed.bind(card_id))
+	_match_screen.career_fixture(_store.fixture_seed(), Setup.colors(profile["athlete"]["appearance"]),
+		card_id if direct else "")
+	_match_screen.match_completed.connect(_match_completed.bind(card_id, fixture_key))
 	_match_screen.back_requested.connect(func():
 		_match_screen = null
 		_render()
 		if not _pending_result.is_empty():
 			_button(_body, "경기 결과 저장 다시 시도", _retry_result, "RetryCareerResult", "Primary"))
 	_shell.hide()
-	_match_screen.launch_mode("auto")
+	_match_screen.launch_mode("manual" if direct else "auto")
 
 
-func _match_completed(result: Dictionary, participants: PackedStringArray, card_id: String) -> void:
+func _match_completed(result: Dictionary, participants: PackedStringArray, card_id: String, fixture_key: String) -> void:
 	if not card_id in participants:
 		_match_screen.show_save_status("검수 경기에서 선수 출전 기록을 확인할 수 없습니다.")
 		return
@@ -226,10 +237,10 @@ func _match_completed(result: Dictionary, participants: PackedStringArray, card_
 	var summary := {}
 	for key in Store.RECORD_KEYS:
 		summary[key] = int(record.get(key, 0))
-	_pending_result = result.merged({"record": summary})
+	_pending_result = result.merged({"record": summary, "fixture": fixture_key})
 	if _store.complete_match(_pending_result):
 		_pending_result.clear()
-		_match_screen.show_save_status("커리어 기록 저장 완료")
+		_match_screen.show_save_status("커리어 저장 · 경기 XP +%d" % _store.state()["result"]["award"]["xp"])
 	else:
 		_match_screen.show_save_status(_store.status)
 
@@ -243,32 +254,84 @@ func _retry_result() -> void:
 
 
 func _completed(profile: Dictionary) -> void:
-	_label(_body, "첫 경기 기록", 43, GOLD)
-	_summary(profile, "D1 · 저장 완료")
+	var progress: Dictionary = profile["progress"]
+	var games := int(progress["games"])
+	_label(_body, "선수 프로필 · 성장", 43, GOLD)
+	_summary(profile, "D%d · %d경기 출전" % [2 * games - 1, games])
 	var result: Dictionary = profile["result"]
 	var label := {"WIN": "승리", "LOSS": "패배", "DRAW": "무승부"}
-	_label(_body, "%s   ·   홈 %d : %d 원정" % [label[result["result"]], result["runs_for"], result["runs_against"]],
-		35, GOLD)
-	var box: Dictionary = result["record"]
-	if profile["athlete"]["position"] == "SP":
-		_label(_body, "상대 타자 %d   ·   아웃 %d   ·   탈삼진 %d   ·   실점 %d" %
-			[box["batters_faced"], box["outs_recorded"], box["strikeouts"], box["runs_allowed"]], 27)
-	else:
-		_label(_body, "타석 %d   ·   안타 %d   ·   홈런 %d   ·   타점 %d" %
-			[box["plate_appearances"], box["hits"], box["home_runs"], box["runs_batted_in"]], 27)
-	_label(_body, "첫 경기까지 기록했습니다. 다시 들어오면 이 기록을 확인할 수 있습니다.", 23)
+	var latest := _card()
+	_label(latest, "최근 경기 · 홈 %d : %d 원정 · %s" % [
+		result["runs_for"], result["runs_against"], label[result["result"]]], 27, GOLD)
+	_record(latest, profile["athlete"]["position"], result["record"], not result["legacy"])
+	if result.has("award"):
+		var award: Dictionary = result["award"]
+		var growth := "경기 XP +%d" % award["xp"]
+		if award["skill_delta"] > 0:
+			growth += "   ·   %s +%d" % [Setup.SKILLS[award["skill"]], award["skill_delta"]]
+		_label(latest, growth, 22)
+	var total := _card()
+	_label(total, "누적 경기 기록", 28, GOLD)
+	var totals: Dictionary = progress["totals"].duplicate()
+	totals["average_hits"] = progress["covered_hits"]
+	_record(total, profile["athlete"]["position"], totals, progress["covered_games"] > 0)
+	if progress["covered_games"] < games:
+		var fields := "피안타·피홈런" if profile["athlete"]["position"] == "SP" else "타율·타수·볼넷"
+		var coverage := "%s 상세 기록이 아직 없습니다." % fields if progress["covered_games"] == 0 else (
+			"%s은 상세 기록이 있는 %d경기 기준입니다." % [fields, progress["covered_games"]])
+		_label(total, coverage, 19)
+	var training := _card()
+	var receipt: Dictionary = profile["training"]
+	var action: String = receipt["action"]
+	var action_label: String = "휴식" if action == "rest" else (
+		"균형 훈련" if action == "balanced_training" else Setup.SKILLS[action] + " 집중 훈련")
+	_label(training, "최근 훈련 · " + action_label, 27, GOLD)
+	var change := "XP +%d   ·   컨디션 %d → %d" % [
+		receipt["xp"], receipt["condition_before"], receipt["condition_after"]]
+	if receipt["skill_delta"] > 0:
+		change += "   ·   능력 +%d" % receipt["skill_delta"]
+	_label(training, change, 22)
+	_button(_body, "다음 훈련 또는 휴식", func(): _changed(_store.next_training()), "NextCareerTraining", "Primary")
+
+
+func _record(parent: Control, position: String, box: Dictionary, full: bool) -> void:
+	if position == "SP":
+		_label(parent, "%s이닝   ·   상대 타자 %d   ·   탈삼진 %d   ·   실점 %d" %
+			[Growth.innings(int(box["outs_recorded"])), box["batters_faced"], box["strikeouts"], box["runs_allowed"]], 23)
+		if full:
+			_label(parent, "피안타 %d   ·   피홈런 %d" % [box["hits_allowed"], box["home_runs_allowed"]], 22)
+		return
+	var avg := Growth.average(int(box.get("average_hits", box["hits"])), int(box.get("at_bats", 0))) if full else "—"
+	_label(parent, "타율 %s   ·   타석 %d   ·   안타 %d" % [avg, box["plate_appearances"], box["hits"]], 23)
+	var detail := "홈런 %d   ·   타점 %d" % [box["home_runs"], box["runs_batted_in"]]
+	if full:
+		detail += "   ·   타수 %d   ·   볼넷 %d" % [box["at_bats"], box["walks"]]
+	_label(parent, detail, 22)
 
 
 func _summary(profile: Dictionary, stage: String) -> void:
 	var athlete: Dictionary = profile["athlete"]
-	_label(_body, stage, 22)
-	_label(_body, "#%02d   %s   ·   %s" % [athlete["number"], athlete["name"], Setup.POSITIONS[athlete["position"]]],
-		34, GOLD)
-	_label(_body, "컨디션 %d   ·   훈련 XP %d" % [profile["condition"], profile["xp"]], 24)
+	var identity := _card()
+	_label(identity, stage, 21, Color("#a9ceff"))
+	_label(identity, "#%02d   %s" % [athlete["number"], athlete["name"]], 35, GOLD)
+	_label(identity, "%s  ·  우투 우타  ·  %s" % [Setup.POSITIONS[athlete["position"]],
+		Setup.APPEARANCES[athlete["appearance"]]], 22)
+	_label(identity, "컨디션 %d   ·   훈련 XP %d   ·   경기 XP %d" % [
+		profile["condition"], profile["xp"], profile["progress"]["match_xp"]], 23)
 	var skills := PackedStringArray()
-	for skill in profile["skills"]:
+	for skill in Setup.skill_keys(athlete["position"]):
 		skills.append("%s %d" % [Setup.SKILLS[skill], profile["skills"][skill]])
-	_label(_body, "   ·   ".join(skills), 24)
+	_label(identity, "   ·   ".join(skills), 24)
+
+
+func _card() -> VBoxContainer:
+	var panel := PanelContainer.new()
+	Clubhouse.panel(panel)
+	_body.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 7)
+	panel.add_child(content)
+	return content
 
 
 func _changed(ok: bool) -> void:

@@ -92,7 +92,7 @@ func _pitcher_fixture() -> void:
 	var record := {}
 	for key in Store.RECORD_KEYS:
 		record[key] = pitching.get(key, 0)
-	var result := {"match_id": game.state()["match_id"], "result": game.result(), "record": record,
+	var result := {"fixture": store.fixture_key(), "match_id": game.state()["match_id"], "result": game.result(), "record": record,
 		"runs_for": game.score(Match.TeamSide.HOME), "runs_against": game.score(Match.TeamSide.AWAY)}
 	store.fail_primary = true
 	_check(not store.complete_match(result) and store.state().get("stage") == "match_ready", "failed result stays pending")

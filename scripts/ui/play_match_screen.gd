@@ -41,6 +41,7 @@ var _reported_match_id := ""
 var _save_status := ""
 var _career_seed: Variant = null
 var _career_kit: Dictionary = {}
+var _career_batter := ""
 var _game := AutoMatch.new()
 var _growth: Growth
 var _home: Club
@@ -85,9 +86,10 @@ func select_mode(mode: String) -> void:
 
 
 ## An isolated career fixture reuses the regular screen without its repeat/new-game affordance.
-func career_fixture(seed_value: int, kit: Dictionary) -> void:
+func career_fixture(seed_value: int, kit: Dictionary, direct_batter := "") -> void:
 	_career_seed = seed_value
 	_career_kit = kit
+	_career_batter = direct_batter
 	%RewardPanel.hide()
 	_dress()
 
@@ -179,7 +181,7 @@ func _start() -> void:
 	_view.reset()
 	_director.reset()
 	_game.start_match(_home, _away, _catalog, _rules, _probabilities, _schema, _career_seed,
-		AutoMatch.MODES[%Mode.selected], _intervention)
+		AutoMatch.MODES[%Mode.selected], _intervention, _career_batter)
 	_view.get_node("%RunnerField").set_roster(_director.roster(_game))
 	%Body.scroll_vertical = 0
 	if not _fixed_mode.is_empty() and _game.phase == AutoMatch.Phase.READY:

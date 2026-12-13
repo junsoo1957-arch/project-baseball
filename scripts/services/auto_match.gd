@@ -48,6 +48,7 @@ var _last_offered := -1
 var _attempt := 0
 var _regulation := 9
 var _fast_finishing := false
+var _direct_batter_id := ""
 
 
 func _init(growth: Growth = null, tactics: Tactics = null,
@@ -60,7 +61,7 @@ func _init(growth: Growth = null, tactics: Tactics = null,
 
 func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 		probabilities: Variant, schema: Variant, fixed_seed: Variant = null,
-		mode: String = "auto", intervention: Variant = null) -> bool:
+		mode: String = "auto", intervention: Variant = null, direct_batter_id := "") -> bool:
 	if is_active():
 		return false
 	if (_tactics == null and (_home_default != Tactics.DEFAULT or _away_default != Tactics.DEFAULT)) \
@@ -103,6 +104,10 @@ func start_match(home: Club, away: Club, catalog: Catalog, rules: Variant,
 		return _fail("Could not generate a match ID.")
 	if not _match.start(entropy.hex_encode(), away, home):
 		return _fail("Both clubs need a valid starting lineup.")
+	if not direct_batter_id.is_empty() and (mode != "manual" or
+			not direct_batter_id in _match.team_state(Match.TeamSide.HOME)["batting_order"]):
+		return _fail("The selected batter is not in the home batting order.")
+	_direct_batter_id = direct_batter_id
 	_signature_max = int(schema["skill_max"])
 	var special := SignatureCatalog.new()
 	var special_loaded := false
@@ -397,6 +402,8 @@ func offer() -> Dictionary:
 	if _match.batting_side() != Match.TeamSide.HOME or plate_appearances == _last_offered:
 		return {}
 	var snapshot := state()
+	if not _direct_batter_id.is_empty() and snapshot["batter_id"] != _direct_batter_id:
+		return {}
 	var reasons: Array = _important_reasons(snapshot) if _mode == "semi_auto" else ["Home batting"]
 	if reasons.is_empty() or (_mode == "semi_auto" and _offer_count >= int(_intervention["max_suggestions"])):
 		return {}
