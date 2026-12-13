@@ -1218,3 +1218,18 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 - 30개의 기존 리그 전신 표시 순간과 신규 합본 10개 표시 순간을 함께 검사했다. 설정의 개발 버전 확인은 현재 프로젝트와 Android 프리셋 값을 기준으로 한다. 고정 프레임 병렬 실행에서 리그 진행 바 장식 폴리곤 경고가 발생해 표준 headless 명령으로 해당 테스트를 재실행했다.
 - Android 검사 대상에 캐릭터 PNG 6장, 기준점 JSON 2개, 궤적 설정과 컴파일된 표시 스크립트를 포함한다. Build 29의 패키지, ARM64, 서명 설정과 워크플로 서명 블록이 동일하다.
 - GitHub Actions 실행 및 동일 인증서의 실기기 업데이트 검수는 별도 승인으로 진행한다. 로컬 실행 및 Android 내보내기 로그는 검수 자료에 포함한다.
+
+## PB-UI-004 · 메인 로비 디자인 및 UX 개선
+
+2026-12-13 UTC · Claude Code 원격 컨테이너(Linux), Godot 4.7.2.stable.official.ed1daf0bf, Mesa llvmpipe(OpenGL 4.5)와 Xvfb. 기준 `3a72bc6`.
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `godot --headless --path . --import` | PASS · 이 컨테이너의 가져오기 캐시에 Build 30 `assets/characters/batter_review/*.png`가 없어 첫 회귀에서 `batter_review_test`가 텍스처 null로 멈췄다. 같은 오류가 `3a72bc6` 원본 작업 트리에서도 재현되어 환경 문제로 확인했다. 가져오기 후 통과했다. 추적 파일 변경 없음 |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 68개 각각 `godot --headless --path . --check-only --script res://tests/<파일>` 후 `xvfb-run -a -s "-screen 0 1280x1440x24" godot --headless --path . --script res://tests/<파일>` (타임아웃 600초) | PASS · `TOTAL pass=69 fail=0`. 파싱 실패 0, 로그의 `SCRIPT ERROR` 0. 신규 `lobby_layout_test.gd`, 기존 `presentation_test`, `lobby_navigation_test`, `smoke_test`, `save_compat_test` 포함 |
+| `godot --headless --path . --script res://tests/lobby_layout_test.gd` | PASS · 720×1280, 360×800, 320×568, 412×915, 540×720, 393×852, 360×640에서 경로 버튼 17개 화면 안·56×56 이상·글자 잘림 없음, 스크롤 불필요, 타자가 스테이지 안에서 헤더·경기 버튼과 겹치지 않음. 대기 자세 변화·범위 확인, 숨김 시 정지와 재개 확인. 음성 확인: `TILE_HEIGHT`를 100으로 낮추면 "Label clipped" 실패를 출력함(확인 후 140으로 복구) |
+| `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tests/lobby_capture.gd -- --capture-dir=<경로> --prefix=before|after` | PASS · 기준 커밋과 변경 후 각 5개 창 크기와 보상 상태 캡처. `docs/pb-ui-004/compare_720x1280.jpg`, `compare_resolutions.jpg`로 합성 |
+| 임시 `override.cfg`(창 720×1280, 커밋하지 않음) + `godot --path . --rendering-driver opengl3 --fixed-fps 30 --write-movie tour.avi --script res://tests/lobby_tour_capture.gd`, `ffmpeg -c:v libx264 -crf 22` | PASS · `PB-UI-004_lobby_run.mp4` 720×1280, 30fps, 22.1초. 실제 메인 씬에서 탭 입력으로 영입·선수 보관함·리그·선수단에 들어갔다가 "‹" 버튼으로 복귀 |
+| `git diff --check`, `git diff --stat 3a72bc6 -- scripts/domain scripts/services scripts/infrastructure scripts/ui/main.gd scripts/ui/lobby_action.gd scripts/ui/lobby_tokens.gd scripts/ui/match scripts/ui/characters scenes/batting scenes/match data/config data/players data/characters data/audio project.godot export_presets.cfg .github` | PASS · 공백 오류 없음. 경기 엔진·타격·투구·저장·경제·빌드 설정 변경 없음 |
+| Android APK 설치, 실기기 터치, 노치·안전 영역, 실기기 FPS | NOT RUN · Build 31 통합 승인 후 진행 |
+| CI 워크플로에 `lobby_layout_test.gd` 등록 | NOT RUN · PB-GAMEPLAY-004와의 충돌을 피하려고 워크플로 파일은 수정하지 않음. Build 31 통합 때 추가 권장 |
