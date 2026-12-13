@@ -1326,3 +1326,20 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 실기기·GitHub Actions 실행 | NOT RUN · Build 33 승인 전까지 검수 브랜치 유지 |
 
 신규 테스트는 \`godot --headless --path . --script res://tests/career_draft_test.gd\`로 실행했다. 전체 자동 검사는 \`tests/*_test.gd\`와 통계 \`tests/*_report.gd\`를 개별 headless 프로세스로 실행했다. 데스크톱 실행 영상은 Xorg/Mesa 소프트웨어 렌더러로 \`tests/career_draft_capture.gd\`를 360×640, 24 FPS로 녹화했다. 모바일 성능은 측정하지 않았다.
+
+## PB-CAREER-005 · 프로 선수 경력 및 1군 데뷔
+
+기준은 PB-CAREER-004 커밋 ffc8bb8eb38c2308e06de7394cedf6cffea77f8c다. Godot 4.7.2 Linux x86-64에서 격리된 XDG 경로로 검사했다.
+
+| 검증 | 기준 및 결과 |
+| --- | --- |
+| PB-CAREER-004 입단 저장 | PASS · 버전 4 입단 프로필과 계약을 불러와 버전 5 일정 생성. 원본 선수 데이터와 아마추어 경기·훈련 보존 |
+| 육성 및 1군 경로 | PASS · 준비일 중복 처리 차단, 성적 부진 시 평가 유지, 기준 충족 뒤 후보 등록 및 선발, 공식 성적 하락 시 육성 재배치 및 복귀 경기 진행 |
+| 직접 타격·자동 경기 | PASS · 실제 경기 엔진으로 평가 2경기와 1군 1경기를 판정·저장. 직접 타격은 본인 타석에서만 수락. 실행 영상에서는 스윙 입력부터 최종 경기 기록까지 검증 |
+| 데뷔 경계 및 기록 분리 | PASS · 등록 단계에는 데뷔 없음. 볼넷은 0타수여도 타석 인정, 투수 0아웃 등판 인정, 미출전 미확정, 실제 평가·공식 경기 기록 분리 |
+| EP.10 | PASS · 공개 소개 선택은 대면으로 저장되지 않음. 일정상의 신인 교육 참석 및 선택 기록은 1회 저장되며 능력이나 승격 상태에 영향 없음 |
+| 저장과 재실행 | PASS · 커리어 쓰기 장애 주입, 같은 일정/시드 복원, 경기 중복 차단, 최종 저장본 손상 후 복구, 프로 기록 및 감독 모드 스냅샷 독립 확인 |
+| 전체 자동 테스트 | PASS · 78개 (회귀 75개, 통계 3개). 최초 전체 실행에서는 기존 리그 진행바 삼각분할 진단이 한 차례 출력됐고 최종 전체 실행에서는 재현되지 않았다. |
+| 모바일과 배포 | NOT RUN · Android APK, Actions 실행과 실기기 성능은 Build 33 통합 승인 후 별도 검증 |
+
+신규 검증 명령은 \`godot --headless --path . --script res://tests/career_pro_test.gd\`다. 전체 회귀 및 통계 검사는 \`tests/*_test.gd\`와 \`tests/*_report.gd\`를 개별 프로세스로 실행했다. 실행 영상은 Godot 데스크톱 Compatibility 렌더러로 360×640, 24 FPS에 기록했다.

@@ -144,6 +144,7 @@ jobs:
           timeout 60s godot --headless --path . --script res://tests/career_progress_test.gd
           timeout 60s godot --headless --path . --script res://tests/career_tournament_test.gd
           timeout 60s godot --headless --path . --script res://tests/career_draft_test.gd
+          timeout 60s godot --headless --path . --script res://tests/career_pro_test.gd
 
       - name: Export the ARM64 debug APK
         shell: bash

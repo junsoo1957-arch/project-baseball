@@ -5,6 +5,7 @@ signal back_requested
 const Store = preload("res://scripts/infrastructure/career_store.gd")
 const Draft = preload("res://scripts/domain/career_draft.gd")
 const LeagueArt = preload("res://scripts/ui/league_art.gd")
+const Pro = preload("res://scripts/domain/career_pro.gd")
 const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
 const Setup = preload("res://scripts/services/career_setup.gd")
@@ -23,6 +24,7 @@ var _body: VBoxContainer
 var _status: Label
 var _match_screen: Control
 var _pending_result: Dictionary = {}
+var _pro_story := ""
 
 
 func _ready() -> void:
@@ -83,7 +85,8 @@ func _render() -> void:
 		"draft_result": _draft_offer(profile)
 		"draft_retry": _draft_retry(profile)
 		"tryout_ready": _tryout_ready(profile)
-		"contract_signed", "pro_welcome", "pro_home": _pro_entry(profile)
+		"contract_signed", "pro_welcome": _pro_entry(profile)
+		"pro_home": _pro_home(profile)
 
 
 func _dialogue(scene: String) -> void:
@@ -272,6 +275,9 @@ func _match_completed(result: Dictionary, _participants: PackedStringArray, card
 		var message := "입단 테스트 경기 기록 저장"
 		if _store.state()["stage"] == "complete":
 			message = "커리어 저장 · 경기 XP +%d" % _store.state()["result"]["award"]["xp"]
+		elif _store.state()["stage"] == "pro_home":
+			var saved: Dictionary = _store.state()["pro"]["recent"].back()
+			message = "프로 커리어 저장 · 경기 XP +%d" % saved["award"]["xp"]
 		_match_screen.show_save_status(_store.status if not _store.status.is_empty() else message)
 	else:
 		_match_screen.show_save_status(_store.status)
@@ -497,33 +503,194 @@ func _pro_entry(profile: Dictionary) -> void:
 	var draft: Dictionary = profile["draft"]
 	var agreement: Dictionary = draft["contract"]
 	var stage: String = profile["stage"]
-	_label(_body, {"contract_signed": "EP.07 · 첫 번째 계약", "pro_welcome": "EP.08 · 첫 번째 유니폼",
-		"pro_home": "프로 커리어"}[stage], 42, GOLD)
+	_label(_body, {"contract_signed": "EP.07 · 첫 번째 계약", "pro_welcome": "EP.08 · 첫 번째 유니폼"}[stage], 42, GOLD)
 	_summary(profile, "소속 · " + agreement["club_name"])
 	if stage == "contract_signed":
 		_draft_line(_body, "signed")
 		_contract_terms(agreement)
 		_button(_body, "첫 번째 유니폼", func(): _changed(_store.begin_pro_welcome()), "BeginCareerWelcome", "Primary")
 		return
-	if stage == "pro_welcome":
-		var page := int(draft["welcome_page"])
-		_draft_line(_body, ["welcome", "uniform", "coach"][page])
-		if page == 1:
-			_uniform_preview(profile["athlete"]["appearance"], 155)
-			_label(_body, "희망 등번호 %02d · %s" % [draft["membership"]["jersey"],
-				Setup.APPEARANCES[profile["athlete"]["appearance"]]], 24)
-		_contract_terms(agreement)
-		_button(_body, ["유니폼 확인", "감독 만나기", "입단 확인"][page],
-			func(): _changed(_store.advance_pro_welcome()), "AdvanceCareerWelcome", "Primary")
-		return
+	var page := int(draft["welcome_page"])
+	_draft_line(_body, ["welcome", "uniform", "coach"][page])
+	if page == 1:
+		_uniform_preview(profile["athlete"]["appearance"], 155)
+		_label(_body, "희망 등번호 %02d · %s" % [draft["membership"]["jersey"],
+			Setup.APPEARANCES[profile["athlete"]["appearance"]]], 24)
 	_contract_terms(agreement)
-	_label(_body, "입단 확인 완료 · 선수단 배치 미정", 23)
-	_label(_body, "희망 등번호 %02d · 프로 공식 경기 0" % draft["membership"]["jersey"], 22)
+	_button(_body, ["유니폼 확인", "감독 만나기", "입단 확인"][page],
+		func(): _changed(_store.advance_pro_welcome()), "AdvanceCareerWelcome", "Primary")
+
+
+func _pro_home(profile: Dictionary) -> void:
+	var pro: Dictionary = profile.get("pro", {})
+	if pro.is_empty():
+		_label(_body, "프로 커리어 검수 설정을 확인해 주세요.", 30, GOLD)
+		return
+	if not _pro_story.is_empty():
+		_pro_story_page(profile)
+		return
+	var athlete: Dictionary = profile["athlete"]
+	var signed: Dictionary = profile["draft"]["contract"]
+	_label(_body, "프로 커리어", 42, GOLD)
+	var hero := _card()
+	_label(hero, "%02d   %s" % [profile["draft"]["membership"]["jersey"], athlete["name"]], 34, GOLD)
+	_label(hero, "%s   ·   %s" % [signed["club_name"], Setup.POSITIONS[athlete["position"]]], 23)
+	var roster := {"development": "육성 선수", "reserve": "1군 등록 · 후보", "regular": "1군 선발"}
+	_label(hero, "%s   ·   D%d   ·   컨디션 %d" % [roster[pro["roster"]], pro["day"], pro["condition"]], 22)
+	var skills := PackedStringArray()
+	for skill in Setup.skill_keys(athlete["position"]):
+		skills.append("%s %d" % [Setup.SKILLS[skill], pro["skills"][skill]])
+	_label(hero, "   ·   ".join(skills), 23)
+	_label(hero, "프로 훈련 XP %d" % pro["training_xp"], 21)
+	if pro["plan"].is_empty():
+		_label(_body, "EP.09 · 프로는 다르다", 30, GOLD)
+		_pro_line(_body, "coach_intro")
+		_pro_line(_body, "pitcher_intro" if athlete["position"] == "SP" else "batter_intro")
+		for plan in Pro.PLANS:
+			_button(_body, _pro_text("plan_" + plan), func(): _changed(_store.pro_plan(plan)), "ProPlan_" + plan)
+		return
+	_label(hero, "훈련 계획 · " + _pro_text("plan_" + pro["plan"]), 20)
+	if not pro["debut"].is_empty() and not pro["debut"]["seen"]:
+		_button(_body, "EP.11 · 첫 공식 기록 확인", _open_pro_story.bind("debut"), "ProDebut", "Primary")
+	var calendar := _card()
+	var game_day := int(pro["day"] + pro["rules"]["prep_days"] - pro["prep"])
+	var competition := Pro.kind(pro)
+	var opponent := Pro.opponent(signed["club_id"], int(pro["cycle"]))
+	_label(calendar, "D%d · %s" % [game_day, _competition_name(competition)], 28, GOLD)
+	_label(calendar, "상대 구단 · " + Pro.LEAGUE_CLUBS[opponent], 22)
+	if Pro.ready(pro):
+		if competition == "first_team" and pro["debut"].is_empty():
+			_label(calendar, "첫 1군 선발 출전 예정", 22)
+		if athlete["position"] == "SP":
+			_label(calendar, "선발 자동 등판", 22)
+		else:
+			_button(calendar, "내 타석 직접 타격", _launch_match.bind(true), "LaunchCareerDirect", "Primary")
+		_button(calendar, "전체 자동 진행", _launch_match, "LaunchCareerMatch", "Primary")
+	else:
+		var day := int(pro["day"])
+		_button(calendar, "휴식", _pro_train.bind("rest", day), "ProTrain_rest")
+		_button(calendar, "균형 훈련", _pro_train.bind("balanced_training", day), "ProTrain_balanced_training")
+		for skill in Setup.skill_keys(athlete["position"]):
+			_button(calendar, Setup.SKILLS[skill] + " 집중 훈련", _pro_train.bind(skill, day), "ProTrain_" + skill)
+	_pro_review_panel(profile)
+	if pro["cycle"] > 0:
+		var latest: Dictionary = pro["recent"].back()
+		_label(_body, "최근 경기 · %s · 홈 %d : %d 원정" % [_competition_name(latest["competition"]),
+			latest["runs_for"], latest["runs_against"]], 21)
+		if pro["teamwork"].is_empty():
+			_button(_body, "EP.10 · 강태웅 공개 자료", _open_pro_story.bind("public"), "ProTeamwork")
+		if pro["encounter"].is_empty() and not Pro.ready(pro):
+			_button(_body, "D%d · 리그 신인 교육 참석" % pro["day"], _open_pro_story.bind("workshop"), "ProWorkshop")
+		if not pro["encounter"].is_empty():
+			_label(_body, "D%d · 신인 교육에서 강태웅과 대화" % pro["encounter"]["day"], 21)
+		if not pro["debut"].is_empty() and pro["debut"]["seen"]:
+			_button(_body, "첫 공식 기록 다시 보기", _open_pro_story.bind("debut"), "ProDebut")
 	var amateur := _card()
 	_label(amateur, "아마추어 누적 기록", 24, GOLD)
 	var totals: Dictionary = profile["progress"]["totals"].duplicate()
 	totals["average_hits"] = profile["progress"]["covered_hits"]
-	_record(amateur, profile["athlete"]["position"], totals, profile["progress"]["covered_games"] > 0)
+	_record(amateur, athlete["position"], totals, profile["progress"]["covered_games"] > 0)
+	var trials: Dictionary = profile["draft"]["attempts"]
+	if not trials.is_empty():
+		_label(amateur, "입단 테스트 기록 %d경기 별도 보관" % trials.size(), 20)
+	for kind in Pro.KINDS:
+		var line: Dictionary = pro["book"][kind]
+		var panel := _card()
+		_label(panel, "%s · %d경기 / %d출전" % [_competition_name(kind), line["games"], line["appearances"]], 24, GOLD)
+		_record(panel, athlete["position"], line["totals"], true)
+
+
+func _pro_review_panel(profile: Dictionary) -> void:
+	var pro: Dictionary = profile["pro"]
+	var contender := Setup.contender(profile)
+	var panel := _card()
+	_label(panel, "포지션 경쟁 · " + Setup.POSITIONS[profile["athlete"]["position"]], 25, GOLD)
+	if not contender.is_empty():
+		_label(panel, "기존 선발 %s · 평균 능력 %d / 내 평균 %d" % [contender["name"],
+			contender["level"], Pro.skill_mean(pro["skills"])], 21)
+	var report: Dictionary = pro["review"]
+	if report.is_empty():
+		_label(panel, "첫 실전 기록을 바탕으로 출전 자격을 평가합니다.", 21)
+		return
+	var reasons := {"sample": "실전 기회 부족", "results": "등록 기준 미충족", "condition": "컨디션 회복 필요",
+		"competition": "포지션 경쟁 기준 미충족", "registered": "1군 후보 등록", "starter": "1군 선발 결정",
+		"retained": "1군 선발 유지", "warning": "최근 공식 기록 재검토", "reassigned": "육성 재배치"}
+	var detail := "상대 타자 %d · 탈삼진 %d" if profile["athlete"]["position"] == "SP" else "타석 %d · 안타+볼넷 %d"
+	_label(panel, "D%d 평가 · %s" % [report["day"], reasons[report["reason"]]], 22, GOLD)
+	_label(panel, detail % [report["sample"], report["success"]], 21)
+
+
+func _pro_train(action: String, day: int) -> void:
+	if not _store.pro_train(action, day):
+		_message(_store.status)
+		return
+	var training: Dictionary = _store.state()["pro"]["training"]
+	var gains := PackedStringArray()
+	for key in training["skills"]:
+		if training["skills"][key] > 0:
+			gains.append("%s +%d" % [Setup.SKILLS[key], training["skills"][key]])
+	_render()
+	_message("훈련 XP +%d · 컨디션 %d → %d%s" % [training["xp"], training["condition_before"],
+		training["condition_after"], " · " + " / ".join(gains) if not gains.is_empty() else ""])
+
+
+func _open_pro_story(event: String) -> void:
+	_pro_story = event
+	_render()
+
+
+func _pro_story_page(profile: Dictionary) -> void:
+	var pro: Dictionary = profile["pro"]
+	var position: String = profile["athlete"]["position"]
+	if _pro_story == "debut":
+		var game: Dictionary = pro["debut"]["game"]
+		_label(_body, "EP.11 · " + ("나의 첫 등판" if position == "SP" else "나의 첫 타석"), 42, GOLD)
+		_label(_body, "D%d · 홈 %d : %d 원정" % [game["day"], game["runs_for"], game["runs_against"]], 24)
+		var box: Dictionary = game["record"]
+		var line := "debut_batter"
+		if position == "SP":
+			line = "debut_pitcher_no_out" if box["outs_recorded"] == 0 else (
+				"debut_pitcher_strikeout" if box["strikeouts"] > 0 else "debut_pitcher")
+		elif box["hits"] > 0:
+			line = "debut_batter_hit"
+		elif box["walks"] > 0:
+			line = "debut_batter_walk"
+		_pro_line(_body, line)
+		_record(_card(), position, box, true)
+		if not pro["debut"]["seen"]:
+			_button(_body, "첫 기록 확인", func():
+				if _store.pro_ack_debut(): _open_pro_story("")
+				else: _message(_store.status), "ConfirmProDebut", "Primary")
+	else:
+		var workshop := _pro_story == "workshop"
+		_label(_body, "EP.10 · 믿음이라는 것", 42, GOLD)
+		if workshop:
+			_label(_body, "리그 신인 교육 · D%d · 강태웅(빅베어)" % pro["day"], 26, GOLD)
+			_pro_line(_body, "mentor_quote")
+			_pro_line(_body, "mentor_pitcher" if position == "SP" else "mentor_batter")
+		else:
+			_pro_line(_body, "mentor_public")
+			_pro_line(_body, "mentor_quote")
+		for choice in Pro.RESPONSES:
+			_button(_body, _pro_text("choose_" + choice), func():
+				if _store.pro_teamwork(choice, workshop):
+					_open_pro_story("")
+					if workshop: _message("강태웅 · " + _pro_text("mentor_" + choice))
+				else:
+					_message(_store.status), "ProMentor_" + choice)
+	_button(_body, "프로 홈으로", _open_pro_story.bind(""), "BackToProHome")
+
+
+func _competition_name(kind: String) -> String:
+	return "1군 공식 경기" if kind == "first_team" else "구단 평가 경기"
+
+
+func _pro_text(key: String) -> String:
+	return Pro.settings().get("dialogue", {}).get(key, "")
+
+
+func _pro_line(parent: Control, key: String) -> void:
+	_label(parent, _pro_text(key), 24)
 
 
 func _draft_line(parent: Control, key: String) -> void:

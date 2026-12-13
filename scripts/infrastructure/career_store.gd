@@ -6,7 +6,8 @@ const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
 const DEFAULT_DIRECTORY := "user://career-001-review"
 const Draft = preload("res://scripts/domain/career_draft.gd")
-const VERSION := 4
+const Pro = preload("res://scripts/domain/career_pro.gd")
+const VERSION := 5
 const FILE := "career-review.json"
 const RECORD_KEYS := Growth.RECORD_KEYS
 var status := ""
@@ -52,6 +53,11 @@ func _load(saved: Dictionary) -> void:
 	_persisted = saved
 	_data = saved.duplicate(true)
 	if _data["version"] == VERSION:
+		return
+	if _data["version"] == 4:
+		_data["version"] = VERSION
+		if _data["stage"] == "pro_home":
+			_data["pro"] = Pro.new_state(_data)
 		return
 	if _data["version"] == 3 or not _data.has("athlete"):
 		_data["version"] = VERSION
@@ -163,6 +169,9 @@ func choose_dialogue(scene: String, choice: String) -> bool:
 
 
 func fixture_key() -> String:
+	if _has_pro():
+		var pro: Dictionary = _data["pro"]
+		return Pro.fixture_id(_data["athlete"]["id"], Pro.kind(pro), int(pro["cycle"])) if Pro.ready(pro) else ""
 	if _data.get("stage") == "tryout_ready":
 		return _tryout_key(_data, int(_data["draft"]["attempt"]))
 	if _data.get("stage") != "match_ready" or not pending_dialogue().is_empty():
@@ -171,6 +180,8 @@ func fixture_key() -> String:
 
 
 func fixture_seed() -> int:
+	if _has_pro():
+		return int(_data["seed"]) ^ ((int(_data["pro"]["cycle"]) + 1) * 3266489917)
 	if _data.get("stage") == "tryout_ready":
 		return int(_data["seed"]) ^ (int(_data["draft"]["attempt"]) * 2246822519)
 	# Preserve the first fixture's PB-CAREER-001 seed. The schedule is independent of wall time.
@@ -189,6 +200,8 @@ func complete_match(receipt: Dictionary) -> bool:
 		return _fail("현재 일정의 확정 경기 결과를 확인할 수 없습니다.")
 	if _data["stage"] == "tryout_ready":
 		return _complete_tryout(receipt)
+	if _has_pro():
+		return _complete_pro(receipt)
 	var next := state()
 	var record: Dictionary = receipt["record"]
 	var progress: Dictionary = next["progress"]
@@ -332,6 +345,68 @@ func advance_pro_welcome() -> bool:
 	next["draft"]["welcome_page"] += 1
 	if next["draft"]["welcome_page"] == 3:
 		next["stage"] = "pro_home"
+		next["pro"] = Pro.new_state(next)
+		if next["pro"].is_empty():
+			return _fail("프로 커리어 검수 설정을 확인해 주세요.")
+	return _save(next, true)
+
+
+func pro_plan(plan: String) -> bool:
+	if not _has_pro() or not _data["pro"]["plan"].is_empty() or plan not in Pro.PLANS:
+		return false
+	var next := state()
+	next["pro"]["plan"] = plan
+	return _save(next, true)
+
+
+func pro_train(action: String, expected_day: int) -> bool:
+	if not _has_pro() or _data["pro"]["day"] != expected_day:
+		return false
+	var next := state()
+	if not Pro.prepare(next["pro"], action):
+		return _fail("이 일정에서 선택할 수 없는 활동입니다.")
+	return _save(next, true)
+
+
+func pro_teamwork(choice: String, workshop := false) -> bool:
+	if not _has_pro() or choice not in Pro.RESPONSES:
+		return false
+	var next := state()
+	var pro: Dictionary = next["pro"]
+	var key := "encounter" if workshop else "teamwork"
+	if pro["cycle"] < 1 or not pro[key].is_empty() or (workshop and Pro.ready(pro)):
+		return false
+	var event := {"choice": choice, "day": pro["day"]}
+	if workshop:
+		event.merge({"id": next["athlete"]["id"] + ":rookie-workshop", "speaker": Pro.MENTOR, "attended": true})
+	pro[key] = event
+	return _save(next, true)
+
+
+func pro_ack_debut() -> bool:
+	if not _has_pro() or _data["pro"]["debut"].is_empty() or _data["pro"]["debut"]["seen"]:
+		return false
+	var next := state()
+	next["pro"]["debut"]["seen"] = true
+	return _save(next, true)
+
+
+func _has_pro() -> bool:
+	return _data.get("stage") == "pro_home" and not _data.get("pro", {}).is_empty()
+
+
+func _complete_pro(receipt: Dictionary) -> bool:
+	var next := state()
+	var pro: Dictionary = next["pro"]
+	for row in pro["recent"]:
+		if row["match_id"] == receipt["match_id"]:
+			return _fail("이미 저장된 프로 경기 결과입니다.")
+	if not pro["debut"].is_empty() and pro["debut"]["game"]["match_id"] == receipt["match_id"]:
+		return _fail("이미 저장된 데뷔 경기입니다.")
+	var contender := Setup.contender(next)
+	if contender.is_empty():
+		return _fail("구단의 포지션 평가 정보를 불러오지 못했습니다.")
+	Pro.settle(pro, receipt, next["athlete"]["position"], contender)
 	return _save(next, true)
 
 
@@ -407,11 +482,13 @@ func _read(path: String) -> Dictionary:
 
 func _valid(data: Dictionary) -> bool:
 	var version: Variant = data.get("version")
-	if version != 1 and version != 2 and version != 3 and version != VERSION:
+	if version != 1 and version != 2 and version != 3 and version != 4 and version != VERSION:
 		return false
 	var stage: Variant = data.get("stage")
 	var started_draft: bool = stage in Draft.STAGES
-	if started_draft != data.has("draft") or (started_draft and version != VERSION):
+	if started_draft != data.has("draft") or (started_draft and version < 4):
+		return false
+	if (version == VERSION and stage == "pro_home") != data.has("pro"):
 		return false
 	if stage == "opening":
 		return _integer(data.get("opening_page"), 0, 3) and not data.has("athlete")
@@ -442,7 +519,8 @@ func _valid(data: Dictionary) -> bool:
 			return _valid_result(data.get("result"), athlete["position"], true)
 		return not data.has("result") and (stage != "training" or data["xp"] == 0 and not data.has("training"))
 	return _valid_progress(data) and (version == 2 or _valid_tournament(data)) \
-		and (not started_draft or _valid_draft(data))
+		and (not started_draft or _valid_draft(data)) \
+		and (not data.has("pro") or _valid_pro(data))
 
 
 func _valid_training(receipt: Variant, data: Dictionary, position: String, legacy: bool) -> bool:
@@ -646,6 +724,146 @@ func _valid_contract(data: Dictionary, proposal: Dictionary, day: int) -> bool:
 		"pro_welcome": return _integer(draft.get("welcome_page"), 0, 2)
 		"pro_home": return draft.get("welcome_page") == 3
 	return false
+
+
+func _valid_pro(data: Dictionary) -> bool:
+	var pro: Variant = data["pro"]
+	if pro is not Dictionary or not Pro.valid_rules(pro.get("rules")) \
+			or not _integer(pro.get("cycle"), 0, Growth.MAX_TOTAL) \
+			or not _integer(pro.get("prep"), 0, int(pro["rules"]["prep_days"])) \
+			or pro.get("start_day") != data["draft"]["day"] or pro.get("roster") not in Pro.ROSTERS \
+			or not _integer(pro.get("condition"), 0, 100) or not _integer(pro.get("training_xp"), 0, Growth.MAX_TOTAL) \
+			or not _integer(pro.get("poor_reviews"), 0, int(pro["rules"]["demotion_reviews"]) - 1):
+		return false
+	var cycle := int(pro["cycle"])
+	var span := int(pro["rules"]["prep_days"]) + 1
+	var start := int(pro["start_day"])
+	var day := start + cycle * span + int(pro["prep"])
+	var position: String = data["athlete"]["position"]
+	if pro.get("day") != day or (pro.get("plan") != "" and pro.get("plan") not in Pro.PLANS) \
+			or (pro.get("plan") == "" and day != start):
+		return false
+	var skills: Variant = pro.get("skills")
+	if skills is not Dictionary or skills.size() != 3:
+		return false
+	for key in Setup.skill_keys(position):
+		if not _integer(skills.get(key), int(data["skills"][key]), 100):
+			return false
+	if not _valid_pro_training(pro, position, day, start) or not _valid_pro_book(pro, cycle, position):
+		return false
+	if not _valid_pro_events(data, day, start + span):
+		return false
+	var recent: Variant = pro.get("recent")
+	if recent is not Array or recent.size() != mini(cycle, Pro.RECENT_LIMIT):
+		return false
+	var athlete_id: String = data["athlete"]["id"]
+	var ids := {}
+	for index in recent.size():
+		var row: Variant = recent[index]
+		var round_index: int = cycle - recent.size() + index
+		if not _valid_pro_game(row, position, athlete_id, round_index, start, span) or ids.has(row["match_id"]):
+			return false
+		ids[row["match_id"]] = true
+	var review: Variant = pro.get("review")
+	if review is not Dictionary:
+		return false
+	if cycle == 0:
+		return review.is_empty() and pro["roster"] == Pro.initial_roster(data, pro["rules"]) and pro["debut"].is_empty()
+	var last: Dictionary = recent.back()
+	if review.get("fixture") != last["fixture"] or review.get("day") != last["day"] \
+			or review.get("before") != last["roster"] or review.get("after") != pro["roster"] \
+			or review.get("reason") not in Pro.REASONS or not _integer(review.get("sample"), 0, 120000) \
+			or not _integer(review.get("success"), 0, int(review["sample"])) \
+			or review.get("competitor") is not String or review["competitor"].is_empty() \
+			or not _integer(review.get("skill"), 1, 100) or not _integer(review.get("competitor_skill"), 1, 100) \
+			or not _integer(review.get("condition"), 0, 100):
+		return false
+	var debut: Dictionary = pro["debut"]
+	if debut.is_empty():
+		return pro["book"]["first_team"]["appearances"] == 0
+	var first: Variant = debut.get("game")
+	if first is not Dictionary or not _integer(first.get("day"), start, day - 1):
+		return false
+	var first_cycle := floori(float(first["day"] - start) / span)
+	return _valid_pro_game(first, position, athlete_id, first_cycle, start, span) \
+		and first["competition"] == "first_team" and first["appeared"] and debut.get("seen") is bool \
+		and debut.get("id") == first["fixture"] + ":debut" and pro["book"]["first_team"]["appearances"] > 0
+
+
+func _valid_pro_training(pro: Dictionary, position: String, day: int, start: int) -> bool:
+	var summary: Variant = pro.get("training")
+	if summary is not Dictionary:
+		return false
+	if day == start:
+		return summary.is_empty() and pro["training_xp"] == 0
+	var action: Variant = summary.get("action")
+	var deltas: Variant = summary.get("skills")
+	if action not in Setup.skill_keys(position) + ["rest", "balanced_training"] \
+			or deltas is not Dictionary or not _integer(summary.get("day"), start, day - 1) \
+			or not _integer(summary.get("condition_before"), 0, 100) or summary.get("condition_after") != pro["condition"] \
+			or not _integer(summary.get("xp"), 0, int(pro["training_xp"])):
+		return false
+	for key in deltas:
+		if not pro["skills"].has(key) or not _integer(deltas[key], 0, int(pro["skills"][key])):
+			return false
+	return true
+
+
+func _valid_pro_book(pro: Dictionary, cycle: int, position: String) -> bool:
+	var book: Variant = pro.get("book")
+	if book is not Dictionary:
+		return false
+	var games := 0
+	for competition in Pro.KINDS:
+		var entry: Variant = book.get(competition)
+		if entry is not Dictionary or not _integer(entry.get("games"), 0, cycle) \
+				or not _integer(entry.get("appearances"), 0, int(entry["games"])) \
+				or entry.get("covered_games") != entry["games"] or not _integer(entry.get("match_xp"), 0, Growth.MAX_TOTAL):
+			return false
+		var totals: Variant = entry.get("totals")
+		if totals is not Dictionary:
+			return false
+		for key in RECORD_KEYS:
+			if not _integer(totals.get(key), 0, Growth.MAX_TOTAL):
+				return false
+		var chances: Variant = totals["batters_faced" if position == "SP" else "at_bats"]
+		if entry.get("covered_hits") != totals["hits"] or totals["hits"] > totals["at_bats"] or totals["strikeouts"] > chances:
+			return false
+		games += int(entry["games"])
+	return games == cycle
+
+
+func _valid_pro_events(data: Dictionary, day: int, first_evaluation: int) -> bool:
+	var pro: Dictionary = data["pro"]
+	if pro.get("debut") is not Dictionary:
+		return false
+	for key in ["teamwork", "encounter"]:
+		var event: Variant = pro.get(key)
+		if event is not Dictionary:
+			return false
+		if event.is_empty():
+			continue
+		if event.get("choice") not in Pro.RESPONSES or not _integer(event.get("day"), first_evaluation, day):
+			return false
+		if key == "encounter":
+			var span := int(pro["rules"]["prep_days"]) + 1
+			if event.get("id") != data["athlete"]["id"] + ":rookie-workshop" or event.get("speaker") != Pro.MENTOR \
+					or event.get("attended") != true or (int(event["day"] - pro["start_day"]) % span) == span - 1:
+				return false
+	return true
+
+
+func _valid_pro_game(row: Variant, position: String, id: String, cycle: int, start: int, span: int) -> bool:
+	if not _valid_result(row, position, false) or row.get("roster") not in Pro.ROSTERS:
+		return false
+	var competition := "first_team" if row["roster"] == "regular" else "evaluation"
+	var key := "batters_faced" if position == "SP" else "plate_appearances"
+	var award: Variant = row.get("award")
+	return row.get("competition") == competition and row.get("day") == start + cycle * span + span - 1 \
+		and row.get("fixture") == Pro.fixture_id(id, competition, cycle) \
+		and row.get("appeared") == (row["record"][key] > 0) and award is Dictionary \
+		and _integer(award.get("xp"), 0, Growth.MAX_TOTAL) and _integer(award.get("skill_delta"), 0, 100) \
+		and award.get("skill") in Setup.skill_keys(position)
 
 
 func _valid_athlete(player: Dictionary) -> bool:
