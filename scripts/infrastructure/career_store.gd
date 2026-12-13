@@ -5,7 +5,8 @@ const Setup = preload("res://scripts/services/career_setup.gd")
 const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
 const DEFAULT_DIRECTORY := "user://career-001-review"
-const VERSION := 3
+const Draft = preload("res://scripts/domain/career_draft.gd")
+const VERSION := 4
 const FILE := "career-review.json"
 const RECORD_KEYS := Growth.RECORD_KEYS
 var status := ""
@@ -52,7 +53,7 @@ func _load(saved: Dictionary) -> void:
 	_data = saved.duplicate(true)
 	if _data["version"] == VERSION:
 		return
-	if not _data.has("athlete"):
+	if _data["version"] == 3 or not _data.has("athlete"):
 		_data["version"] = VERSION
 		return
 	if _data["version"] == 1:
@@ -162,12 +163,16 @@ func choose_dialogue(scene: String, choice: String) -> bool:
 
 
 func fixture_key() -> String:
+	if _data.get("stage") == "tryout_ready":
+		return _tryout_key(_data, int(_data["draft"]["attempt"]))
 	if _data.get("stage") != "match_ready" or not pending_dialogue().is_empty():
 		return ""
 	return _fixture_key(int(_data["progress"]["games"]) + 1)
 
 
 func fixture_seed() -> int:
+	if _data.get("stage") == "tryout_ready":
+		return int(_data["seed"]) ^ (int(_data["draft"]["attempt"]) * 2246822519)
 	# Preserve the first fixture's PB-CAREER-001 seed. The schedule is independent of wall time.
 	return int(_data["seed"]) ^ (int(_data["progress"]["games"]) * 2654435761)
 
@@ -182,6 +187,8 @@ func complete_match(receipt: Dictionary) -> bool:
 		return false
 	if receipt.get("fixture") != expected or not _valid_result(receipt, _data["athlete"]["position"], false):
 		return _fail("현재 일정의 확정 경기 결과를 확인할 수 없습니다.")
+	if _data["stage"] == "tryout_ready":
+		return _complete_tryout(receipt)
 	var next := state()
 	var record: Dictionary = receipt["record"]
 	var progress: Dictionary = next["progress"]
@@ -219,11 +226,132 @@ func enter_draft_wait() -> bool:
 	return _save(next)
 
 
+func resolve_draft() -> bool:
+	if _data.get("stage") != "draft_wait":
+		return false
+	var rule := Draft.rules()
+	if rule.is_empty():
+		return _fail("드래프트 검수 설정을 읽을 수 없습니다.")
+	var next := state()
+	var athlete: Dictionary = next["athlete"]
+	var report := Draft.assessment(next["tournament"]["matches"], athlete["position"])
+	var selected := Draft.qualifies(report, rule, athlete["position"], "draft")
+	var club := Draft.choose_club(rule, athlete["position"], int(next["seed"]), 0) if selected else ""
+	var offers := {}
+	if selected:
+		offers["0"] = Draft.offer(athlete["id"], club, "draft", 0, 7, rule)
+	next["draft"] = {"event_id": athlete["id"] + ":draft:ep07", "rules": rule, "seed": next["seed"],
+		"outcome": "selected" if selected else "undrafted", "assessment": report, "selected_club": club,
+		"attempt": 0, "day": 7, "attempts": {}, "offers": offers}
+	next["stage"] = "draft_result" if selected else "draft_retry"
+	return _save(next, true)
+
+
+func answer_offer(offer_id: String, accept: bool) -> bool:
+	var offer := _current_offer(offer_id)
+	if offer.is_empty():
+		return false
+	var next := state()
+	var draft: Dictionary = next["draft"]
+	var proposal: Dictionary = draft["offers"][str(int(draft["attempt"]))]
+	proposal["status"] = "accepted" if accept else "rejected"
+	proposal["resolved_day"] = draft["day"]
+	next["stage"] = "contract_signed" if accept else "draft_retry"
+	if accept:
+		var agreement := Draft.contract(offer, int(draft["day"]))
+		draft["contract"] = agreement
+		draft["membership"] = {"contract_id": agreement["id"], "club_id": agreement["club_id"],
+			"athlete_id": next["athlete"]["id"], "jersey": next["athlete"]["number"]}
+		# Track one entitlement. Payment and currency rules still require approval.
+		draft["signing_payment"] = Draft.payment_reservation(agreement)
+	return _save(next, true)
+
+
+func wait_on_offer(offer_id: String) -> bool:
+	if _current_offer(offer_id).is_empty():
+		return false
+	var next := state()
+	var draft: Dictionary = next["draft"]
+	var proposal: Dictionary = draft["offers"][str(int(draft["attempt"]))]
+	draft["day"] += 1
+	if draft["day"] >= proposal["expires_day"]:
+		proposal["status"] = "expired"
+		proposal["resolved_day"] = draft["day"]
+		next["stage"] = "draft_retry"
+	return _save(next, true)
+
+
+func start_tryout() -> bool:
+	if _data.get("stage") != "draft_retry":
+		return false
+	var next := state()
+	var draft: Dictionary = next["draft"]
+	var attempt := int(draft["attempt"]) + 1
+	var day := int(draft["day"]) + int(draft["rules"]["tryout_wait_days"])
+	var club := Draft.choose_club(draft["rules"], next["athlete"]["position"], int(draft["seed"]), attempt)
+	draft["attempt"] = attempt
+	draft["day"] = day
+	draft["attempts"][str(attempt)] = {"day": day, "club_id": club}
+	next["stage"] = "tryout_ready"
+	return _save(next, true)
+
+
+func _complete_tryout(receipt: Dictionary) -> bool:
+	var next := state()
+	var draft: Dictionary = next["draft"]
+	var attempt := int(draft["attempt"])
+	var trial: Dictionary = draft["attempts"][str(attempt)]
+	for previous in draft["attempts"].values():
+		if previous.get("receipt", {}).get("match_id") == receipt["match_id"]:
+			return _fail("이미 기록한 입단 테스트 경기입니다.")
+	var result := receipt.merged({"legacy": false}, true)
+	var report := Draft.assessment({"trial": result}, next["athlete"]["position"])
+	trial["receipt"] = result
+	trial["assessment"] = report
+	var passed := Draft.qualifies(report, draft["rules"], next["athlete"]["position"], "tryout")
+	if passed:
+		draft["offers"][str(attempt)] = Draft.offer(next["athlete"]["id"], trial["club_id"],
+			"tryout", attempt, int(draft["day"]), draft["rules"])
+	next["stage"] = "draft_result" if passed else "draft_retry"
+	return _save(next, true)
+
+
+func begin_pro_welcome() -> bool:
+	if _data.get("stage") != "contract_signed":
+		return false
+	var next := state()
+	next["stage"] = "pro_welcome"
+	next["draft"]["welcome_page"] = 0
+	return _save(next, true)
+
+
+func advance_pro_welcome() -> bool:
+	if _data.get("stage") != "pro_welcome":
+		return false
+	var next := state()
+	next["draft"]["welcome_page"] += 1
+	if next["draft"]["welcome_page"] == 3:
+		next["stage"] = "pro_home"
+	return _save(next, true)
+
+
+func _current_offer(offer_id: String) -> Dictionary:
+	if _data.get("stage") != "draft_result":
+		return {}
+	var draft: Dictionary = _data["draft"]
+	var proposal: Dictionary = draft["offers"][str(int(draft["attempt"]))]
+	return proposal if proposal["id"] == offer_id and draft["day"] < proposal["expires_day"] else {}
+
+
+func _tryout_key(data: Dictionary, attempt: int) -> String:
+	return "%s:tryout:%d" % [data["athlete"]["id"], attempt]
+
+
 func _path(name: String) -> String:
 	return _directory.path_join(name)
 
 
-func _save(next: Dictionary) -> bool:
+func _save(next: Dictionary, mirror_draft := false) -> bool:
 	if blocked or not _valid(next):
 		return _fail("커리어 저장을 진행할 수 없습니다.")
 	var primary := _path(FILE)
@@ -246,6 +374,9 @@ func _save(next: Dictionary) -> bool:
 		return _fail("커리어 저장에 실패했습니다. 기존 진행을 보관했습니다.")
 	_load(_read(primary))
 	status = ""
+	if mirror_draft and (not _write(_path(FILE + ".bak.tmp"), _persisted)
+			or _rename(_path(FILE + ".bak.tmp"), backup) != OK):
+		status = "현재 진행은 저장했습니다. 복구용 사본은 갱신하지 못했습니다."
 	return true
 
 
@@ -276,16 +407,20 @@ func _read(path: String) -> Dictionary:
 
 func _valid(data: Dictionary) -> bool:
 	var version: Variant = data.get("version")
-	if version != 1 and version != 2 and version != VERSION:
+	if version != 1 and version != 2 and version != 3 and version != VERSION:
 		return false
 	var stage: Variant = data.get("stage")
+	var started_draft: bool = stage in Draft.STAGES
+	if started_draft != data.has("draft") or (started_draft and version != VERSION):
+		return false
 	if stage == "opening":
 		return _integer(data.get("opening_page"), 0, 3) and not data.has("athlete")
 	if data.get("opening") not in ["skipped", "viewed"]:
 		return false
 	if stage == "creation":
 		return not data.has("athlete")
-	if stage not in ["training", "training_result", "match_ready", "complete", "draft_wait"] or (stage == "draft_wait" and version != VERSION):
+	if (not started_draft and stage not in ["training", "training_result", "match_ready", "complete", "draft_wait"]) \
+			or (stage == "draft_wait" and version < 3):
 		return false
 	var athlete: Variant = data.get("athlete")
 	if athlete is not Dictionary or not _valid_athlete(athlete) or athlete.get("id") is not String or (
@@ -306,7 +441,8 @@ func _valid(data: Dictionary) -> bool:
 		if stage == "complete":
 			return _valid_result(data.get("result"), athlete["position"], true)
 		return not data.has("result") and (stage != "training" or data["xp"] == 0 and not data.has("training"))
-	return _valid_progress(data) and (version == 2 or _valid_tournament(data))
+	return _valid_progress(data) and (version == 2 or _valid_tournament(data)) \
+		and (not started_draft or _valid_draft(data))
 
 
 func _valid_training(receipt: Variant, data: Dictionary, position: String, legacy: bool) -> bool:
@@ -362,7 +498,7 @@ func _valid_tournament(data: Dictionary) -> bool:
 	if stage in ["training", "training_result"]:
 		if not Tournament.TRAINING_NEXT.has(day) or (stage == "training_result") != training.has(str(day)):
 			return false
-	elif stage == "draft_wait":
+	elif stage == "draft_wait" or stage in Draft.STAGES:
 		if day != 7 or not choices.has("closing"):
 			return false
 	elif day not in Tournament.MATCH_DAYS:
@@ -402,6 +538,114 @@ func _valid_tournament(data: Dictionary) -> bool:
 			and _integer(report.get("chances"), 0, 30000) and _integer(report.get("denominator"), 0, int(report["chances"])) \
 			and _integer(report.get("success"), 0, int(report["denominator"]))
 	return not schedule.has("evaluation")
+
+
+func _valid_draft(data: Dictionary) -> bool:
+	var draft: Variant = data.get("draft")
+	if draft is not Dictionary or not Draft.valid_rules(draft.get("rules")) or draft.get("seed") != data["seed"] \
+			or not _integer(draft.get("day"), 7, Growth.MAX_TOTAL) or not _integer(draft.get("attempt"), 0, Growth.MAX_TOTAL):
+		return false
+	var trials: Variant = draft.get("attempts")
+	var offers: Variant = draft.get("offers")
+	var attempt := int(draft["attempt"])
+	if trials is not Dictionary or trials.size() != attempt or offers is not Dictionary:
+		return false
+	var position: String = data["athlete"]["position"]
+	var rule: Dictionary = draft["rules"]
+	var report := Draft.assessment(data["tournament"]["matches"], position)
+	var selected := Draft.qualifies(report, rule, position, "draft")
+	var club := Draft.choose_club(rule, position, int(draft["seed"]), 0) if selected else ""
+	if draft.get("event_id") != data["athlete"]["id"] + ":draft:ep07" \
+			or draft.get("outcome") != ("selected" if selected else "undrafted") \
+			or draft.get("selected_club") != club or not _same_fields(draft.get("assessment"), report):
+		return false
+
+	var day := 7
+	var stage: String = data["stage"]
+	var handled_offers := 0
+	var match_ids := {}
+	for match_result in data["tournament"]["matches"].values():
+		match_ids[match_result["match_id"]] = true
+	for index in range(attempt + 1):
+		var key := str(index)
+		var has_offer := selected
+		if index > 0:
+			day += int(rule["tryout_wait_days"])
+			club = Draft.choose_club(rule, position, int(draft["seed"]), index)
+			var trial: Variant = trials.get(key)
+			if trial is not Dictionary or trial.get("day") != day or trial.get("club_id") != club:
+				return false
+			if index == attempt and stage == "tryout_ready":
+				return draft["day"] == day and not trial.has("receipt") and not trial.has("assessment") \
+					and offers.size() == handled_offers and _no_contract(draft)
+			var receipt: Variant = trial.get("receipt")
+			if not _valid_result(receipt, position, false) or receipt.get("fixture") != _tryout_key(data, index) \
+					or receipt.get("legacy") != false or match_ids.has(receipt["match_id"]):
+				return false
+			match_ids[receipt["match_id"]] = true
+			report = Draft.assessment({"trial": receipt}, position)
+			if not _same_fields(trial.get("assessment"), report):
+				return false
+			has_offer = Draft.qualifies(report, rule, position, "tryout")
+		if has_offer:
+			handled_offers += 1
+			var expected := Draft.offer(data["athlete"]["id"], club, "draft" if index == 0 else "tryout", index, day, rule)
+			var proposal: Variant = offers.get(key)
+			if proposal is not Dictionary:
+				return false
+			for field in expected:
+				if field != "status" and proposal.get(field) != expected[field]:
+					return false
+			var decision: Variant = proposal.get("resolved_day")
+			match proposal.get("status"):
+				"open":
+					return index == attempt and stage == "draft_result" and not proposal.has("resolved_day") \
+						and draft["day"] >= day and draft["day"] < expected["expires_day"] \
+						and offers.size() == handled_offers and _no_contract(draft)
+				"accepted":
+					return index == attempt and _integer(decision, day, int(expected["expires_day"]) - 1) \
+						and draft["day"] == decision and offers.size() == handled_offers \
+						and _valid_contract(data, expected, int(decision))
+				"rejected":
+					if not _integer(decision, day, int(expected["expires_day"]) - 1):
+						return false
+				"expired":
+					if decision != expected["expires_day"]:
+						return false
+				_:
+					return false
+			day = int(decision)
+	return stage == "draft_retry" and draft["day"] == day and offers.size() == handled_offers and _no_contract(draft)
+
+
+func _same_fields(value: Variant, expected: Dictionary) -> bool:
+	if value is not Dictionary or value.size() != expected.size():
+		return false
+	for key in expected:
+		if value.get(key) != expected[key]:
+			return false
+	return true
+
+
+func _no_contract(draft: Dictionary) -> bool:
+	return not draft.has("contract") and not draft.has("membership") and not draft.has("signing_payment") \
+		and not draft.has("welcome_page")
+
+
+func _valid_contract(data: Dictionary, proposal: Dictionary, day: int) -> bool:
+	var draft: Dictionary = data["draft"]
+	var athlete: Dictionary = data["athlete"]
+	var agreement := Draft.contract(proposal, day)
+	if not _same_fields(draft.get("contract"), agreement) \
+			or not _same_fields(draft.get("signing_payment"), Draft.payment_reservation(agreement)) \
+			or not _same_fields(draft.get("membership"), {"contract_id": agreement["id"], "club_id": agreement["club_id"],
+				"athlete_id": athlete["id"], "jersey": athlete["number"]}):
+		return false
+	match data["stage"]:
+		"contract_signed": return not draft.has("welcome_page")
+		"pro_welcome": return _integer(draft.get("welcome_page"), 0, 2)
+		"pro_home": return draft.get("welcome_page") == 3
+	return false
 
 
 func _valid_athlete(player: Dictionary) -> bool:

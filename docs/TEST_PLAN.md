@@ -1310,3 +1310,19 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Xorg 360×640 Godot에서 `tests/career_tournament_capture.gd`와 새 프로세스 `-- --resume` | PASS · D0~D7, D1/D3/D6의 세 경기·대화 선택·최종 평가, 새 프로세스에서 결과 복원. 오디오는 가상 디스플레이의 Dummy 드라이버로 실행했다. |
 | Godot Android 내보내기, `unzip -tq`, `zipalign -c -P 16 4`, `aapt dump badging`, `tests/android_artifact.py --apk … --aapt …` | 실제 로컬 APK 결과, 매니페스트 및 커리어·투구 리소스 검증을 검수 ZIP의 `Android-verify.txt`에 기록한다. |
 | GitHub Actions 원격 실행, 고정 인증서 확인, Android 실기기 업데이트 | NOT RUN · 원격 반영과 비밀값 없는 독립 통합 환경. 기존 고정 서명 설정을 비공개로 유지한다. |
+
+## PB-CAREER-004 · 드래프트 및 프로 입단
+
+기준은 Build 32 커밋 00db2fd32a923d995e862818f3a73c6a4421649b다. Godot 4.7.2 Linux x86-64에서 격리된 XDG 저장 경로로 검사했다. 규칙은 공식 기획 마스터 v0.9의 EP.07과 EP.08에 맞췄다.
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| Build 32 D7 불러오기, 저장 버전 4 | PASS · 선수 ID, 아마추어 누적 기록, 훈련·경기 XP 및 스토리 선택 유지 |
+| 실제 기록에 따른 구단 지명·미지명 | PASS · 14타수 3안타 유격수 지명, 13타수 2안타 유격수 미지명, 상대 타자 129명·탈삼진 29개 선발투수 지명 |
+| 계약 수락·거절·게임 내 기한 만료 | PASS · 같은 제안 반복 확정과 종료된 제안 재사용 차단. 서로 다른 제안 ID로 재도전 계약 체결 |
+| 저장 장애 및 복원 | PASS · 드래프트 확정, 계약 체결, 입단 테스트 저장의 실패를 주입해 원본 보존과 재시도 확인. 정상 저장본 손상 시 복구 사본에서 동일 계약·지급 예정 ID 복원 |
+| 입단 테스트 및 프로 입단 | PASS · 기존 경기 엔진으로 테스트 경기 실전 평가. 계약 완료 후 EP.08 세 장면과 프로 홈 확인. 새 프로세스의 프로 홈 복원과 감독 모드 스냅샷 동일성 확인 |
+| 전체 자동 검사 | 총 77개 종료 코드 0 · 회귀 74개와 통계 3개. 리그 UI 1개에서 기능 검사는 통과했으며, 기존 진행바의 폴리곤 삼각분할 진단이 출력됐다. 리그 코드와 테스트는 기준 커밋과 동일하다. |
+| Android 실기기·GitHub Actions 실행 | NOT RUN · Build 33 승인 전까지 검수 브랜치 유지 |
+
+신규 테스트는 \`godot --headless --path . --script res://tests/career_draft_test.gd\`로 실행했다. 전체 자동 검사는 \`tests/*_test.gd\`와 통계 \`tests/*_report.gd\`를 개별 headless 프로세스로 실행했다. 데스크톱 실행 영상은 Xorg/Mesa 소프트웨어 렌더러로 \`tests/career_draft_capture.gd\`를 360×640, 24 FPS로 녹화했다. 모바일 성능은 측정하지 않았다.

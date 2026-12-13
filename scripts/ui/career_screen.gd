@@ -3,6 +3,8 @@ extends Control
 signal back_requested
 
 const Store = preload("res://scripts/infrastructure/career_store.gd")
+const Draft = preload("res://scripts/domain/career_draft.gd")
+const LeagueArt = preload("res://scripts/ui/league_art.gd")
 const Tournament = preload("res://scripts/domain/career_tournament.gd")
 const Growth = preload("res://scripts/domain/career_growth.gd")
 const Setup = preload("res://scripts/services/career_setup.gd")
@@ -78,6 +80,10 @@ func _render() -> void:
 		"match_ready": _match_ready(profile)
 		"complete": _completed(profile)
 		"draft_wait": _draft_wait(profile)
+		"draft_result": _draft_offer(profile)
+		"draft_retry": _draft_retry(profile)
+		"tryout_ready": _tryout_ready(profile)
+		"contract_signed", "pro_welcome", "pro_home": _pro_entry(profile)
 
 
 func _dialogue(scene: String) -> void:
@@ -138,19 +144,7 @@ func _opening(page: int) -> void:
 func _creation() -> void:
 	_label(_body, "EP.01  나의 이름", 43, GOLD)
 	_label(_body, "D0 · 선수 등록", 23)
-	var preview := PanelContainer.new()
-	Clubhouse.panel(preview)
-	_body.add_child(preview)
-	var stage := Control.new()
-	stage.clip_contents = true
-	stage.custom_minimum_size.y = 215
-	preview.add_child(stage)
-	var figure := Rig.new()
-	stage.add_child(figure)
-	figure.setup("pitcher", "", Setup.colors("navy"), "close")
-	var arrange := func(): figure.place(Vector2(stage.size.x * .5, stage.size.y - 8), stage.size.y * .90)
-	stage.resized.connect(arrange)
-	arrange.call()
+	var figure := _uniform_preview("navy", 215)
 	var name_field := LineEdit.new()
 	name_field.name = "AthleteName"
 	name_field.placeholder_text = "한글 또는 영문 2~12자"
@@ -275,7 +269,10 @@ func _match_completed(result: Dictionary, _participants: PackedStringArray, card
 	_pending_result = result.merged({"record": summary, "fixture": fixture_key})
 	if _store.complete_match(_pending_result):
 		_pending_result.clear()
-		_match_screen.show_save_status("커리어 저장 · 경기 XP +%d" % _store.state()["result"]["award"]["xp"])
+		var message := "입단 테스트 경기 기록 저장"
+		if _store.state()["stage"] == "complete":
+			message = "커리어 저장 · 경기 XP +%d" % _store.state()["result"]["award"]["xp"]
+		_match_screen.show_save_status(_store.status if not _store.status.is_empty() else message)
 	else:
 		_match_screen.show_save_status(_store.status)
 
@@ -390,6 +387,7 @@ func _draft_wait(profile: Dictionary) -> void:
 	_label(_body, "D7 · 드래프트 대기", 42, GOLD)
 	_label(_body, "아마추어 마지막 평가를 저장했습니다. 아직 지명 결과는 없습니다.", 24)
 	_summary(profile, "아마추어 대회 종료")
+	_button(_body, "지명 결과 확인", func(): _changed(_store.resolve_draft()), "ResolveCareerDraft", "Primary")
 	_evaluation(profile)
 	var log := _card()
 	_label(log, "스토리 진행 기록", 28, GOLD)
@@ -399,6 +397,137 @@ func _draft_wait(profile: Dictionary) -> void:
 		if choices.has(scene):
 			_label(log, "%s · %s" % [scenes[scene]["speaker"], scenes[scene]["choices"][choices[scene]][0]], 21)
 
+
+
+func _draft_offer(profile: Dictionary) -> void:
+	var draft: Dictionary = profile["draft"]
+	var proposal: Dictionary = draft["offers"][str(int(draft["attempt"]))]
+	var initial: bool = proposal["source"] == "draft"
+	_label(_body, "EP.07 · " + ("운명의 드래프트" if initial else "입단 테스트 결과"), 42, GOLD)
+	_summary(profile, "지명 확정" if initial else "실전 평가 통과")
+	_draft_line(_body, "selected" if initial else "tryout_offer")
+	if initial:
+		_assessment(_body, draft["assessment"], profile["athlete"]["position"])
+	else:
+		_tryout_record(profile)
+	_contract_terms(proposal)
+	_label(_body, "D%d 전까지 응답 · 현재 D%d" % [proposal["expires_day"], draft["day"]], 22)
+	var id: String = proposal["id"]
+	_button(_body, "계약 수락", _confirm_offer.bind(id, true), "AcceptCareerOffer", "Primary")
+	_button(_body, "계약 거절", _confirm_offer.bind(id, false), "RejectCareerOffer")
+	_button(_body, "하루 더 검토", func(): _changed(_store.wait_on_offer(id)), "WaitCareerOffer")
+
+
+func _draft_retry(profile: Dictionary) -> void:
+	var draft: Dictionary = profile["draft"]
+	var attempt := int(draft["attempt"])
+	var offer: Dictionary = draft["offers"].get(str(attempt), {})
+	var reason: String = offer.get("status", "undrafted" if attempt == 0 else "tryout_failed")
+	var labels := {"undrafted": "미지명", "rejected": "제안 거절", "expired": "제안 만료", "tryout_failed": "입단 테스트 불합격"}
+	_label(_body, "EP.07 · 다른 길", 42, GOLD)
+	_summary(profile, labels[reason])
+	_draft_line(_body, reason)
+	if attempt > 0:
+		_tryout_record(profile)
+	else:
+		_assessment(_body, draft["assessment"], profile["athlete"]["position"])
+	var club := Draft.choose_club(draft["rules"], profile["athlete"]["position"], int(draft["seed"]), attempt + 1)
+	var next_day := int(draft["day"]) + int(draft["rules"]["tryout_wait_days"])
+	_label(_body, "다음 실전 평가 · D%d · %s" % [next_day, draft["rules"]["clubs"][club]["name"]], 21)
+	_button(_body, "입단 테스트 일정 잡기", func(): _changed(_store.start_tryout()), "ScheduleCareerTryout", "Primary")
+
+
+func _tryout_ready(profile: Dictionary) -> void:
+	var draft: Dictionary = profile["draft"]
+	var trial: Dictionary = draft["attempts"][str(int(draft["attempt"]))]
+	_label(_body, "입단 테스트 · D%d" % trial["day"], 42, GOLD)
+	_summary(profile, draft["rules"]["clubs"][trial["club_id"]]["name"])
+	_picture(_body, STADIUM, 185)
+	_label(_body, "이번 경기에서 남긴 개인 기록으로 계약 제안 여부를 평가합니다.", 23)
+	if profile["athlete"]["position"] != "SP":
+		_button(_body, "내 타석 직접 타격", _launch_match.bind(true), "LaunchCareerDirect", "Primary")
+	_button(_body, "전체 자동 진행", _launch_match, "LaunchCareerMatch", "Primary")
+
+
+func _tryout_record(profile: Dictionary) -> void:
+	var draft: Dictionary = profile["draft"]
+	var trial: Dictionary = draft["attempts"][str(int(draft["attempt"]))]
+	var receipt: Dictionary = trial["receipt"]
+	var panel := _card()
+	_label(panel, "실전 기록 · 홈 %d : %d 원정" % [receipt["runs_for"], receipt["runs_against"]], 25, GOLD)
+	_record(panel, profile["athlete"]["position"], receipt["record"], true)
+
+
+func _assessment(parent: Control, report: Dictionary, position: String) -> void:
+	var line := "최종 평가 · 상대 타자 %d / 탈삼진 %d" if position == "SP" else "최종 평가 · %d타수 %d안타"
+	_label(parent, line % [report["denominator"], report["success"]], 22)
+
+
+func _contract_terms(agreement: Dictionary) -> void:
+	var panel := _card()
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 12)
+	panel.add_child(title)
+	var emblem := LeagueArt.Emblem.new(agreement["club_id"], agreement["club_name"])
+	emblem.custom_minimum_size = Vector2(56, 56)
+	title.add_child(emblem)
+	var club_name := _label(title, agreement["club_name"], 26, GOLD)
+	club_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	club_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label(panel, "검수용 계약 조건 · 기간 %d년" % agreement["years"], 22)
+	_label(panel, "연봉 %s점 / 계약금 %s점" % [str(int(agreement["annual"])), str(int(agreement["bonus"]))], 23)
+	_label(panel, "검수 단위 · 지급 정책 검토 중", 20)
+
+
+func _confirm_offer(offer_id: String, accept: bool) -> void:
+	var popup := ConfirmationDialog.new()
+	popup.title = "계약 수락" if accept else "계약 거절"
+	popup.dialog_text = "이 조건으로 계약을 확정할까요?" if accept else "거절하면 이 제안은 종료됩니다. 입단 테스트에서 다시 도전할 수 있습니다."
+	popup.ok_button_text = "수락" if accept else "거절"
+	popup.cancel_button_text = "취소"
+	_shell.add_child(popup)
+	popup.confirmed.connect(func():
+		popup.queue_free()
+		_changed(_store.answer_offer(offer_id, accept)))
+	popup.canceled.connect(popup.queue_free)
+	popup.popup_centered(Vector2i(410, 190))
+
+
+func _pro_entry(profile: Dictionary) -> void:
+	var draft: Dictionary = profile["draft"]
+	var agreement: Dictionary = draft["contract"]
+	var stage: String = profile["stage"]
+	_label(_body, {"contract_signed": "EP.07 · 첫 번째 계약", "pro_welcome": "EP.08 · 첫 번째 유니폼",
+		"pro_home": "프로 커리어"}[stage], 42, GOLD)
+	_summary(profile, "소속 · " + agreement["club_name"])
+	if stage == "contract_signed":
+		_draft_line(_body, "signed")
+		_contract_terms(agreement)
+		_button(_body, "첫 번째 유니폼", func(): _changed(_store.begin_pro_welcome()), "BeginCareerWelcome", "Primary")
+		return
+	if stage == "pro_welcome":
+		var page := int(draft["welcome_page"])
+		_draft_line(_body, ["welcome", "uniform", "coach"][page])
+		if page == 1:
+			_uniform_preview(profile["athlete"]["appearance"], 155)
+			_label(_body, "희망 등번호 %02d · %s" % [draft["membership"]["jersey"],
+				Setup.APPEARANCES[profile["athlete"]["appearance"]]], 24)
+		_contract_terms(agreement)
+		_button(_body, ["유니폼 확인", "감독 만나기", "입단 확인"][page],
+			func(): _changed(_store.advance_pro_welcome()), "AdvanceCareerWelcome", "Primary")
+		return
+	_contract_terms(agreement)
+	_label(_body, "입단 확인 완료 · 선수단 배치 미정", 23)
+	_label(_body, "희망 등번호 %02d · 프로 공식 경기 0" % draft["membership"]["jersey"], 22)
+	var amateur := _card()
+	_label(amateur, "아마추어 누적 기록", 24, GOLD)
+	var totals: Dictionary = profile["progress"]["totals"].duplicate()
+	totals["average_hits"] = profile["progress"]["covered_hits"]
+	_record(amateur, profile["athlete"]["position"], totals, profile["progress"]["covered_games"] > 0)
+
+
+func _draft_line(parent: Control, key: String) -> void:
+	_label(parent, Draft.settings().get("dialogue", {}).get(key, ""), 24)
 
 
 func _record(parent: Control, position: String, box: Dictionary, full: bool) -> void:
@@ -461,6 +590,23 @@ func _label(parent: Control, text: String, size_value: int, color := Color("#eef
 	label.add_theme_color_override("font_color", color)
 	parent.add_child(label)
 	return label
+
+
+func _uniform_preview(appearance: String, height: int) -> Rig:
+	var preview := PanelContainer.new()
+	Clubhouse.panel(preview)
+	_body.add_child(preview)
+	var stage := Control.new()
+	stage.clip_contents = true
+	stage.custom_minimum_size.y = height
+	preview.add_child(stage)
+	var figure := Rig.new()
+	stage.add_child(figure)
+	figure.setup("pitcher", "", Setup.colors(appearance), "close")
+	var arrange := func(): figure.place(Vector2(stage.size.x * .5, stage.size.y - 8), stage.size.y * .90)
+	stage.resized.connect(arrange)
+	arrange.call()
+	return figure
 
 
 func _picture(parent: Control, image: Texture2D, height: int) -> void:

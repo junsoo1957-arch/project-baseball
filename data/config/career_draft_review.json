@@ -1,0 +1,25 @@
+{
+  "rules_version": 1,
+  "policy_status": "review",
+  "offer_days": 2,
+  "tryout_wait_days": 1,
+  "draft": {"batter": {"sample": 8, "percent": 20}, "pitcher": {"sample": 15, "percent": 18}},
+  "tryout": {"batter": {"sample": 2, "percent": 24}, "pitcher": {"sample": 6, "percent": 17}},
+  "clubs": {
+    "league-silver": {"name": "실버 리지 아울스", "needs": ["C", "SS", "CF", "SP"], "years": 2, "annual": 280, "bonus": 90},
+    "league-crimson": {"name": "크림슨 드래곤즈", "needs": ["1B", "3B", "LF"], "years": 1, "annual": 320, "bonus": 70},
+    "league-iron": {"name": "아이언 불스", "needs": ["2B", "RF", "SP"], "years": 3, "annual": 260, "bonus": 110}
+  },
+  "dialogue": {
+    "selected": "구단 담당자 · 아마추어 대회 기록을 확인했습니다. 계약 조건을 살펴봐 주세요.",
+    "undrafted": "감독 · 이번 지명에서 이름이 불리지 않았어. 입단 테스트에서 새 경기 기록을 보여줄 수 있어.",
+    "rejected": "담당자 · 이전 제안을 닫았습니다. 새 입단 테스트에 참가할 수 있습니다.",
+    "expired": "담당자 · 제안 기한이 지났습니다. 새 입단 테스트에 참가할 수 있습니다.",
+    "tryout_failed": "감독 · 이번 실전 평가에서는 기준에 미치지 못했어. 다음 테스트 일정에 다시 도전할 수 있어.",
+    "tryout_offer": "구단 담당자 · 입단 테스트에서 남긴 경기 기록을 평가했습니다. 새 제안을 확인해 주세요.",
+    "signed": "감독 · 계약이 확정됐어. 이제 새 구단에서 첫 인사를 나누자.",
+    "welcome": "구단 담당자 · 입단을 환영합니다. 구단 시설과 선수 등록 내용을 확인해 주세요.",
+    "uniform": "구단 담당자 · 첫 유니폼입니다. 선수 프로필과 희망 등번호를 확인해 주세요.",
+    "coach": "프로 감독 · 앞으로의 평가를 거쳐 맡을 역할을 함께 정하자."
+  }
+}

@@ -54,6 +54,11 @@ static func fixture(profile: Dictionary) -> Dictionary:
 	home.club_name = "아마추어 홈팀"
 	away.club_id = "career-preview-away"
 	away.club_name = "아마추어 원정팀"
+	if profile.get("stage") == "tryout_ready":
+		var draft: Dictionary = profile["draft"]
+		var trial: Dictionary = draft["attempts"][str(int(draft["attempt"]))]
+		away.club_id = trial["club_id"]
+		away.club_name = draft["rules"]["clubs"][away.club_id]["name"]
 	var card := Card.new(athlete["id"] + "-fixture", athlete["id"])
 	if not home.register_card(card, career_player) or not home.assign_starter(athlete["position"], card.card_instance_id).is_empty():
 		return {}
