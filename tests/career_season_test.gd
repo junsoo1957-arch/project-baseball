@@ -7,7 +7,7 @@ const League = preload("res://scripts/services/career_league.gd")
 const Auto = preload("res://scripts/services/auto_match.gd")
 const Match = preload("res://scripts/domain/match_state.gd")
 const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
-const SIGNED := "res://tests/fixtures/pb_career_004/pro_home.json"
+const BUILD32_D7 := "res://tests/fixtures/pb_integration_012/draft_ready.json"
 const V5 := "res://tests/fixtures/pb_career_005/completed_debut.json"
 
 var _dir := "user://career-season-" + Crypto.new().generate_random_bytes(7).hex_encode()
@@ -91,8 +91,23 @@ func row_for_salary(result: Dictionary, year: Dictionary, athlete: String) -> Di
 
 
 func _no_debut_and_contract() -> void:
-	var store := _open("without-debut", SIGNED)
+	var store := _open("without-debut", BUILD32_D7)
+	var before_draft := store.state()
+	if not _check(before_draft.get("stage") == "draft_wait" and store.resolve_draft(),
+			"Build 32 D7 profile reaches the integrated draft"):
+		return
+	var offer_id := "%s:offer:0" % before_draft["athlete"]["id"]
+	if not _check(store.answer_offer(offer_id, true) and store.begin_pro_welcome()
+			and store.advance_pro_welcome() and store.advance_pro_welcome() and store.advance_pro_welcome(),
+			"Build 32 profile signs the rookie contract and enters the pro calendar"):
+		return
+	store.open()
 	var opening := store.state()
+	if not _check(opening.get("version") == Store.VERSION and opening.get("stage") == "pro_home"
+			and opening["athlete"] == before_draft["athlete"]
+			and opening["tournament"] == before_draft["tournament"] and opening["progress"] == before_draft["progress"],
+			"draft and pro entry preserve the Build 32 athlete and amateur results across reload"):
+		return
 	if not _check(store.pro_plan("recover"), "signed profile begins pro schedule"):
 		return
 	for year_index in 2:
@@ -153,7 +168,7 @@ func _no_debut_and_contract() -> void:
 	file.close()
 	store.open()
 	_check(store.state() == active and not store.next_pro_season(2), "backup recovers the settled archive and contract exactly")
-	print("No-debut profile advanced to season ", active["season"]["number"], " with ", active["season"]["archive"].size(), " archived seasons.")
+	print("Build 32 D7 no-debut profile advanced to season ", active["season"]["number"], " with ", active["season"]["archive"].size(), " archived seasons.")
 
 
 func _prepare(store: FailingStore) -> bool:

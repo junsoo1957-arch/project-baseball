@@ -104,12 +104,15 @@ def verify(apk, aapt):
                        "data/config/free_recruit_config.json", "data/ui/batted_trajectories.json", "data/ui/ko.json",
                        "data/characters/batter_review_anchors.json", "data/characters/batter_review_candidates.json",
                        "data/config/career_review.json", "data/config/career_growth_review.json",
-                       "data/config/career_tournament_review.json"):
+                       "data/config/career_tournament_review.json", "data/config/career_draft_review.json",
+                       "data/config/career_pro_review.json", "data/config/career_season_review.json"):
             packaged = json.loads(archive.read("assets/" + config))
             if packaged != json.loads((ROOT / config).read_text(encoding="utf-8")):
                 raise SystemExit(f"Packaged settings differ from checkout: {config}")
         for script in ("scripts/services/free_recruitment", "scripts/ui/match/match_director",
                        "scripts/domain/career_growth", "scripts/domain/career_tournament",
+                       "scripts/domain/career_draft", "scripts/domain/career_pro", "scripts/domain/career_season",
+                       "scripts/services/career_league", "scripts/ui/play_match_screen",
                        "scripts/infrastructure/career_store", "scripts/services/career_setup",
                        "scripts/ui/career_opening", "scripts/ui/career_screen"):
             if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
