@@ -1,0 +1,611 @@
+{
+  "athlete": {
+    "appearance": "burgundy",
+    "background": "unknown",
+    "bats": "R",
+    "goal": "team",
+    "id": "career-56945b41a7d045de81f37f9ddcc23f13",
+    "name": "정하준",
+    "number": 11.0,
+    "position": "SS",
+    "talent": "balanced",
+    "throws": "R"
+  },
+  "condition": 80.0,
+  "draft": {
+    "assessment": {
+      "chances": 15.0,
+      "denominator": 14.0,
+      "recorded_games": 3.0,
+      "success": 3.0
+    },
+    "attempt": 0.0,
+    "attempts": {},
+    "contract": {
+      "annual": 280.0,
+      "bonus": 90.0,
+      "club_id": "league-silver",
+      "club_name": "실버 리지 아울스",
+      "expires_day": 9.0,
+      "id": "career-56945b41a7d045de81f37f9ddcc23f13:offer:0:contract",
+      "issued_day": 7.0,
+      "offer_id": "career-56945b41a7d045de81f37f9ddcc23f13:offer:0",
+      "signed_day": 7.0,
+      "source": "draft",
+      "years": 2.0
+    },
+    "day": 7.0,
+    "event_id": "career-56945b41a7d045de81f37f9ddcc23f13:draft:ep07",
+    "membership": {
+      "athlete_id": "career-56945b41a7d045de81f37f9ddcc23f13",
+      "club_id": "league-silver",
+      "contract_id": "career-56945b41a7d045de81f37f9ddcc23f13:offer:0:contract",
+      "jersey": 11.0
+    },
+    "offers": {
+      "0": {
+        "annual": 280.0,
+        "bonus": 90.0,
+        "club_id": "league-silver",
+        "club_name": "실버 리지 아울스",
+        "expires_day": 9.0,
+        "id": "career-56945b41a7d045de81f37f9ddcc23f13:offer:0",
+        "issued_day": 7.0,
+        "resolved_day": 7.0,
+        "source": "draft",
+        "status": "accepted",
+        "years": 2.0
+      }
+    },
+    "outcome": "selected",
+    "rules": {
+      "clubs": {
+        "league-crimson": {
+          "annual": 320.0,
+          "bonus": 70.0,
+          "name": "크림슨 드래곤즈",
+          "needs": [
+            "1B",
+            "3B",
+            "LF"
+          ],
+          "years": 1.0
+        },
+        "league-iron": {
+          "annual": 260.0,
+          "bonus": 110.0,
+          "name": "아이언 불스",
+          "needs": [
+            "2B",
+            "RF",
+            "SP"
+          ],
+          "years": 3.0
+        },
+        "league-silver": {
+          "annual": 280.0,
+          "bonus": 90.0,
+          "name": "실버 리지 아울스",
+          "needs": [
+            "C",
+            "SS",
+            "CF",
+            "SP"
+          ],
+          "years": 2.0
+        }
+      },
+      "draft": {
+        "batter": {
+          "percent": 20.0,
+          "sample": 8.0
+        },
+        "pitcher": {
+          "percent": 18.0,
+          "sample": 15.0
+        }
+      },
+      "offer_days": 2.0,
+      "policy_status": "review",
+      "rules_version": 1.0,
+      "tryout": {
+        "batter": {
+          "percent": 24.0,
+          "sample": 2.0
+        },
+        "pitcher": {
+          "percent": 17.0,
+          "sample": 6.0
+        }
+      },
+      "tryout_wait_days": 1.0
+    },
+    "seed": 1096520790.0,
+    "selected_club": "league-silver",
+    "signing_payment": {
+      "id": "career-56945b41a7d045de81f37f9ddcc23f13:offer:0:contract:signing-bonus",
+      "review_amount": 90.0,
+      "status": "pending_policy"
+    },
+    "welcome_page": 3.0
+  },
+  "opening": "skipped",
+  "pro": {
+    "book": {
+      "evaluation": {
+        "appearances": 2.0,
+        "covered_games": 2.0,
+        "covered_hits": 4.0,
+        "games": 2.0,
+        "match_xp": 32.0,
+        "totals": {
+          "at_bats": 6.0,
+          "batters_faced": 0.0,
+          "hits": 4.0,
+          "hits_allowed": 0.0,
+          "home_runs": 1.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 8.0,
+          "runs": 3.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 1.0,
+          "strikeouts": 0.0,
+          "walks": 2.0
+        }
+      },
+      "first_team": {
+        "appearances": 1.0,
+        "covered_games": 1.0,
+        "covered_hits": 2.0,
+        "games": 1.0,
+        "match_xp": 16.0,
+        "totals": {
+          "at_bats": 4.0,
+          "batters_faced": 0.0,
+          "hits": 2.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 4.0,
+          "runs": 2.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 0.0,
+          "strikeouts": 0.0,
+          "walks": 0.0
+        }
+      }
+    },
+    "condition": 100.0,
+    "cycle": 3.0,
+    "day": 16.0,
+    "debut": {
+      "game": {
+        "appeared": true,
+        "award": {
+          "skill": "contact",
+          "skill_delta": 0.0,
+          "xp": 16.0
+        },
+        "competition": "first_team",
+        "day": 15.0,
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:pro:first_team:3",
+        "match_id": "f8489fdeba386b45e810066f20ecdb06",
+        "opponent": "썬더 울브스",
+        "record": {
+          "at_bats": 4.0,
+          "batters_faced": 0.0,
+          "hits": 2.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 4.0,
+          "runs": 2.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 0.0,
+          "strikeouts": 0.0,
+          "walks": 0.0
+        },
+        "result": "WIN",
+        "roster": "regular",
+        "runs_against": 2.0,
+        "runs_for": 6.0
+      },
+      "id": "career-56945b41a7d045de81f37f9ddcc23f13:pro:first_team:3:debut",
+      "seen": true
+    },
+    "encounter": {
+      "attended": true,
+      "choice": "team",
+      "day": 10.0,
+      "id": "career-56945b41a7d045de81f37f9ddcc23f13:rookie-workshop",
+      "speaker": "PB-STORY-010:bigbear"
+    },
+    "plan": "balance",
+    "poor_reviews": 0.0,
+    "prep": 0.0,
+    "recent": [
+      {
+        "appeared": true,
+        "award": {
+          "skill": "contact",
+          "skill_delta": 0.0,
+          "xp": 16.0
+        },
+        "competition": "evaluation",
+        "day": 9.0,
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:pro:evaluation:1",
+        "match_id": "1e7457a487ce8d7e28da538340206f20",
+        "opponent": "크림슨 드래곤즈",
+        "record": {
+          "at_bats": 3.0,
+          "batters_faced": 0.0,
+          "hits": 2.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 4.0,
+          "runs": 1.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 0.0,
+          "strikeouts": 0.0,
+          "walks": 1.0
+        },
+        "result": "WIN",
+        "roster": "development",
+        "runs_against": 3.0,
+        "runs_for": 4.0
+      },
+      {
+        "appeared": true,
+        "award": {
+          "skill": "power",
+          "skill_delta": 1.0,
+          "xp": 16.0
+        },
+        "competition": "evaluation",
+        "day": 12.0,
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:pro:evaluation:2",
+        "match_id": "0249e0c7b8cf9de938a9829391856ec1",
+        "opponent": "아이언 불스",
+        "record": {
+          "at_bats": 3.0,
+          "batters_faced": 0.0,
+          "hits": 2.0,
+          "hits_allowed": 0.0,
+          "home_runs": 1.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 4.0,
+          "runs": 2.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 1.0,
+          "strikeouts": 0.0,
+          "walks": 1.0
+        },
+        "result": "WIN",
+        "roster": "reserve",
+        "runs_against": 2.0,
+        "runs_for": 3.0
+      },
+      {
+        "appeared": true,
+        "award": {
+          "skill": "contact",
+          "skill_delta": 0.0,
+          "xp": 16.0
+        },
+        "competition": "first_team",
+        "day": 15.0,
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:pro:first_team:3",
+        "match_id": "f8489fdeba386b45e810066f20ecdb06",
+        "opponent": "썬더 울브스",
+        "record": {
+          "at_bats": 4.0,
+          "batters_faced": 0.0,
+          "hits": 2.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 4.0,
+          "runs": 2.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 0.0,
+          "strikeouts": 0.0,
+          "walks": 0.0
+        },
+        "result": "WIN",
+        "roster": "regular",
+        "runs_against": 2.0,
+        "runs_for": 6.0
+      }
+    ],
+    "review": {
+      "after": "regular",
+      "before": "regular",
+      "competitor": "draft-ss-03",
+      "competitor_skill": 63.0,
+      "condition": 100.0,
+      "day": 15.0,
+      "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:pro:first_team:3",
+      "reason": "retained",
+      "sample": 4.0,
+      "skill": 58.0,
+      "success": 2.0
+    },
+    "roster": "regular",
+    "rules": {
+      "batter": {
+        "reserve": 20.0,
+        "retain": 13.0,
+        "sample": 3.0,
+        "starter": 27.0
+      },
+      "demotion_reviews": 2.0,
+      "fast_track": {
+        "batter": {
+          "percent": 40.0,
+          "sample": 12.0
+        },
+        "pitcher": {
+          "percent": 33.0,
+          "sample": 50.0
+        }
+      },
+      "minimum_condition": 55.0,
+      "pitcher": {
+        "reserve": 15.0,
+        "retain": 10.0,
+        "sample": 12.0,
+        "starter": 20.0
+      },
+      "prep_days": 2.0,
+      "reserve_skill_gap": 12.0,
+      "review_window": 2.0,
+      "rules_version": 1.0,
+      "starter_skill_gap": 6.0,
+      "training": {
+        "balanced_training": {
+          "condition": -6.0,
+          "skill": 1.0,
+          "xp": 20.0
+        },
+        "focused": {
+          "condition": -8.0,
+          "skill": 2.0,
+          "xp": 16.0
+        },
+        "rest": {
+          "condition": 15.0,
+          "skill": 0.0,
+          "xp": 0.0
+        }
+      }
+    },
+    "skills": {
+      "contact": 59.0,
+      "discipline": 57.0,
+      "power": 59.0
+    },
+    "start_day": 7.0,
+    "teamwork": {
+      "choice": "prove",
+      "day": 10.0
+    },
+    "training": {
+      "action": "rest",
+      "condition_after": 100.0,
+      "condition_before": 92.0,
+      "day": 14.0,
+      "skills": {},
+      "xp": 0.0
+    },
+    "training_xp": 60.0
+  },
+  "progress": {
+    "covered_games": 3.0,
+    "covered_hits": 3.0,
+    "games": 3.0,
+    "match_xp": 48.0,
+    "totals": {
+      "at_bats": 14.0,
+      "batters_faced": 0.0,
+      "hits": 3.0,
+      "hits_allowed": 0.0,
+      "home_runs": 0.0,
+      "home_runs_allowed": 0.0,
+      "outs_recorded": 0.0,
+      "plate_appearances": 15.0,
+      "runs": 2.0,
+      "runs_allowed": 0.0,
+      "runs_batted_in": 1.0,
+      "strikeouts": 4.0,
+      "walks": 1.0
+    }
+  },
+  "result": {
+    "award": {
+      "skill": "contact",
+      "skill_delta": 0.0,
+      "xp": 16.0
+    },
+    "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:amateur:3",
+    "legacy": false,
+    "match_id": "ef99f9ae0e036a17461bb5e4ea59f3a2",
+    "opponent": "아마추어 원정팀",
+    "record": {
+      "at_bats": 5.0,
+      "batters_faced": 0.0,
+      "hits": 1.0,
+      "hits_allowed": 0.0,
+      "home_runs": 0.0,
+      "home_runs_allowed": 0.0,
+      "outs_recorded": 0.0,
+      "plate_appearances": 5.0,
+      "runs": 1.0,
+      "runs_allowed": 0.0,
+      "runs_batted_in": 0.0,
+      "strikeouts": 0.0,
+      "walks": 0.0
+    },
+    "result": "WIN",
+    "runs_against": 4.0,
+    "runs_for": 5.0
+  },
+  "seed": 1096520790.0,
+  "skills": {
+    "contact": 56.0,
+    "discipline": 54.0,
+    "power": 55.0
+  },
+  "stage": "pro_home",
+  "tournament": {
+    "choices": {
+      "closing": "accept",
+      "encore": "identity",
+      "joker": "rival",
+      "phantom": "respect"
+    },
+    "day": 7.0,
+    "evaluation": {
+      "chances": 15.0,
+      "denominator": 14.0,
+      "recorded_games": 3.0,
+      "success": 3.0,
+      "tag": "competitive"
+    },
+    "matches": {
+      "1": {
+        "award": {
+          "skill": "discipline",
+          "skill_delta": 0.0,
+          "xp": 16.0
+        },
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:amateur:1",
+        "legacy": false,
+        "match_id": "a5bb1ac0b04a8572b578561f30de593a",
+        "opponent": "아마추어 원정팀",
+        "record": {
+          "at_bats": 4.0,
+          "batters_faced": 0.0,
+          "hits": 0.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 5.0,
+          "runs": 0.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 0.0,
+          "strikeouts": 2.0,
+          "walks": 1.0
+        },
+        "result": "LOSS",
+        "runs_against": 4.0,
+        "runs_for": 2.0
+      },
+      "3": {
+        "award": {
+          "skill": "contact",
+          "skill_delta": 1.0,
+          "xp": 16.0
+        },
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:amateur:2",
+        "legacy": false,
+        "match_id": "d97a9ec4a4674c624189bab288cd7578",
+        "opponent": "아마추어 원정팀",
+        "record": {
+          "at_bats": 5.0,
+          "batters_faced": 0.0,
+          "hits": 2.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 5.0,
+          "runs": 1.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 1.0,
+          "strikeouts": 2.0,
+          "walks": 0.0
+        },
+        "result": "WIN",
+        "runs_against": 0.0,
+        "runs_for": 12.0
+      },
+      "6": {
+        "award": {
+          "skill": "contact",
+          "skill_delta": 0.0,
+          "xp": 16.0
+        },
+        "fixture": "career-56945b41a7d045de81f37f9ddcc23f13:amateur:3",
+        "legacy": false,
+        "match_id": "ef99f9ae0e036a17461bb5e4ea59f3a2",
+        "opponent": "아마추어 원정팀",
+        "record": {
+          "at_bats": 5.0,
+          "batters_faced": 0.0,
+          "hits": 1.0,
+          "hits_allowed": 0.0,
+          "home_runs": 0.0,
+          "home_runs_allowed": 0.0,
+          "outs_recorded": 0.0,
+          "plate_appearances": 5.0,
+          "runs": 1.0,
+          "runs_allowed": 0.0,
+          "runs_batted_in": 0.0,
+          "strikeouts": 0.0,
+          "walks": 0.0
+        },
+        "result": "WIN",
+        "runs_against": 4.0,
+        "runs_for": 5.0
+      }
+    },
+    "previous_games": 0.0,
+    "training_days": {
+      "0": {
+        "action": "contact",
+        "condition_after": 60.0,
+        "condition_before": 68.0,
+        "skill_delta": 1.0,
+        "xp": 28.0
+      },
+      "2": {
+        "action": "rest",
+        "condition_after": 74.0,
+        "condition_before": 60.0,
+        "skill_delta": 0.0,
+        "xp": 0.0
+      },
+      "4": {
+        "action": "rest",
+        "condition_after": 88.0,
+        "condition_before": 74.0,
+        "skill_delta": 0.0,
+        "xp": 0.0
+      },
+      "5": {
+        "action": "power",
+        "condition_after": 80.0,
+        "condition_before": 88.0,
+        "skill_delta": 1.0,
+        "xp": 28.0
+      }
+    }
+  },
+  "training": {
+    "action": "power",
+    "condition_after": 80.0,
+    "condition_before": 88.0,
+    "skill_delta": 1.0,
+    "xp": 28.0
+  },
+  "version": 5.0,
+  "xp": 56.0
+}

@@ -35,7 +35,7 @@ func _migration() -> void:
 	legacy.open()
 	var loaded := legacy.state()
 	_check(FileAccess.get_file_as_string(file) == original, "opening preserves v1 bytes")
-	_check(loaded.get("version") == 3 and loaded.get("stage") == "complete", "v1 complete loads")
+	_check(loaded.get("version") == Store.VERSION and loaded.get("stage") == "complete", "v1 complete loads")
 	if loaded.get("stage") != "complete":
 		return
 	_check(loaded["result"]["record"]["hits"] == 3 and loaded["progress"]["totals"]["hits"] == 3

@@ -106,7 +106,7 @@ func _migration() -> void:
 	store.open()
 	var profile := store.state()
 	_check(FileAccess.get_file_as_string(file) == source, "legacy load does not rewrite source")
-	_check(profile.get("version") == 3 and profile.get("athlete") == old["athlete"]
+	_check(profile.get("version") == Store.VERSION and profile.get("athlete") == old["athlete"]
 		and profile.get("progress") == old["progress"], "v2 totals and card retained")
 	var schedule: Dictionary = profile["tournament"]
 	_check(schedule["matches"]["1"]["imported"] and schedule["matches"]["1"]["record"] == old["result"]["record"]

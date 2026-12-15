@@ -94,8 +94,15 @@ func career_fixture(seed_value: int, kit: Dictionary, direct_batter := "") -> vo
 	_dress()
 
 
-func home_record(card_id: String) -> Dictionary:
-	return _game.team_state(Match.TeamSide.HOME).get("records", {}).get(card_id, {})
+func career_record(card_id: String, away: bool) -> Dictionary:
+	var side := Match.TeamSide.AWAY if away else Match.TeamSide.HOME
+	return _game.team_state(side).get("records", {}).get(card_id, {})
+
+
+func career_scorecard() -> Dictionary:
+	return {"match_id": _game.state()["match_id"], "home": _game.team_state(Match.TeamSide.HOME),
+		"away": _game.team_state(Match.TeamSide.AWAY), "home_score": _game.score(Match.TeamSide.HOME),
+		"away_score": _game.score(Match.TeamSide.AWAY)}
 
 
 # Lobby shortcuts lock the selected mode; the legacy match menu remains configurable.
