@@ -1,5 +1,5 @@
 {
-  "_about": "PB-UI-006 player-career presentation (display only). scenes: who stands in each story conversation and in front of what. skin is a character_skins.json id; kit recolours the temporary SD uniform (main, accent); expression is a head_<name> the skin may draw; background is a stadium picture. Speakers other than Encore wear the temporary SD parts until their final art exists.",
+  "_about": "PB-UI-006 player-career presentation (display only). scenes: who stands in each story conversation and in front of what. skin is a character_skins.json id; kit recolours the temporary SD uniform (main, accent); expression is a head_<name> the skin may draw; background is a stadium picture. Speakers other than Encore wear the temporary SD parts until their final art exists. provisional: tags for figures that are still review values (growth, pay and contract terms), not release values.",
   "backgrounds": {
     "outdoor": "res://assets/stadiums/outdoor_sunset.webp",
     "dome": "res://assets/stadiums/indoor_dome.webp",
@@ -7,12 +7,18 @@
   },
   "home_background": "outdoor",
   "pro_background": "wide",
+  "provisional": {
+    "short": "임시 수치",
+    "contract": "'점'은 검수용 임시 단위입니다. 계약 조건과 지급 정책은 출시 전에 확정합니다."
+  },
   "scenes": {
     "joker": {"skin": "temp_sd", "kit": {"main": "#2c7a57", "accent": "#f4d35e"}, "expression": "joy", "background": "outdoor"},
     "phantom": {"skin": "temp_sd", "kit": {"main": "#2b303c", "accent": "#d7dfec"}, "expression": "focus", "background": "outdoor"},
     "encore": {"skin": "encore", "kit": {}, "expression": "joy", "background": "dome"},
     "closing": {"skin": "temp_sd", "kit": {"main": "#1d3461", "accent": "#ffffff"}, "expression": "", "background": "outdoor"},
     "pro_plan": {"speaker": "코치", "skin": "temp_sd", "kit": {"main": "#1d3461", "accent": "#ffffff"}, "expression": "", "background": "wide"},
-    "mentor": {"speaker": "강태웅 · 빅베어", "skin": "temp_sd", "kit": {"main": "#7a4b2a", "accent": "#f1dcc0"}, "expression": "joy", "background": "wide"}
+    "mentor": {"speaker": "강태웅 · 빅베어", "skin": "temp_sd", "kit": {"main": "#7a4b2a", "accent": "#f1dcc0"}, "expression": "joy", "background": "wide"},
+    "club_staff": {"speaker": "구단 담당자", "skin": "temp_sd", "kit": {"main": "#3a4a63", "accent": "#e9eef6"}, "expression": "", "background": "wide"},
+    "pro_coach": {"speaker": "프로 감독", "skin": "temp_sd", "kit": {"main": "#1d3461", "accent": "#ffffff"}, "expression": "focus", "background": "wide"}
   }
 }

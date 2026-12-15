@@ -1,12 +1,14 @@
 extends SceneTree
-## PB-UI-006: the redesigned career home and story views drive the same store steps through the same button names,
-## draw only flat styles, fit the 720 px portrait width and never change the save by being drawn.
+## PB-UI-006 (R1 and R2): every career screen (opening, creation, home, profile, results, draft, contract, pro entry,
+## story conversations and the season report) drives the same store steps through the same button names, draws only
+## flat styles, fits the 720 px portrait width, tags review-only figures and never changes the save by being drawn.
 
 const Main = preload("res://scenes/main/main.tscn")
 const Store = preload("res://scripts/infrastructure/career_store.gd")
 const Setup = preload("res://scripts/services/career_setup.gd")
 const PRO_V4 := "res://tests/fixtures/pb_career_004/pro_home.json"
 const PRO_V5 := "res://tests/fixtures/pb_career_005/completed_debut.json"
+const DRAFT_D7 := "res://tests/fixtures/pb_integration_012/draft_ready.json"
 const PLAYER := {"name": "정하준", "number": 11, "position": "SS", "throws": "R", "bats": "R",
 	"appearance": "navy", "talent": "balanced", "background": "unknown", "goal": "team"}
 const PRESENTATION := "res://data/ui/career_presentation.json"
@@ -26,6 +28,11 @@ func _run() -> void:
 	await _pitcher_home()
 	await _pro_flow()
 	await _mentor_flow()
+	await _opening_and_creation()
+	await _tournament_end()
+	await _draft_and_contract()
+	await _draft_retry()
+	await _season_pages()
 	print("PB-UI-006 career home and story views: failures=%d" % _failures)
 	quit(int(_failures > 0))
 
@@ -37,7 +44,9 @@ func _presentation_data() -> void:
 		return
 	for key in data["backgrounds"]:
 		_check(ResourceLoader.exists(data["backgrounds"][key]), "background exists: " + key)
-	for scene in ["joker", "phantom", "encore", "closing", "pro_plan", "mentor"]:
+	_check(not str(data.get("provisional", {}).get("short", "")).is_empty()
+		and not str(data["provisional"].get("contract", "")).is_empty(), "provisional tag texts")
+	for scene in ["joker", "phantom", "encore", "closing", "pro_plan", "mentor", "club_staff", "pro_coach"]:
 		var look: Dictionary = data["scenes"].get(scene, {})
 		_check(not look.is_empty() and data["backgrounds"].has(look.get("background", "")), "scene look: " + scene)
 		_check(load("res://scripts/ui/characters/character_skins.gd").has_skin(look.get("skin", "")),
@@ -58,8 +67,16 @@ func _amateur_flow() -> void:
 	_flat_and_fitting(career, "amateur home")
 	career._render()
 	_check(career._store.state() == saved, "drawing the home does not change the save")
+	_press(career, "OpenProfile")
+	_check(_mode(career) == "profile" and _has(career, "Provisional") and career._store.state() == saved,
+		"profile opens from the home and changes nothing")
+	_flat_and_fitting(career, "amateur profile")
+	_press(career, "CloseProfile")
+	_check(_mode(career) == "home", "profile returns home")
 	_press(career, "Training_contact")
-	_check(career._store.state()["stage"] == "training_result" and not career._modern, "training result stays classic")
+	_check(career._store.state()["stage"] == "training_result" and _mode(career) == "page"
+		and _has(career, "Provisional") and _has(career, "CareerDock"), "training result page with tagged changes")
+	_flat_and_fitting(career, "training result")
 	_press(career, "PrepareMatch")
 	await process_frame
 	_check(career._store.pending_dialogue() == "joker" and _mode(career) == "story", "joker conversation opens full screen")
@@ -130,7 +147,8 @@ func _mentor_flow() -> void:
 	_flat_and_fitting(career, "pro home with story menu")
 	_press(career, "ProDebut")
 	await process_frame
-	_check(not career._modern and _has(career, "BackToProHome"), "EP.11 record stays on the classic page")
+	_check(_mode(career) == "page" and _has(career, "BackToProHome"), "EP.11 record page")
+	_flat_and_fitting(career, "EP.11 record")
 	_press(career, "BackToProHome")
 	await process_frame
 	_check(_mode(career) == "home", "back to the new pro home")
@@ -145,6 +163,201 @@ func _mentor_flow() -> void:
 	_check(_mode(career) == "home" and career._store.state() == saved, "visiting pages changes nothing")
 	main.queue_free()
 	await process_frame
+
+
+## EP.00 pages and EP.01 creation: the preview follows the form, registration goes through the store.
+func _opening_and_creation() -> void:
+	var directory := _base.path_join("opening")
+	var main := await _open(directory)
+	var career: Control = main._career_screen
+	_check(_mode(career) == "page" and _has(career, "OpeningNext") and _has(career, "OpeningSkip"), "EP.00 opening page")
+	_flat_and_fitting(career, "opening")
+	_press(career, "OpeningNext")
+	await process_frame
+	var replay: Control
+	for child in career._body.get_children():
+		if child.has_signal("homer_shown"):
+			replay = child
+	_check(replay != null and (career._shell.find_child("OpeningNext", true, false) as Button).disabled,
+		"replay page waits for the scripted homer")
+	_press(career, "OpeningSkip")
+	await process_frame
+	_check(career._store.state()["stage"] == "creation" and _has(career, "CreationPreview"), "creation shows the preview")
+	_flat_and_fitting(career, "creation")
+	var preview: Node = career._shell.find_child("CreationPreview", true, false)
+	var name_field := career._shell.find_child("AthleteName", true, false) as LineEdit
+	name_field.text = "한서윤"
+	name_field.text_changed.emit(name_field.text)
+	var shown := false
+	for label in preview.find_children("*", "Label", true, false):
+		shown = shown or (label as Label).text == "한서윤"
+	_check(shown, "typed name appears on the preview")
+	var appearance := career._shell.find_child("AthleteAppearance", true, false) as OptionButton
+	appearance.select(1)
+	appearance.item_selected.emit(1)
+	_press(career, "RegisterAthlete")
+	await process_frame
+	var profile: Dictionary = career._store.state()
+	_check(profile["stage"] == "training" and profile["athlete"]["name"] == "한서윤"
+		and profile["athlete"]["appearance"] == "burgundy" and _mode(career) == "home", "registered through the form")
+	main.queue_free()
+	await process_frame
+
+
+## D6 result page, the coach's last talk opened from it, then the draft wait page.
+func _tournament_end() -> void:
+	var directory := _base.path_join("final")
+	var store := Store.new(directory)
+	store.open()
+	var ok := store.opening_step(true) and store.register_athlete(PLAYER) and store.train("contact") \
+		and store.prepare_match() and store.choose_dialogue("joker", "friend") and store.complete_match(_receipt(store, 2)) \
+		and store.next_training() and store.train("rest") and store.prepare_match() \
+		and store.choose_dialogue("phantom", "respect") and store.complete_match(_receipt(store, 1)) \
+		and store.next_training() and store.choose_dialogue("encore", "identity") and store.train("rest") \
+		and store.prepare_match() and store.train("power") and store.prepare_match() \
+		and store.complete_match(_receipt(store, 2))
+	_check(ok, "tournament played to D6")
+	_check(store.state()["stage"] == "complete" and store.pending_dialogue() == "closing", "D6 played, closing pending")
+	var main := await _open(directory)
+	var career: Control = main._career_screen
+	_check(_mode(career) == "page" and _has(career, "OpenClosing") and _has(career, "Provisional"),
+		"final result page with the evaluation and the talk button")
+	_flat_and_fitting(career, "final result")
+	_press(career, "OpenClosing")
+	await process_frame
+	_check(_mode(career) == "story" and _has(career, "Story_hope"), "closing talk is a story view")
+	_press(career, "Story_hope")
+	await process_frame
+	_check(career._store.state()["tournament"]["choices"].get("closing") == "hope" and _mode(career) == "page"
+		and _has(career, "EnterDraftWait") and career._scene.is_empty(), "answer saved, back to the result page")
+	_press(career, "EnterDraftWait")
+	await process_frame
+	_check(career._store.state()["stage"] == "draft_wait" and _has(career, "ResolveCareerDraft"), "draft wait page")
+	_flat_and_fitting(career, "draft wait")
+	main.queue_free()
+	await process_frame
+
+
+## EP.07 offer with the club card and tagged terms, the confirm sheet, the contract and the EP.08 welcome talks.
+func _draft_and_contract() -> void:
+	var directory := _base.path_join("draft")
+	_copy(DRAFT_D7, directory)
+	var main := await _open(directory)
+	var career: Control = main._career_screen
+	_press(career, "ResolveCareerDraft")
+	await process_frame
+	_check(career._store.state()["stage"] == "draft_result" and _mode(career) == "page", "offer page")
+	_check(_has(career, "AcceptCareerOffer") and _has(career, "WaitCareerOffer") and _has(career, "RejectCareerOffer")
+		and _has(career, "Provisional"), "offer actions and tagged terms")
+	_flat_and_fitting(career, "draft offer")
+	var saved: Dictionary = career._store.state()
+	_press(career, "AcceptCareerOffer")
+	await process_frame
+	var popup: ConfirmationDialog = career.find_children("*", "ConfirmationDialog", true, false).front()
+	_check(popup != null and career._store.state() == saved, "accepting asks first")
+	popup.get_ok_button().pressed.emit()
+	await process_frame
+	_check(career._store.state()["stage"] == "contract_signed" and _has(career, "BeginCareerWelcome")
+		and _has(career, "Provisional"), "contract page")
+	_flat_and_fitting(career, "contract")
+	_press(career, "BeginCareerWelcome")
+	for page in 3:
+		await process_frame
+		_check(_mode(career) == "story" and _has(career, "AdvanceCareerWelcome"), "EP.08 welcome talk %d" % page)
+		_flat_and_fitting(career, "welcome %d" % page)
+		_press(career, "AdvanceCareerWelcome")
+	await process_frame
+	_check(career._store.state()["stage"] == "pro_home" and _mode(career) == "story" and _has(career, "ProPlan_balance"),
+		"pro entry ends on the EP.09 coach talk")
+	main.queue_free()
+	await process_frame
+
+
+func _draft_retry() -> void:
+	var directory := _base.path_join("retry")
+	_copy(DRAFT_D7, directory)
+	var store := Store.new(directory)
+	store.open()
+	_check(store.resolve_draft() and store.answer_offer("%s:offer:0" % store.state()["athlete"]["id"], false),
+		"offer turned down")
+	var main := await _open(directory)
+	var career: Control = main._career_screen
+	_check(_mode(career) == "page" and _has(career, "ScheduleCareerTryout"), "retry page")
+	_flat_and_fitting(career, "draft retry")
+	_press(career, "ScheduleCareerTryout")
+	await process_frame
+	_check(career._store.state()["stage"] == "tryout_ready" and _has(career, "LaunchCareerDirect")
+		and _has(career, "LaunchCareerMatch"), "tryout page offers direct and auto")
+	_flat_and_fitting(career, "tryout")
+	main.queue_free()
+	await process_frame
+
+
+## EP.12 rivals and the season report with an open renewal (two no-debut seasons on the Build 32 D7 save).
+func _season_pages() -> void:
+	var directory := _base.path_join("rivals")
+	_copy(PRO_V5, directory)
+	var main := await _open(directory)
+	var career: Control = main._career_screen
+	career._open_pro_story("rivals")
+	await process_frame
+	_check(_mode(career) == "page" and not _has(career, "RivalChoice_self") and _has(career, "BackToSeason"),
+		"EP.12 page offers no goal before the first official result")
+	_flat_and_fitting(career, "rivals")
+	main.queue_free()
+	await process_frame
+	directory = _base.path_join("season")
+	_copy(DRAFT_D7, directory)
+	var store := Store.new(directory)
+	store.open()
+	var id: String = store.state()["athlete"]["id"]
+	var ok := store.resolve_draft() and store.answer_offer(id + ":offer:0", true) and store.begin_pro_welcome() \
+		and store.advance_pro_welcome() and store.advance_pro_welcome() and store.advance_pro_welcome() \
+		and store.pro_plan("recover")
+	for year in 2:
+		for game in 8:
+			var day := int(store.state()["pro"]["day"])
+			ok = ok and store.pro_train("rest", day) and store.pro_train("rest", day + 1) \
+				and store.complete_match(_receipt(store, 0))
+		if year == 0:
+			main = await _open(directory)
+			career = main._career_screen
+			_check(_mode(career) == "page" and _has(career, "NextProSeason") and _has(career, "SeasonGoal_debut")
+				and _has(career, "SeasonRivals"), "season 1 report with fixed contract")
+			_flat_and_fitting(career, "season report")
+			_press(career, "SeasonRivals")
+			await process_frame
+			_press(career, "RivalChoice_self")
+			await process_frame
+			_check(career._store.state()["season"]["rival_choice"] == "self" and _has(career, "BackToSeason"),
+				"rival goal saved from the EP.12 page")
+			_press(career, "BackToSeason")
+			await process_frame
+			main.queue_free()
+			await process_frame
+			store.open()
+			ok = ok and store.season_goal("debut") and store.next_pro_season(1)
+	_check(ok and store.state()["season"]["offer"].get("status") == "open", "two seasons played, renewal open")
+	main = await _open(directory)
+	career = main._career_screen
+	_check(_has(career, "AcceptRenewal") and _has(career, "DeclineRenewal") and _has(career, "Provisional"),
+		"renewal offer with tagged terms")
+	_flat_and_fitting(career, "renewal")
+	_press(career, "AcceptRenewal")
+	await process_frame
+	_check(career._store.state()["season"]["offer"]["status"] == "accepted" and _has(career, "NextProSeason"),
+		"renewal accepted through the store")
+	main.queue_free()
+	await process_frame
+
+
+func _receipt(store: Store, hits: int) -> Dictionary:
+	var record := {}
+	for key in Store.RECORD_KEYS:
+		record[key] = 0
+	record.merge({"plate_appearances": 4, "at_bats": 4, "hits": mini(hits, 4)}, true)
+	return {"fixture": store.fixture_key(), "match_id": Crypto.new().generate_random_bytes(16).hex_encode(),
+		"result": "WIN" if hits > 0 else "LOSS", "runs_for": 4, "runs_against": 2 if hits > 0 else 5, "record": record}
 
 
 func _open(directory: String) -> Node:
@@ -162,7 +375,10 @@ func _open(directory: String) -> Node:
 func _mode(career: Control) -> String:
 	if not career._modern:
 		return "classic"
-	return "story" if career._shell.find_child("Speaker", true, false) != null else "home"
+	for pair in [["Speaker", "story"], ["CloseProfile", "profile"], ["CareerHero", "home"]]:
+		if career._shell.find_child(pair[0], true, false) != null:
+			return pair[1]
+	return "page"
 
 
 func _has(career: Control, id: String) -> bool:

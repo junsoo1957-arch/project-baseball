@@ -7,12 +7,28 @@ extends SceneTree
 
 const Main = preload("res://scenes/main/main.tscn")
 const Store = preload("res://scripts/infrastructure/career_store.gd")
+const Setup = preload("res://scripts/services/career_setup.gd")
+const League = preload("res://scripts/services/career_league.gd")
+const Auto = preload("res://scripts/services/auto_match.gd")
+const Match = preload("res://scripts/domain/match_state.gd")
+const Catalog = preload("res://scripts/infrastructure/player_catalog.gd")
 const PRO_V4 := "res://tests/fixtures/pb_career_004/pro_home.json"
 const PRO_V5 := "res://tests/fixtures/pb_career_005/completed_debut.json"
+const DRAFT_D7 := "res://tests/fixtures/pb_integration_012/draft_ready.json"
 const PLAYER := {"name": "정하준", "number": 11, "position": "SS", "throws": "R", "bats": "R",
 	"appearance": "navy", "talent": "balanced", "background": "unknown", "goal": "team"}
 const STATES := ["home_amateur", "home_match_day", "home_pro_prep", "home_pro_match", "story_joker", "story_phantom",
 	"story_encore", "story_closing", "story_pro_plan"]
+## PB-UI-006-R2: every other career screen. Draft states start from the checked-in Build 32 D7 save so the club and
+## terms are the same in every run; the pro season states play real games with the existing engine.
+const R2_STATES := ["opening", "opening_story", "creation", "profile_amateur", "training_result", "result_day1",
+	"result_day3", "closing_talk", "result_final", "draft_wait", "draft_offer", "draft_confirm", "draft_retry", "tryout_ready",
+	"tryout_offer", "contract_signed", "welcome_club", "welcome_uniform", "welcome_coach", "profile_pro", "pro_debut",
+	"pro_rivals", "season_report", "season_renewal"]
+## Screen-only steps after the career opens (no store change): method and argument on the career screen.
+const VIEW_STEPS := {"profile_amateur": ["_open_profile", ""], "profile_pro": ["_open_profile", ""],
+	"closing_talk": ["_open_scene", "closing"], "pro_debut": ["_open_pro_story", "debut"],
+	"pro_rivals": ["_open_pro_story", "rivals"]}
 
 var _receipt_id := 0
 
@@ -34,7 +50,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var size_text: String = args.get("size", "720x1280")
 	root.size = Vector2i(int(size_text.get_slice("x", 0)), int(size_text.get_slice("x", 1)))
-	var wanted: PackedStringArray = STATES if not args.has("only") else args["only"].split(",")
+	var every: Array = STATES + R2_STATES
+	var wanted: PackedStringArray = PackedStringArray(every) if not args.has("only") else args["only"].split(",")
 	var failed := 0
 	for state in wanted:
 		var directory := "user://pb-ui-006-capture/" + state
@@ -49,6 +66,15 @@ func _run() -> void:
 		root.add_child(main)
 		await _frames(8)
 		(main.get_node("%Lobby").get_node("%Career") as Button).pressed.emit()
+		await _frames(4)
+		if state == "draft_confirm":
+			main._career_screen._confirm_offer("%s:offer:0" % main._career_screen._store.state()["athlete"]["id"], true)
+		var step: Array = VIEW_STEPS.get(state, [])
+		if not step.is_empty() and main._career_screen.has_method(step[0]):
+			if str(step[0]) == "_open_profile":
+				main._career_screen.call(step[0])
+			else:
+				main._career_screen.call(step[0], step[1])
 		await _frames(30)
 		var image := root.get_texture().get_image()
 		image.save_png(out.path_join(state + ".png"))
@@ -61,6 +87,8 @@ func _run() -> void:
 
 func _prepare(state: String, directory: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	if state in R2_STATES:
+		return _prepare_r2(state, directory)
 	if state.begins_with("home_pro") or state == "story_pro_plan":
 		var source := PRO_V5 if state == "home_pro_match" else PRO_V4
 		var file := FileAccess.open(directory.path_join(Store.FILE), FileAccess.WRITE)
@@ -93,6 +121,139 @@ func _prepare(state: String, directory: String) -> bool:
 		return true
 	return store.choose_dialogue("encore", "identity") and store.train("rest") and store.prepare_match() \
 		and store.train("power") and store.prepare_match() and store.complete_match(_receipt(store, 4, 2))
+
+
+func _prepare_r2(state: String, directory: String) -> bool:
+	if state in ["draft_wait", "draft_offer", "draft_confirm", "draft_retry", "tryout_ready", "tryout_offer", "contract_signed",
+			"welcome_club", "welcome_uniform", "welcome_coach", "season_renewal"]:
+		var draft := _copy(DRAFT_D7, directory)
+		if state == "draft_wait":
+			return true
+		if not draft.resolve_draft():
+			return false
+		var offer_id := "%s:offer:0" % draft.state()["athlete"]["id"]
+		if state in ["draft_offer", "draft_confirm"]:
+			return true
+		if state in ["draft_retry", "tryout_ready", "tryout_offer"]:
+			if not draft.answer_offer(offer_id, false):
+				return false
+			if state == "draft_retry":
+				return true
+			if not draft.start_tryout():
+				return false
+			return state == "tryout_ready" or draft.complete_match(_receipt(draft, 4, 2))
+		if not draft.answer_offer(offer_id, true):
+			return false
+		if state == "contract_signed":
+			return true
+		if not draft.begin_pro_welcome():
+			return false
+		if state == "welcome_club":
+			return true
+		if not draft.advance_pro_welcome():
+			return false
+		if state == "welcome_uniform":
+			return true
+		if not draft.advance_pro_welcome():
+			return false
+		if state == "welcome_coach":
+			return true
+		if not (draft.advance_pro_welcome() and draft.pro_plan("recover")):
+			return false
+		for year in 2:
+			for game in 8:
+				var day := int(draft.state()["pro"]["day"])
+				if not (draft.pro_train("rest", day) and draft.pro_train("rest", day + 1)
+						and draft.complete_match(_receipt(draft, 4, 0))):
+					return false
+			if year == 0 and not (draft.season_goal("debut") and draft.next_pro_season(1)):
+				return false
+		return draft.state()["season"]["offer"].get("status") == "open"
+	if state in ["profile_pro", "pro_debut", "pro_rivals", "season_report"]:
+		var pro := _copy(PRO_V5, directory)
+		var rounds := {"profile_pro": 2, "pro_debut": 0, "pro_rivals": 2, "season_report": 8}[state] as int
+		for round_index in rounds:
+			var day := int(pro.state()["pro"]["day"])
+			if not (pro.pro_train("rest", day) and pro.pro_train("rest", day + 1)):
+				return false
+			var row := _real_receipt(pro)
+			if row.is_empty() or not pro.complete_match(row):
+				return false
+		return pro.state()["season"]["archive"].size() == 1 if state == "season_report" else true
+	var store := Store.new(directory)
+	store.open()
+	if state == "opening":
+		return true
+	if state == "opening_story":
+		return store.opening_step() and store.opening_step()
+	if not store.opening_step(true):
+		return false
+	if state == "creation":
+		return true
+	if not store.register_athlete(PLAYER):
+		return false
+	if state == "profile_amateur":
+		return store.train("power") and store.prepare_match() and store.choose_dialogue("joker", "friend")
+	if not store.train("contact"):
+		return false
+	if state == "training_result":
+		return true
+	if not (store.prepare_match() and store.choose_dialogue("joker", "friend")
+			and store.complete_match(_receipt(store, 4, 2))):
+		return false
+	if state == "result_day1":
+		return true
+	if not (store.next_training() and store.train("rest") and store.prepare_match()
+			and store.choose_dialogue("phantom", "respect") and store.complete_match(_receipt(store, 4, 1))):
+		return false
+	if state == "result_day3":
+		return true
+	if not (store.next_training() and store.choose_dialogue("encore", "identity") and store.train("rest")
+			and store.prepare_match() and store.train("power") and store.prepare_match()
+			and store.complete_match(_receipt(store, 4, 2))):
+		return false
+	if state == "closing_talk":
+		return true
+	return store.choose_dialogue("closing", "hope")
+
+
+func _copy(source: String, directory: String) -> Store:
+	var file := FileAccess.open(directory.path_join(Store.FILE), FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string(source))
+	file.close()
+	var store := Store.new(directory)
+	store.open()
+	return store
+
+
+## One scheduled pro game played to the end by the existing auto engine (same route as career_season_test).
+func _real_receipt(store: Store) -> Dictionary:
+	var fixture := Setup.fixture(store.state())
+	if fixture.is_empty():
+		return {}
+	var away: bool = fixture.get("career_away", false)
+	var game := Auto.new()
+	if not game.start_match(fixture["home"], fixture["away"], fixture["catalog"], _json("res://data/config/match_config.json"),
+			_json("res://data/config/plate_appearance_config.json"), _json(Catalog.TEST_SCHEMA), store.fixture_seed(), "auto",
+			_json("res://data/config/match_intervention_config.json"), ""):
+		return {}
+	if not game.finish_match():
+		return {}
+	var side := Match.TeamSide.AWAY if away else Match.TeamSide.HOME
+	var other := Match.TeamSide.HOME if away else Match.TeamSide.AWAY
+	var for_runs := game.score(side)
+	var against := game.score(other)
+	var line: Dictionary = game.team_state(side)["records"][fixture["card_id"]]
+	var record := {}
+	for key in Store.RECORD_KEYS:
+		record[key] = int(line.get(key, 0))
+	return {"fixture": store.fixture_key(), "match_id": game.state()["match_id"], "away": away, "runs_for": for_runs,
+		"runs_against": against, "record": record, "league_match": League.snapshot(game),
+		"result": "WIN" if for_runs > against else ("LOSS" if for_runs < against else "DRAW")}
+
+
+func _json(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
 func _receipt(store: Store, sample: int, success: int) -> Dictionary:

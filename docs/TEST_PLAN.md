@@ -1389,3 +1389,18 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check`, `git diff --stat 2138270 -- scripts/domain scripts/services scripts/infrastructure data/config data/players project.godot export_presets.cfg` | PASS · 공백 오류 없음. 엔진·스토리·성장·계약·저장 경로와 프로젝트 설정 변경 없음. |
 | Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 이번 범위는 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
 | 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 홈과 대화 화면에 기존 2.5D 리그를 하나씩 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
+
+## PB-UI-006-R2 · 나머지 선수 커리어 화면 리뉴얼
+
+2026-12-15 UTC · Godot 4.7.2.stable.official.ed1daf0bf · 기준 PB-UI-006 1차 `18a722d` · 720×1280 세로.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tools/career/capture_career_ui.gd -- --out=…` (`18a722d` 임시 워크트리에 새 캡처 도구만 복사해 이전 화면을 찍고, 작업 브랜치에서 이후 화면을 찍음. 긴 화면 5종은 `--size=720x2560`으로도 찍음) | PASS · 33개 상태 모두 스크립트 오류 없이 캡처했다. 비교 이미지 31장과 한눈에 보기 1장을 `docs/pb-ui-006-r2/`에 넣었다. 로그의 엔진 메시지 `ERR_CANT_OPEN`(status < 0)은 기준 커밋에서도 똑같이 나오며 화면에 영향이 없다. |
+| `godot --headless --path . --check-only --script res://tests/pb_ui_006_test.gd` 후 같은 테스트 실행 | PASS · failures=0. 1차 검사에 더해 다음을 확인했다. ① 오프닝 리플레이와 선수 등록 미리보기 이름 반영, 버건디 등록 저장. ② 프로필 열기·닫기와 저장 상태 불변. ③ 훈련 결과의 '임시 수치'. ④ 대회 최종 결과 → EP.06 대화 선택 저장 → 드래프트 대기. ⑤ 지명 → 확인 창 수락 → 계약 완료 → 입단 환영 3장 → EP.09. ⑥ 제안 거절 → 입단 테스트. ⑦ EP.12 목표 버튼 숨김, 시즌 1 결산 목표·동기 선택 저장, 시즌 2 재계약 수락. |
+| `godot --headless --path . --script res://tests/career_test.gd`, `career_progress_test.gd`, `career_tournament_test.gd`, `career_draft_test.gd`, `career_pro_test.gd`, `career_season_test.gd` (테스트 파일 수정 없음) | PASS · 6개 모두 failures=0. 기존 버튼 이름, 저장소 호출, 계약 확인 창이 그대로 동작한다. |
+| `python3 tests/check_project.py`와 `tests/*_test.gd` 전체를 개별 headless 프로세스로 실행(각각 `--check-only` 후 실행, CI 워크플로와 같은 순서) | PASS · 77개 중 77개 통과. check-only 실패 없음. |
+| `git diff --check`, `git diff --stat 18a722d -- scripts/domain scripts/services scripts/infrastructure data/config data/players project.godot export_presets.cfg` | PASS · 공백 오류 없음. 엔진·스토리·성장·계약·저장 경로와 프로젝트 설정 변경 없음. |
+| `tools/career/career_capture.gd`, `career_draft_capture.gd` (Movie Maker 캡처) | NOT RUN · CI 대상이 아니다. 두 도구가 찾는 노드 이름(`AthleteAppearance`, `ConfirmationDialog` 등)은 유지했다. |
+| Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
+| 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 화면당 기존 2.5D 리그 1~3개를 쓴다. 기기 측정은 Android 검수 때 함께 한다. |

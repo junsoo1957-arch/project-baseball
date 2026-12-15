@@ -18,6 +18,10 @@ const ON_NAVY := Color("#ffffff")
 const ON_NAVY_MUTED := Color("#a9b7cf")
 const ACCENT := Color("#3d8bfd")
 const GOOD := Color("#3fb37f")
+const BAD := Color("#d9534f")
+## Provisional values (growth, contract and pay figures still under review) carry this tag colour.
+const HOLD := Color("#fdf0d5")
+const HOLD_INK := Color("#8a5a00")
 const SKILL_MAX := 100.0
 
 static var _bold: FontVariation
@@ -73,7 +77,16 @@ static func button(parent: Control, caption: String, action: Callable, id: Strin
 	button.name = id
 	button.text = caption
 	button.custom_minimum_size.y = height
+	paint(button, tone)
+	parent.add_child(button)
+	button.pressed.connect(action)
+	return button
+
+
+## Applies a button tone to an existing button (also used for dialog buttons).
+static func paint(button: Button, tone := "Primary") -> void:
 	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, 58)
 	button.add_theme_font_size_override("font_size", 25)
 	button.add_theme_font_override("font", bold())
 	var colors: Array = {"Primary": [NAVY_SOFT, NAVY, Color("#2a4677"), ON_NAVY],
@@ -87,9 +100,6 @@ static func button(parent: Control, caption: String, action: Callable, id: Strin
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(key, colors[3])
 	button.add_theme_color_override("font_disabled_color", Color(colors[3], 0.4))
-	parent.add_child(button)
-	button.pressed.connect(action)
-	return button
 
 
 ## A tile button with a title and one detail line (training choices, menu rows).
@@ -165,13 +175,20 @@ static func stats(parent: Control, items: Array, ink := INK, muted := MUTED) -> 
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_theme_constant_override("separation", 0)
 		row.add_child(cell)
-		var value := label(cell, str(item[1]), 31, ink, true)
+		var value := label(cell, shown(item[1]), 31, ink, true)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.autowrap_mode = TextServer.AUTOWRAP_OFF
 		var caption := label(cell, item[0], 18, muted)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return row
+
+
+## Whole numbers read from JSON arrive as floats; show them without ".0".
+static func shown(value: Variant) -> String:
+	if value is float and is_equal_approx(value, roundf(value)):
+		return str(int(value))
+	return str(value)
 
 
 ## A clipped stage with one standing rig character whose feet sit on the stage's bottom edge.
@@ -193,6 +210,82 @@ static func figure(parent: Control, role: String, skin: String, kit: Dictionary,
 	stage.resized.connect(arrange)
 	arrange.call()
 	return rig
+
+
+## Head-and-shoulders crop of a standing rig: the figure is drawn `ratio` times the box height with its head near the
+## top edge and its feet hanging below the box, so only the upper body shows.
+static func portrait(parent: Control, role: String, skin: String, kit: Dictionary, box: Vector2, ratio := 1.9,
+		tint := NAVY_SOFT, expression := "") -> Control:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", flat(tint, 18, 0, 0))
+	frame.custom_minimum_size = box
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(frame)
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(holder)
+	var stand := Control.new()
+	stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stand.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stand.offset_bottom = box.y * (ratio - 0.92)
+	holder.add_child(stand)
+	var rig := figure(stand, role, skin, kit, ratio / (ratio + 0.08), expression)
+	frame.set_meta("rig", rig)
+	return frame
+
+
+## Tag for a number that is still a review value, not a release value.
+static func provisional(parent: Control, text: String) -> PanelContainer:
+	var tag := chip(parent, text, HOLD, HOLD_INK)
+	tag.name = "Provisional"
+	return tag
+
+
+## Flat look for text fields, number boxes and drop-downs.
+static func field(control: Control) -> void:
+	var target: Control = control.get_line_edit() if control is SpinBox else control
+	for state in ["normal", "focus", "hover", "pressed", "read_only", "disabled"]:
+		var box := flat(TILE if state != "focus" else Color("#e6eefb"), 14, 18, 10)
+		target.add_theme_stylebox_override(state, box)
+	target.add_theme_font_size_override("font_size", 25)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		target.add_theme_color_override(key, INK)
+	target.add_theme_color_override("font_placeholder_color", MUTED)
+	target.add_theme_color_override("caret_color", ACCENT)
+	control.custom_minimum_size.y = 66
+
+
+## A strip of day cells: [[title, caption, state]] with state "done", "now" or "next".
+static func timeline(parent: Control, items: Array) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	for item in items:
+		var state: String = item[2]
+		var tint: Color = {"done": TILE, "now": NAVY, "next": Color("#e3ebf8")}[state]
+		var ink: Color = ON_NAVY if state == "now" else (MUTED if state == "done" else INK)
+		var cell := PanelContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_theme_stylebox_override("panel", flat(tint, 12, 2, 9))
+		row.add_child(cell)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 0)
+		cell.add_child(column)
+		for part in [[item[0], 21, true], [item[1], 16, false]]:
+			var text := label(column, part[0], part[1], ink, part[2])
+			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return row
+
+
+## Signed change for before/after values, coloured by direction.
+static func change(parent: Control, before: int, after: int, size := 21) -> Label:
+	var delta := after - before
+	var color := GOOD if delta > 0 else (BAD if delta < 0 else MUTED)
+	var text := label(parent, "%d → %d  (%+d)" % [before, after, delta] if delta != 0 else "변동 없음", size, color, true)
+	text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return text
 
 
 ## Vertical fade from `top` to `bottom`, for laying over photographs.
