@@ -33,6 +33,7 @@ func _run() -> void:
 	await _draft_and_contract()
 	await _draft_retry()
 	await _season_pages()
+	await _compact_viewports()
 	print("PB-UI-006 career home and story views: failures=%d" % _failures)
 	quit(int(_failures > 0))
 
@@ -91,6 +92,35 @@ func _amateur_flow() -> void:
 	_check(_mode(career) == "home" and _has(career, "LaunchCareerDirect") and _has(career, "LaunchCareerMatch"),
 		"match day home offers direct and auto")
 	_flat_and_fitting(career, "match day home")
+	var match_ready: Dictionary = career._store.state()
+	var manager_before: Dictionary = main._store.snapshot()
+	_press(career, "LaunchCareerDirect")
+	await process_frame
+	var direct: Control = career._match_screen
+	var direct_started: bool = is_instance_valid(direct) and direct._fixed_mode == "manual" and direct._game.is_active()
+	_check(direct_started, "direct button launches the existing career match")
+	if direct_started:
+		direct.get_node("%Back").pressed.emit()
+		await process_frame
+		_check(career._store.state() == match_ready and _mode(career) == "home",
+			"return before completion preserves the pending match and the new home")
+		_press(career, "LaunchCareerMatch")
+		await process_frame
+		var auto: Control = career._match_screen
+		var auto_started: bool = is_instance_valid(auto) and auto._fixed_mode == "auto" and auto._game.is_active()
+		_check(auto_started, "auto button launches the existing career match")
+		if auto_started:
+			auto.get_node("%Finish").pressed.emit()
+			for frame in 240:
+				if not auto._finishing:
+					break
+				await process_frame
+			auto.get_node("%Back").pressed.emit()
+			await process_frame
+			var completed: Dictionary = career._store.state()
+			_check(completed["stage"] == "complete" and completed["progress"]["games"] == 1
+				and _has(career, "NextCareerTraining"), "auto match settles once and opens the new result screen")
+			_check(main._store.snapshot() == manager_before, "career match does not alter the manager profile")
 	_press(career, "LeaveCareer")
 	await process_frame
 	_check(main.get_node("%Lobby").is_visible_in_tree(), "back to the manager lobby")
@@ -351,6 +381,67 @@ func _season_pages() -> void:
 	await process_frame
 
 
+func _compact_viewports() -> void:
+	var original_size := root.size
+	for viewport_size: Vector2i in [Vector2i(360, 800), Vector2i(400, 580)]:
+		root.size = viewport_size
+		await process_frame
+		var directory := _base.path_join("compact-profile-" + str(viewport_size.x))
+		_copy(PRO_V5, directory)
+		var main := await _open(directory)
+		var manager_before: Dictionary = main._store.snapshot()
+		var career: Control = main._career_screen
+		var player_before: Dictionary = career._store.state()
+		_check(_inside(career, "LeaveCareer"), "manager back stays inside compact home")
+		_press(career, "OpenProfile")
+		await process_frame
+		var scroller := career._shell.find_child("CareerScroll", true, false) as ScrollContainer
+		var bar := scroller.get_v_scroll_bar()
+		_check(bar.max_value > bar.page, "compact profile has scrollable records")
+		scroller.scroll_vertical = int(bar.max_value)
+		await process_frame
+		var content := career._body as VBoxContainer
+		var scroll_bounds := scroller.get_global_rect()
+		_check(scroller.scroll_vertical > 0 and content.get_global_rect().end.y <= scroll_bounds.end.y + 1.0,
+			"compact profile scroll reaches the end of the records")
+		_check(_inside(career, "CloseProfile"), "profile back stays available after scrolling")
+		_check(career._store.state() == player_before and main._store.snapshot() == manager_before,
+			"viewing and scrolling the new UI leaves both saves intact")
+		_press(career, "CloseProfile")
+		_press(career, "LeaveCareer")
+		await process_frame
+		_check(main.get_node("%Lobby").is_visible_in_tree(), "compact profile route returns to manager")
+		main.queue_free()
+		await process_frame
+
+		directory = _base.path_join("compact-draft-" + str(viewport_size.x))
+		_copy(DRAFT_D7, directory)
+		main = await _open(directory)
+		career = main._career_screen
+		_press(career, "ResolveCareerDraft")
+		await process_frame
+		_check(_inside(career, "CareerDock") and _inside(career, "AcceptCareerOffer")
+			and _inside(career, "RejectCareerOffer"), "compact contract dock fits inside viewport")
+		_flat_and_fitting(career, "compact contract")
+		var profile: Dictionary = career._store.state()
+		_press(career, "AcceptCareerOffer")
+		await process_frame
+		var dialogs := career.find_children("*", "ConfirmationDialog", true, false)
+		if not dialogs.is_empty():
+			var dialog: ConfirmationDialog = dialogs.front()
+			var dialog_rect := Rect2(Vector2(dialog.position), Vector2(dialog.size))
+			_check(root.get_visible_rect().grow(1.0).encloses(dialog_rect), "compact pop-up stays inside viewport")
+			_check(dialog.get_cancel_button().focus_mode == Control.FOCUS_ALL, "contract confirmation supports cancel focus")
+			dialog.get_cancel_button().pressed.emit()
+			await process_frame
+			_check(career._store.state() == profile, "cancelling a compact offer leaves the saved offer unchanged")
+		else:
+			_check(false, "compact offer opens a confirmation dialog")
+		main.queue_free()
+		await process_frame
+	root.size = original_size
+
+
 func _receipt(store: Store, hits: int) -> Dictionary:
 	var record := {}
 	for key in Store.RECORD_KEYS:
@@ -394,7 +485,7 @@ func _press(career: Control, id: String) -> void:
 
 func _inside(career: Control, id: String) -> bool:
 	var node := career._shell.find_child(id, true, false) as Control
-	var screen := Rect2(Vector2.ZERO, Vector2(root.size))
+	var screen := root.get_visible_rect()
 	return node != null and screen.grow(1.0).encloses(node.get_global_rect())
 
 
@@ -412,12 +503,12 @@ func _flat_and_fitting(career: Control, where: String) -> void:
 				textured += 1
 		if control is Button and control.size.y < 58.0:
 			small += 1
-		if control.get_global_rect().end.x > root.size.x + 1.0 and not control is TextureRect \
+		if control.get_global_rect().end.x > root.get_visible_rect().end.x + 1.0 and not control is TextureRect \
 				and control.get_parent() != career._shell:
 			wide += 1
 	_check(textured == 0, where + ": flat styles only (%d textured)" % textured)
 	_check(small == 0, where + ": buttons at least 58 px tall (%d smaller)" % small)
-	_check(wide == 0, where + ": nothing wider than 720 px (%d)" % wide)
+	_check(wide == 0, where + ": nothing wider than the viewport (%d)" % wide)
 
 
 func _all(node: Node) -> Array:

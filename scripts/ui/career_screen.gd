@@ -944,6 +944,7 @@ func _confirm_offer(offer_id: String, accept: bool) -> void:
 	for pair in [[popup.get_ok_button(), "Primary"], [popup.get_cancel_button(), "Secondary"]]:
 		var button: Button = pair[0]
 		Style.paint(button, pair[1])
+		button.focus_mode = Control.FOCUS_ALL
 		for state in ["normal", "hover", "pressed"]:
 			var box: StyleBoxFlat = button.get_theme_stylebox(state)
 			box.content_margin_left = 78
