@@ -1417,3 +1417,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Build 33 실제 v6 검수 저장본과 기존 저장 회귀 | PASS · 시즌 3, 과거 결산 2건, 연봉 287점, 1군 17출전의 기존 데이터가 새 프로필에 연결됐다. 화면 조회 전후 선수 저장 파일과 감독 프로필이 동일했다. |
 | Godot Android 내보내기, ZIP CRC, zipalign, aapt, 테스트용 APK 리소스 비교 | 최종 커밋 내보내기와 서명 여부의 실제 결과를 검수 ZIP의 Android-verify.txt에 기록한다. |
 | GitHub Actions 실행, 고정 서명 인증서 대조 및 Android 업데이트 설치 | NOT RUN · 기존 고정 서명 환경과 실기기 검수 단계가 남아 있다. |
+
+## PB-UI-007 · 전체 인터페이스 통일 및 모바일 UX 개선
+
+2026-12-15 UTC · Godot 4.7.2.stable.official.ed1daf0bf, 클라우드 Linux 컨테이너, xvfb + OpenGL3. 기준 Build 34 `c378e12`.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 전체(각각 `--check-only` 후 실행) | PASS · 79개 통과, 0개 실패. 새 테스트 2개 포함. check-only 실패 0건 |
+| `godot --headless --path . --script res://tests/touch_scroll_test.gd` | PASS · 360x800 창에서 느린 드래그, 같은 버튼 위 짧은 스크롤(눌림 없음), 흔들린 탭(눌림), 플릭과 끝 정지, 미끄러지는 목록 짚기(눌림 없음), 겹친 목록, 옆 드래그, 반복 드래그로 마지막 줄 도달 |
+| `godot --headless --path . --script res://tests/pb_ui_007_test.gd` | PASS · 360x800, 360x922(폴드 접힘), 600x720(폴드 펼침), 412x450(분할)에서 스토리 대사 상자와 이름표, 30 px 대사, 글자 등장과 탭 즉시 표시, 대사 폭 760 px 이하. 프로필 머리 펼침→터치 드래그로 페이지 끝 도달·마지막 카드 전체 표시·머리 접힘과 접힌 제목→드래그로 맨 위 복귀 시 다시 펼침. 경기·연습 버튼 모든 상태가 단색 스타일 |
+| `godot --headless --path . --script res://tests/lobby_layout_test.gd` | PASS · 기존 7개 + 360x922, 600x720, 412x450, 600x400 = 11개 크기. 첫 실행에서 360x922(및 시험용 360x1200)의 '타자 크기 35% 미만'이 실패했다. 바로가기 아래 공간이 충분하면 타자를 그 아래로 키우게 고쳐 통과했다. 360x1200(화면비 0.3)은 실기기 비율이 아니라 목록에서 뺐다. |
+| `presentation_test`, `smoke_test`, `batting_test`, `match_intervention_test`, `career_test`, `pb_ui_006_test` | PASS · 경기 화면 노드 이름 유지, 결과 카드와 점수 표시 |
+| `git diff --check`, Build 34 대비 `scripts/domain scripts/services scripts/infrastructure data project.godot export_presets.cfg` 차이 | PASS · 공백 오류 없음, 보호 경로 차이 0줄 |
+| 캡처: `tests/lobby_capture.gd`(8크기), `tests/match_capture.gd --seed=11`, `tools/career/capture_career_ui.gd --scroll=500`(33상태 + 4크기) | PASS · 수정 전(Build 34)과 같은 명령으로 수정 후를 찍어 비교 이미지 8장을 만들었다. |
+| 영상: `--write-movie ... --fixed-fps 30 --resolution 720x1280`로 `lobby_tour_capture`, `capture_career_ui --tour`, `match_capture --clip=40`, `direct_batting_capture --appearances=3` | PASS · 4개 영상과 합본. 커리어 영상에서 홈(1270 px), 프로필(1775 px), 시즌 결산(2084 px)을 터치 드래그로 최하단까지 내렸다(`TOUR bottom reached=true`). |
+| 수정 전 Build 34 터치 스크롤 영상 | NOT RUN · 엔진 기본 드래그는 터치스크린 기기에서만 켜져 데스크톱에서 재현되지 않는다. 정지 화면 비교로 대신했다. |
+| 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면)에서 터치·관성 확인 | NOT RUN · 실기기 검수 단계가 남아 있다. |
+| Android 내보내기·서명, Android CI 테스트 목록 등록 | NOT RUN · Build 35 통합 범위(별도 승인) |

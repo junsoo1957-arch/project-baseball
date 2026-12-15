@@ -8,6 +8,10 @@ const WINDOWS := {
 	"320x568": Vector2i(320, 568),
 	"412x915": Vector2i(412, 915),
 	"540x720": Vector2i(540, 720),
+	# PB-UI-007: Fold cover, Fold unfolded and split-screen windows.
+	"fold-cover-360x922": Vector2i(360, 922),
+	"fold-open-600x720": Vector2i(600, 720),
+	"split-412x450": Vector2i(412, 450),
 }
 
 var _capture_dir := ""

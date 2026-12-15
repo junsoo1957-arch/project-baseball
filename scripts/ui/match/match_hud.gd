@@ -3,9 +3,11 @@ extends Control
 ## Display only; every value is passed in from the committed match snapshot. A tap opens or closes the
 ## inning-by-inning grid (the drawer), which stays the existing %Innings node.
 
-const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const LeagueArt := preload("res://scripts/ui/league_art.gd")
 const Palette := preload("res://scripts/ui/match/team_palette.gd")
+const Style := preload("res://scripts/ui/career_style.gd")
+## PB-UI-007: career palette instead of gold; empty marks are faint white, no outline rings.
+const EMPTY := Color(1, 1, 1, 0.16)
 
 @export var drawer_path: NodePath
 
@@ -25,7 +27,7 @@ var _serial := 0
 func _ready() -> void:
 	custom_minimum_size.y = maxf(custom_minimum_size.y, 92.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_title = Tokens.title_font(get_theme_default_font())
+	_title = Style.bold()
 	for index in 2:
 		var emblem := LeagueArt.Emblem.new()
 		add_child(emblem)
@@ -108,30 +110,27 @@ func _draw() -> void:
 		var width := maxf(40.0, centre - side - 110.0)
 		var name: String = tr(_names[index])
 		var origin_x := name_x if left else name_x - width
-		draw_string(font, Vector2(origin_x, size.y * 0.36), name, align, width, 17, Tokens.MUTED)
+		draw_string(font, Vector2(origin_x, size.y * 0.36), name, align, width, 17, Style.ON_NAVY_MUTED)
 		draw_string(_title, Vector2(origin_x, size.y * 0.86), str(_scores[index]), align, width, 40, Color.WHITE)
 		if _live and index == batting and kit.has("main"):
 			var bar_x := origin_x if left else origin_x + width - 48.0
 			draw_rect(Rect2(bar_x, size.y - 7.0, 48.0, 4.0), Color(kit["accent"] if kit.get("road", false) else kit["main"]).lightened(0.25))
 	if not _live:
-		draw_string(_title, Vector2(centre - 60.0, size.y * 0.6), "VS", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 30, Tokens.GOLD)
+		draw_string(_title, Vector2(centre - 60.0, size.y * 0.6), "VS", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 30, Style.ON_NAVY_MUTED)
 		return
 	draw_string(_title, Vector2(centre - 70.0, size.y * 0.4), inning_text(_inning, _bottom), HORIZONTAL_ALIGNMENT_CENTER,
-		140.0, 25, Tokens.GOLD)
+		140.0, 25, Style.ON_NAVY)
 	var arrow := PackedVector2Array([Vector2(centre - 62.0, size.y * 0.3), Vector2(centre - 54.0, size.y * 0.3 + (6.0 if _bottom else -6.0)),
 		Vector2(centre - 46.0, size.y * 0.3)])
 	if not _bottom:
 		arrow = PackedVector2Array([Vector2(centre - 62.0, size.y * 0.33), Vector2(centre - 54.0, size.y * 0.21), Vector2(centre - 46.0, size.y * 0.33)])
-	draw_colored_polygon(arrow, Tokens.GOLD)
+	draw_colored_polygon(arrow, Style.ACCENT.lightened(0.2))
 	for out in 2 + 1:
 		var at := Vector2(centre - 52.0 + out * 19.0, size.y * 0.72)
-		draw_circle(at, 7.0, Tokens.ALERT if out < _outs else Color("#2a3d5c"), true, -1, true)
-		draw_circle(at, 7.0, Color("#6f86a8"), false, 1.2, true)
+		draw_circle(at, 7.0, Color("#ff6b67") if out < _outs else EMPTY, true, -1, true)
 	var diamond := Vector2(centre + 40.0, size.y * 0.7)
 	var offsets := [Vector2(12, 0), Vector2(0, -12), Vector2(-12, 0)]
 	for base in 3:
 		var at: Vector2 = diamond + offsets[base]
 		var square := PackedVector2Array([at + Vector2(0, -7), at + Vector2(7, 0), at + Vector2(0, 7), at + Vector2(-7, 0)])
-		draw_colored_polygon(square, Tokens.GOLD if not str(_bases[base]).is_empty() else Color("#2a3d5c"))
-		square.append(square[0])
-		draw_polyline(square, Color("#6f86a8"), 1.2, true)
+		draw_colored_polygon(square, Style.ACCENT.lightened(0.2) if not str(_bases[base]).is_empty() else EMPTY)

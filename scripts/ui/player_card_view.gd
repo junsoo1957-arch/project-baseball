@@ -48,7 +48,8 @@ func show_player(player: Dictionary, level: int, xp: int, fraction: float, note:
 	if showcase:
 		_showcase(player, level, xp, fraction, note, effective, accent)
 		return
-	add_theme_stylebox_override("panel", card_style(accent))
+	# PB-UI-007: the small match cards are flat navy tiles; the grade shows in the name colour only.
+	add_theme_stylebox_override("panel", Clubhouse.Style.flat(Clubhouse.Style.NAVY_SOFT, 14, 12, 8) if compact else card_style(accent))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)

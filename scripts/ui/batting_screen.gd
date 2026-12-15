@@ -2,6 +2,8 @@ extends MarginContainer
 
 const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Clubhouse := preload("res://scripts/ui/clubhouse_theme.gd")
+const Style := preload("res://scripts/ui/career_style.gd")
+const Hud := preload("res://scripts/ui/match/match_hud.gd")
 const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -60,13 +62,20 @@ const PRACTICE_NEXT_DELAY := 1.25
 
 func _ready() -> void:
 	if live_only:
-		for panel in [%Dashboard, %ActionDeck, %PitchBadge, %ResultBadge]:
-			panel.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER, 13))
+		# PB-UI-007: the same flat navy score bar, chips and buttons as the auto match.
+		%Dashboard.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 22, 16, 12))
+		%ActionDeck.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 24, 14, 14))
+		for panel in [%PitchBadge, %ResultBadge]:
+			panel.add_theme_stylebox_override("panel", Clubhouse.badge())
+		for label in [%AwayScore, %HomeScore, %MatchContext, %Message, %PitchReadout]:
+			label.add_theme_font_override("font", Style.bold())
+		%MatchContext.add_theme_color_override("font_color", Style.ON_NAVY)
+		%Players.add_theme_color_override("font_color", Style.ON_NAVY_MUTED)
 		Clubhouse.button(%Swing, "Primary", preload("res://art/r5/icons/match.png"))
 		Clubhouse.button(%AutoContinue, "Secondary")
 		for control in [%Next, %Pause, %Back]:
 			Clubhouse.button(control)
-		%Swing.add_theme_font_override("font", Tokens.title_font(%Swing.get_theme_default_font()))
+		%Swing.add_theme_font_override("font", Style.bold())
 	else:
 		Arcade.panel(%Dashboard)
 		Arcade.button(%Swing, "blue", preload("res://assets/ui/arcade/bat.svg"))
@@ -135,7 +144,8 @@ func setup_match(request: Dictionary) -> bool:
 	if live_only:
 		%AwayScore.text = str(snapshot["away_score"])
 		%HomeScore.text = str(snapshot["home_score"])
-		%MatchContext.text = tr("Inning %d · %s") % [snapshot["inning"], tr("TOP") if snapshot["half"] == 0 else tr("BOTTOM")]
+		# PB-UI-007: same inning wording as the auto match score bar ("1회 말").
+		%MatchContext.text = Hud.inning_text(int(snapshot["inning"]), int(snapshot["half"]) != 0)
 	else:
 		%Title.text = tr("LIVE BATTING")
 		%MatchContext.text = tr("INNING %d %s · %d OUT\nAWAY %d : HOME %d · %s") % [
@@ -159,15 +169,14 @@ func setup_match(request: Dictionary) -> bool:
 		%AbilityAction.text = str(ability["name"])
 		Clubhouse.button(%AbilityAction, "Reward")
 		if %Charge.value >= 100 and not _ability_armed:
-			var glow := StyleBoxFlat.new()
-			glow.bg_color = Color("#67431d")
-			glow.border_color = Color("#ffe58e")
-			glow.set_border_width_all(2)
-			glow.set_corner_radius_all(15)
-			glow.shadow_color = Color("#ffc95baa")
-			glow.shadow_size = 5
+			# PB-UI-007: a charged ability reads as the accent button with a soft glow (no gold rim).
+			var glow := Style.flat(Style.ACCENT, 16, 16, 8)
+			glow.shadow_color = Color(Style.ACCENT, 0.55)
+			glow.shadow_size = 6
 			for style in ["normal", "hover"]:
 				%AbilityAction.add_theme_stylebox_override(style, glow)
+			%AbilityAction.add_theme_color_override("font_color", Style.ON_NAVY)
+			%AbilityAction.add_theme_color_override("font_hover_color", Style.ON_NAVY)
 		%AbilityAction.pressed.connect(_activate_signature)
 	if live_only and _ability_armed:
 		_set_ability_art(request["batter_ability"])
@@ -383,6 +392,8 @@ func _record(now: int) -> void:
 		Presentation.current().haptic("whiff", "practice" if _ticket.is_empty() else "direct", "pitch-%d" % _pitch_start)
 	var highlight := Color("#ffd175") if outcome == "home_run" else Color("#ffac92") if kind in ["foul", "swinging_strike"] or outcome == "strikeout" else Color("#a3f4cf") if outcome in ["single", "double", "triple"] else Color.WHITE
 	%Message.add_theme_color_override("font_color", highlight)
+	if live_only:
+		%ResultBadge.add_theme_stylebox_override("panel", Clubhouse.badge(highlight if highlight != Color.WHITE else Color(0, 0, 0, 0)))
 	_stats["pitches"] += 1
 	_stats["swings"] += int(not timing.is_empty())
 	_stats["misses"] += int(kind == "swinging_strike")

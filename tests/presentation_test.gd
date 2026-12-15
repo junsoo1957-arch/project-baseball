@@ -323,8 +323,8 @@ func _run() -> void:
 		await process_frame
 	_check(play._game.phase == Auto.Phase.FINAL and play.get_node("%MatchGold").text.contains("골드"),
 		"Full match or localized rewards did not complete")
-	_check(play.get_node("%ResultRibbon").texture != null and not play.get_node("%FinalScore").text.is_empty(),
-		"Actual result ribbon or score missing")
+	_check(play.get_node("%ResultRibbon").has_theme_stylebox_override("panel") and not play.get_node("%FinalScore").text.is_empty(),
+		"Actual result card or score missing")
 	var settled_profile := _profile(main)
 	play._refresh()
 	_check(_profile(main) == settled_profile, "Refreshing the result duplicated saved rewards")

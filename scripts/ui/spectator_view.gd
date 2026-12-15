@@ -23,10 +23,10 @@ var _ticker_serial := 0
 
 
 func _ready() -> void:
-	%EventBadge.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER, 14))
+	%EventBadge.add_theme_stylebox_override("panel", Clubhouse.badge())
 	Clubhouse.button(%LogToggle)
 	%LogToggle.toggled.connect(_toggle_log)
-	%PlayHighlight.add_theme_font_override("font", Tokens.title_font(%PlayHighlight.get_theme_default_font()))
+	%PlayHighlight.add_theme_font_override("font", Clubhouse.Style.bold())
 	%EventBadge.resized.connect(func() -> void: %EventBadge.pivot_offset = %EventBadge.size * 0.5)
 	$Stadium.gui_input.connect(_stage_input)
 	# PB-ART-004-R1: replay moments go to the sound table; with no sound files they stay silent.
@@ -111,7 +111,7 @@ func play_cue(cue: Dictionary, info: Dictionary) -> void:
 	%PlayHighlight.text = tr(str(cue.get("outcome", "")).capitalize())
 	%PlayHighlight.add_theme_color_override("font_color", color)
 	%PlayHighlight.add_theme_font_size_override("font_size", BANNER_SIZES[clampi(int(banner.get("size", 0)), 0, 3)])
-	%EventBadge.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, color.darkened(0.2), 14))
+	%EventBadge.add_theme_stylebox_override("panel", Clubhouse.badge(color))
 	%Highlight.play(cue, info)
 	if _animation != null:
 		_animation.kill()

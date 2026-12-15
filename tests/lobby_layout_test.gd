@@ -6,6 +6,8 @@ extends SceneTree
 const SIZES := [
 	Vector2i(720, 1280), Vector2i(360, 800), Vector2i(320, 568), Vector2i(412, 915),
 	Vector2i(540, 720), Vector2i(393, 852), Vector2i(360, 640),
+	# PB-UI-007: Galaxy Fold cover (folded) and inner (unfolded) screens, and split-screen halves.
+	Vector2i(360, 922), Vector2i(600, 720), Vector2i(412, 450), Vector2i(600, 400),
 ]
 
 var _failures := 0

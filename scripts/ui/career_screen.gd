@@ -18,9 +18,13 @@ const MatchScreen = preload("res://scenes/match/play_match_screen.tscn")
 const STADIUM = preload("res://assets/stadiums/outdoor_sunset.webp")
 const PORTRAIT = preload("res://assets/characters/fx/encore/cut_in_portrait.jpg")
 const Style = preload("res://scripts/ui/career_style.gd")
+const Presentation = preload("res://scripts/ui/presentation.gd")
 const PRESENTATION := "res://data/ui/career_presentation.json"
 const AMATEUR_DAYS := {0: "훈련", 1: "경기", 2: "훈련", 3: "경기", 4: "훈련", 5: "훈련", 6: "경기", 7: "드래프트"}
 const RESULT_NAMES := {"WIN": "승리", "LOSS": "패배", "DRAW": "무승부"}
+## Height of a folded header (its top bar) and the widest a column of cards grows on unfolded or split screens.
+const FOLDED := 100.0
+const MAX_CONTENT := 760.0
 
 var save_directory := Store.DEFAULT_DIRECTORY
 var _store: Store
@@ -39,11 +43,15 @@ var _view_season := 0
 var _panel := ""
 ## Screen-only state: "closing" while the coach's last talk is open over the final tournament result.
 var _scene := ""
+## PB-UI-007: the folding header of the current page and the controls kept to a readable width.
+var _fold := {}
+var _frames: Array = []
 
 
 func _ready() -> void:
 	_store = Store.new(save_directory)
 	_store.open()
+	resized.connect(_fit_width)
 	_render()
 
 
@@ -52,6 +60,9 @@ func _render() -> void:
 		remove_child(_shell)
 		_shell.queue_free()
 	_dock = null
+	_fold = {}
+	_frames = []
+	_fit_width.call_deferred()
 	var profile := {} if _store.blocked else _store.state()
 	var pending := "" if _store.blocked else _store.pending_dialogue()
 	match _view_mode(profile, pending):
@@ -119,25 +130,35 @@ func _open_scene(scene: String) -> void:
 # --- Stage page frame ---------------------------------------------------------------------------------------------
 
 ## Navy header (back, episode, the player's badge and the page title) over a scrolling column of cards, with the
-## page's actions and the status line in a white dock at the bottom.
+## page's actions and the status line in a white dock at the bottom. PB-UI-007: the cards scroll under the header,
+## which folds into its top bar (the title moves next to the back button) as the page scrolls.
 func _page(episode: String, title: String, note := "", profile := {}) -> void:
 	_modern_shell(Style.PAGE)
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.add_theme_constant_override("separation", 0)
 	_shell.add_child(column)
-	var head := PanelContainer.new()
+	var area := _scroll_area(column, 32)
+	var head := Control.new()
 	head.name = "CareerHeader"
-	var band := Style.flat(Style.NAVY, 0, 26, 18)
-	band.corner_radius_bottom_left = 30
-	band.corner_radius_bottom_right = 30
-	band.content_margin_bottom = 30
-	head.add_theme_stylebox_override("panel", band)
-	column.add_child(head)
+	head.clip_contents = true
+	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	area.add_child(head)
+	var band := Panel.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := Style.flat(Style.NAVY, 30)
+	fill.corner_radius_top_left = 0
+	fill.corner_radius_top_right = 0
+	band.add_theme_stylebox_override("panel", fill)
+	band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	head.add_child(band)
 	var stack := VBoxContainer.new()
+	stack.name = "HeaderStack"
+	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	stack.offset_top = 18
 	stack.add_theme_constant_override("separation", 14)
 	head.add_child(stack)
-	_top_bar(stack, episode)
+	var bar := _top_bar(stack, episode)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	stack.add_child(row)
@@ -155,20 +176,8 @@ func _page(episode: String, title: String, note := "", profile := {}) -> void:
 	Style.label(text, title, 40, Style.ON_NAVY, true)
 	if not note.is_empty():
 		Style.label(text, note, 21, Style.ON_NAVY_MUTED)
-	var scroll := ScrollContainer.new()
-	scroll.name = "CareerScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for edge in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + edge, 24)
-	scroll.add_child(margin)
-	_body = VBoxContainer.new()
-	_body.name = "CareerContent"
-	_body.add_theme_constant_override("separation", 20)
-	margin.add_child(_body)
+	var compact := _compact(bar, title, profile)
+	_fold_header(head, stack, [row], [compact])
 	var dock := PanelContainer.new()
 	dock.name = "CareerDock"
 	var sheet := Style.flat(Style.CARD, 0, 24, 18)
@@ -180,6 +189,7 @@ func _page(episode: String, title: String, note := "", profile := {}) -> void:
 	_dock = VBoxContainer.new()
 	_dock.add_theme_constant_override("separation", 12)
 	dock.add_child(_dock)
+	_frames.append([dock, "content"])
 	_status = Style.label(_dock, _store.status, 20, Style.INK)
 	_status.name = "CareerStatus"
 	_status.add_theme_stylebox_override("normal", Style.flat(Style.HOLD, 14, 18, 10))
@@ -187,17 +197,140 @@ func _page(episode: String, title: String, note := "", profile := {}) -> void:
 	_status.visible = not _store.status.is_empty()
 
 
-func _top_bar(parent: Control, episode: String, caption := "‹  감독 모드", action := Callable(), id := "LeaveCareer") -> void:
+# --- PB-UI-007: scrolling page with a folding header --------------------------------------------------------------
+
+## The page body: a ScrollContainer filling a clipped area (the header is laid over its top), with the cards in
+## `_body`. Cards keep a readable width on wide screens (unfolded phones, split screens) and sit in the middle.
+func _scroll_area(parent: Control, bottom: int) -> Control:
+	var area := Control.new()
+	area.name = "CareerArea"
+	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	area.clip_contents = true
+	parent.add_child(area)
+	var scroll := ScrollContainer.new()
+	scroll.name = "CareerScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	area.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.name = "CareerMargin"
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", bottom)
+	scroll.add_child(margin)
+	_frames.append([margin, "margin"])
+	_body = VBoxContainer.new()
+	_body.name = "CareerContent"
+	_body.add_theme_constant_override("separation", 20)
+	margin.add_child(_body)
+	_fold = {"area": area, "scroll": scroll, "margin": margin}
+	return area
+
+
+## Lays `head` over the top of the page. Open, it is as tall as `stack` (and the cards start below it); scrolled,
+## it shrinks with the cards down to its top bar while `wide` fades out and `narrow` (the bar's title) fades in.
+func _fold_header(head: Control, stack: Control, wide: Array, narrow: Array, open := 0.0) -> void:
+	_fold.merge({"head": head, "stack": stack, "wide": wide, "narrow": narrow, "open": open, "full": open})
+	var scroll: ScrollContainer = _fold["scroll"]
+	scroll.set_meta("touch_scroll_handles", [head])
+	scroll.get_v_scroll_bar().value_changed.connect(_refold)
+	_frames.append([stack, "offsets"])
+	(_fold["area"] as Control).resized.connect(_measure_fold)
+	stack.minimum_size_changed.connect(_measure_fold, CONNECT_DEFERRED)
+	_measure_fold()
+
+
+func _measure_fold() -> void:
+	if _fold.is_empty() or not is_instance_valid(_fold.get("head")):
+		return
+	var stack: Control = _fold["stack"]
+	var full: float = _fold["open"] if _fold["open"] > 0.0 else stack.offset_top + stack.get_combined_minimum_size().y + 32
+	_fold["full"] = full
+	(_fold["margin"] as MarginContainer).add_theme_constant_override("margin_top", int(full) + 24)
+	_refold()
+
+
+func _refold(_value := 0.0) -> void:
+	if _fold.is_empty() or not is_instance_valid(_fold.get("head")):
+		return
+	var full: float = _fold["full"]
+	var offset := float((_fold["scroll"] as ScrollContainer).scroll_vertical)
+	var t := clampf(offset / maxf(1.0, full - FOLDED), 0.0, 1.0)
+	(_fold["head"] as Control).offset_bottom = maxf(FOLDED, full - offset)
+	for node in _fold["wide"]:
+		_fade(node, 1.0 - smoothstep(0.0, 0.6, t))
+	for node in _fold["narrow"]:
+		_fade(node, smoothstep(0.55, 1.0, t))
+
+
+func _fade(node: CanvasItem, alpha: float) -> void:
+	if not is_instance_valid(node):
+		return
+	node.modulate.a = alpha
+	node.visible = alpha > 0.02
+
+
+## The folded title in the top bar: the player's small badge and the page title.
+func _compact(bar: HBoxContainer, title: String, profile := {}) -> HBoxContainer:
+	var holder: Control = bar.get_node("Gap")
+	var line := HBoxContainer.new()
+	line.name = "FoldedTitle"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 12
+	line.offset_right = -12
+	line.add_theme_constant_override("separation", 12)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_child(line)
+	if profile.has("athlete"):
+		var badge := Style.portrait(line, "pitcher", "", Setup.colors(profile["athlete"]["appearance"]), Vector2(48, 48))
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var label := Style.label(line, title, 25, Style.ON_NAVY, true)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.clip_text = true
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.visible = false
+	return line
+
+
+## Keeps page content at a readable width in the middle of wide screens (`_frames` entries: [control, kind]).
+func _fit_width() -> void:
+	var width := size.x
+	var inset := maxf(24.0, (width - MAX_CONTENT) * 0.5)
+	for entry in _frames:
+		var control: Control = entry[0]
+		if not is_instance_valid(control):
+			continue
+		match entry[1]:
+			"margin":
+				control.add_theme_constant_override("margin_left", int(inset))
+				control.add_theme_constant_override("margin_right", int(inset))
+			"offsets":
+				control.offset_left = inset + 2.0
+				control.offset_right = -inset - 2.0
+			"content":
+				var box: StyleBoxFlat = control.get_theme_stylebox("panel")
+				box.content_margin_left = inset
+				box.content_margin_right = inset
+
+
+func _top_bar(parent: Control, episode: String, caption := "‹  감독 모드", action := Callable(), id := "LeaveCareer") -> HBoxContainer:
 	var bar := HBoxContainer.new()
+	bar.name = "TopBar"
 	parent.add_child(bar)
 	var back := Style.button(bar, caption, action if action.is_valid() else back_requested.emit, id, "Ghost", 58)
 	back.add_theme_font_size_override("font_size", 21)
 	back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var gap := Control.new()
+	gap.name = "Gap"
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gap)
 	if not episode.is_empty():
 		Style.chip(bar, episode).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return bar
 
 
 func _identity(profile: Dictionary) -> String:
@@ -309,7 +442,8 @@ func _opening(page: int) -> void:
 	var dock := VBoxContainer.new()
 	dock.add_theme_constant_override("separation", 12)
 	bottom.add_child(dock)
-	var copy := Style.label(dock, caption, 27, Style.ON_NAVY)
+	var copy := Style.label(dock, caption, 28, Style.ON_NAVY)
+	copy.add_theme_constant_override("line_spacing", 8)
 	copy.custom_minimum_size.y = 76
 	var next := Style.button(dock, "나의 선수 만들기" if page == 3 else "계속 보기", func(): _changed(_store.opening_step()),
 		"OpeningNext", "Light")
@@ -496,22 +630,8 @@ func _profile_view(profile: Dictionary) -> void:
 	column.add_theme_constant_override("separation", 0)
 	_shell.add_child(column)
 	var pro: bool = profile["stage"] == "pro_home" and not profile.get("season", {}).is_empty()
-	_hero(column, profile, pro, true)
-	var scroll := ScrollContainer.new()
-	scroll.name = "CareerScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for edge in ["left", "right", "top"]:
-		margin.add_theme_constant_override("margin_" + edge, 24)
-	margin.add_theme_constant_override("margin_bottom", 110)
-	scroll.add_child(margin)
-	_body = VBoxContainer.new()
-	_body.name = "CareerContent"
-	_body.add_theme_constant_override("separation", 20)
-	margin.add_child(_body)
+	var area := _scroll_area(column, 110)
+	_hero(area, profile, pro, true)
 	var athlete: Dictionary = profile["athlete"]
 	var skills: Dictionary = profile["pro"]["skills"] if pro else profile["skills"]
 	var opening := {}
@@ -1400,22 +1520,8 @@ func _home_view(profile: Dictionary) -> void:
 	column.add_theme_constant_override("separation", 0)
 	_shell.add_child(column)
 	var pro: bool = profile["stage"] == "pro_home"
-	_hero(column, profile, pro)
-	var scroll := ScrollContainer.new()
-	scroll.name = "CareerScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for edge in ["left", "right", "top"]:
-		margin.add_theme_constant_override("margin_" + edge, 24)
-	margin.add_theme_constant_override("margin_bottom", 110)
-	scroll.add_child(margin)
-	_body = VBoxContainer.new()
-	_body.name = "CareerContent"
-	_body.add_theme_constant_override("separation", 20)
-	margin.add_child(_body)
+	var area := _scroll_area(column, 110)
+	_hero(area, profile, pro)
 	if pro:
 		_pro_today(profile)
 	else:
@@ -1429,8 +1535,8 @@ func _hero(parent: Control, profile: Dictionary, pro: bool, detail := false) -> 
 	var athlete: Dictionary = profile["athlete"]
 	var hero := Control.new()
 	hero.name = "CareerHero"
-	hero.custom_minimum_size.y = 470 if detail else 590
 	hero.clip_contents = true
+	hero.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	parent.add_child(hero)
 	var base := ColorRect.new()
 	base.color = Style.NAVY
@@ -1440,6 +1546,12 @@ func _hero(parent: Control, profile: Dictionary, pro: bool, detail := false) -> 
 	var place: String = _presentation().get("pro_background" if pro else "home_background", "outdoor")
 	Style.backdrop(hero, _background(place), Color(1, 1, 1, 0.5))
 	Style.fade(hero, Color(Style.NAVY, 0.2), Color(Style.NAVY, 0.97), 0.05)
+	# Folded, the photograph gives way to a plain navy bar.
+	var cover := ColorRect.new()
+	cover.color = Style.NAVY
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hero.add_child(cover)
 	var stand := Control.new()
 	stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stand.anchor_left = 0.5
@@ -1457,13 +1569,15 @@ func _hero(parent: Control, profile: Dictionary, pro: bool, detail := false) -> 
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 30)
 	hero.add_child(margin)
+	_frames.append([margin, "margin"])
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(column)
+	var bar: HBoxContainer
 	if detail:
-		_top_bar(column, "선수 프로필", "‹  홈", _close_profile, "CloseProfile")
+		bar = _top_bar(column, "선수 프로필", "‹  홈", _close_profile, "CloseProfile")
 	else:
-		_top_bar(column, _episode(profile))
+		bar = _top_bar(column, _episode(profile))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
@@ -1488,6 +1602,8 @@ func _hero(parent: Control, profile: Dictionary, pro: bool, detail := false) -> 
 	Style.label(info, athlete["name"], 54, Style.ON_NAVY, true)
 	var team: String = profile["draft"]["contract"]["club_name"] if pro else "아마추어"
 	Style.label(info, "%s  ·  %s  ·  우투 우타" % [team, Setup.POSITIONS[athlete["position"]]], 21, Style.ON_NAVY_MUTED)
+	var compact := _compact(bar, "#%02d  %s" % [number, athlete["name"]], profile)
+	_fold_header(hero, column, [stand, info], [compact, cover], 470.0 if detail else 590.0)
 	if detail:
 		return
 	var gap2 := Control.new()
@@ -1776,24 +1892,78 @@ func _story_frame(episode: String, setting: String, speaker: String, lines: Arra
 	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	dock.offset_left = 24
 	dock.offset_right = -24
-	dock.offset_top = -30
-	dock.offset_bottom = -30
+	dock.offset_top = -28
+	dock.offset_bottom = -28
 	dock.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	dock.add_theme_constant_override("separation", 14)
+	dock.add_theme_constant_override("separation", 16)
 	_shell.add_child(dock)
-	var plate := Style.chip(dock, speaker, Style.ACCENT)
-	plate.get_child(0).add_theme_font_size_override("font_size", 23)
-	var box := Style.card(dock, Color(1, 1, 1, 0.97), 10)
+	# PB-UI-007: on wide (unfolded or split) screens the dialogue keeps a readable column width.
+	_frames.append([dock, "offsets"])
+	_fit_width.call_deferred()
+	# The name plate sits on the dialogue box's top edge; bigger text, line spacing and roomier padding.
+	var talk := VBoxContainer.new()
+	talk.name = "StoryTalk"
+	talk.add_theme_constant_override("separation", -18)
+	dock.add_child(talk)
+	var indent := MarginContainer.new()
+	indent.add_theme_constant_override("margin_left", 22)
+	indent.z_index = 1
+	talk.add_child(indent)
+	var plate := Style.chip(indent, speaker, Style.ACCENT)
+	plate.name = "SpeakerPlate"
+	plate.add_theme_stylebox_override("panel", Style.flat(Style.ACCENT, 14, 20, 7))
+	plate.get_child(0).add_theme_font_size_override("font_size", 24)
+	var box := Style.card(talk, Color(1, 1, 1, 0.97), 12)
+	var frame := box.get_parent() as PanelContainer
+	frame.name = "StoryBox"
+	var paper := Style.flat(Color(1, 1, 1, 0.97), 22, 30, 26)
+	paper.content_margin_top = 36
+	frame.add_theme_stylebox_override("panel", paper)
+	var texts: Array[Label] = []
 	if not narration.is_empty():
-		Style.label(box, narration, 21, Style.MUTED)
+		var note := Style.label(box, narration, 22, Style.MUTED)
+		note.add_theme_constant_override("line_spacing", 6)
+		texts.append(note)
 	for line in lines:
 		var text: String = line
-		Style.label(box, text.trim_prefix(speaker + " · "), 27, Style.INK)
+		var said := Style.label(box, text.trim_prefix(speaker + " · "), 30, Style.INK)
+		said.add_theme_constant_override("line_spacing", 8)
+		texts.append(said)
 	_body = VBoxContainer.new()
 	_body.name = "CareerContent"
 	_body.add_theme_constant_override("separation", 12)
 	dock.add_child(_body)
 	_toast()
+	_story_entrance(stand, talk, frame, texts)
+
+
+## PB-UI-007: the speaker rises in, the box fades up, the lines type out and the choices follow.
+## A tap on the box shows everything at once. Off when the player turned visual effects off.
+func _story_entrance(stand: Control, talk: Control, frame: Control, texts: Array[Label]) -> void:
+	var presentation := Presentation.current()
+	if presentation != null and not bool(presentation.options.get("effects", true)):
+		return
+	var tween := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	stand.modulate.a = 0.0
+	tween.tween_property(stand, "modulate:a", 1.0, 0.3)
+	for edge in ["offset_top", "offset_bottom"]:
+		stand.set(edge, 40.0)
+		tween.tween_property(stand, edge, 0.0, 0.42)
+	talk.modulate.a = 0.0
+	tween.tween_property(talk, "modulate:a", 1.0, 0.24).set_delay(0.08)
+	var start := 0.2
+	for label in texts:
+		var seconds := clampf(label.text.length() * 0.022, 0.25, 1.1)
+		label.visible_ratio = 0.0
+		tween.tween_property(label, "visible_ratio", 1.0, seconds).set_delay(start).set_trans(Tween.TRANS_LINEAR)
+		start += seconds
+	_body.modulate.a = 0.0
+	tween.tween_property(_body, "modulate:a", 1.0, 0.22).set_delay(start)
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	frame.gui_input.connect(func(event: InputEvent) -> void:
+		var tapped: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+		if tapped and tween.is_valid() and tween.is_running():
+			tween.custom_step(10.0))
 
 
 func _scene_look(key: String) -> Dictionary:

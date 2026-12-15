@@ -4,6 +4,7 @@ const LOCALE := "res://data/ui/ko.json"
 const SETTINGS := "user://presentation.cfg"
 const Click = preload("res://assets/audio/bat_contact.wav")
 const SoundEvents = preload("res://scripts/ui/sound_events.gd")
+const TouchScroll = preload("res://scripts/ui/touch_scroll.gd")
 const Haptics = preload("res://scripts/ui/haptic_feedback.gd")
 const HAPTICS := "res://data/ui/haptic_feedback.json"
 const BAT_IMPACTS := {"contact": .20, "good": .27, "hit": .35, "perfect": .51, "home_run": .61}
@@ -105,6 +106,9 @@ static func status(message: String) -> String:
 func _attach_click(node: Node) -> void:
 	if node is BaseButton and not node.has_meta(&"manual_click_sound"):
 		node.pressed.connect(play.bind("click"))
+	elif node is ScrollContainer:
+		# PB-UI-007: every list scrolls by touch drag with inertia (scripts/ui/touch_scroll.gd).
+		TouchScroll.attach.call_deferred(node)
 
 
 func play(cue: String) -> void:

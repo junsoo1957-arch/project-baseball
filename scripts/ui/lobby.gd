@@ -1,13 +1,13 @@
 extends Control
 ## Displays prepared values and emits navigation intents. Domain and persistence stay in Main.
-## PB-UI-004: navy and gold design system (lobby_theme.gd), club identity header, lineup rating
-## strip, idle hero batter and portrait layout that keeps every control on screen.
+## PB-UI-004 layout (club identity header, lineup rating strip, idle hero batter, every control on screen),
+## drawn since PB-UI-007 in the official career design system (career_style.gd).
 
 signal route_requested(route: StringName)
 
 const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const LobbyTheme := preload("res://scripts/ui/lobby_theme.gd")
-const Approved := preload("res://scripts/ui/approved_ui.gd")
+const Style := preload("res://scripts/ui/career_style.gd")
 
 ## Every destination appears exactly once on the lobby.
 const BUTTON_ROUTES := {
@@ -26,33 +26,8 @@ const HERO_SHARE := 0.6
 
 
 func _ready() -> void:
-	%ClubPanel.add_theme_stylebox_override("panel", LobbyTheme.panel("Panel", 20, 8))
-	%PowerPanel.add_theme_stylebox_override("panel", LobbyTheme.panel("Panel", 18, 8))
-	var wallet := LobbyTheme.panel("Panel", 28, 8)
-	wallet.border_color = LobbyTheme.GOLD_500
-	wallet.bg_color = Color(LobbyTheme.NAVY_950, 0.9)
-	%WalletPanel.add_theme_stylebox_override("panel", wallet)
-	var navigation := LobbyTheme.panel("Panel", 0, 6)
-	navigation.bg_color = Color(LobbyTheme.NAVY_950, 0.98)
-	navigation.set_border_width_all(0)
-	navigation.border_width_top = 2
-	navigation.border_color = LobbyTheme.GOLD_700
-	navigation.shadow_size = 16
-	navigation.content_margin_left = 6
-	navigation.content_margin_right = 6
-	navigation.content_margin_top = 10
-	navigation.content_margin_bottom = 12
-	%Navigation.add_theme_stylebox_override("panel", navigation)
-	LobbyTheme.heading(%ClubName, LobbyTheme.TITLE + 2, LobbyTheme.TEXT, 6)
-	LobbyTheme.body(%ClubRecord, LobbyTheme.BODY - 1, LobbyTheme.GOLD_300)
-	LobbyTheme.heading(%Wallet, LobbyTheme.TITLE, LobbyTheme.GOLD_300, 5)
-	LobbyTheme.body(%PowerTitle, LobbyTheme.BODY, LobbyTheme.TEXT_DIM)
-	%PowerTitle.text = tr("Lineup rating")
-	LobbyTheme.heading(%ClubPower, 30, LobbyTheme.GOLD_300, 6)
-	LobbyTheme.heading(%MatchCaption, LobbyTheme.BODY, LobbyTheme.GOLD_300, 5)
-	%MatchCaption.text = tr("Start a match")
-	Approved.gauge(%PowerGauge)
-	%Settings.add_theme_constant_override("icon_max_width", 50)
+	_restyle()
+	%Settings.add_theme_constant_override("icon_max_width", 46)
 	%Settings.accessibility_name = tr("Settings")
 	%Settings.tooltip_text = tr("Settings")
 	for name_key in BUTTON_ROUTES:
@@ -60,6 +35,91 @@ func _ready() -> void:
 		control.pressed.connect(route_requested.emit.bind(BUTTON_ROUTES[name_key]))
 	resized.connect(_layout)
 	_layout()
+
+
+## PB-UI-007: the career design system (career_style.gd). A navy stage with the club, the lineup rating and the
+## batter over a dimmed stadium photo, then plain white cards on the light page and a white tab bar.
+## No gold rims, gloss, outlines or logo plates.
+func _restyle() -> void:
+	$Backdrop.texture = null
+	var page := ColorRect.new()
+	page.color = Style.PAGE
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(page)
+	move_child(page, 0)
+	var stage_fill := ColorRect.new()
+	stage_fill.color = Style.NAVY
+	stage_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	%Stage.add_child(stage_fill)
+	%Stage.move_child(stage_fill, 0)
+	$Layout/Scroll/Page/Stage/Field/Stadium.modulate = Color(1, 1, 1, 0.42)
+	$Layout/Scroll/Page/Stage/Field/Stadium/ScoreboardLogo.hide()
+	%TopShade.texture = _shade(Color(Style.NAVY, 0.92), Color(Style.NAVY, 0.0))
+	$Layout/Scroll/Page/Stage/BottomShade.texture = _shade(Color(Style.NAVY, 0.0), Style.NAVY)
+	%ClubPanel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_text(%ClubName, 30, Style.ON_NAVY, true)
+	_text(%ClubRecord, 18, Style.ON_NAVY_MUTED)
+	%WalletPanel.add_theme_stylebox_override("panel", Style.flat(Color(1, 1, 1, 0.14), 28, 14, 6))
+	_text(%Wallet, 23, Style.ON_NAVY, true)
+	%PowerPanel.add_theme_stylebox_override("panel", Style.flat(Color(1, 1, 1, 0.1), 18, 18, 8))
+	$Layout/Scroll/Page/Stage/Header/Rows/PowerPanel/PowerRow/PowerIcon.hide()
+	_text(%PowerTitle, 19, Style.ON_NAVY_MUTED)
+	%PowerTitle.text = tr("Lineup rating")
+	_text(%ClubPower, 27, Style.ON_NAVY, true)
+	_gauge(%PowerGauge)
+	_text(%MatchCaption, 24, Style.INK, true)
+	%MatchCaption.text = tr("Start a match")
+	_text(%Notice, 18, Style.HOLD_INK)
+	%Notice.add_theme_stylebox_override("normal", Style.flat(Style.HOLD, 14, 18, 10))
+	var tabs := Style.flat(Style.CARD, 0, 8, 8)
+	tabs.corner_radius_top_left = 26
+	tabs.corner_radius_top_right = 26
+	tabs.content_margin_bottom = 12
+	tabs.shadow_color = Color(Style.NAVY, 0.08)
+	tabs.shadow_size = 14
+	%Navigation.add_theme_stylebox_override("panel", tabs)
+	var settings := Style.flat(Color(1, 1, 1, 0.14), 32, 8, 8)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		%Settings.add_theme_stylebox_override(state, settings if state != "focus" else StyleBoxEmpty.new())
+	%Settings.flat = false
+
+
+static func _text(label: Label, size: int, color: Color, strong := false) -> void:
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_constant_override("outline_size", 0)
+	label.remove_theme_color_override("font_outline_color")
+	if strong:
+		label.add_theme_font_override("font", Style.bold())
+
+
+static func _shade(top: Color, bottom: Color) -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([top, bottom])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_to = Vector2(0, 1)
+	texture.width = 4
+	texture.height = 128
+	return texture
+
+
+## A flat rounded bar (accent on a faint track) for the lineup rating.
+static func _gauge(bar: TextureProgressBar) -> void:
+	var track := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	track.fill(Color.WHITE)
+	var plain := ImageTexture.create_from_image(track)
+	bar.texture_under = plain
+	bar.texture_progress = plain
+	bar.texture_over = null
+	bar.tint_under = Color(1, 1, 1, 0.16)
+	bar.tint_progress = Style.ACCENT
+	bar.nine_patch_stretch = true
+	bar.custom_minimum_size.y = 12
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.max_value = 100.0
 
 
 func present(club_name: String, record: String, rating: String, gold: int, reward: int) -> void:
@@ -103,9 +163,10 @@ func _layout() -> void:
 	%Stage.custom_minimum_size.y = stage
 	var header: float = %Header.get_combined_minimum_size().y
 	%TopShade.offset_bottom = header + 90
-	var dock_top := header + 14
-	%LeftDock.position = Vector2(inset, dock_top)
-	%RightDock.position = Vector2(size.x - inset - LobbyTheme.BADGE_SIZE.x, dock_top)
+	var dock_top := header + 18
+	# Shortcuts stack on the left of the stage (career first), the batter stands on the right.
+	%RightDock.position = Vector2(inset, dock_top)
+	%LeftDock.position = Vector2(inset, dock_top + %RightDock.get_combined_minimum_size().y + 14)
 	_place_hero(stage, inset, dock_top)
 
 
@@ -115,14 +176,22 @@ func _place_hero(stage: float, inset: int, dock_top: float) -> void:
 	var texture: Texture2D = %Mascot.texture
 	var aspect := 0.951 if texture == null else float(texture.get_width()) / texture.get_height()
 	var content := size.x - 2 * inset
-	var top_room: float = dock_top + %LeftDock.get_combined_minimum_size().y * 0.55
+	var top_room: float = dock_top
 	var height := minf(stage * HERO_SHARE, stage - top_room - 10)
 	# Taller stages (20:9 phones) let the batter take a little more width so it does not look lost.
-	var share := clampf(0.58 + (stage / content - 1.2) * 0.2, 0.58, 0.68)
+	var share := clampf(0.58 + (stage / content - 1.2) * 0.2, 0.58, 0.8)
 	height = minf(height, content * share / aspect)
+	# The batter keeps clear of the shortcut column on the left: beside it, or below it when the stage is
+	# tall enough (Fold cover screen) to show a bigger batter under the shortcuts.
+	var badges: float = inset + %RightDock.get_combined_minimum_size().x + 12
+	var docks_bottom: float = %LeftDock.position.y + %LeftDock.get_combined_minimum_size().y + 12
+	var beside := minf(height, (size.x - inset - badges) / aspect)
+	var below := minf(height, stage - 14 - docks_bottom)
+	height = maxf(beside, below)
 	var width := height * aspect
 	%Mascot.size = Vector2(width, height)
-	var left := clampf(size.x * 0.5 - width * 0.78, inset, size.x - inset - width)
+	var leftmost: float = badges if height <= beside else float(inset)
+	var left := clampf(size.x - inset - width * 1.02, leftmost, size.x - inset - width)
 	%Mascot.position = Vector2(left, stage - height - 14)
 
 

@@ -1,6 +1,7 @@
 extends MarginContainer
 
 const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
+const Style = preload("res://scripts/ui/career_style.gd")
 const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -114,9 +115,17 @@ func launch_mode(mode: String) -> void:
 	_start()
 
 
+## PB-UI-007: one result colour for the auto and direct match screens.
+static func result_color(result: String) -> Color:
+	return {"WIN": Color("#6fdcae"), "LOSS": Color("#ff8f8b")}.get(result, Style.ON_NAVY_MUTED)
+
+
 func _ready() -> void:
-	%ScoreBoard.add_theme_stylebox_override("panel", Tokens.panel(Tokens.INK, Tokens.BORDER))
+	# PB-UI-007: the same flat navy score bar, result card and buttons as the direct match (career palette).
+	%ScoreBoard.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 22, 14, 10))
 	Clubhouse.panel(%RewardPanel)
+	for label in [%Result, %FinalScore]:
+		label.add_theme_font_override("font", Style.bold())
 	for control in [%Auto, %TakeControl, %Start]:
 		Clubhouse.button(control, "Primary")
 	for control in [%Finish, %OfferFinish]:
@@ -129,7 +138,7 @@ func _ready() -> void:
 		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_theme_font_size_override("font_size", 16)
 		if index < 11 or index % 11 == 10:
-			cell.add_theme_color_override("font_color", Color("#ffdc81"))
+			cell.add_theme_color_override("font_color", Style.ON_NAVY_MUTED)
 		%Innings.add_child(cell)
 	%Innings.hide()
 	_signature_meter = ProgressBar.new()
@@ -359,10 +368,14 @@ func _refresh() -> void:
 			match_completed.emit({"match_id": id, "opponent": away["name"], "result": _game.result(),
 				"runs_for": _game.score(Match.TeamSide.HOME), "runs_against": _game.score(Match.TeamSide.AWAY)},
 				_game.completed_home_participants())
-		%ResultRibbon.texture = Clubhouse.RIBBONS[_game.result()]
+		var tone := result_color(_game.result())
+		var card := Style.flat(Style.NAVY_SOFT, 24, 0, 0)
+		card.border_width_top = 6
+		card.border_color = tone
+		%ResultRibbon.add_theme_stylebox_override("panel", card)
 		%Result.text = tr(_game.result())
 		%FinalScore.text = "%d  :  %d" % [_game.score(Match.TeamSide.AWAY), _game.score(Match.TeamSide.HOME)]
-		%Result.add_theme_color_override("font_color", Color("#55d7af") if _game.result() == "WIN" else (Color("#ff8990") if _game.result() == "LOSS" else Color("#ffcb78")))
+		%Result.add_theme_color_override("font_color", tone)
 		%TacticsStatus.text = tr("HOME TACTICS · %s → %s · %d changes\nAWAY TACTICS · %s → %s · %d changes") % [
 			tr(tactics["start"].to_upper()), tr(tactics["active"].to_upper()), tactics["changes"],
 			tr(away_tactics["start"].to_upper()), tr(away_tactics["active"].to_upper()), away_tactics["changes"]]

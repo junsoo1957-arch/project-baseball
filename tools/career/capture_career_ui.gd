@@ -3,7 +3,9 @@ extends SceneTree
 ## Each state gets its own save folder built with the career store's own steps (or a checked-in test save), so the
 ## same command gives the same pictures before and after a UI change. Display only; nothing here changes rules.
 ##   godot --path . --rendering-driver opengl3 --script res://tools/career/capture_career_ui.gd -- --out=/abs/dir
-##   [--size=720x1280] [--only=home_amateur,story_joker]
+##   [--size=720x1280] [--only=home_amateur,story_joker] [--scroll=400 (also the scrolled page and its end)]
+## PB-UI-007 --tour: after each shot, drag the page with injected touches (finger shown as a dot) down to its last
+## line and back to the top. Record it with --write-movie out.avi --fixed-fps 30 before the "--".
 
 const Main = preload("res://scenes/main/main.tscn")
 const Store = preload("res://scripts/infrastructure/career_store.gd")
@@ -64,7 +66,7 @@ func _run() -> void:
 		main.save_directory = "user://pb-ui-006-capture/manager"
 		main.career_directory = directory
 		root.add_child(main)
-		await _frames(8)
+		await _frames(45 if args.has("tour") else 8)
 		(main.get_node("%Lobby").get_node("%Career") as Button).pressed.emit()
 		await _frames(4)
 		if state == "draft_confirm":
@@ -76,8 +78,21 @@ func _run() -> void:
 			else:
 				main._career_screen.call(step[0], step[1])
 		await _frames(30)
+		# PB-UI-007: let the story entrance (speaker, box, typed lines, choices) finish before the shot.
+		await create_timer(2.5).timeout
 		var image := root.get_texture().get_image()
 		image.save_png(out.path_join(state + ".png"))
+		# PB-UI-007 --scroll=N: also capture the page scrolled by N pixels (the header folds), and its last screen.
+		var scroller := main._career_screen.find_child("CareerScroll", true, false) as ScrollContainer
+		if args.has("scroll") and scroller != null:
+			scroller.scroll_vertical = int(args["scroll"])
+			await _frames(6)
+			root.get_texture().get_image().save_png(out.path_join(state + "-scrolled.png"))
+			scroller.scroll_vertical = int(scroller.get_v_scroll_bar().max_value)
+			await _frames(6)
+			root.get_texture().get_image().save_png(out.path_join(state + "-end.png"))
+		if args.has("tour"):
+			await _touch_tour(main._career_screen.find_child("CareerScroll", true, false) as ScrollContainer)
 		print("CAPTURED ", state, " stage=", main._career_screen._store.state().get("stage"),
 			" pending=", main._career_screen._store.pending_dialogue())
 		main.queue_free()
@@ -272,6 +287,78 @@ func _clear(directory: String) -> void:
 		return
 	for name in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(name))
+
+
+## Drags the page up with a finger until its last line shows, rests there, then drags it back to the top.
+func _touch_tour(scroller: ScrollContainer) -> void:
+	if scroller == null:
+		return
+	var finger := Finger.new()
+	var layer := CanvasLayer.new()
+	layer.layer = 128
+	layer.add_child(finger)
+	root.add_child(layer)
+	var screen := root.get_visible_rect().size
+	var low := Vector2(screen.x * 0.62, screen.y * 0.78)
+	var high := Vector2(screen.x * 0.62, screen.y * 0.36)
+	var bottom := func() -> bool: return scroller.scroll_vertical >= int(scroller.get_v_scroll_bar().max_value - scroller.size.y) - 1
+	for pass_index in 12:
+		if bottom.call():
+			break
+		await _finger_drag(finger, low, high, 26, 8)
+		await _frames(12)
+	print("TOUR bottom reached=", bottom.call(), " scroll=", scroller.scroll_vertical)
+	await _frames(60)
+	for pass_index in 12:
+		if scroller.scroll_vertical <= 0:
+			break
+		await _finger_drag(finger, high, low, 20, 6)
+		await _frames(8)
+	await _frames(45)
+	layer.queue_free()
+
+
+func _finger_drag(finger: Finger, from: Vector2, to: Vector2, steps: int, hold: int) -> void:
+	finger.at = from
+	_finger_event(from, true)
+	await process_frame
+	for step in range(1, steps + 1):
+		var event := InputEventScreenDrag.new()
+		event.index = 0
+		event.position = root.get_final_transform() * from.lerp(to, float(step) / steps)
+		event.relative = root.get_final_transform().basis_xform((to - from) / steps)
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		finger.at = from.lerp(to, float(step) / steps)
+		await process_frame
+	await _frames(hold)
+	_finger_event(to, false)
+	finger.at = Vector2(-200, -200)
+	await process_frame
+
+
+func _finger_event(point: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = 0
+	event.position = root.get_final_transform() * point
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+## A translucent dot where the injected finger is, so a recording shows the touch.
+class Finger extends Control:
+	var at := Vector2(-200, -200):
+		set(value):
+			at = value
+			queue_redraw()
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(at, 30.0, Color(1, 1, 1, 0.45))
+		draw_circle(at, 30.0, Color(0.06, 0.13, 0.25, 0.8), false, 3.0, true)
 
 
 func _frames(count: int) -> void:
