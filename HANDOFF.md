@@ -1,5 +1,12 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-013 · Build 33 커리어 통합 검수
+
+- pb-integration-013의 통합 기준은 Build 32의 00db2fd32a923d995e862818f3a73c6a4421649b다. PB-CAREER-004~006 최종 입력 b6136626679e41d14076a4933b69c9344eec3b9c까지의 세 커밋을 병합했다.
+- 드래프트 및 프로 입단부터 주전 경쟁, 첫 공식 경기, 결산, 재계약, 다음 시즌까지 연결된다. Build 32의 D7 저장본에서 선수와 아마추어 기록을 보존하며 저장 버전 6으로 진행하는 흐름을 검증했다.
+- Android ARM64 Build 33 / 0.0.30-dev로 내보냈다. 기존 패키지 com.junsoo1957arch.projectbaseball과 Actions 고정 서명 경로를 유지했다. 로컬 APK 검증에는 서명 없는 내보내기를 사용했다.
+- PB-3D-001~003, ANIM-007, VISUAL-001은 통합 범위에서 제외했다. 고정 인증서 확인과 Android 실기기 업데이트 검수는 별도 배포 승인 후 필요하다.
+
 ## PB-CAREER-006 · EP.12~13 검수 브랜치
 
 - pb-career-006은 PB-CAREER-005 커밋 3011943a26b72424d6f2024a68ad30b1cf8a65ce에서 시작했다.

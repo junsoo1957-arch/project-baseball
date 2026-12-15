@@ -1360,3 +1360,18 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 및 배포 | NOT RUN · Actions와 APK 실기기 검수는 Build 33 통합 승인 이후 범위다. |
 
 신규 테스트는 \`godot --headless --path . --script res://tests/career_season_test.gd\`로 실행했다. 전체 회귀·통계는 \`tests/*_test.gd\`와 \`tests/*_report.gd\`를 개별 headless 프로세스로 실행했다. 검수 영상은 기존 Godot 실제 UI에서 360×640, 24 FPS로 캡처했다.
+
+## PB-INTEGRATION-013 · Build 33
+
+2026-12-15 UTC · Godot 4.7.2.stable.official.ed1daf0bf, JDK 21.0.13 및 Android Build Tools 35.0.0.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| git merge-base, git rev-list, 기존 엔진 및 리소스 경로 비교 | PASS · Build 32에서 PB-CAREER-004~006의 원본 커밋 3개를 충돌 없이 통합했다. 제외 작업의 엔진과 리소스는 기준과 동일하다. |
+| python3 tests/check_project.py, godot --headless --path . --quit-after 8, git diff --check | PASS · 필수 프로젝트 파일, JSON과 메인 씬 시작을 확인했다. |
+| tests/*_test.gd 및 tests/*_report.gd를 개별 Godot headless 프로세스로 실행 | PASS · 회귀 76개와 통계 3개. 최초 병렬 실행의 기존 리그 진행바 삼각분할 진단은 표준 headless 재실행에서 재현되지 않았다. |
+| godot --headless --path . --script res://tests/career_season_test.gd를 포함한 저장 호환성 테스트 | PASS · Build 32 D7에서 지명과 입단, 선수 및 아마추어 기록 보존, 재실행 복원, 미데뷔 시즌 3 진입, 버전 4·5 저장과 기존 감독 모드 회귀. 공식 20경기와 신인 후보 19명 집계 및 재계약 저장을 확인했다. |
+| godot --headless --path . --export-debug "Android Debug" …, unzip -tq, zipalign -c -P 16 4, aapt dump badging, tests/android_artifact.py --apk … --aapt … | PASS · 서명 없는 ARM64 내보내기에서 Build 33 / 0.0.30-dev, 패키지 ID, 커리어 JSON, 컴파일 리소스, 빌드 출처 값을 확인했다. 앱 아이콘 미지정 메시지는 Build 32에서도 출력됐다. |
+| GitHub Actions 실행, 고정 서명 인증서 대조 및 Android 업데이트 설치 | NOT RUN · 로컬 검수에서는 고정 서명 키를 제공받지 않았다. |
+
+실제 출처와 APK 검증값은 검수 ZIP의 Android-verify.txt에 기록했다.
