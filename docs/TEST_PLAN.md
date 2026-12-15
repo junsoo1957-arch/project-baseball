@@ -1404,3 +1404,16 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `tools/career/career_capture.gd`, `career_draft_capture.gd` (Movie Maker 캡처) | NOT RUN · CI 대상이 아니다. 두 도구가 찾는 노드 이름(`AthleteAppearance`, `ConfirmationDialog` 등)은 유지했다. |
 | Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
 | 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 화면당 기존 2.5D 리그 1~3개를 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
+
+## PB-INTEGRATION-014 · Build 34
+
+2026-12-15 UTC · Godot 4.7.2.stable.official.ed1daf0bf, JDK 21.0.13, Android Build Tools 35.0.0.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| sha256sum, git bundle verify, git bundle list-heads, git -c fetch.fsckObjects=true fetch | PASS · 첨부 파일의 SHA-256을 계산했다. 별도 원본 체크섬은 첨부되지 않아 독립적인 SHA-256 대조는 미실행이다. Build 33 선행 커밋, 두 UI 커밋의 순서 및 제공된 최종 커밋을 확인했다. |
+| Godot headless 전체 회귀 및 통계 | PASS · 회귀 77개와 통계 3개. pb_ui_006_test.gd를 Android CI에 한 번 등록했으며 워크플로 YAML과 다섯 셸 구간의 구문을 검증했다. |
+| pb_ui_006_test.gd 및 Godot Xorg 캡처 | PASS · 기준 및 360×800, 400×580 배치의 버튼과 스크롤, 계약 확인과 취소, 직접 경기 진입, 자동 경기 결과와 감독 모드 복귀를 확인했다. 두 배치에서 실제 8개 화면을 캡처했다. |
+| Build 33 실제 v6 검수 저장본과 기존 저장 회귀 | PASS · 시즌 3, 과거 결산 2건, 연봉 287점, 1군 17출전의 기존 데이터가 새 프로필에 연결됐다. 화면 조회 전후 선수 저장 파일과 감독 프로필이 동일했다. |
+| Godot Android 내보내기, ZIP CRC, zipalign, aapt, 테스트용 APK 리소스 비교 | 최종 커밋 내보내기와 서명 여부의 실제 결과를 검수 ZIP의 Android-verify.txt에 기록한다. |
+| GitHub Actions 실행, 고정 서명 인증서 대조 및 Android 업데이트 설치 | NOT RUN · 기존 고정 서명 환경과 실기기 검수 단계가 남아 있다. |

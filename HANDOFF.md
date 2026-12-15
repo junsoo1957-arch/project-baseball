@@ -1,5 +1,12 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-014 · Build 34 선수 커리어 UI
+
+- pb-integration-014는 Build 33의 213827068d48bcde41c48ee7c96a6a3fd0aee205에서 PB-UI-006의 18a722d731c1e0698ec91bf0aeac9c316d8e46b0과 PB-UI-006-R2의 8b24eb833cd566a713d75529ca802fb4f44b7c2d를 병합했다.
+- 선수 커리어에서 새 홈·대화·경기 준비·기록·계약 화면을 사용한다. 검수용 수치 표기와 기존 임시 선수 외형을 유지한다.
+- Build 33의 기존 시즌 3 저장본과 v3~v5 테스트 저장을 검증했다. 실제 선수·계약·시즌·성장·경기 기록의 저장 규격과 감독 모드 및 경기 엔진은 Build 33과 동일하다.
+- Android Build 34 / 0.0.31-dev, ARM64, com.junsoo1957arch.projectbaseball을 사용한다. 로컬 내보내기, 출처 및 리소스 결과는 검수 ZIP에 기록하며 기존 고정 서명 Actions 설정은 유지한다.
+
 ## PB-INTEGRATION-013 · Build 33 커리어 통합 검수
 
 - pb-integration-013의 통합 기준은 Build 32의 00db2fd32a923d995e862818f3a73c6a4421649b다. PB-CAREER-004~006 최종 입력 b6136626679e41d14076a4933b69c9344eec3b9c까지의 세 커밋을 병합했다.
