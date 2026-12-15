@@ -1306,27 +1306,34 @@ func _match_completed(result: Dictionary, _participants: PackedStringArray, card
 		_pending_result["runs_for"] = result["runs_against"]
 		_pending_result["runs_against"] = result["runs_for"]
 		_pending_result["result"] = {"WIN": "LOSS", "LOSS": "WIN", "DRAW": "DRAW"}[result["result"]]
-	if _store.complete_match(_pending_result):
-		_pending_result.clear()
-		var message := "입단 테스트 경기 기록 저장"
-		if _store.state()["stage"] == "complete":
-			message = "커리어 저장 · 경기 XP +%d" % _store.state()["result"]["award"]["xp"]
-		elif fixture_key.contains(":renewal-trial:"):
-			message = "재계약 입단 테스트 기록 저장"
-		elif _store.state()["stage"] == "pro_home":
-			var saved: Dictionary = _store.state()["pro"]["recent"].back()
-			message = "프로 커리어 저장 · 경기 XP +%d" % saved["award"]["xp"]
-		_match_screen.show_save_status(_store.status if not _store.status.is_empty() else message)
-	else:
-		_match_screen.show_save_status(_store.status)
+	_match_screen.show_career_save_status(_save_pending_result())
+
+
+func _save_pending_result() -> String:
+	var fixture_key: String = _pending_result["fixture"]
+	if not _store.complete_match(_pending_result):
+		return _store.status if not _store.status.is_empty() else "현재 일정의 확정 경기 결과를 확인할 수 없습니다."
+	_pending_result.clear()
+	if not _store.status.is_empty():
+		return _store.status
+	var profile := _store.state()
+	if profile["stage"] == "complete":
+		return "커리어 저장 · 경기 XP +%d" % profile["result"]["award"]["xp"]
+	if fixture_key.contains(":renewal-trial:"):
+		return "재계약 입단 테스트 기록 저장"
+	if profile["stage"] == "pro_home":
+		var saved: Dictionary = profile["pro"]["recent"].back()
+		return "프로 커리어 저장 · 경기 XP +%d" % saved["award"]["xp"]
+	return "입단 테스트 경기 기록 저장"
 
 
 func _retry_result() -> void:
-	if _store.complete_match(_pending_result):
-		_pending_result.clear()
+	if _pending_result.is_empty():
+		return
+	var message := _save_pending_result()
+	if _pending_result.is_empty():
 		_render()
-	else:
-		_message(_store.status)
+	_message(message)
 
 
 func _changed(ok: bool) -> void:

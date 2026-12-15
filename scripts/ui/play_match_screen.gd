@@ -747,6 +747,12 @@ func show_save_status(message: String) -> void:
 	_update_controls()
 
 
+func show_career_save_status(message: String) -> void:
+	# CareerStore and CareerScreen already produce the text shown to the player.
+	_save_status = message
+	_update_controls()
+
+
 func show_match_growth(awards: Array) -> void:
 	var lines := PackedStringArray()
 	for award in awards:

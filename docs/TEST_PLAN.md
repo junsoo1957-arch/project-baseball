@@ -1405,6 +1405,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
 | 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 화면당 기존 2.5D 리그 1~3개를 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
 
+## PB-CAREER-007 · Build 34 기준 커리어 경기 저장
+
+2026-12-15 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf, 임시 `user://` 저장 경로, 한국어 로케일.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/career_match_settlement_test.gd` · Build 34 원본에 검증 스크립트만 추가 | 재현 · 동일한 구단 평가 경기에서 4:3으로 승리했다. 정상 저장과 본 저장 실패, 복구용 사본 갱신 실패의 세 경우 모두 같은 일반 오류를 표시했다. 정상 저장과 사본 갱신 실패에서는 평가 1경기와 16 XP가 이미 저장됐다. |
+| 같은 명령 · 수정 후 | PASS · 정상 저장과 16 XP, 본 저장 실패, 본 저장 성공 후 사본 갱신 경고를 각각 표시했다. 실제 경기 점수·선수 기록·XP, 평가와 일정 갱신, 컨디션과 스토리 보존, 기록 저장 후 다음 스토리 선택을 검증했다. |
+| 같은 명령 · 파일 교체 실패 주입 | PASS · 본 저장 실패는 경기와 XP를 일부 반영하지 않았다. 복구 후 첫 결과로 재시도했고, 중복 입력과 결과 재전달에도 저장은 한 번만 반영됐다. 실패 직후 다시 열면 이전 저장본과 다시 플레이할 수 있는 같은 일정이 복원된다. 아직 저장되지 않은 타석 및 경기 결과는 실행 중인 커리어 화면의 메모리에만 남는다. |
+| 같은 명령 · 빌드 간 저장 및 감독 모드 | PASS · Build 32 v4 프로 저장본을 불러와 경기 후 다시 열었다. 이전 선수·계약·아마추어 기록을 보존했고 감독 프로필은 메모리와 파일에서 동일했다. 평가 기록과 1군 개인 기록도 분리됐다. |
+| `tests/*_test.gd` 및 `tests/*_report.gd`를 Godot headless로 실행, `python3 tests/check_project.py`, `godot --headless --path . --quit-after 3` | PASS · 회귀 78개와 통계 3개. 필수 파일 및 JSON 검사와 메인 씬 진입을 확인했다. |
+| `godot --headless --path . --editor --import`, `godot --headless --path . --script res://scripts/ui/main.gd --check-only` | 가져오기 및 파싱 명령은 종료 코드 0. 편집기 로그에 샌드박스의 TCP 리스너 생성 제한이 남았다. |
+| Android 워크플로 YAML 및 `bash -n` | PASS · 새 검사를 CI 명령에 한 번 등록했고 워크플로 셸 구간 5개의 구문을 검증했다. |
+| Android 실기기 재검수 및 GitHub Actions 실행 | NOT RUN · 기존 Build 34를 기준으로 headless에서 검증했다. |
+
 ## PB-INTEGRATION-014 · Build 34
 
 2026-12-15 UTC · Godot 4.7.2.stable.official.ed1daf0bf, JDK 21.0.13, Android Build Tools 35.0.0.
