@@ -1375,3 +1375,17 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | GitHub Actions 실행, 고정 서명 인증서 대조 및 Android 업데이트 설치 | NOT RUN · 로컬 검수에서는 고정 서명 키를 제공받지 않았다. |
 
 실제 출처와 APK 검증값은 검수 ZIP의 Android-verify.txt에 기록했다.
+
+## PB-UI-006 · 커리어 메인 홈·스토리 대화 리뉴얼
+
+2026-12-15 UTC · Godot 4.7.2.stable.official.ed1daf0bf · 기준 Build 33 `2138270` · 720×1280 세로.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tools/career/capture_career_ui.gd -- --out=…` (`2138270` 워크트리에 캡처 도구만 복사해 이전 화면을 찍고, 작업 브랜치에서 이후 화면을 찍음. `--size=720x2560`으로 프로 홈 전체 길이도 찍음) | PASS · 9개 상태(아마추어 훈련일·경기일, 프로 준비일·1군, EP.03·04·05·06, EP.09)를 같은 저장 상태로 이전·이후 캡처했다. 비교 이미지는 `docs/pb-ui-006/`에 있다. EP.06 마지막 대화는 기존 화면 유지 범위라 비교 이미지에서 뺐다. |
+| `godot --headless --path . --script res://tests/pb_ui_006_test.gd` (먼저 `--check-only`) | PASS · failures=0. 연출 JSON의 배경·스킨 경로, 아마추어 홈 → 훈련 → 경기 준비 → EP.03 대화 선택 저장 → 경기일 홈, 투수 직접 타격 버튼 없음, 프로 EP.09 → 계획 선택 → 프로 홈 훈련·휴식, EP.10 열기·돌아가기, 화면만 다시 그렸을 때 저장 상태가 그대로인지, 텍스처 스타일 없음, 버튼 높이 58px 이상, 가로 720px 이하를 확인했다. |
+| `godot --headless --path . --script res://tests/career_test.gd`, `career_progress_test.gd`, `career_tournament_test.gd`, `career_draft_test.gd`, `career_pro_test.gd`, `career_season_test.gd` | PASS · 6개 모두 failures=0. 기존 버튼 이름과 저장소 호출이 그대로 동작한다. |
+| `python3 tests/check_project.py`와 `tests/*_test.gd` 전체를 개별 headless 프로세스로 실행(각각 `--check-only` 후 실행, CI 워크플로와 같은 순서) | PASS · 77개 중 77개 통과(Build 33의 76개와 신규 1개). check-only 실패 없음. |
+| `git diff --check`, `git diff --stat 2138270 -- scripts/domain scripts/services scripts/infrastructure data/config data/players project.godot export_presets.cfg` | PASS · 공백 오류 없음. 엔진·스토리·성장·계약·저장 경로와 프로젝트 설정 변경 없음. |
+| Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 이번 범위는 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
+| 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 홈과 대화 화면에 기존 2.5D 리그를 하나씩 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
