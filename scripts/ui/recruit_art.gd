@@ -313,8 +313,14 @@ class Product extends Button:
 			top = top.lerp(Color("#2a3446"), 0.7)
 			bottom = bottom.lerp(Color("#121a28"), 0.7)
 		var box := Rect2(Vector2.ZERO, size)
-		Tokens.draw_surface(self, box, top, bottom, Color(colors[2]) if not disabled else Color("#4c5d78"),
-			18.0, shade, 2.5)
+		# PB-UI-008: flat product card (no gloss or drop shadow) with a thin rim in the pack colour.
+		var card := StyleBoxFlat.new()
+		card.bg_color = top.lerp(bottom, 0.5).darkened(maxf(shade, 0.0)).lightened(maxf(-shade, 0.0))
+		card.border_color = Color(Color(colors[2]) if not disabled else Color("#4c5d78"), 0.7)
+		card.set_border_width_all(2)
+		card.set_corner_radius_all(18)
+		card.anti_aliasing = true
+		draw_style_box(card, box)
 		var compact := size.y < 150.0
 		var title_size := int(clampf(size.x * 0.13, 17.0, 28.0))
 		var title_rect := Rect2(8, size.y * (0.04 if not compact else 0.08), size.x - 16, title_size * 1.35)
