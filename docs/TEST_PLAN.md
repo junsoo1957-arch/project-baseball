@@ -1435,3 +1435,20 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 수정 전 Build 34 터치 스크롤 영상 | NOT RUN · 엔진 기본 드래그는 터치스크린 기기에서만 켜져 데스크톱에서 재현되지 않는다. 정지 화면 비교로 대신했다. |
 | 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면)에서 터치·관성 확인 | NOT RUN · 실기기 검수 단계가 남아 있다. |
 | Android 내보내기·서명, Android CI 테스트 목록 등록 | NOT RUN · Build 35 통합 범위(별도 승인) |
+
+## PB-UI-007-R2 · 메인 로비 전면 재설계
+
+2026-12-16 UTC · Godot 4.7.2.stable.official.ed1daf0bf, 클라우드 Linux 컨테이너, xvfb + OpenGL3. 기준 PB-UI-007 `84fe986`(Build 34 `c378e12` 위).
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| 첨부 `PB-UI-007-R2-art.zip`의 `sha256sum -c SHA256SUMS` | PASS · 원화와 시안 모두 일치. 원화를 `assets/lobby/pb_lobby_hero_001.png`로 바이트 그대로 복사(SHA-256 `4bf4b6a23137c67f201a413a08ec71eeeb337d23977bb87561992508e777012c`) |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 전체(각각 `--check-only` 후 실행) | PASS · 79개 통과, 0개 실패, check-only 실패 0건. 첫 전체 실행에서 `presentation_test.gd`가 실패했다(직접 경기 버튼의 접근성 이름에 '직접 경기'가 없음). 주요 카드 설명을 '직접 경기 · 타격 조작', '자동 경기 · 전술 지휘'로 바꿔 기존 모드 이름을 남기고 재실행해 통과했다. 테스트는 고치지 않았다. |
+| `godot --headless --path . --script res://tests/lobby_layout_test.gd` | PASS · 11개 크기(720x1280, 360x800, 320x568, 412x915, 540x720, 393x852, 360x640, 360x922, 600x720, 412x450, 600x400)와 알림 표시 상태 2개(720x1280, 600x720). 모든 경로 버튼 화면 안·56 px 이상·글자 잘림 없음·스크롤 없음, 두 얼굴 화면 안·90 px 이상·어떤 컨트롤과도 겹침 없음, 세로 화면 원화 여백 없음, 넓은 화면 얼굴이 원화 칸 안, 주요 카드 3개 > 보조 메뉴 8개, 주요 카드 경로 `career`·`auto`·`manual`, `Mascot`·대기 스크립트 없음, 매 프레임 갱신 노드 없음. 개발 중 실패: 알림이 있을 때 자동 줄바꿈 라벨의 높이가 과대 보고되어 카드가 얼굴을 덮었다. 알림을 무대 아래 띠로 옮겨 해결했다. |
+| `lobby_navigation_test`, `presentation_test`, `smoke_test`, `save_compat_test`, `pb_ui_007_test` | PASS · 기존 경로, 보상 알림, 재화·구단 정보, 저장 호환, PB-UI-007 스크롤·스토리·경기 버튼 유지 |
+| `git diff --check`, `84fe986`·Build 34 대비 `scripts/domain scripts/services scripts/infrastructure data project.godot export_presets.cfg` 차이 | PASS · 공백 오류 없음, 보호 경로 차이 0줄 |
+| 캡처: `xvfb-run ... godot --path . --rendering-driver opengl3 --script res://tests/lobby_capture.gd -- --capture-dir=<dir> --prefix=before/after` | PASS · `84fe986`(수정 전)과 수정 후 각 9장(8크기 + 보상 알림). 비교 4장 `docs/pb-ui-007-r2/` |
+| 영상: 임시 `override.cfg`(창 크기 지정, 커밋하지 않음 · 녹화 후 삭제) + `godot --fixed-fps 30 --write-movie ... --script res://tests/lobby_tour_capture.gd` | PASS · 720x1280, 720x1844(폴드 접힘), 1066x1280(폴드 펼침), 1172x1280(분할) 각 31초, 합본 125초. 주요 카드 3개 → 미션 → 선수 보관함 → 리그 순서로 열고 로비로 복귀 |
+| 영상 크기 확인 | 참고 · 프로젝트의 창 크기 고정값(360x640)이 `--resolution`보다 우선한다. PB-UI-007 영상도 실제로는 360x640으로 기록됐다(당시 문서의 720x1280은 캔버스 크기). 이번에는 임시 `override.cfg`로 실제 크기를 지정했다. |
+| 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면) | NOT RUN · 실기기 검수 단계가 남아 있다. |
+| Android 내보내기·서명, APK 리소스 검사(`tests/android_artifact.py`) | NOT RUN · Build 35 통합 범위(별도 승인). 검사 목록에서 삭제된 `lobby_mascot`만 뺐다. |

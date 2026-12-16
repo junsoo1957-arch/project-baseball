@@ -2,18 +2,25 @@ extends "res://scripts/ui/lobby_action.gd"
 ## Lobby button in the official career design system (PB-UI-007, scripts/ui/career_style.gd): flat rounded
 ## surfaces, plain text, no gloss, gold rims, outlines or ornaments. Keeps the lobby_action interface (title,
 ## subtitle, alert chip, accessible name) so routes and tests are unchanged.
-## Tones: "Primary" navy action, "Secondary" white card, "Tile" white menu card, "Badge" glass pill on the navy
-## stage, "Feature" accent pill on the stage, "NavActive" / "Glass" current / other navigation tab.
+## PB-UI-007-R2 layouts on the navy night scene:
+## "feature" primary mode card (icon, title, one line) that stands as a column or lies as a row (arrange());
+##   tones "Feature" accent fill, "Primary" / "Secondary" navy glass with an accent or green icon disc.
+## "badge" secondary menu pill (icon and caption). "navigation" tab, "NavActive" for the current one.
 
 const Style := preload("res://scripts/ui/career_style.gd")
-const BADGE := Vector2(248, 66)
+const PILL_HEIGHT := 62.0
+const CARD_HEIGHT := 164.0
+const ROW_HEIGHT := 104.0
+
+var _content: BoxContainer
+var _disc: PanelContainer
 
 
 func _ready() -> void:
 	super._ready()
 	var ring := StyleBoxFlat.new()
 	ring.draw_center = false
-	ring.border_color = Style.ACCENT
+	ring.border_color = Color.WHITE if tone == "Feature" else Style.ACCENT
 	ring.set_border_width_all(3)
 	ring.set_corner_radius_all(int(_radius()) + 3)
 	ring.set_expand_margin_all(3)
@@ -36,75 +43,104 @@ func _draw() -> void:
 	match layout:
 		"navigation":
 			if tone == "NavActive":
-				draw_style_box(Style.flat(Style.TILE, 18), rect.grow(-6))
+				draw_style_box(Style.flat(Color(1, 1, 1, 0.12), 18), rect.grow(-6))
 				draw_rect(Rect2(size.x * 0.5 - 18, 2, 36, 5), Style.ACCENT)
 			elif pressed:
-				draw_style_box(Style.flat(Style.TILE_PRESSED, 18), rect.grow(-6))
-			return
+				draw_style_box(Style.flat(Color(1, 1, 1, 0.08), 18), rect.grow(-6))
 		"badge":
-			var glass := Color(Style.NAVY_SOFT if pressed else Style.NAVY, 0.86 if hover or pressed else 0.78)
-			var color := Style.ACCENT.darkened(0.15 if pressed else 0.0) if tone == "Feature" else glass
-			draw_style_box(Style.flat(color, 33), rect)
+			var glass := Color(Style.NAVY_SOFT.lightened(0.12 if pressed else (0.06 if hover else 0.0)), 0.92)
+			var pill := Style.flat(glass, 20)
+			pill.border_color = Color(1, 1, 1, 0.1)
+			pill.set_border_width_all(1)
+			draw_style_box(pill, rect)
 		"feature":
-			var base := Style.NAVY if tone == "Primary" else Style.CARD
-			draw_style_box(Style.flat(base.lerp(Style.NAVY_SOFT if tone == "Primary" else Style.TILE_PRESSED,
-				0.7 if pressed else (0.3 if hover else 0.0)), 24), rect)
+			var fill := Color(Style.NAVY_SOFT, 0.94)
+			if tone == "Feature":
+				fill = Style.ACCENT
+			var card := Style.flat(fill.darkened(0.12) if pressed else (fill.lightened(0.05) if hover else fill), 24)
+			if tone != "Feature":
+				card.border_color = Color(1, 1, 1, 0.12)
+				card.set_border_width_all(1)
+			draw_style_box(card, rect)
 		_:
 			draw_style_box(Style.flat(Style.TILE_PRESSED if pressed else (Style.TILE_HOVER if hover else Style.CARD), 22), rect)
 
 
 func _radius() -> float:
-	return {"feature": 24.0, "badge": 33.0, "navigation": 18.0}.get(layout, 22.0)
+	return {"feature": 24.0, "badge": 20.0, "navigation": 18.0}.get(layout, 22.0)
 
 
-## Icon on the left, title and one short line on the right; no artwork spilling out of the card.
+## Primary mode card: an icon disc, the mode name and one line on what it offers.
 func _build_feature() -> void:
-	var primary := tone == "Primary"
-	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 22
-	row.offset_right = -18
-	row.add_theme_constant_override("separation", 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(row)
+	_content = BoxContainer.new()
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_content)
+	_disc = PanelContainer.new()
+	var disc_color := Color(1, 1, 1, 0.2)
+	if tone == "Primary":
+		disc_color = Color(Style.ACCENT, 0.32)
+	elif tone == "Secondary":
+		disc_color = Color(Style.GOOD, 0.3)
+	_disc.add_theme_stylebox_override("panel", Style.flat(disc_color, 34, 6, 6))
+	_disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_disc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_content.add_child(_disc)
 	var image := _image()
-	image.custom_minimum_size = Vector2(64, 64)
-	image.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(image)
+	image.custom_minimum_size = Vector2(48, 48)
+	_disc.add_child(image)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(words)
-	_title_label = _flat_label(tr(title), 30, Style.ON_NAVY if primary else Style.INK, true)
+	_content.add_child(words)
+	_title_label = _flat_label(tr(title), 25, Style.ON_NAVY, true)
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	words.add_child(_title_label)
-	_subtitle_label = _flat_label("", 18, Style.ON_NAVY_MUTED if primary else Style.MUTED)
+	_subtitle_label = _flat_label("", 16, Color(1, 1, 1, 0.86) if tone == "Feature" else Style.ON_NAVY_MUTED)
+	_subtitle_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(_subtitle_label)
+	arrange(false)
 
 
-## A pill on the stage: icon and caption in one line.
+## Column card (icon above the words) or row card (icon beside them) for narrow panes, at least `height` tall.
+func arrange(row: bool, height := 0.0) -> void:
+	if _content == null:
+		return
+	_content.vertical = not row
+	_content.alignment = BoxContainer.ALIGNMENT_CENTER if row else BoxContainer.ALIGNMENT_BEGIN
+	_content.add_theme_constant_override("separation", 16 if row else 10)
+	var pad := Vector2(20, 18) if row else Vector2(18, 18)
+	_content.offset_left = pad.x
+	_content.offset_top = pad.y
+	_content.offset_right = -pad.x
+	_content.offset_bottom = -pad.y
+	(_content.get_child(1) as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER if row else Control.SIZE_EXPAND_FILL
+	custom_minimum_size.y = maxf(height, ROW_HEIGHT if row else CARD_HEIGHT)
+
+
+## Secondary menu pill: icon and caption in one line.
 func _build_badge() -> void:
-	custom_minimum_size = BADGE
+	custom_minimum_size = Vector2(0, PILL_HEIGHT)
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 14
-	row.offset_right = -18
-	row.add_theme_constant_override("separation", 10)
+	row.offset_left = 10
+	row.offset_right = -8
+	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 	var image := _image()
-	image.custom_minimum_size = Vector2(44, 44)
+	image.custom_minimum_size = Vector2(38, 38)
 	image.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(image)
-	_title_label = _flat_label(tr(title), 21, Style.ON_NAVY, true)
+	_title_label = _flat_label(tr(title), 18, Style.ON_NAVY, true)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_title_label)
 
 
-## Menu tile (icon over a title) or navigation tab (small icon over a caption). Menu tiles drop their second line:
-## the title says where the tile goes.
+## Navigation tab (small icon over a caption) or a light menu tile.
 func _build_stack() -> void:
 	var navigation := layout == "navigation"
 	var content := VBoxContainer.new()
@@ -123,11 +159,9 @@ func _build_stack() -> void:
 	if navigation and tone != "NavActive":
 		image.modulate = Color(1, 1, 1, 0.6)
 	content.add_child(image)
-	var ink := Style.MUTED
-	if not navigation:
-		ink = Style.INK
-	elif tone == "NavActive":
-		ink = Style.NAVY
+	var ink := Style.INK
+	if navigation:
+		ink = Style.ON_NAVY if tone == "NavActive" else Style.ON_NAVY_MUTED
 	var heading := _flat_label(tr(title), 17 if navigation else 20, ink, not navigation or tone == "NavActive")
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(heading)

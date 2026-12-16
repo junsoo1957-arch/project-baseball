@@ -1,21 +1,21 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/lobby.gd" id="lobby"]
 [ext_resource type="Script" path="res://scripts/ui/lobby_button.gd" id="action"]
-[ext_resource type="Script" path="res://scripts/ui/lobby_mascot.gd" id="mascot"]
-[ext_resource type="Texture2D" path="res://assets/stadiums/lobby_ux_r1.webp" id="stadium"]
-[ext_resource type="Texture2D" path="res://assets/characters/lobby_batter_ux_r1.webp" id="hero"]
-[ext_resource type="Texture2D" path="res://art/r5/lobby_hero.png" id="direct_art"]
-[ext_resource type="Texture2D" path="res://art/r5/logo.png" id="logo"]
+[ext_resource type="Texture2D" path="res://assets/lobby/pb_lobby_hero_001.png" id="hero"]
 [ext_resource type="Texture2D" path="res://assets/ui/club_crest.svg" id="crest"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/reward.png" id="chest"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/practice.png" id="practice"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/home.png" id="home"]
+[ext_resource type="Texture2D" path="res://art/r5/icons/match.png" id="match_tab"]
+[ext_resource type="Texture2D" path="res://art/r5/icons/tactics.png" id="guide"]
 [ext_resource type="Texture2D" path="res://assets/ui/lobby_collection.svg" id="collection"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/gold.png" id="gold"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/settings.png" id="settings"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/home.png" id="stadium_icon"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/direct.png" id="match"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/icons/growth.png" id="career_icon"]
+[ext_resource type="Texture2D" path="res://assets/ui/approved/icons/management.png" id="manager"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/roster.png" id="roster"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/recruit.png" id="recruit"]
 [ext_resource type="Texture2D" path="res://art/r5/icons/growth.png" id="growth"]
@@ -23,30 +23,13 @@
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/tactics.png" id="tactics"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/equipment.png" id="equipment"]
 [ext_resource type="Texture2D" path="res://assets/ui/approved/icons/mission.png" id="mission"]
-[ext_resource type="Texture2D" path="res://assets/ui/approved/icons/management.png" id="guide"]
-
-[sub_resource type="Gradient" id="backdrop_gradient"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.02, 0.05, 0.11, 1, 0.04, 0.09, 0.19, 1, 0.02, 0.05, 0.11, 1)
-
-[sub_resource type="GradientTexture2D" id="backdrop"]
-gradient = SubResource("backdrop_gradient")
-fill_to = Vector2(0, 1)
 
 [sub_resource type="Gradient" id="top_gradient"]
 offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.02, 0.06, 0.15, 0.92, 0.02, 0.06, 0.15, 0.55, 0.02, 0.06, 0.15, 0)
+colors = PackedColorArray(0.063, 0.129, 0.247, 0.82, 0.063, 0.129, 0.247, 0.45, 0.063, 0.129, 0.247, 0)
 
 [sub_resource type="GradientTexture2D" id="top_shade"]
 gradient = SubResource("top_gradient")
-fill_to = Vector2(0, 1)
-
-[sub_resource type="Gradient" id="bottom_gradient"]
-offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(0.02, 0.05, 0.11, 0, 0.02, 0.05, 0.11, 0.72, 0.02, 0.05, 0.11, 1)
-
-[sub_resource type="GradientTexture2D" id="bottom_shade"]
-gradient = SubResource("bottom_gradient")
 fill_to = Vector2(0, 1)
 
 [node name="Lobby" type="Control"]
@@ -56,14 +39,33 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("lobby")
 
-[node name="Backdrop" type="TextureRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = SubResource("backdrop")
+color = Color(0.063, 0.129, 0.247, 1)
+
+[node name="Hero" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 4
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("hero")
 expand_mode = 1
+
+[node name="HeroFade" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="HeroFill" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.063, 0.129, 0.247, 1)
 
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -86,62 +88,17 @@ theme_override_constants/separation = 0
 
 [node name="Stage" type="Control" parent="Layout/Scroll/Page"]
 unique_name_in_owner = true
-clip_contents = true
 custom_minimum_size = Vector2(0, 560)
 layout_mode = 2
 mouse_filter = 1
-
-[node name="Field" type="AspectRatioContainer" parent="Layout/Scroll/Page/Stage"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-ratio = 1.3333
-stretch_mode = 3
-alignment_vertical = 2
-
-[node name="Stadium" type="TextureRect" parent="Layout/Scroll/Page/Stage/Field"]
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("stadium")
-expand_mode = 1
-
-[node name="ScoreboardLogo" type="TextureRect" parent="Layout/Scroll/Page/Stage/Field/Stadium"]
-layout_mode = 1
-anchor_left = 0.37
-anchor_top = 0.3
-anchor_right = 0.63
-anchor_bottom = 0.425
-mouse_filter = 2
-texture = ExtResource("logo")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="TopShade" type="TextureRect" parent="Layout/Scroll/Page/Stage"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
-offset_bottom = 260.0
+offset_bottom = 230.0
 mouse_filter = 2
 texture = SubResource("top_shade")
-expand_mode = 1
-
-[node name="Mascot" type="Control" parent="Layout/Scroll/Page/Stage"]
-unique_name_in_owner = true
-layout_mode = 0
-mouse_filter = 2
-script = ExtResource("mascot")
-texture = ExtResource("hero")
-feet = Vector2(0.52, 0.995)
-
-[node name="BottomShade" type="TextureRect" parent="Layout/Scroll/Page/Stage"]
-layout_mode = 1
-anchor_top = 0.86
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("bottom_shade")
 expand_mode = 1
 
 [node name="Header" type="MarginContainer" parent="Layout/Scroll/Page/Stage"]
@@ -282,14 +239,86 @@ size_flags_vertical = 4
 mouse_filter = 2
 step = 0.1
 
-[node name="LeftDock" type="VBoxContainer" parent="Layout/Scroll/Page/Stage"]
+[node name="Notice" type="Label" parent="Layout/Scroll/Page/Stage"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
-theme_override_constants/separation = 14
+theme_override_colors/font_color = Color(0.965, 0.84, 0.54, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="OfflineRewards" type="Button" parent="Layout/Scroll/Page/Stage/LeftDock"]
+[node name="Body" type="MarginContainer" parent="Layout/Scroll/Page"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 14
+
+[node name="Rows" type="VBoxContainer" parent="Layout/Scroll/Page/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Primary" type="GridContainer" parent="Layout/Scroll/Page/Body/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="Career" type="Button" parent="Layout/Scroll/Page/Body/Rows/Primary"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("action")
+tone = "Feature"
+artwork = ExtResource("career_icon")
+title = "선수 커리어"
+subtitle = "프로를 향한 나만의 선수"
+layout = "feature"
+
+[node name="AutoMatch" type="Button" parent="Layout/Scroll/Page/Body/Rows/Primary"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("action")
+tone = "Secondary"
+artwork = ExtResource("manager")
+title = "감독 모드"
+subtitle = "자동 경기 · 전술 지휘"
+layout = "feature"
+
+[node name="PlayMatch" type="Button" parent="Layout/Scroll/Page/Body/Rows/Primary"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("action")
+tone = "Primary"
+artwork = ExtResource("match")
+title = "경기 플레이"
+subtitle = "직접 경기 · 타격 조작"
+layout = "feature"
+
+[node name="Menu" type="GridContainer" parent="Layout/Scroll/Page/Body/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4
+
+[node name="BattingPractice" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("action")
+tone = "Badge"
+artwork = ExtResource("practice")
+title = "BATTING PRACTICE"
+layout = "badge"
+
+[node name="OfflineRewards" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 script = ExtResource("action")
 tone = "Badge"
 artwork = ExtResource("chest")
@@ -297,155 +326,65 @@ title = "OFFLINE REWARDS"
 subtitle = "No reward ready"
 layout = "badge"
 
-[node name="TutorialShortcut" type="Button" parent="Layout/Scroll/Page/Stage/LeftDock"]
+[node name="MissionsShortcut" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("action")
+tone = "Badge"
+artwork = ExtResource("mission")
+title = "Missions"
+layout = "badge"
+
+[node name="TutorialShortcut" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 script = ExtResource("action")
 tone = "Badge"
 artwork = ExtResource("guide")
 title = "Rookie guide"
 layout = "badge"
 
-[node name="RightDock" type="VBoxContainer" parent="Layout/Scroll/Page/Stage"]
-unique_name_in_owner = true
-layout_mode = 0
-theme_override_constants/separation = 14
-
-[node name="BattingPractice" type="Button" parent="Layout/Scroll/Page/Stage/RightDock"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("action")
-tone = "Badge"
-artwork = ExtResource("practice")
-title = "BATTING PRACTICE"
-layout = "badge"
-
-[node name="Career" type="Button" parent="Layout/Scroll/Page/Stage/RightDock"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("action")
-tone = "Feature"
-artwork = ExtResource("roster")
-title = "선수 커리어"
-layout = "badge"
-
-[node name="Body" type="MarginContainer" parent="Layout/Scroll/Page"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/margin_top = 2
-theme_override_constants/margin_bottom = 12
-
-[node name="Rows" type="VBoxContainer" parent="Layout/Scroll/Page/Body"]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="MatchCaption" type="Label" parent="Layout/Scroll/Page/Body/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Start a match"
-
-[node name="Match" type="HBoxContainer" parent="Layout/Scroll/Page/Body/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="PlayMatch" type="Button" parent="Layout/Scroll/Page/Body/Rows/Match"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("action")
-tone = "Primary"
-artwork = ExtResource("direct_art")
-title = "Direct match"
-subtitle = "Direct batting · swing control"
-layout = "feature"
-
-[node name="AutoMatch" type="Button" parent="Layout/Scroll/Page/Body/Rows/Match"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("action")
-tone = "Secondary"
-artwork = ExtResource("stadium_icon")
-title = "AUTO MATCH"
-subtitle = "Fast simulated match"
-layout = "feature"
-
-[node name="Menu" type="HBoxContainer" parent="Layout/Scroll/Page/Body/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
 [node name="TeamTactics" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("action")
-tone = "Tile"
+tone = "Badge"
 artwork = ExtResource("tactics")
 title = "TEAM TACTICS"
-subtitle = "Plays · odds"
-layout = "menu"
+layout = "badge"
 
 [node name="PlayerCollection" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("action")
-tone = "Tile"
+tone = "Badge"
 artwork = ExtResource("collection")
 title = "PLAYER COLLECTION"
-subtitle = "Cards · ratings"
-layout = "menu"
+layout = "badge"
 
 [node name="EquipmentShortcut" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("action")
-tone = "Tile"
+tone = "Badge"
 artwork = ExtResource("equipment")
 title = "Equipment"
-subtitle = "Equip · upgrade"
-layout = "menu"
+layout = "badge"
 
 [node name="FacilitiesShortcut" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("action")
-tone = "Tile"
+tone = "Badge"
 artwork = ExtResource("stadium_icon")
 title = "Facilities"
-subtitle = "Club upgrades"
-layout = "menu"
-
-[node name="MissionsShortcut" type="Button" parent="Layout/Scroll/Page/Body/Rows/Menu"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("action")
-tone = "Tile"
-artwork = ExtResource("mission")
-title = "Missions"
-subtitle = "Daily · achievements"
-layout = "menu"
-
-[node name="Notice" type="Label" parent="Layout/Scroll/Page/Body/Rows"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.965, 0.84, 0.54, 1)
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-autowrap_mode = 3
+layout = "badge"
 
 [node name="Navigation" type="PanelContainer" parent="Layout"]
 unique_name_in_owner = true
@@ -474,7 +413,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("action")
 tone = "Glass"
-artwork = ExtResource("match")
+artwork = ExtResource("match_tab")
 title = "Match"
 layout = "navigation"
 
