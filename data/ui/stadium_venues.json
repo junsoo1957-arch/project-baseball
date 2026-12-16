@@ -24,7 +24,7 @@
     "dusk_v2": {
       "label": "Dusk ballpark (PB-VISUAL-002 render)",
       "texture": "res://assets/stadiums/v2/broadcast.webp",
-      "visible": [0.62, 0.86],
+      "visible": [0.48, 0.86],
       "top_bias": 0.3,
       "backdrop_tint": "#2a2f5a",
       "frame_shadows": true,
@@ -32,7 +32,7 @@
       "depth": {"far_y": 0.45, "near_y": 0.78, "far_scale": 0.72},
       "bases": [[0.7219, 0.6813], [0.5058, 0.5981], [0.2918, 0.6811], [0.5083, 0.8088]],
       "fielders": {"1B": [0.6789, 0.6539], "2B": [0.5764, 0.6083], "SS": [0.4355, 0.6082], "3B": [0.3341, 0.6537], "LF": [0.2988, 0.4994], "CF": [0.5043, 0.4708], "RF": [0.7105, 0.4996], "P": [0.5069, 0.6843], "C": [0.5085, 0.8181]},
-      "batter_box": [0.4988, 0.8063],
+      "batter_box": [0.5002, 0.8121],
       "umpire": [0.5086, 0.8268],
       "fence_y": 0.4309
     }

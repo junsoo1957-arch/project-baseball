@@ -11,7 +11,7 @@
  "broadcast_default": "dusk_v2",
  "broadcast": {
   "visible": [
-   0.62,
+   0.48,
    0.86
   ],
   "top_bias": 0.3,

@@ -302,9 +302,15 @@ func _run() -> void:
 			await process_frame
 			await process_frame
 			_check_buttons(play, ["%PauseResume", "%Finish", "%Speed", "%Back"])
+			# PB-VISUAL-002-R2: the batter and pitcher cards open with the play log over the full-screen stage.
 			var card: Control = play.get_node("%Spectator").get_node("%BatterCard")
 			var body: Control = play.get_node("%Spectator")
-			_check(body.get_global_rect().encloses(card.get_global_rect()), "Active card clipped in auto layout")
+			log_toggle.button_pressed = true
+			await process_frame
+			await process_frame
+			_check(card.is_visible_in_tree() and body.get_global_rect().encloses(card.get_global_rect()),
+				"Active card clipped in auto layout")
+			log_toggle.button_pressed = false
 
 	if not _capture_dir.is_empty():
 		for turn in 80:
@@ -357,8 +363,13 @@ func _run() -> void:
 			root.size = Vector2i(720, 1280)
 			await process_frame
 			await process_frame
+			# PB-VISUAL-002-R2: the park fills the screen and the HUD floats over it; the swing button is round.
 			var field_share: float = direct.get_node("%Field").size.y / direct.size.y
-			_check(field_share >= .60 and field_share <= .70, "Direct field must occupy 60–70% of the 720×1280 layout")
+			var swing: Control = direct.get_node("%Swing")
+			_check(field_share >= .99 and direct.get_node("%Field").size.x >= direct.size.x - 1.0,
+				"Direct field must fill the 720×1280 screen")
+			_check(is_equal_approx(swing.size.x, swing.size.y) and swing.get_global_rect().end.x > direct.size.x * .75
+				and swing.get_global_rect().end.y > direct.size.y * .8, "Swing must be the round bottom-right button")
 			root.size = before_size
 			await _check_clubhouse_layout(direct, ["%Swing", "%Pause", "%AutoContinue", "%Back"])
 		await _capture("10-direct-match", 0.58)

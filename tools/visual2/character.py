@@ -230,7 +230,10 @@ def torso():
     centres = [np.array([0, y, z]) for y, _, _, z in rings]
     us = [np.array([1.0, 0, 0])] * len(rings)
     vs = [np.array([0, 0, 1.0])] * len(rings)
-    verts, faces, uvs = loft(centres, us, vs, [r[1] for r in rings], [r[2] for r in rings], n=40, power=2.4)
+    # Sturdier build: a broader chest and a deeper body (half-width up to +8 %, depth +10 %).
+    wide = [1.0 + 0.08 * min(1.0, max(0.0, (y - 0.80) / 0.31)) for y, _, _, _ in rings]
+    verts, faces, uvs = loft(centres, us, vs, [r[1] * f for r, f in zip(rings, wide)], [r[2] * 1.1 for r in rings],
+                             n=40, power=2.4)
     return Part("Jersey", verts, faces, uvs, "jersey", ["hips", "spine", "chest", "upper_arm.L", "upper_arm.R"],
                 weight_bias={"upper_arm.L": 0.25, "upper_arm.R": 0.25})
 
@@ -243,7 +246,7 @@ def sleeves(part_list):
         start = shoulder - d * 0.03 + np.array([-0.045 * sign, -0.012, 0])
         end = shoulder + d * 0.115
         pts = [start + (end - start) * t for t in np.linspace(0, 1, 6)]
-        radii = [0.064, 0.075, 0.080, 0.081, 0.080, 0.079]
+        radii = [r * 1.12 for r in (0.064, 0.075, 0.080, 0.081, 0.080, 0.079)]
         verts, faces, uvs = tube(pts, radii, n=28, up=(0, 0, 1.0), caps=(True, False))
         part_list.append(Part("Sleeve" + side, verts, faces, uvs, "sleeve", ["chest", "upper_arm." + side],
                               weight_bias={"chest": 0.6}))
@@ -253,7 +256,7 @@ def arms(part_list, look):
     for side in ("L", "R"):
         s, e, w = sdrig.REST["upper_arm." + side], sdrig.REST["forearm." + side], sdrig.REST["hand." + side]
         pts = list(bezier(s, e, e, 6)) + list(bezier(e, e, w, 7))[1:]
-        radii = list(np.linspace(0.060, 0.052, 6)) + list(np.linspace(0.052, 0.041, 7))[1:]
+        radii = list(np.linspace(0.069, 0.060, 6)) + list(np.linspace(0.060, 0.046, 7))[1:]
         verts, faces, uvs = tube(pts, radii, n=18, caps=(True, True))
         part_list.append(Part("Arm" + side, verts, faces, uvs, "undershirt",
                               ["upper_arm." + side, "forearm." + side, "hand." + side], weight_bias={"hand." + side: 0.4}))
@@ -309,7 +312,8 @@ def pants(part_list):
         hip, knee, ankle = sdrig.REST["thigh." + side], sdrig.REST["shin." + side], sdrig.REST["foot." + side]
         top = hip + np.array([-0.012 * sign, 0.09, 0])
         pts = list(bezier(top, hip, knee, 7)) + list(bezier(knee, (knee + ankle) / 2, ankle + np.array([0, 0.045, 0]), 7))[1:]
-        radii = [0.118, 0.116, 0.112, 0.106, 0.100, 0.094, 0.090, 0.092, 0.093, 0.092, 0.089, 0.086, 0.088]
+        radii = [r * 1.08 for r in (0.118, 0.116, 0.112, 0.106, 0.100, 0.094, 0.090, 0.092, 0.093, 0.092, 0.089, 0.086,
+                                    0.088)]
         # u = 0 on the outside of the leg (the side stripe).
         verts, faces, uvs = tube(pts, radii, n=26, up=(sign, 0, 0), caps=(False, False), u_offset=0.0)
         part_list.append(Part("Leg" + side, verts, faces, uvs, "pants",
@@ -779,7 +783,8 @@ class Character:
         return node
 
     def _principled(self, name, colour=None, roughness=0.7, sheen=0.0, coat=0.0, sss=0.0, specular=0.5, tex=None,
-                    bump=0.0):
+                    bump=0.0, coat_roughness=0.08, cloth=0.0):
+        """cloth > 0 adds a woven micro bump and soft large wrinkles (matte fabric) on top of the fine noise bump."""
         mat = bpy.data.materials.new(self.name + "_" + name)
         mat.use_nodes = True
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
@@ -790,7 +795,7 @@ class Character:
         bsdf.inputs["Sheen Weight"].default_value = sheen
         bsdf.inputs["Sheen Roughness"].default_value = 0.6
         bsdf.inputs["Coat Weight"].default_value = coat
-        bsdf.inputs["Coat Roughness"].default_value = 0.08
+        bsdf.inputs["Coat Roughness"].default_value = coat_roughness
         bsdf.inputs["Specular IOR Level"].default_value = specular
         if sss > 0:
             bsdf.inputs["Subsurface Weight"].default_value = sss
@@ -808,6 +813,38 @@ class Character:
             b.inputs["Distance"].default_value = 0.002
             links.new(noise.outputs["Fac"], b.inputs["Height"])
             links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+        if cloth > 0:
+            # Twill: two crossed fine wave bands; wrinkles: a stretched, distorted low-frequency noise.
+            coord = nodes.new("ShaderNodeTexCoord")
+            weave = []
+            for axis in ("X", "Y"):
+                w = nodes.new("ShaderNodeTexWave")
+                w.bands_direction = axis
+                w.inputs["Scale"].default_value = 260.0
+                w.inputs["Distortion"].default_value = 1.5
+                links.new(coord.outputs["Object"], w.inputs["Vector"])
+                weave.append(w)
+            mul = nodes.new("ShaderNodeMath")
+            mul.operation = "MULTIPLY"
+            links.new(weave[0].outputs["Fac"], mul.inputs[0])
+            links.new(weave[1].outputs["Fac"], mul.inputs[1])
+            fine = nodes.new("ShaderNodeBump")
+            fine.inputs["Strength"].default_value = 0.18 * cloth
+            fine.inputs["Distance"].default_value = 0.001
+            links.new(mul.outputs[0], fine.inputs["Height"])
+            if bump > 0:
+                links.new(b.outputs["Normal"], fine.inputs["Normal"])
+            wrinkle = nodes.new("ShaderNodeTexNoise")
+            wrinkle.inputs["Scale"].default_value = 7.0
+            wrinkle.inputs["Detail"].default_value = 2.0
+            wrinkle.inputs["Distortion"].default_value = 1.8
+            links.new(coord.outputs["Object"], wrinkle.inputs["Vector"])
+            big = nodes.new("ShaderNodeBump")
+            big.inputs["Strength"].default_value = 0.35 * cloth
+            big.inputs["Distance"].default_value = 0.02
+            links.new(wrinkle.outputs["Fac"], big.inputs["Height"])
+            links.new(fine.outputs["Normal"], big.inputs["Normal"])
+            links.new(big.outputs["Normal"], bsdf.inputs["Normal"])
         return mat
 
     def _mask_mat(self, name, colour=None, tex=None, invert=False, other=(0, 0, 0)):
@@ -843,33 +880,33 @@ class Character:
     def _make_materials(self):
         L = self.look
         m, k = self.materials, self.masks
-        m["jersey"] = self._principled("jersey", roughness=0.78, sheen=0.35, tex="jersey.png", bump=0.08)
+        m["jersey"] = self._principled("jersey", roughness=0.9, sheen=0.55, specular=0.3, tex="jersey.png", bump=0.08, cloth=1.0)
         k["jersey"] = self._mask_mat("jersey", MASK["kit"], tex="jersey_mask.png")
-        m["sleeve"] = self._principled("sleeve", roughness=0.78, sheen=0.35, tex="sleeve.png", bump=0.08)
+        m["sleeve"] = self._principled("sleeve", roughness=0.9, sheen=0.55, specular=0.3, tex="sleeve.png", bump=0.08, cloth=1.0)
         k["sleeve"] = self._mask_mat("sleeve", MASK["kit"], tex="sleeve_mask.png")
-        m["pants"] = self._principled("pants", roughness=0.8, sheen=0.3, tex="pants.png", bump=0.08)
+        m["pants"] = self._principled("pants", roughness=0.9, sheen=0.5, specular=0.3, tex="pants.png", bump=0.08, cloth=1.0)
         k["pants"] = self._mask_mat("pants", MASK["kit"], tex="pants_mask.png")
-        m["pants_plain"] = self._principled("pants_plain", PANTS, roughness=0.8, sheen=0.3, bump=0.08)
+        m["pants_plain"] = self._principled("pants_plain", PANTS, roughness=0.9, sheen=0.5, specular=0.3, bump=0.08, cloth=1.0)
         k["pants_plain"] = self._mask_mat("pants_plain", MASK["none"])
-        m["undershirt"] = self._principled("undershirt", KIT_GREY, roughness=0.72, sheen=0.5, bump=0.06)
+        m["undershirt"] = self._principled("undershirt", KIT_GREY, roughness=0.85, sheen=0.6, specular=0.3, bump=0.06, cloth=0.7)
         k["undershirt"] = self._mask_mat("undershirt", MASK["kit"])
-        m["kit"] = self._principled("kit", KIT_GREY, roughness=0.7, sheen=0.3)
+        m["kit"] = self._principled("kit", KIT_GREY, roughness=0.82, sheen=0.4, specular=0.35)
         k["kit"] = self._mask_mat("kit", MASK["kit"])
-        m["kit_gloss"] = self._principled("kit_gloss", KIT_GREY, roughness=0.35, coat=0.6)
+        m["kit_gloss"] = self._principled("kit_gloss", KIT_GREY, roughness=0.55, coat=0.1, coat_roughness=0.35, bump=0.04)
         k["kit_gloss"] = self._mask_mat("kit_gloss", MASK["kit"])
-        m["kit_shoe"] = self._principled("kit_shoe", KIT_GREY, roughness=0.45, coat=0.3)
+        m["kit_shoe"] = self._principled("kit_shoe", KIT_GREY, roughness=0.6, coat=0.08, coat_roughness=0.35, bump=0.05)
         k["kit_shoe"] = self._mask_mat("kit_shoe", MASK["kit"])
         m["kit_brim"] = self._principled("kit_brim", KIT_GREY, roughness=0.62, sheen=0.3)
         k["kit_brim"] = self._mask_mat("kit_brim", MASK["kit"])
-        m["helmet"] = self._principled("helmet", roughness=0.22, coat=1.0, tex="helmet.png")
+        m["helmet"] = self._principled("helmet", roughness=0.52, coat=0.12, coat_roughness=0.32, specular=0.4, tex="helmet.png", bump=0.03)
         k["helmet"] = self._mask_mat("helmet", MASK["kit"], tex="helmet_mask.png")
-        m["helmet_visor"] = self._principled("helmet_visor", KIT_GREY, roughness=0.25, coat=1.0)
+        m["helmet_visor"] = self._principled("helmet_visor", KIT_GREY, roughness=0.5, coat=0.12, coat_roughness=0.32, specular=0.4)
         k["helmet_visor"] = self._mask_mat("helmet_visor", MASK["kit"])
         m["cap"] = self._principled("cap", roughness=0.68, sheen=0.4, tex="cap.png", bump=0.05)
         k["cap"] = self._mask_mat("cap", MASK["kit"], tex="cap_mask.png")
         m["glove"] = self._principled("glove", "#f2f1ee", roughness=0.55, sheen=0.2, bump=0.15)
         k["glove"] = self._mask_mat("glove", MASK["none"])
-        m["belt"] = self._principled("belt", "#1d1d22", roughness=0.4, coat=0.3)
+        m["belt"] = self._principled("belt", "#1d1d22", roughness=0.6, coat=0.05)
         k["belt"] = self._mask_mat("belt", MASK["none"])
         m["metal"] = self._principled("metal", "#c9ccd2", roughness=0.25, specular=1.0)
         k["metal"] = self._mask_mat("metal", MASK["none"])
@@ -893,7 +930,7 @@ class Character:
         k["face"] = self._mask_mat("face", MASK["skin"], tex="face.png", other=(0, 0, 0))
 
     def _bat_material(self):
-        mat = self._principled("bat", "#2b2421", roughness=0.28, coat=0.7)
+        mat = self._principled("bat", "#2b2421", roughness=0.42, coat=0.35, coat_roughness=0.2)
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
         bsdf = nodes.get("Principled BSDF")
         uv = nodes.new("ShaderNodeTexCoord")

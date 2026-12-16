@@ -5,7 +5,7 @@ tower shadow) and a half-size mask render (R team colour, G skin, B hair). Frame
 packed into one atlas per clip set with a JSON of rectangles, offsets and projected anchors.
 
   python tools/visual2/render_frames.py --config tools/visual2/visual2.json --work <dir> --out <dir>
-      [--only batter,pitcher,broadcast] [--samples 48] [--step 1] [--clips front/run,...]
+      [--only batter,pitcher,broadcast] [--samples 48] [--step 1] [--clips front/run,...] [--times 0,1.165]
 
 Direct sets (batter, pitcher) are in plate pixels of the direct camera at --scale (offsets and anchors in full
 plate pixels). Broadcast sets are figures at a canonical spot, stored relative to the feet in units of the
@@ -182,6 +182,8 @@ def pack(frames, out_png, out_mask, max_width=4096, pad=2, mask_scale=0.5):
 
 
 def times_for(name, args):
+    if args.times:
+        return [round(float(v), 4) for v in args.times.split(",")]
     # Denser frames where the motion is fast (stride to finish; leg lift to follow-through).
     if name == "batter":
         # The stance barely moves (0.09 s); the swing and follow-through move the head fastest (1/32 s up to 1.7 s),
@@ -328,6 +330,7 @@ def main():
     ap.add_argument("--fps", type=float, default=20.0)
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--times", default="", help="comma-separated clip times (previews); default: the full set")
     args = ap.parse_args(argv)
     cfg = json.load(open(args.config))
     scene, cams = stage(cfg, args.work, args.samples)

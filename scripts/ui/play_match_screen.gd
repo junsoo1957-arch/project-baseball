@@ -4,6 +4,7 @@ const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Style = preload("res://scripts/ui/career_style.gd")
 const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
+const Overlay := preload("res://scripts/ui/match/match_overlay.gd")
 
 signal back_requested
 signal match_completed(result: Dictionary, participants: PackedStringArray)
@@ -125,17 +126,24 @@ static func result_color(result: String) -> Color:
 
 
 func _ready() -> void:
-	# PB-UI-007: the same flat navy score bar, result card and buttons as the direct match (career palette).
-	%ScoreBoard.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 22, 14, 10))
+	# PB-VISUAL-002-R2: the broadcast fills the screen; title, round pause icon, glass score bar, commentary and the
+	# pace buttons float over it (the direct match uses the same overlay kit).
+	%ScoreBoard.add_theme_stylebox_override("panel", Overlay.glass(18, 12, 6))
 	Clubhouse.panel(%RewardPanel)
-	for label in [%Result, %FinalScore]:
+	for label in [%Result, %FinalScore, %MatchTitle]:
 		label.add_theme_font_override("font", Style.bold())
+	for label in [%Phase, %OfferDetails]:
+		label.add_theme_stylebox_override("normal", Overlay.glass(16, 14, 8))
 	for control in [%Auto, %TakeControl, %Start]:
 		Clubhouse.button(control, "Primary")
 	for control in [%Finish, %OfferFinish]:
 		Clubhouse.button(control, "Reward")
-	for control in [%Next, %PauseResume, %AutoContinue, %Back, %Speed, %ChangeTactics, %Mode]:
-		Clubhouse.button(control)
+	for control in [%Next, %AutoContinue, %Back, %Speed, %ChangeTactics, %Mode]:
+		Overlay.pill(control, 60.0)
+	Overlay.round_button(%PauseResume, Overlay.ICON_BUTTON, Overlay.PAUSE)
+	%Hud.custom_minimum_size.y = 78.0
+	%Stack.sort_children.connect(_place_commentary)
+	%Layout.resized.connect(_fit_overlay)
 	for index in 33:
 		var cell := Label.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -228,7 +236,18 @@ func _change_tactic(index: int) -> void:
 
 
 func _update_speed_label() -> void:
-	%Speed.text = "배속 %d×" % _game.speed
+	%Speed.text = "배속 ×%d.0" % _game.speed
+
+
+## PB-VISUAL-002-R2: the score bar keeps the concept width on wide screens.
+func _fit_overlay() -> void:
+	%ScoreBoard.custom_minimum_size.x = minf(%Layout.size.x - 28.0, Overlay.SCORE_BAR_WIDTH + 40.0)
+
+
+## The commentary box sits right above whatever controls the bottom of the overlay shows.
+func _place_commentary() -> void:
+	if %StageGap.visible:
+		_view.set_bottom_inset(%Layout.get_global_rect().end.y - %StageGap.get_global_rect().end.y)
 
 
 func _cycle_speed() -> void:
@@ -364,6 +383,7 @@ func _refresh() -> void:
 	var closing: bool = final and _director.is_playing()
 	_view.visible = not final or closing
 	%Body.visible = final and not closing
+	%StageGap.visible = not %Body.visible
 	%BoxScore.visible = final
 	if final:
 		%Content.move_child(%BoxScore, 0)
@@ -536,7 +556,12 @@ func _update_controls() -> void:
 	%LiveControls.visible = active and not has_offer
 	%Auto.disabled = _finishing or _game.phase != AutoMatch.Phase.READY
 	%PauseResume.disabled = _finishing or _game.phase not in [AutoMatch.Phase.AUTO, AutoMatch.Phase.PAUSED]
-	%PauseResume.text = tr("RESUME") if _game.phase == AutoMatch.Phase.PAUSED else tr("PAUSE")
+	var paused := _game.phase == AutoMatch.Phase.PAUSED
+	%PauseResume.visible = active and not has_offer
+	%PauseResume.tooltip_text = tr("RESUME") if paused else tr("PAUSE")
+	%PauseResume.accessibility_name = %PauseResume.tooltip_text
+	%PauseResume.icon = Overlay.PLAY if paused else Overlay.PAUSE
+	%MatchTitle.text = "오토 매치" if %Mode.selected == 0 else tr(MODE_LABELS[maxi(%Mode.selected, 0)])
 	%Next.disabled = _finishing or not active or autoplay
 	%Finish.disabled = _finishing or not active
 	%Finish.text = "경기 처리 중…" if _finishing else "즉시 완료"

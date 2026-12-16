@@ -18,15 +18,15 @@
   ]
  },
  "sky": {
-  "zenith": "#2f3b7e",
-  "upper": "#6b5cab",
-  "middle": "#d283ab",
-  "horizon": "#f7a27c",
-  "glow": "#ffc78e",
-  "cloud_lit": "#ffb79c",
-  "cloud_shade": "#6c5b94",
-  "cloud_cover": 0.68,
-  "strength": 1.0
+  "zenith": "#2c4a9e",
+  "upper": "#6f70c4",
+  "middle": "#f08fae",
+  "horizon": "#ffa774",
+  "glow": "#ffc07e",
+  "cloud_lit": "#ffbf98",
+  "cloud_shade": "#7d6aa6",
+  "cloud_cover": 0.8,
+  "strength": 1.45
  },
  "lights": {
   "tower_energy": 6000.0,
@@ -35,7 +35,7 @@
   "fill_colour": "#c4b6ff",
   "rim_energy": 2.5,
   "rim_colour": "#ffb37a",
-  "exposure": 0.0
+  "exposure": 0.15
  },
  "render": {
   "samples": 96,

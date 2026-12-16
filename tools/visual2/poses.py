@@ -184,14 +184,18 @@ def umpire(t, length=2.0):
 # --- Batting and pitching from the capture ------------------------------------------------------------------------
 
 STANCE_RAISE = (0.55, 0.98)
+# Stance of the approved concept (stored frame, X negated): hands lifted toward the back shoulder and the bat cocked
+# up and back over the helmet toward the catcher.
+STANCE_BAT = (-0.42, 0.88, -0.2)
+STANCE_GRIP_LIFT = (0.03, 0.13, 0.0)
 RECOVER = (1.62, 2.4)
 
 
 def swing_game(t):
     """The captured swing on the game's swing clock (load 0.74, plant 1.0, launch 1.075, contact 1.165).
 
-    Before the launch the bat is raised toward the upright stance of the approved concept (the capture holds it
-    flat, 20-25 degrees); the top hand moves onto the handle with it. From 0.98 on it is the capture as recorded,
+    Before the launch the hands are lifted and the bat is cocked up and back toward the stance of the approved concept
+    (the capture holds it flat, 20-25 degrees); the top hand moves onto the handle with it. From 0.98 on it is the capture as recorded,
     up to the finish (bat over the shoulder). After RECOVER[0] the capture's batter lets go with one hand and walks
     off; the game instead goes back to the stance with the bat in both hands by RECOVER[1] (the clip ends at 2.5).
     """
@@ -206,9 +210,11 @@ def swing_game(t):
         return p
     d = np.array(p["bat"], float)
     d /= np.linalg.norm(d)
-    raised = d * (1.0 - 0.55 * weight) + np.array([0.0, 1.0, 0.0]) * 0.95 * weight
+    target = np.array(STANCE_BAT, float)
+    raised = d * (1.0 - 0.55 * weight) + target / np.linalg.norm(target) * 0.95 * weight
     raised /= np.linalg.norm(raised)
     p["bat"] = list(raised)
+    p["grip"] = list(np.array(p["grip"], float) + np.array(STANCE_GRIP_LIFT) * weight)
     direction = sdrig.w(raised)
     direction /= np.linalg.norm(direction)
     knob = sdrig.w(p["grip"]) - direction * sdrig.LEAD_HAND

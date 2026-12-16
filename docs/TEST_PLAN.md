@@ -1517,3 +1517,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 성능: `xvfb-run ... godot --path . --rendering-driver opengl3 --script res://tools/visual2/measure_screens.gd -- --out=<json>`(수정 전은 `2804187` 작업 트리에서 연이어) | PASS · 4장 표. 무손실 텍스처일 때 직접 타격 247.6 MB → VRAM 압축 후 150.2 MB |
 | 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면), 기기 GPU 프레임 시간, ETC2 화질 | NOT RUN · 통합 빌드 단계(별도 승인) |
 | Android 내보내기·서명, APK 리소스 검사, Android CI 테스트 목록 등록 | NOT RUN · 통합 빌드 범위(별도 승인). `export_presets.cfg` 포함 목록에 `assets/characters/v2/*.json`만 추가 |
+
+## PB-VISUAL-002-R2 · 실제 경기 비주얼 완성도 개선
+
+2026-12-16 UTC · Godot 4.7.2.stable.official.ed1daf0bf, 클라우드 Linux 컨테이너, xvfb + OpenGL3. Blender는 PyPI `bpy`(개발 도구 전용). 기준 PB-VISUAL-002 1단계 `f5f3690`. 상세: `docs/PB-VISUAL-002-R2.md`.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 전체(각각 `--check-only` 후 `godot --headless --path . --script res://tests/<name>.gd`), 최종 아트 반영 후 | PASS · 82개 통과, 0개 실패, check-only 실패 0건 |
+| 같은 전체 회귀, 타자·투수·구장만 새 아트였을 때(중계 인물은 1단계) | PASS · 82개 통과, 0개 실패 |
+| `presentation_test` 개발 중 실패와 수정 | 자동 경기 "Active card clipped in auto layout" 3건: 선수 카드를 기록 펼침 때만 보이도록 바꿨기 때문. 기록을 펼친 상태에서 카드가 보이고 화면 안에 들어오는지 검사하도록 바꿨다. 직접 타격 화면 비율 검사는 경기장이 화면 높이 99% 이상·폭 전체, 스윙 버튼이 정사각형이고 오른쪽 25%·아래 20% 안에 있는지로 바꿨다 |
+| `visual_002_test`(구장 좌표·존 단위·타자 발·투수 발·임팩트 스위트 스폿·6개 창), `direct_batter_test`, `gameplay_004_test`, `pitch_005_test`, `pitch_motion_test`, `full_body_visibility_test`, `match_presentation_test`, `match_intervention_test`, `batting_test`, `smoke_test`, `pb_ui_007_test`, `pb_ui_008_test`, `save_compat_test` | PASS · 전체 회귀에 포함. 새 프레임에서도 임팩트 위치·릴리스 동기화·전신 화면 안 조건 유지 |
+| 캡처: `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tests/match_capture.gd -- --capture-dir=<dir> --prefix=r2 --seed=11` | PASS · 19장(자동 13, 직접 6). 개발 중 캡처에서 자동 경기 일시정지 버튼 늘어남, 기록 토글 글자 잘림, `작전 변경`(MenuButton 평면 기본값) 바탕 없음, 스윙 버튼이 흐림을 찾아 고쳤다 |
+| 영상: 임시 `override.cfg`(720x1280, 녹화 후 삭제·커밋 안 함) + `godot --rendering-driver opengl3 --fixed-fps 30 --write-movie <file>.avi --script res://tests/direct_batting_capture.gd -- --appearances=3`, `tests/match_capture.gd -- --clip=40 --speed=1 --seed=11`, ffmpeg `libx264 -crf 22 -pix_fmt yuv420p` | PASS · 28.6초·40.1초 정상 속도, 1단계와 나란히 비교 2개 |
+| 렌더: `tools/visual2/render_plates.py --samples 64`, `render_frames.py --only batter --samples 20 --scale 0.5`, `--only pitcher --scale 0.7`, `--only broadcast --fps 15`, `export_game.py`, `godot --headless --path . --import` | PASS · 13:58–15:54 UTC(약 2시간). 타자 57, 투수 75, 중계 수비수 73·투수 84·타자 51·포수 38·심판 30·주자 31프레임. `data/ui/v2_park.json` 변화 없음(같은 카메라). `stadium_venues.json`은 `visible`과 체형 변화로 `batter_box` 좌표 0.006 이동 |
+| 성능: `xvfb-run ... godot --path . --rendering-driver opengl3 --script res://tools/visual2/measure_screens.gd -- --out=<json>`(1단계 작업 트리와 번갈아 2회) | PASS · 4장 표 |
+| `git diff --check`, `f5f3690` 대비 보호 경로 차이 | PASS · 공백 오류 없음. `scripts/ui/lobby.gd lobby_button.gd lobby_action.gd lobby_theme.gd scenes/lobby scripts/ui/career_screen.gd career_style.gd league_art.gd scripts/domain scripts/services scripts/infrastructure project.godot export_presets.cfg data/characters` 차이 0줄. `data/`는 `ko.json`의 `SWING` 문구 1줄, `stadium_venues.json`의 `dusk_v2` 2줄만 바뀜 |
+| 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면), 기기 GPU 프레임 시간, 안전 영역(노치) 실기 확인 | NOT RUN · 통합 빌드 단계(별도 승인) |
+| Android 내보내기·서명, APK 리소스 검사, Android CI 테스트 목록 | NOT RUN · 통합 빌드 범위(별도 승인) |

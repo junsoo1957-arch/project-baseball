@@ -255,24 +255,41 @@ def ground_material(shading, textures, bounds):
     noise.inputs["Scale"].default_value = 0.35
     noise.inputs["Detail"].default_value = 6.0
     l.new(coord.outputs["Object"], noise.inputs["Vector"])
+    # PB-VISUAL-002-R2: broad patches (wear, watering) and blade speckle so the turf is not a flat colour.
+    patches = n.new("ShaderNodeTexNoise")
+    patches.inputs["Scale"].default_value = 0.06
+    patches.inputs["Detail"].default_value = 4.0
+    l.new(coord.outputs["Object"], patches.inputs["Vector"])
     fine = n.new("ShaderNodeTexNoise")
     fine.inputs["Scale"].default_value = 60.0
     fine.inputs["Detail"].default_value = 8.0
     l.new(coord.outputs["Object"], fine.inputs["Vector"])
-    light_grass = _mix(n, l, noise.outputs["Fac"], srgb("#3f9a2a"), srgb("#4aa633"))
-    dark_grass = _mix(n, l, noise.outputs["Fac"], srgb("#2f7f22"), srgb("#378a27"))
+    blades = n.new("ShaderNodeTexVoronoi")
+    blades.inputs["Scale"].default_value = 420.0
+    l.new(coord.outputs["Object"], blades.inputs["Vector"])
+    light_grass = _mix(n, l, noise.outputs["Fac"], srgb("#3f962c"), srgb("#4ba233"))
+    dark_grass = _mix(n, l, noise.outputs["Fac"], srgb("#225c1a"), srgb("#2a681f"))
     grass = _mix(n, l, checker, dark_grass, light_grass)
-    grass = _mix(n, l, _math(n, l, "MULTIPLY", fine.outputs["Fac"], 0.35), grass, srgb("#2f6a26"))
+    grass = _mix(n, l, _math(n, l, "MULTIPLY", patches.outputs["Fac"], 0.45), grass, srgb("#5c8f32"))
+    grass = _mix(n, l, _math(n, l, "MULTIPLY", fine.outputs["Fac"], 0.35), grass, srgb("#28601f"))
+    grass = _mix(n, l, _math(n, l, "MULTIPLY", blades.outputs["Distance"], 0.5), grass, srgb("#1f5419"))
 
     clay_noise = n.new("ShaderNodeTexNoise")
     clay_noise.inputs["Scale"].default_value = 3.0
     clay_noise.inputs["Detail"].default_value = 10.0
     l.new(coord.outputs["Object"], clay_noise.inputs["Vector"])
+    clods = n.new("ShaderNodeTexNoise")
+    clods.inputs["Scale"].default_value = 38.0
+    clods.inputs["Detail"].default_value = 6.0
+    clods.inputs["Roughness"].default_value = 0.7
+    l.new(coord.outputs["Object"], clods.inputs["Vector"])
     grain = n.new("ShaderNodeTexVoronoi")
     grain.inputs["Scale"].default_value = 180.0
     l.new(coord.outputs["Object"], grain.inputs["Vector"])
-    clay = _mix(n, l, clay_noise.outputs["Fac"], srgb("#8a5234"), srgb("#995d3c"))
-    clay = _mix(n, l, _math(n, l, "MULTIPLY", grain.outputs["Distance"], 0.5), clay, srgb("#9a5632"))
+    clay = _mix(n, l, clay_noise.outputs["Fac"], srgb("#7c4a31"), srgb("#9a5e3e"))
+    clay = _mix(n, l, _math(n, l, "MULTIPLY", patches.outputs["Fac"], 0.5), clay, srgb("#6a3d29"))
+    clay = _mix(n, l, _math(n, l, "MULTIPLY", clods.outputs["Fac"], 0.45), clay, srgb("#a8704c"))
+    clay = _mix(n, l, _math(n, l, "MULTIPLY", grain.outputs["Distance"], 0.6), clay, srgb("#5e3524"))
     track = _mix(n, l, clay_noise.outputs["Fac"], srgb("#6e3f2b"), srgb("#7b4831"))
 
     colour = _mix(n, l, track_m, grass, track)
@@ -284,12 +301,16 @@ def ground_material(shading, textures, bounds):
     rough = _math(n, l, "ADD", _math(n, l, "MULTIPLY", clay_m, 0.1), 0.82)
     l.new(rough, bsdf.inputs["Roughness"])
     bsdf.inputs["Sheen Weight"].default_value = 0.35
-    l.new(_math(n, l, "SUBTRACT", 1.0, _math(n, l, "ADD", clay_m, track_m)), bsdf.inputs["Sheen Weight"])
-    bsdf.inputs["Sheen Tint"].default_value = srgb("#bfe6a0")
+    # A little sheen on the turf (grazing light on the blades); too much washes it out at the batter's eye level.
+    l.new(_math(n, l, "MULTIPLY", _math(n, l, "SUBTRACT", 1.0, _math(n, l, "ADD", clay_m, track_m)), 0.3),
+          bsdf.inputs["Sheen Weight"])
+    bsdf.inputs["Sheen Tint"].default_value = srgb("#7fbf5a")
     bump = n.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.25
+    bump.inputs["Strength"].default_value = 0.35
     bump.inputs["Distance"].default_value = 0.01
-    l.new(fine.outputs["Fac"], bump.inputs["Height"])
+    dirt = _math(n, l, "ADD", clay_m, track_m)
+    height = _mix(n, l, dirt, fine.outputs["Fac"], clods.outputs["Fac"])
+    l.new(height, bump.inputs["Height"])
     l.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return shading.finish(mat, bsdf.outputs[0])
 
@@ -493,8 +514,8 @@ def bowl(field, shading, col, thetas):
 def crowd(field, shading, col, thetas, seed=7):
     """Seated people on both decks: a box body and a round head, coloured shirts. One mesh."""
     rng = random.Random(seed)
-    shirts = ["#f2f2f2", "#1d2e5c", "#2a3f7a", "#d9d9d9", "#b8292f", "#f0c43a", "#3c6fb0", "#151515",
-              "#e46f2b", "#7a7f8a", "#ffffff", "#24407a", "#9ec2ff", "#5a2a6e"]
+    shirts = ["#e6e4df", "#1d2e5c", "#2a3f7a", "#c9c7c2", "#9c2a30", "#d7b24a", "#3c6496", "#1a1a1c",
+              "#b8602e", "#6f737c", "#f1efe9", "#24407a", "#8eaed8", "#4b2a5c", "#30343b", "#5d4a3a"]
     skins = ["#f1c9a5", "#e0ac83", "#c68a62", "#8d5a3b", "#f6d7bc"]
     caps = ["#1d2e5c", "#b8292f", "#151515", "#f2f2f2"]
     pts = [boundary_point(t, field) for t in thetas]
@@ -538,7 +559,7 @@ def crowd(field, shading, col, thetas, seed=7):
                 rows.append((off, base_z + 0.62 * span * k / 15))
         for off, z in rows:
             for s in range(seat_count):
-                if rng.random() > 0.86:
+                if rng.random() > 0.93:
                     continue
                 pos = p + seg * ((s + rng.uniform(0.3, 0.7)) / seat_count) + normal * (off + rng.uniform(-0.1, 0.1))
                 shirt = srgb(rng.choice(shirts))
@@ -743,8 +764,8 @@ def sky(cfg):
     px = _math(n, l, "DIVIDE", xyz.outputs["X"], zc)
     py = _math(n, l, "DIVIDE", xyz.outputs["Y"], zc)
     plane = n.new("ShaderNodeCombineXYZ")
-    l.new(_math(n, l, "MULTIPLY", px, 0.55), plane.inputs["X"])
-    l.new(_math(n, l, "MULTIPLY", py, 1.3), plane.inputs["Y"])
+    l.new(_math(n, l, "MULTIPLY", px, 0.8), plane.inputs["X"])
+    l.new(_math(n, l, "MULTIPLY", py, 1.1), plane.inputs["Y"])
     noise = n.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 0.8
     noise.inputs["Detail"].default_value = 10.0
@@ -756,12 +777,20 @@ def sky(cfg):
     cover.inputs["From Max"].default_value = 0.62 - 0.3 * s["cloud_cover"] + 0.2
     l.new(noise.outputs["Fac"], cover.inputs["Value"])
     fade = n.new("ShaderNodeMapRange")
-    fade.inputs["From Min"].default_value = 0.012
-    fade.inputs["From Max"].default_value = 0.09
+    fade.inputs["From Min"].default_value = 0.004
+    fade.inputs["From Max"].default_value = 0.05
     l.new(z, fade.inputs["Value"])
     density = _math(n, l, "MULTIPLY", cover.outputs["Result"], fade.outputs["Result"])
-    lit = _mix(n, l, _math(n, l, "ADD", _math(n, l, "MULTIPLY", glow, 1.4), _math(n, l, "MULTIPLY", low, 0.5)),
-               srgb(s["cloud_shade"]), srgb(s["cloud_lit"]))
+    # PB-VISUAL-002-R2: the clouds' own relief (a finer noise) lights their sunward edges and darkens their bodies,
+    # so they read against the sky instead of melting into it.
+    relief = n.new("ShaderNodeTexNoise")
+    relief.inputs["Scale"].default_value = 2.6
+    relief.inputs["Detail"].default_value = 6.0
+    l.new(plane.outputs[0], relief.inputs["Vector"])
+    shade_fac = _math(n, l, "ADD", _math(n, l, "MULTIPLY", glow, 1.2), _math(n, l, "MULTIPLY", low, 0.25))
+    shade_fac = _math(n, l, "ADD", shade_fac, _math(n, l, "MULTIPLY", _math(n, l, "SUBTRACT", relief.outputs["Fac"], 0.36), 2.4))
+    shade_fac = _math(n, l, "MINIMUM", _math(n, l, "MAXIMUM", shade_fac, 0.0), 1.0)
+    lit = _mix(n, l, shade_fac, srgb(s["cloud_shade"]), srgb(s["cloud_lit"]))
     colour = _mix(n, l, density, colour, lit)
     bg = n.new("ShaderNodeBackground")
     bg.inputs["Strength"].default_value = s["strength"]

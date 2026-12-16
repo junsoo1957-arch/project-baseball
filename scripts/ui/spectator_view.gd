@@ -1,13 +1,16 @@
-extends VBoxContainer
+extends Control
 ## Spectator presentation. The match coordinator supplies committed snapshots and presentation data.
 ## PB-ART-003: the play screen's MatchDirector hands one cue per plate appearance to play_cue(); the
 ## outcome banner, cut-in and replay follow that cue. A tap on the stage asks to skip a running cue.
+## PB-VISUAL-002-R2: the stadium fills the view; the commentary box (situation and latest play), the play log and the
+## batter/pitcher cards float at the bottom, above the play screen's controls (set_bottom_inset).
 
 signal skip_requested
 
 const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Clubhouse := preload("res://scripts/ui/clubhouse_theme.gd")
 const Presentation := preload("res://scripts/ui/presentation.gd")
+const Overlay := preload("res://scripts/ui/match/match_overlay.gd")
 const BANNER_SIZES := [24, 30, 38, 50]
 ## Banner appears once the replayed ball has been hit (share of the motion time).
 const BANNER_DELAY := 0.22
@@ -24,7 +27,11 @@ var _ticker_serial := 0
 
 func _ready() -> void:
 	%EventBadge.add_theme_stylebox_override("panel", Clubhouse.badge())
-	Clubhouse.button(%LogToggle)
+	Overlay.pill(%LogToggle)
+	%LogToggle.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	%Commentary.add_theme_stylebox_override("panel", Overlay.glass(18, 16, 10))
+	%LogPanel.add_theme_stylebox_override("panel", Overlay.glass(16, 14, 10))
+	%Situation.add_theme_font_override("font", Clubhouse.Style.bold())
 	%LogToggle.toggled.connect(_toggle_log)
 	%PlayHighlight.add_theme_font_override("font", Clubhouse.Style.bold())
 	%EventBadge.resized.connect(func() -> void: %EventBadge.pivot_offset = %EventBadge.size * 0.5)
@@ -68,8 +75,12 @@ func clear_motion() -> void:
 	%Highlight.clear()
 
 
+## Keeps the commentary and log clear of the controls the play screen draws over the bottom of the stage.
+func set_bottom_inset(pixels: float) -> void:
+	%Lower.offset_bottom = -maxf(pixels, 0.0)
+
+
 func present_events(plays: String, details: String, outcome: String, appearance: int) -> void:
-	%Participants.show()
 	%LogToggle.show()
 	%Log.text = plays
 	%MatchDetails.text = details
@@ -166,4 +177,6 @@ func _stage_input(event: InputEvent) -> void:
 
 func _toggle_log(open: bool) -> void:
 	%LogPanel.visible = open
+	# The batter and pitcher cards open with the log so the stage stays clear during play.
+	%Participants.visible = open
 	%LogToggle.text = tr("Hide play log" if open else "Show play log")
