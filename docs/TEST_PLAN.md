@@ -1482,3 +1482,19 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 영상 크기 확인 | 참고 · 프로젝트의 창 크기 고정값(360x640)이 `--resolution`보다 우선한다. PB-UI-007 영상도 실제로는 360x640으로 기록됐다(당시 문서의 720x1280은 캔버스 크기). 이번에는 임시 `override.cfg`로 실제 크기를 지정했다. |
 | 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면) | NOT RUN · 실기기 검수 단계가 남아 있다. |
 | Android 내보내기·서명, APK 리소스 검사(`tests/android_artifact.py`) | NOT RUN · Build 35 통합 범위(별도 승인). 검사 목록에서 삭제된 `lobby_mascot`만 뺐다. |
+
+## PB-UI-008 · 전체 게임 인터페이스 통일 및 UX 개선
+
+2026-12-16 UTC · Godot 4.7.2.stable.official.ed1daf0bf, 클라우드 Linux 컨테이너, xvfb + OpenGL3. 기준 Build 35 `fb1a068516bfd983a2ed27b8e59ab1166a6b8a12`.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 전체(각각 `--check-only` 후 `godot --headless --path . --script res://tests/<name>.gd`) | PASS · 81개 통과(신규 `pb_ui_008_test` 포함), 0개 실패, check-only 실패 0건. 첫 전체 실행은 80개 통과·1개 실패였다: `league_ui_test.gd`의 "Whole standings table not visible without scrolling at (720, 1280)"과 "(1068, 1280)". 원인은 리그 자동 진행 범위 칩을 44 px에서 56 px로 키워 순위표 스크롤 영역이 12 px 줄어든 것이다. 리그 화면 간격을 10→8 px, 자동 진행 칸 간격을 4→2 px로 줄여 스크롤 영역을 Build 35와 같은 584 px로 되돌렸고, 테스트는 고치지 않았다. 재실행에서 전체 통과 |
+| `godot --headless --path . --script res://tests/pb_ui_008_test.gd` | PASS · `checks=2452 failures=0`. 6개 창(360x800, 720x1280, 360x922 폴드 접힘, 600x720 폴드 펼침, 412x450 분할, 540x720)에서 11개 화면을 로비 버튼으로 열어 화면 채움, 컨트롤 화면 안, 버튼 56 px 이상, 단색 화면 글자 15 px 이상·외곽선 없음, 시설·미션 열 수, 장비 좌우 배치, 뒤로 가기 복귀를 확인. 첫 실행 14건 실패: 리그 범위 칩 44 px(12건, 칩을 56 px로 수정), 테스트의 2열 기준을 캔버스 폭으로 잘못 잡음(2건, 격자 폭 기준으로 테스트 수정) |
+| `equipment_screen_test`, `smoke_test`, `presentation_test`, `roster_ui_test`, `recruit_ui_test`, `pb_ui_007_test`, `lobby_layout_test`, `lobby_navigation_test`, `match_intervention_test`, `match_with_free_recruitment_test`, `career_test`, `league_ui_test` | PASS · 개별 실행. 장비 강화·잠금·합성, 영입, 경기 결과 문구, 로비 배치와 경로 유지 |
+| `league_ui_test` 실행 중 `Invalid polygon data, triangulation failed`(`league_art.gd:257`) 출력 | 참고 · 자동 진행 막대 사선 무늬가 막대가 짧을 때 내는 오류. `league_art.gd`의 해당 부분은 수정하지 않았다(Build 35와 같음). 테스트 결과는 PASS |
+| `git diff --check fb1a068`, Build 35 대비 `scripts/ui/lobby.gd lobby_button.gd lobby_action.gd lobby_theme.gd scenes/lobby scripts/ui/career_screen.gd career_style.gd scripts/domain scripts/services scripts/infrastructure data assets project.godot export_presets.cfg` 차이 | PASS · 공백 오류 없음, 보호 경로 차이 0줄. `LeagueArt.Emblem` 미수정 |
+| 캡처: `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tests/ui_008_capture.gd -- --capture-dir=<dir> --prefix=before/after`, `tests/match_capture.gd --seed=11` | PASS · Build 35(수정 전)와 수정 후 각 63장(11화면 × 5창 + 추가 상태) + 경기 19장. 리그는 간격 수정 후 `--only=league`로 다시 찍었다. 비교 10장 `docs/pb-ui-008/` |
+| 영상: 임시 `override.cfg`(창 크기 지정, 커밋하지 않음 · 녹화 후 삭제) + `godot --rendering-driver opengl3 --fixed-fps 30 --write-movie <dir>/frame.png --script res://tests/ui_008_capture.gd -- --mode=video`(720x1280), `--only=team,equipment,facilities,missions`(1066x1280), `tests/match_capture.gd -- --clip=75 --speed=4 --seed=11`(720x1280, 결과 화면 이후 정지 구간 잘라냄) | PASS · 38.4초 + 15.1초 + 21.5초, ffmpeg 합본 75초(1066x1280, 좁은 영상은 네이비 여백) |
+| 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면) | NOT RUN · 실기기 검수 단계가 남아 있다. |
+| Android 내보내기·서명, Android CI 테스트 목록 등록 | NOT RUN · Build 36 통합 범위(별도 승인) |

@@ -173,7 +173,7 @@ class Segmented extends HBoxContainer:
 	func _init() -> void:
 		add_theme_constant_override("separation", 6)
 
-	func add_item(caption: String, accent := Color("#ffd977")) -> Button:
+	func add_item(caption: String, accent := Kit.Style.ACCENT) -> Button:
 		var chip := Button.new()
 		chip.text = caption
 		chip.name = "Item%d" % _items.size()

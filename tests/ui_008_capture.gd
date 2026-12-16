@@ -3,7 +3,7 @@ extends SceneTree
 ## fold open and split windows, with one in-memory seed, for before/after comparison and video frames.
 ## Usage: xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tests/ui_008_capture.gd -- \
 ##   --capture-dir=/abs/dir [--prefix=after] [--mode=shots|video] [--only=equipment,missions]
-## Video mode walks one window through the screens and should run with --fixed-fps 30 --write-movie.
+## Video mode walks the screens in the window it starts with and should run with --fixed-fps 30 --write-movie.
 
 const Card = preload("res://scripts/domain/player_card.gd")
 const WINDOWS := {
@@ -105,10 +105,12 @@ func _states(id: String, screen: Control, window: String) -> void:
 				await _shot("league-standings-%s" % window)
 
 
+## Walks the screens in the current window (set it with a temporary override.cfg; --only limits the screens).
 func _video() -> void:
-	_resize(WINDOWS["720x1280"])
 	await _hold(20)
 	for entry in SCREENS:
+		if not _only.is_empty() and not entry[0] in _only.split(","):
+			continue
 		var screen := await _open(entry)
 		if screen == null:
 			continue
@@ -126,14 +128,6 @@ func _video() -> void:
 				await _hold(30)
 		await _close(screen)
 		await _hold(10)
-	_resize(WINDOWS["fold-open-1066x1280"])
-	await _hold(16)
-	for id in ["team", "equipment", "missions"]:
-		for entry in SCREENS:
-			if entry[0] == id:
-				var screen := await _open(entry)
-				await _hold(30)
-				await _close(screen)
 
 
 func _open(entry: Array) -> Control:
