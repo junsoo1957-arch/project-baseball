@@ -378,6 +378,12 @@ func facilities_snapshot() -> Dictionary:
 	var data: Dictionary = _data.get("extensions", {}).get("facilities", Facilities.defaults())
 	return data.duplicate(true)
 
+## PB-UI-009: saved training sessions of one card, oldest first (empty for saves made before the log).
+func training_log(card_id: String) -> Array:
+	var sessions: Array = _data.get("extensions", {}).get("training", {}).get("log", [])
+	return sessions.filter(func(entry: Dictionary) -> bool: return entry["card"] == card_id)
+
+
 func facility_training_xp(card_id: String) -> int:
 	var card := club.find_card(card_id)
 	if card == null:
@@ -520,6 +526,15 @@ func _save_transaction(training_id: String, new_tactic: String = "", training_co
 		if int(wallet["gold"]) < training_cost:
 			return _fail("Not enough GOLD for training.")
 		training = _grant_card(cards[training_id], facility_training_xp(training_id))
+		# PB-UI-009: saved per-session record for the growth result graph (display only, newest last).
+		var record: Dictionary = extensions.get("training", {})
+		var sessions: Array = record.get("log", [])
+		sessions.append({"card": training_id, "level_before": training["old_level"], "level": training["level"],
+			"experience": training["experience"], "xp": training["xp"], "at": _now()})
+		while sessions.size() > Codec.TRAINING_LOG_LIMIT:
+			sessions.pop_front()
+		record["log"] = sessions
+		extensions["training"] = record
 		Missions.advance(mission_state, "train")
 		Tutorial.advance(tutorial, "train")
 		if training_cost > 0 and not Economy.post(wallet, -training_cost, "training", training_id):

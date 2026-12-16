@@ -1,6 +1,7 @@
 extends Control
 
-const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
+const Kit = preload("res://scripts/ui/roster_kit.gd")
+const Style = preload("res://scripts/ui/career_style.gd")
 
 const Presentation = preload("res://scripts/ui/presentation.gd")
 
@@ -69,7 +70,7 @@ var _player_index: int = 0
 
 
 func _ready() -> void:
-	Clubhouse.button(%SettingsBack, "Neutral", preload("res://art/r5/icons/back.png"))
+	_style_settings()
 	_apply_developer_gate()
 	_show_build_info()
 	child_entered_tree.connect(_safe_screen)
@@ -100,8 +101,8 @@ func _ready() -> void:
 	if _store.dev_allowed():
 		var debug_button := Button.new()
 		debug_button.text = "DEV · 테스트 재화 및 선수"
-		debug_button.custom_minimum_size.y = 56
-		%SettingsBack.get_parent().add_child(debug_button)
+		Kit.paint(debug_button, "Glass")
+		%SettingsPanel.add_child(debug_button)
 		debug_button.pressed.connect(_open_dev_tools)
 	if _store.open_profile():
 		_store.resume_offline()
@@ -493,6 +494,68 @@ func _toggle_settings() -> void:
 		%Lobby.hide()
 		%SettingsView.show()
 		%SettingsScroll.scroll_vertical = 0
+
+
+## PB-UI-009: the settings view in the shared navy page look (backdrop, header with the icon back button, grouped
+## glass panels). The same nodes and unique names stay in place, so every connection and test path still works.
+func _style_settings() -> void:
+	var view: MarginContainer = %SettingsView
+	view.add_theme_constant_override("margin_top", 0)
+	view.add_theme_constant_override("margin_bottom", 0)
+	var backdrop := Kit.backdrop()
+	view.add_child(backdrop)
+	view.move_child(backdrop, 0)
+	Kit.cap_width(view, 16)
+	var panel: VBoxContainer = %SettingsPanel
+	panel.add_theme_constant_override("separation", 12)
+	var head := HBoxContainer.new()
+	head.name = "SettingsHeader"
+	head.add_theme_constant_override("separation", 10)
+	head.custom_minimum_size.y = 76
+	panel.add_child(head)
+	Kit.back_button(%SettingsBack)
+	%SettingsBack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for node in [%SettingsBack, %SettingsTitle]:
+		node.reparent(head, false)
+		node.owner = self
+	Kit.text(%SettingsTitle, 30, Color.WHITE, true)
+	%SettingsTitle.autowrap_mode = TextServer.AUTOWRAP_OFF
+	%SettingsTitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	%SettingsTitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Kit.text(%BuildInfo, 17, Kit.MUTED)
+	var order: Array = [head, %BuildInfo]
+	for group in [["Sound and vibration", [%Sound, %Vibration]], ["Screen", [%Shake, %Effects]], ["Data", [%SaveData]]]:
+		var card := Kit.panel(14)
+		card.name = str(group[0]).to_pascal_case() + "Group"
+		panel.add_child(card)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 8)
+		card.add_child(column)
+		column.add_child(Kit.section(tr(group[0])))
+		for node in group[1]:
+			node.reparent(column, false)
+			node.owner = self
+		order.append(card)
+	order.append_array([%Developer, %DeveloperPanel, %SaveStatus])
+	for index in order.size():
+		panel.move_child(order[index], index)
+	for toggle in [%Sound, %Shake, %Effects]:
+		toggle.focus_mode = Control.FOCUS_NONE
+		toggle.add_theme_font_size_override("font_size", 21)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			toggle.add_theme_stylebox_override(state, Style.flat(Color(1, 1, 1, 0.06 if state != "hover" else 0.1), 16, 16, 8))
+		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			toggle.add_theme_color_override(key, Color.WHITE)
+	Kit.style_option(%Vibration)
+	%Vibration.custom_minimum_size.y = 64
+	Kit.paint(%SaveData, "Menu")
+	Kit.paint(%Developer, "Glass")
+	for button in %DeveloperPanel.get_children():
+		if button is Button:
+			Kit.paint(button, "Glass")
+		elif button is Label:
+			Kit.text(button, 18, Kit.MUTED)
+	Kit.text(%SaveStatus, 18, Kit.MUTED)
 
 
 func _show_home() -> void:

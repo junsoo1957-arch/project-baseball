@@ -9,6 +9,8 @@ const PLANS := ["strength", "balance", "recover"]
 const RESPONSES := ["team", "prove", "unsure"]
 const REASONS := ["sample", "results", "condition", "competition", "registered", "starter", "retained", "warning", "reassigned"]
 const RECENT_LIMIT := 12
+## PB-UI-009: newest training days kept for the growth result graph (optional "log" key, display only).
+const LOG_LIMIT := 20
 const MENTOR := "PB-STORY-010:bigbear"
 const LEAGUE_CLUBS := {
 	"league-silver": "실버 리지 아울스", "league-crimson": "크림슨 드래곤즈", "league-iron": "아이언 불스",
@@ -125,6 +127,12 @@ static func prepare(pro: Dictionary, action: String) -> bool:
 	pro["training_xp"] = mini(Growth.MAX_TOTAL, int(pro["training_xp"]) + int(rule["xp"]))
 	pro["training"] = {"day": pro["day"], "action": action, "skills": deltas, "condition_before": previous,
 		"condition_after": pro["condition"], "xp": rule["xp"]}
+	var log: Array = pro.get("log", [])
+	log.append({"day": pro["day"], "action": action, "mean": skill_mean(skills), "condition": pro["condition"],
+		"xp": rule["xp"]})
+	while log.size() > LOG_LIMIT:
+		log.pop_front()
+	pro["log"] = log
 	pro["prep"] += 1
 	pro["day"] += 1
 	return true

@@ -15,6 +15,7 @@ const Facilities = preload("res://scripts/domain/club_facilities.gd")
 const Equipment = preload("res://scripts/domain/equipment_inventory.gd")
 const VERSION := 1
 const HISTORY_LIMIT := 20
+const TRAINING_LOG_LIMIT := 120
 const RESULT_KEYS := {"WIN": "wins", "LOSS": "losses", "DRAW": "draws"}
 const COUNTERS := ["completed", "wins", "losses", "draws", "runs_for", "runs_against"]
 
@@ -72,6 +73,24 @@ static func decode_club(data: Variant, catalog: Catalog) -> Club:
 	reserves.sort()
 	saved.sort()
 	return club if reserves == saved else null
+
+
+## PB-UI-009: extensions.training holds an optional capped session log; saves without it stay valid.
+static func valid_training(value: Variant) -> bool:
+	if value is not Dictionary:
+		return false
+	if not value.has("log"):
+		return true
+	var sessions: Variant = value["log"]
+	if sessions is not Array or sessions.size() > TRAINING_LOG_LIMIT:
+		return false
+	for entry in sessions:
+		if entry is not Dictionary or entry.size() != 6 or not _text(entry.get("card")) \
+				or not whole(entry.get("level_before"), 1) or not whole(entry.get("level"), 1) \
+				or int(entry["level"]) < int(entry["level_before"]) or not whole(entry.get("experience")) \
+				or not whole(entry.get("xp")) or int(entry["xp"]) > int(entry["experience"]) or not whole(entry.get("at")):
+			return false
+	return true
 
 
 static func valid_profile(data: Variant) -> bool:
@@ -137,6 +156,8 @@ static func valid_profile(data: Variant) -> bool:
 	if data["extensions"].has("missions") and not Missions.valid(data["extensions"]["missions"]):
 		return false
 	if not Economy.valid_extensions(data["extensions"]):
+		return false
+	if not valid_training(data["extensions"].get("training", {})):
 		return false
 	var tactics: Variant = data["extensions"].get("tactics", {})
 	if tactics is not Dictionary or tactics.get("offense", Tactics.DEFAULT) not in Tactics.PROFILES:

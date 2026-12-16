@@ -20,6 +20,7 @@ const PORTRAIT = preload("res://assets/characters/fx/encore/cut_in_portrait.jpg"
 const Style = preload("res://scripts/ui/career_style.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 const StoryPlayer = preload("res://scripts/ui/career_story_player.gd")
+const Report = preload("res://scripts/ui/growth_report.gd")
 const PRESENTATION := "res://data/ui/career_presentation.json"
 const AMATEUR_DAYS := {0: "훈련", 1: "경기", 2: "훈련", 3: "경기", 4: "훈련", 5: "훈련", 6: "경기", 7: "드래프트"}
 const RESULT_NAMES := {"WIN": "승리", "LOSS": "패배", "DRAW": "무승부"}
@@ -793,7 +794,9 @@ func _training_result(profile: Dictionary) -> void:
 		Style.change(skill, int(profile["skills"][action]) - int(receipt["skill_delta"]), profile["skills"][action])
 	_schedule_section(profile)
 	var label := "D5 준비로 이동" if day == 4 else "D%d 경기 준비" % Tournament.TRAINING_NEXT[day]
-	_act(label, func(): _changed(_store.prepare_match()), "PrepareMatch")
+	var row := _act_row()
+	_act("성장 결과", open_training_report, "TrainingReport", "Secondary", row)
+	_act(label, func(): _changed(_store.prepare_match()), "PrepareMatch", "Primary", row)
 
 
 func _completed(profile: Dictionary) -> void:
@@ -1343,18 +1346,13 @@ func _season_text(key: String) -> String:
 	return Season.settings().get("dialogue", {}).get(key, "")
 
 
+## PB-UI-009: the session result opens as a growth result screen instead of a one-line notice.
 func _pro_train(action: String, day: int) -> void:
 	if not _store.pro_train(action, day):
 		_message(_store.status)
 		return
-	var training: Dictionary = _store.state()["pro"]["training"]
-	var gains := PackedStringArray()
-	for key in training["skills"]:
-		if training["skills"][key] > 0:
-			gains.append("%s +%d" % [Setup.SKILLS[key], training["skills"][key]])
 	_render()
-	_message("훈련 XP +%d · 컨디션 %d → %d%s" % [training["xp"], training["condition_before"],
-		training["condition_after"], " · " + " / ".join(gains) if not gains.is_empty() else ""])
+	open_training_report()
 
 
 func _open_pro_story(event: String) -> void:
@@ -1750,8 +1748,135 @@ func _amateur_tile(parent: Control, config: Dictionary, action: String, title: S
 	var values: Dictionary = config[rule]
 	var detail := "컨디션 %+d" % values["condition_delta"] if action == "rest" else \
 		"XP +%d · 컨디션 %+d" % [values["xp"], values["condition_delta"]]
-	Style.tile(parent, title, detail, func(): _changed(_store.train(action)), "Training_" + action,
+	# PB-UI-009: a focused session shows the skill it moves, from the saved value and the configured gain.
+	var profile := _store.state()
+	if rule == "focused_training" and profile.get("skills", {}).has(action):
+		var now := int(profile["skills"][action])
+		detail = "%d → %d · %s" % [now, mini(100, now + int(values["skill_gain"])), detail]
+	Style.tile(parent, title, detail, _train_amateur.bind(action), "Training_" + action,
 		Color("#e9f5ef") if action == "rest" else Style.TILE)
+
+
+## PB-UI-009: trains, then opens the growth result over the saved training-result page.
+func _train_amateur(action: String) -> void:
+	if not _store.train(action):
+		_message(_store.status)
+		return
+	_render()
+	open_training_report()
+
+
+## Opens the growth result of the latest saved session (amateur or pro); false when there is none.
+func open_training_report() -> bool:
+	var profile := _store.state()
+	var data := _pro_report(profile) if not profile.get("pro", {}).is_empty() else _amateur_report(profile)
+	if data.is_empty():
+		return false
+	Report.open(self, data)
+	return true
+
+
+func _amateur_report(profile: Dictionary) -> Dictionary:
+	var receipt: Dictionary = profile.get("training", {})
+	if receipt.is_empty() or not profile.has("tournament"):
+		return {}
+	var action: String = receipt["action"]
+	var skills := []
+	var gains := ""
+	for key in Setup.skill_keys(profile["athlete"]["position"]):
+		var delta := int(receipt["skill_delta"]) if key == action else 0
+		skills.append([Setup.SKILLS[key], int(profile["skills"][key]) - delta, int(profile["skills"][key])])
+		if delta > 0:
+			gains = "%s +%d" % [Setup.SKILLS[key], delta]
+	var days: Dictionary = profile["tournament"]["training_days"]
+	var order := days.keys()
+	order.sort_custom(func(a, b) -> bool: return int(a) < int(b))
+	var total := 0
+	var xp_line := []
+	var condition_line := []
+	var labels := []
+	var marks := []
+	for day in order:
+		var entry: Dictionary = days[day]
+		total += int(entry["xp"])
+		xp_line.append(total)
+		condition_line.append(int(entry["condition_after"]))
+		labels.append("D%d" % int(day))
+		marks.append("%s +%d" % [Setup.SKILLS.get(entry["action"], ""), entry["skill_delta"]] if int(entry["skill_delta"]) > 0 else "")
+	var day := int(profile["tournament"]["day"])
+	return {
+		"title": "훈련 결과",
+		"name": profile["athlete"]["name"],
+		"subtitle": "D%d · %s" % [day, _action_name(action)],
+		"xp": {"gain": receipt["xp"], "total_before": int(profile["xp"]) - int(receipt["xp"]), "total": profile["xp"],
+			"caption": "누적 XP"},
+		"condition": {"before": receipt["condition_before"], "after": receipt["condition_after"]},
+		"skills": skills,
+		"graph": {"title": "대회 훈련 기록", "hint": "저장된 훈련일 %d일" % order.size(), "labels": labels, "marks": marks,
+			"series": [{"name": "누적 훈련 XP", "values": xp_line, "color": Style.ACCENT},
+				{"name": "컨디션", "values": condition_line, "color": Style.GOOD}]},
+		"rival": {"title": "주전 경쟁", "note": "프로 입단 후 포지션 주전과 능력을 비교합니다."},
+		"facts": {"action": action, "xp": receipt["xp"], "condition": receipt["condition_after"],
+			"condition_before": receipt["condition_before"], "gains": gains, "skill_delta": receipt["skill_delta"]},
+	}
+
+
+func _pro_report(profile: Dictionary) -> Dictionary:
+	var pro: Dictionary = profile["pro"]
+	var training: Dictionary = pro.get("training", {})
+	if training.is_empty():
+		return {}
+	var skills := []
+	var parts := PackedStringArray()
+	var gained := 0
+	var before_skills := {}
+	for key in pro["skills"]:
+		var delta := int(training["skills"].get(key, 0))
+		before_skills[key] = int(pro["skills"][key]) - delta
+		skills.append([Setup.SKILLS[key], before_skills[key], int(pro["skills"][key])])
+		gained += delta
+		if delta > 0:
+			parts.append("%s +%d" % [Setup.SKILLS[key], delta])
+	var mean_before := Pro.skill_mean(before_skills)
+	var mean := Pro.skill_mean(pro["skills"])
+	var labels := []
+	var means := []
+	var conditions := []
+	for entry in pro.get("log", []):
+		labels.append("D%d" % int(entry["day"]))
+		means.append(int(entry["mean"]))
+		conditions.append(int(entry["condition"]))
+	var data := {
+		"title": "훈련 결과",
+		"name": profile["athlete"]["name"],
+		"subtitle": "D%d · %s" % [int(training["day"]), _action_name(training["action"])],
+		"xp": {"gain": training["xp"], "total_before": int(pro["training_xp"]) - int(training["xp"]),
+			"total": pro["training_xp"], "caption": "프로 훈련 누적 XP"},
+		"condition": {"before": training["condition_before"], "after": training["condition_after"]},
+		"skills": skills,
+		"ovr": [mean_before, mean],
+		"ovr_label": "능력 평균",
+		"graph": {"title": "프로 훈련 기록", "hint": "능력 평균 · 컨디션 · 최근 %d일" % means.size(), "labels": labels,
+			"series": [{"name": "능력 평균", "values": means, "color": Style.ACCENT},
+				{"name": "컨디션", "values": conditions, "color": Style.GOOD}]},
+		"facts": {"action": training["action"], "xp": training["xp"], "condition": training["condition_after"],
+			"condition_before": training["condition_before"], "gains": " · ".join(parts), "skill_delta": gained},
+	}
+	if means.is_empty():
+		data.erase("graph")
+	var contender := Setup.league_slot_contender(profile) if not profile.get("season", {}).is_empty() else {}
+	if contender.is_empty():
+		data["rival"] = {"title": "주전 경쟁", "note": "비교할 주전 기록이 아직 없습니다."}
+	else:
+		var rows := [["능력 평균", mean, int(contender["level"])]]
+		for key in pro["skills"]:
+			if contender.get("skills", {}).has(key):
+				rows.append([Setup.SKILLS[key], int(pro["skills"][key]), int(contender["skills"][key])])
+		var rival_name := tr(str(contender["name"]))
+		data["rival"] = {"title": "주전 경쟁", "hint": Setup.POSITIONS[profile["athlete"]["position"]] + " 주전",
+			"name": rival_name, "rows": rows}
+		data["facts"].merge({"rival": rival_name, "mine": mean, "theirs": int(contender["level"])})
+	return data
 
 
 func _pro_today(profile: Dictionary) -> void:
@@ -1790,14 +1915,19 @@ func _pro_today(profile: Dictionary) -> void:
 		var rules: Dictionary = pro["rules"]["training"]
 		var day := int(pro["day"])
 		var focused := _row(plan)
+		# PB-UI-009: each choice shows the saved value it moves and the result of the configured rule.
+		var condition := int(pro["condition"])
+		var after := func(key: String) -> int: return clampi(condition + int(rules[key]["condition"]), 0, 100)
 		for skill in Setup.skill_keys(athlete["position"]):
-			Style.tile(focused, Setup.SKILLS[skill] + " 집중", "능력 +%d · 컨디션 %+d" % [rules["focused"]["skill"],
-				rules["focused"]["condition"]], _pro_train.bind(skill, day), "ProTrain_" + skill)
+			var now := int(pro["skills"][skill])
+			Style.tile(focused, Setup.SKILLS[skill] + " 집중", "%d → %d · 컨디션 %d → %d" % [now,
+				mini(100, now + int(rules["focused"]["skill"])), condition, after.call("focused")],
+				_pro_train.bind(skill, day), "ProTrain_" + skill)
 		var other := _row(plan)
-		Style.tile(other, "균형 훈련", "전 능력 +%d · 컨디션 %+d" % [rules["balanced_training"]["skill"],
-			rules["balanced_training"]["condition"]], _pro_train.bind("balanced_training", day), "ProTrain_balanced_training")
-		Style.tile(other, "휴식", "컨디션 %+d" % rules["rest"]["condition"], _pro_train.bind("rest", day), "ProTrain_rest",
-			Color("#e9f5ef"))
+		Style.tile(other, "균형 훈련", "전 능력 +%d · 컨디션 %d → %d" % [rules["balanced_training"]["skill"], condition,
+			after.call("balanced_training")], _pro_train.bind("balanced_training", day), "ProTrain_balanced_training")
+		Style.tile(other, "휴식", "컨디션 %d → %d" % [condition, after.call("rest")], _pro_train.bind("rest", day),
+			"ProTrain_rest", Color("#e9f5ef"))
 	if pro["cycle"] > 0:
 		var latest: Dictionary = pro["recent"].back()
 		Style.label(plan, "최근 경기 · %s · 홈 %d : %d 원정" % [_competition_name(latest["competition"]),
@@ -1835,7 +1965,7 @@ func _competition_section(profile: Dictionary) -> void:
 	if not contender.is_empty():
 		Style.meter(panel, "나", Pro.skill_mean(pro["skills"]), Style.INK, Style.TILE, Style.ACCENT)
 		Style.meter(panel, "주전", contender["level"], Style.INK, Style.TILE, Color("#9aa8bd"))
-		Style.label(panel, "기존 선발 %s · 평균 능력 비교" % contender["name"], 19, Style.MUTED)
+		Style.label(panel, "기존 선발 %s · 평균 능력 비교" % tr(str(contender["name"])), 19, Style.MUTED)
 	var report: Dictionary = pro["review"]
 	if report.is_empty():
 		Style.label(panel, "첫 실전 기록을 바탕으로 출전 자격을 평가합니다.", 20, Style.INK)

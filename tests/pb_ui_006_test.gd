@@ -165,8 +165,13 @@ func _pro_flow() -> void:
 	var day := int(career._store.state()["pro"]["day"])
 	_press(career, "ProTrain_rest")
 	await process_frame
-	_check(int(career._store.state()["pro"]["day"]) == day + 1 and career._status.visible
-		and career._status.text.begins_with("훈련 XP"), "pro training advances one day and shows the receipt")
+	# PB-UI-009: the receipt is the separate growth result screen (was a one-line notice).
+	var report: Node = career.get_node_or_null("GrowthResult")
+	_check(int(career._store.state()["pro"]["day"]) == day + 1 and report != null,
+		"pro training advances one day and shows the receipt")
+	if report != null:
+		report.close()
+		await process_frame
 	main.queue_free()
 	await process_frame
 

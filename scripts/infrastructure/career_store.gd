@@ -974,6 +974,24 @@ func _valid_pro_training(pro: Dictionary, position: String, day: int, start: int
 	for key in deltas:
 		if not pro["skills"].has(key) or not _integer(deltas[key], 0, int(pro["skills"][key])):
 			return false
+	return _valid_pro_log(pro, position, day, start)
+
+
+## PB-UI-009: the optional training log; saves made before it have no "log" key.
+func _valid_pro_log(pro: Dictionary, position: String, day: int, start: int) -> bool:
+	if not pro.has("log"):
+		return true
+	var log: Variant = pro["log"]
+	if log is not Array or log.size() > Pro.LOG_LIMIT:
+		return false
+	var previous := start - 1
+	for entry in log:
+		if entry is not Dictionary or entry.size() != 5 or not _integer(entry.get("day"), previous + 1, day - 1) \
+				or entry.get("action") not in Setup.skill_keys(position) + ["rest", "balanced_training"] \
+				or not _integer(entry.get("mean"), 0, 100) or not _integer(entry.get("condition"), 0, 100) \
+				or not _integer(entry.get("xp"), 0, int(pro["training_xp"])):
+			return false
+		previous = int(entry["day"])
 	return true
 
 

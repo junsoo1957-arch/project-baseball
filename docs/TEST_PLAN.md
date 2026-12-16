@@ -1556,3 +1556,22 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | `git diff --check`, `f5f3690` 대비 보호 경로 차이 | PASS · 공백 오류 없음. `scripts/ui/lobby.gd lobby_button.gd lobby_action.gd lobby_theme.gd scenes/lobby scripts/ui/career_screen.gd career_style.gd league_art.gd scripts/domain scripts/services scripts/infrastructure project.godot export_presets.cfg data/characters` 차이 0줄. `data/`는 `ko.json`의 `SWING` 문구 1줄, `stadium_venues.json`의 `dusk_v2` 2줄만 바뀜 |
 | 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면), 기기 GPU 프레임 시간, 안전 영역(노치) 실기 확인 | NOT RUN · 통합 빌드 단계(별도 승인) |
 | Android 내보내기·서명, APK 리소스 검사, Android CI 테스트 목록 | NOT RUN · 통합 빌드 범위(별도 승인) |
+
+## PB-UI-009 · 전체 인터페이스 통일 및 선수 육성 경험 개선
+
+2026-12-16 UTC · Godot 4.7.2.stable.official.ed1daf0bf, 클라우드 Linux 컨테이너, xvfb + OpenGL3. 기준 Build 36 `5ab2e9fca490ae45e2f8c9119489df00ef88841e`. 상세: `docs/PB-UI-009.md`.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 전체(각각 `--check-only` 후 `godot --headless --path . --script res://tests/<name>.gd`), 최종 작업 트리 | PASS · 84개 통과(신규 `pb_ui_009_test` 포함), 0개 실패, check-only 실패 0건, `check_project.py` 통과 |
+| 같은 전체 회귀 2회(개발 중) | 1회차 PASS · 84개 통과, 0개 실패, check-only 실패 0건(구단 성장 경쟁 줄·커리어 상대 이름 번역 수정 전). 2회차 83개 통과·1개 실패: `smoke_test.gd` "Duplicate filter did not show the repeated player." 원인은 영입 화면 `_purchase`가 매번 무작위 시드(`rng.randomize()`)로 팩을 뽑아, 뽑힌 선수가 보유 선수와 겹치지 않으면 중복 필터 검사가 실패하는 것이다. 영입·보관함 코드와 `smoke_test`는 Build 36과 같고 이번 변경과 관계없다. 단독 재실행 3회 모두 PASS. 테스트·영입 코드는 수정하지 않았다(고정 시드 원칙에 어긋나는 기존 문제로 보고) |
+| `godot --headless --path . --script res://tests/pb_ui_009_test.gd` | PASS · `checks=2126 failures=0`. 코치 피드백 JSON 검증·문장 선택, 훈련 기록 형식 검증, 구단 훈련 3회(골드 1회씩 차감, XP·레벨·능력치가 성장 공식과 일치, 기록 1개씩 증가·카드와 일치, 그래프 점, 애니메이션 마지막 값 = 저장 값, 확인으로 닫힘, 다시 열어도 기록 유지), 기록 없는 이전 저장 정상·손상 기록은 백업 복구, 6개 창(360x800, 720x1280, 360x922, 600x720, 412x450, 540x720)에서 성장 결과(처음·끝까지 스크롤)·설정·저장 데이터·타격 연습 설정·진행의 화면 안 배치·가로 스크롤 없음·버튼 56 px 이상·로비 복귀, 커리어 아마추어(타일 전후 값, 결과 = 영수증, 그래프 = 저장된 훈련일, 다시 보기), 커리어 프로(기록 없는 PRO_V4 저장 로드, 기록 = 저장 상태, 상대 = 리그 슬롯, 재시작 후 유지, 손상 기록 백업 복구) |
+| 개발 중 `pb_ui_009_test` 실패와 수정 | (1) 구단 복구 검사가 `_main` 해제 뒤에 실행되어 오류 → 해제 전으로 옮김. (2) 프로 손상 기록 복구 후 "기록 없음"을 기대했으나 백업에도 정상 기록이 있음 → 복구된 기록이 유효한지 검사하도록 수정 |
+| `pb_ui_006_test` | PASS · 프로 훈련 후 `훈련 XP` 토스트 대신 `GrowthResult` 화면이 열리는지 검사하도록 바꿨다(의도한 변경으로 첫 실행 실패: "pro training advances one day and shows the receipt") |
+| `career_test`, `career_pro_test`, `career_progress_test`, `career_season_test`, `build26_save_test`, `profile_store_test`, `save_compat_test`, `player_growth_test`, `pb_ui_007_test`, `pb_ui_008_test`(`checks=2452 failures=0`), `presentation_test` | PASS · 전체 회귀에 포함. 저장 복구·중복 방지·이전 저장 읽기 유지 |
+| 빌드 간 저장 왕복: 임시 스크립트(작업 폴더, 커밋 안 함)로 새 빌드 `--phase=write`(새 구단 프로필 + PRO_V4 커리어, 각 훈련 1회) → Build 36 작업 트리(`5ab2e9f`) `--phase=old`(열기 + 각 훈련 1회) → 새 빌드 `--phase=reread` | PASS · Build 36: `Save loaded.`, 구단 Lv 1 XP 30 → 훈련 후 Lv 2 XP 60, 기록 1개 그대로, 프로 day 8 → 9, `pro.log` 1개 그대로. 새 빌드 재열기: `Save loaded.`, 골드 1000 → 900 → 800, 커리어 차단 없음 |
+| `git diff --check 5ab2e9f`, Build 36 대비 `scripts/ui/lobby.gd lobby_button.gd lobby_action.gd lobby_theme.gd scenes/lobby scripts/ui/career_style.gd roster_kit.gd project.godot export_presets.cfg scripts/domain/player_growth.gd data/config`(기존 파일) 차이 | PASS · 공백 오류 없음, 보호 경로 차이 0줄. `career_pro.gd`는 `prepare()` 끝에 기록 추가만(훈련 규칙·수치 그대로) |
+| 캡처: `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tests/ui_009_capture.gd -- --capture-dir=<dir> --prefix=before/after`(수정 전은 Build 36 작업 트리), `tools/career/capture_career_ui.gd -- --out=<dir> --only=report_amateur,report_pro,home_pro_prep,training_result` | PASS · 수정 전 82장(Build 36), 수정 후 90장 + 커리어 수정 전 5장·수정 후 8장. 개발 중 캡처에서 타격 연습 시작 버튼 검색 실패(버튼 글자가 번역 키 `START PRACTICE`) → `START`로 검색, 연습 뒤로 가기 버튼 늘어남 → `SIZE_FILL`로 수정. 비교 13장 `docs/pb-ui-009/` |
+| 영상: 임시 `override.cfg`(720x1280, 녹화 후 삭제·커밋 안 함) + `godot --path . --rendering-driver opengl3 --fixed-fps 30 --write-movie <file>.avi --script res://tests/ui_009_capture.gd -- --mode=video --only=growth,practice,settings,save`, 커리어 프로 훈련 임시 스크립트, ffmpeg `libx264 -crf 22 -pix_fmt yuv420p` 합본 | PASS · 29초(구단 훈련 2회와 성장 결과 스크롤, 타격 연습 시작, 설정, 저장 데이터) + 18초(커리어 프로 훈련 2회와 성장 결과), 합본 47초 720x1280. `override.cfg` 삭제 확인 |
+| 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면) | NOT RUN · Build 37 통합·실기기 검수 단계(별도 승인) |
+| Android 내보내기·서명, APK 리소스 검사, Android CI 테스트 목록에 `pb_ui_009_test` 등록 | NOT RUN · Build 37 통합 범위(별도 승인) |

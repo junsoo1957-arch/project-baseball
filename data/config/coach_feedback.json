@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "lines": [
+    {"when": "max_level", "text": "최고 레벨 {level} 달성. 이제 남은 건 실전에서 증명하는 일이다."},
+    {"when": "level_up", "text": "레벨 {level_before} → {level}. {gains} 오늘 훈련이 바로 결과로 나왔다."},
+    {"when": "low_condition", "text": "컨디션이 {condition}까지 내려갔다. 다음 일정은 회복을 먼저 챙기자."},
+    {"when": "skill_up", "text": "{gains} 방향이 맞다. 이 흐름을 이어가자."},
+    {"when": "rest", "text": "컨디션 {condition_before} → {condition}. 쉬는 것도 훈련이다."},
+    {"when": "near_level", "text": "경험치 +{xp}. 다음 레벨까지 {remaining} XP 남았다."},
+    {"when": "steady", "text": "경험치 +{xp}. 기록이 차곡차곡 쌓이고 있다."}
+  ],
+  "rival": [
+    {"when": "ahead", "text": "{rival} 선수보다 평균 {gap} 앞서 있다. 자리를 지키려면 방심은 금물."},
+    {"when": "even", "text": "{rival} 선수와 평균이 같다. 다음 훈련이 경쟁을 가른다."},
+    {"when": "behind", "text": "{rival} 선수와 평균 {gap} 차이. 아직은 쫓아가는 입장이다."}
+  ]
+}

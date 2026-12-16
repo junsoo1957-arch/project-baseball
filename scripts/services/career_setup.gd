@@ -190,4 +190,5 @@ static func league_slot_contender(profile: Dictionary) -> Dictionary:
 		return {}
 	var card = pool["home"].find_card(pool["home"].starter_id(profile["athlete"]["position"]))
 	var player: Dictionary = pool["catalog"].find_player(card.player_id)
-	return {"id": player["player_id"], "name": player["name"], "level": Pro.skill_mean(player["skills"])}
+	return {"id": player["player_id"], "name": player["name"], "level": Pro.skill_mean(player["skills"]),
+		"skills": player["skills"].duplicate()}

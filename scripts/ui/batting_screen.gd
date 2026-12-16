@@ -4,9 +4,9 @@ const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Clubhouse := preload("res://scripts/ui/clubhouse_theme.gd")
 const Style := preload("res://scripts/ui/career_style.gd")
 const Hud := preload("res://scripts/ui/match/match_hud.gd")
-const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
 const Overlay := preload("res://scripts/ui/match/match_overlay.gd")
+const Kit := preload("res://scripts/ui/roster_kit.gd")
 
 signal back_requested
 signal appearance_completed(ticket: Dictionary, result_data: Dictionary)
@@ -83,13 +83,7 @@ func _ready() -> void:
 		_caption(%Pause, tr("PAUSE"))
 		%Play.resized.connect(_fit_overlay)
 	else:
-		Arcade.panel(%Dashboard)
-		Arcade.button(%Swing, "blue", preload("res://assets/ui/arcade/bat.svg"))
-		Arcade.button(%Start, "blue", preload("res://assets/ui/arcade/bat.svg"))
-		Arcade.button(%Next, "navy")
-		Arcade.button(%Pause, "navy")
-		Arcade.button(%Back, "navy")
-		Arcade.button(%AutoContinue, "violet", preload("res://assets/ui/arcade/field.svg"))
+		_restyle_practice()
 		# PB-GAMEPLAY-002-R1: practice holds the contact like a match (per result); off for comparison.
 		for choice in [[-1, "Hitstop by result"], [0, "Hitstop off"]]:
 			%HitstopChoice.add_item(tr(choice[1]))
@@ -116,6 +110,51 @@ func _ready() -> void:
 		for id in Effect.IDS:
 			%Preset.add_item(tr(id))
 	set_process(false)
+
+
+## PB-UI-009: batting practice in the shared navy page look (header with the icon back button, glass setup and
+## score panels, flat actions). Same nodes, unique names and connections as before; live matches keep R2's overlay.
+func _restyle_practice() -> void:
+	var page := Kit.page(self, "", false, Tokens.MAX_WIDTH)
+	var header: HBoxContainer = page["header"]
+	for generated in [header.get_node("Back"), header.get_node("Title")]:
+		generated.free()
+	Kit.back_button(%Back)
+	%Back.size_flags_horizontal = Control.SIZE_FILL
+	for node in [%Back, %Title]:
+		node.reparent(header, false)
+		node.owner = self
+	Kit.text(%Title, 30, Color.WHITE, true)
+	%Title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	%Title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	%Title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var layout: VBoxContainer = $Layout
+	layout.reparent(page["body"], false)
+	layout.owner = self
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var options: VBoxContainer = %Setup.get_child(0)
+	var card := Kit.panel(16)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	%Setup.add_child(card)
+	options.reparent(card, false)
+	options.owner = self
+	options.add_theme_constant_override("separation", 8)
+	for label in [%BatterLabel, %PitcherLabel, %PitchLabel, %DifficultyLabel]:
+		Kit.text(label, 19, Kit.MUTED, true)
+	for choice in [%Batter, %Pitcher, %Pitch, %Difficulty, %HitstopChoice]:
+		Kit.style_option(choice)
+		choice.custom_minimum_size.y = 60
+	Kit.text(%SetupStatus, 18, Kit.MUTED)
+	Kit.paint(%Start, "Active", 68)
+	%Dashboard.add_theme_stylebox_override("panel", Kit.glass(18, 12))
+	Kit.text(%Players, 20, Color.WHITE, true)
+	Kit.text(%Message, 20, Color.WHITE, true)
+	Kit.paint(%Swing, "Active", 96)
+	%Swing.add_theme_font_size_override("font_size", 30)
+	for button in [%Next, %Pause]:
+		Kit.paint(button, "Menu")
+	Kit.paint(%AutoContinue, "Auto")
+	Kit.text(%Stats, 18, Kit.MUTED)
 
 
 func setup(club: Club, catalog: Catalog, growth: Growth) -> void:

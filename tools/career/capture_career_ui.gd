@@ -26,11 +26,12 @@ const STATES := ["home_amateur", "home_match_day", "home_pro_prep", "home_pro_ma
 const R2_STATES := ["opening", "opening_story", "creation", "profile_amateur", "training_result", "result_day1",
 	"result_day3", "closing_talk", "result_final", "draft_wait", "draft_offer", "draft_confirm", "draft_retry", "tryout_ready",
 	"tryout_offer", "contract_signed", "welcome_club", "welcome_uniform", "welcome_coach", "profile_pro", "pro_debut",
-	"pro_rivals", "season_report", "season_renewal"]
+	"pro_rivals", "season_report", "season_renewal", "report_amateur", "report_pro"]
 ## Screen-only steps after the career opens (no store change): method and argument on the career screen.
 const VIEW_STEPS := {"profile_amateur": ["_open_profile", ""], "profile_pro": ["_open_profile", ""],
 	"closing_talk": ["_open_scene", "closing"], "pro_debut": ["_open_pro_story", "debut"],
-	"pro_rivals": ["_open_pro_story", "rivals"]}
+	"pro_rivals": ["_open_pro_story", "rivals"], "report_amateur": ["open_training_report", ""],
+	"report_pro": ["open_training_report", ""]}
 
 var _receipt_id := 0
 
@@ -73,7 +74,7 @@ func _run() -> void:
 			main._career_screen._confirm_offer("%s:offer:0" % main._career_screen._store.state()["athlete"]["id"], true)
 		var step: Array = VIEW_STEPS.get(state, [])
 		if not step.is_empty() and main._career_screen.has_method(step[0]):
-			if str(step[0]) == "_open_profile":
+			if str(step[0]) in ["_open_profile", "open_training_report"]:
 				main._career_screen.call(step[0])
 			else:
 				main._career_screen.call(step[0], step[1])
@@ -89,6 +90,14 @@ func _run() -> void:
 			await _frames(6)
 			root.get_texture().get_image().save_png(out.path_join(state + "-scrolled.png"))
 			scroller.scroll_vertical = int(scroller.get_v_scroll_bar().max_value)
+			await _frames(6)
+			root.get_texture().get_image().save_png(out.path_join(state + "-end.png"))
+		# PB-UI-009: the growth result is a separate screen; also capture its last screen.
+		var report: Node = main._career_screen.get_node_or_null("GrowthResult")
+		if report != null:
+			report.finish()
+			var area := report.find_child("Scroll", true, false) as ScrollContainer
+			area.scroll_vertical = int(area.get_v_scroll_bar().max_value)
 			await _frames(6)
 			root.get_texture().get_image().save_png(out.path_join(state + "-end.png"))
 		if args.has("tour"):
@@ -139,6 +148,13 @@ func _prepare(state: String, directory: String) -> bool:
 
 
 func _prepare_r2(state: String, directory: String) -> bool:
+	if state == "report_pro":
+		# PB-UI-009: the Build 32 pro save, plan chosen, then two real preparation days.
+		var pro_store := _copy(PRO_V4, directory)
+		if not pro_store.pro_plan("balance"):
+			return false
+		var day := int(pro_store.state()["pro"]["day"])
+		return pro_store.pro_train("contact", day) and pro_store.pro_train("power", day + 1)
 	if state in ["draft_wait", "draft_offer", "draft_confirm", "draft_retry", "tryout_ready", "tryout_offer", "contract_signed",
 			"welcome_club", "welcome_uniform", "welcome_coach", "season_renewal"]:
 		var draft := _copy(DRAFT_D7, directory)
@@ -213,6 +229,13 @@ func _prepare_r2(state: String, directory: String) -> bool:
 		return false
 	if state == "training_result":
 		return true
+	if state == "report_amateur":
+		# D0 contact, D2 rest, D4 power: three saved training days for the graph.
+		return store.prepare_match() and store.choose_dialogue("joker", "friend") \
+			and store.complete_match(_receipt(store, 4, 2)) and store.next_training() and store.train("rest") \
+			and store.prepare_match() and store.choose_dialogue("phantom", "respect") \
+			and store.complete_match(_receipt(store, 4, 1)) and store.next_training() \
+			and store.choose_dialogue("encore", "identity") and store.train("power")
 	if not (store.prepare_match() and store.choose_dialogue("joker", "friend")
 			and store.complete_match(_receipt(store, 4, 2))):
 		return false
