@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf3388ait3w1h"
-path="res://.godot/imported/lobby_batter_ux_r1.webp-4512d57041f216ec452785313ed0bf59.ctex"
+uid="uid://ch08ahd0xortb"
+path="res://.godot/imported/pb_lobby_hero_001.png-2f3f2c2b1fb7f006d5f80d76c3dd21de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/lobby_batter_ux_r1.webp"
-dest_files=["res://.godot/imported/lobby_batter_ux_r1.webp-4512d57041f216ec452785313ed0bf59.ctex"]
+source_file="res://assets/lobby/pb_lobby_hero_001.png"
+dest_files=["res://.godot/imported/pb_lobby_hero_001.png-2f3f2c2b1fb7f006d5f80d76c3dd21de.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

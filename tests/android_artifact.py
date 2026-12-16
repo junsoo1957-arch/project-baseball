@@ -121,7 +121,7 @@ def verify(apk, aapt):
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art",
                        "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme",
-                       "lobby", "lobby_action", "lobby_theme", "lobby_button", "lobby_mascot"):
+                       "lobby", "lobby_action", "lobby_theme", "lobby_button"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for scene in ("scenes/lobby/lobby", "scenes/career/career_screen"):

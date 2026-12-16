@@ -1,12 +1,14 @@
 extends SceneTree
-## PB-UI-004 lobby tour for the run video. Runs the real main scene, lets the batter idle, then
-## taps lobby routes with mouse events (match tab, recruit, collection, league) and returns to
-## the lobby after each. Use with Godot's movie writer:
+## Lobby tour for the run video. Runs the real main scene, shows the lobby, then taps lobby routes with mouse events
+## (PB-UI-007-R2: the three primary cards, then secondary menus and tabs) and returns to the lobby after each.
+## Use with Godot's movie writer:
 ##   godot --path . --rendering-driver opengl3 --fixed-fps 30 --write-movie <out.avi> \
 ##     --resolution 720x1280 --script res://tests/lobby_tour_capture.gd
+## The project's window override (360x640) wins over --resolution: for another size, put a temporary, untracked
+## override.cfg with window/size/window_width_override and window_height_override next to project.godot.
 
 const FPS := 30
-const STOPS := ["RecruitPlayers", "PlayerCollection", "LeagueTab", "MyTeam"]
+const STOPS := ["Career", "AutoMatch", "PlayMatch", "MissionsShortcut", "PlayerCollection", "LeagueTab"]
 
 
 func _initialize() -> void:
