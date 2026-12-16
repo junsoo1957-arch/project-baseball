@@ -1405,6 +1405,21 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
 | 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 화면당 기존 2.5D 리그 1~3개를 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
 
+## PB-INTEGRATION-015 · Build 35 UI 및 커리어 저장
+
+2026-12-16 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf, JDK 21, Android Build Tools 35.0.0.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `sha256sum -c`, `git bundle verify`, `git bundle list-heads`, `git -c fetch.fsckObjects=true fetch` | PASS · 제출한 체크섬과 번들이 일치했다. 공통 기준 Build 34와 UI 두 커밋의 직접 선행 관계를 확인했다. |
+| `godot --headless --path . --editor --import`, `python3 tests/check_project.py` | 가져오기와 프로젝트 검사 모두 종료 코드 0. 편집기 로그에는 샌드박스 TCP 리스너 생성 제한이 남았다. |
+| `touch_scroll_test.gd` 및 `pb_ui_007_test.gd` | PASS · 드래그, 관성 및 정지, 중첩 목록 우선 처리, 마지막 카드까지의 스크롤을 확인했다. 일반 세로, 폴드 접힘·펼침, 분할 화면에서 프로필 축소와 복원, 대사 등장과 탭으로 건너뛰기를 확인했다. |
+| `career_match_settlement_test.gd`와 기존 Build 34 v6 체크포인트 | PASS · 정상 저장과 XP 지급, 실제 저장 실패 및 재시도, 복구용 사본 경고, 중복 지급 차단을 확인했다. 별도 v6 저장본에서 시즌 3, 결산 2건, 계약 연봉 280점이 복원되고 프로필 조회 전후 저장 파일과 감독 데이터가 동일했다. |
+| Android Workflow YAML 및 `bash -n` | PASS · 신규 UI 검사 두 개와 기존 로비·커리어 검사가 각각 한 번 등록됐다. 서명 단계는 기준 Build 34와 동일하다. |
+| 전체 Godot 회귀 및 통계 테스트 | 검수 ZIP의 `test-results.tsv`에 모든 스크립트의 종료 코드를, `logs/`에 실행 로그를 기록한다. |
+| Android ARM64 APK 내보내기 및 확인 | 패키지·버전·커밋, 리소스 및 APK 구조의 실제 검사 결과는 검수 ZIP의 `android/`에 기록한다. |
+| 기존 고정 서명 대조와 Android 실기기 | NOT RUN · 고정 서명 Actions 실행과 Build 34에서 업데이트 설치 검수가 남아 있다. |
+
 ## PB-CAREER-007 · Build 34 기준 커리어 경기 저장
 
 2026-12-15 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf, 임시 `user://` 저장 경로, 한국어 로케일.

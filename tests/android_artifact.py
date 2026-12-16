@@ -121,10 +121,11 @@ def verify(apk, aapt):
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art",
                        "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme",
-                       "lobby", "lobby_action", "lobby_theme", "lobby_button"):
+                       "lobby", "lobby_action", "lobby_theme", "lobby_button", "touch_scroll"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
-        for scene in ("scenes/lobby/lobby", "scenes/career/career_screen"):
+        for scene in ("scenes/lobby/lobby", "scenes/career/career_screen",
+                      "scenes/match/play_match_screen", "scenes/batting/batting_screen"):
             remap = archive.read(f"assets/{scene}.tscn.remap").decode("utf-8")
             compiled = match(r'^path="res://([^"]+\.scn)"$', remap)
             if archive.getinfo("assets/" + compiled).file_size <= 0:

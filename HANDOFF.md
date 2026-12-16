@@ -1,5 +1,11 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-015 · Build 35
+
+- 통합 브랜치는 `pb-integration-015`이며 Build 34의 `c378e120638312f58c8748c8201c532a32e99acc`에서 시작했다. PB-CAREER-007의 `f877f10`과 PB-UI-007 `84fe986`을 포함한 R2의 `e87b9e5`를 병합했다.
+- 로비 원화와 기존 메뉴 경로, 터치 스크롤과 커리어 프로필 접기, 경기 HUD 및 대화 개선을 적용했다. 커리어 경기의 실제 저장 결과를 구분해서 표시하고 기존 경기 결과를 다시 저장할 수 있다. 이전 경기 엔진, 저장 형식과 감독 프로필은 이어서 사용한다.
+- Android ARM64 Build 35 / `0.0.32-dev`의 패키지 ID는 `com.junsoo1957arch.projectbaseball`이다. 로컬 APK 검증 결과는 검수 ZIP에 기록한다. 기존 Actions 고정 서명으로 빌드한 뒤 Build 34에서 업데이트 설치와 Android 실제 터치·스크롤을 검수한다.
+
 ## PB-INTEGRATION-014 · Build 34 선수 커리어 UI
 
 - pb-integration-014는 Build 33의 213827068d48bcde41c48ee7c96a6a3fd0aee205에서 PB-UI-006의 18a722d731c1e0698ec91bf0aeac9c316d8e46b0과 PB-UI-006-R2의 8b24eb833cd566a713d75529ca802fb4f44b7c2d를 병합했다.
