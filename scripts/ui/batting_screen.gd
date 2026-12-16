@@ -6,6 +6,7 @@ const Style := preload("res://scripts/ui/career_style.gd")
 const Hud := preload("res://scripts/ui/match/match_hud.gd")
 const Arcade = preload("res://scripts/ui/arcade_ui.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
+const Overlay := preload("res://scripts/ui/match/match_overlay.gd")
 
 signal back_requested
 signal appearance_completed(ticket: Dictionary, result_data: Dictionary)
@@ -24,7 +25,8 @@ const Palette = preload("res://scripts/ui/match/team_palette.gd")
 ## PB-ANIM-001: practice faces the usual test opponent's colours (display only).
 const PRACTICE_OPPONENT := "test-silver-ridge"
 ## PB-ART-003: live matches use the same wide dome as the spectator stage, enlarged about home plate.
-const LIVE_STADIUM := 2
+## PB-VISUAL-002: live matches play in the rendered dusk ballpark (was the wide dome, index 2).
+const LIVE_STADIUM := Stadium.V2
 const LIVE_ZOOM := 1.75
 
 @export var live_only := false
@@ -62,20 +64,24 @@ const PRACTICE_NEXT_DELAY := 1.25
 
 func _ready() -> void:
 	if live_only:
-		# PB-UI-007: the same flat navy score bar, chips and buttons as the auto match.
-		%Dashboard.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 22, 16, 12))
-		%ActionDeck.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 24, 14, 14))
+		# PB-VISUAL-002-R2: the park fills the screen; round back and pause icons, the compact glass score bar and
+		# the round swing button (bottom right) float over it, as in the approved concept.
+		%Dashboard.add_theme_stylebox_override("panel", Overlay.glass())
+		%ActionDeck.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		for panel in [%PitchBadge, %ResultBadge]:
 			panel.add_theme_stylebox_override("panel", Clubhouse.badge())
 		for label in [%AwayScore, %HomeScore, %MatchContext, %Message, %PitchReadout]:
 			label.add_theme_font_override("font", Style.bold())
 		%MatchContext.add_theme_color_override("font_color", Style.ON_NAVY)
 		%Players.add_theme_color_override("font_color", Style.ON_NAVY_MUTED)
-		Clubhouse.button(%Swing, "Primary", preload("res://art/r5/icons/match.png"))
-		Clubhouse.button(%AutoContinue, "Secondary")
-		for control in [%Next, %Pause, %Back]:
-			Clubhouse.button(control)
-		%Swing.add_theme_font_override("font", Style.bold())
+		Overlay.round_button(%Swing, Overlay.SWING_BUTTON, null, 3)
+		Overlay.round_button(%Back, Overlay.ICON_BUTTON, Overlay.BACK)
+		Overlay.round_button(%Pause, Overlay.ICON_BUTTON, Overlay.PAUSE)
+		for control in [%Next, %AutoContinue]:
+			Overlay.pill(control)
+		_caption(%Back, tr("CANCEL BATTING"))
+		_caption(%Pause, tr("PAUSE"))
+		%Play.resized.connect(_fit_overlay)
 	else:
 		Arcade.panel(%Dashboard)
 		Arcade.button(%Swing, "blue", preload("res://assets/ui/arcade/bat.svg"))
@@ -105,6 +111,7 @@ func _ready() -> void:
 	if not live_only:
 		for label in Stadium.LABELS:
 			%StadiumChoice.add_item(tr(label))
+		%StadiumChoice.select(Stadium.V2)
 		%StadiumChoice.item_selected.connect(_select_stadium)
 		for id in Effect.IDS:
 			%Preset.add_item(tr(id))
@@ -145,7 +152,8 @@ func setup_match(request: Dictionary) -> bool:
 		%AwayScore.text = str(snapshot["away_score"])
 		%HomeScore.text = str(snapshot["home_score"])
 		# PB-UI-007: same inning wording as the auto match score bar ("1회 말").
-		%MatchContext.text = Hud.inning_text(int(snapshot["inning"]), int(snapshot["half"]) != 0)
+		%MatchContext.text = Overlay.inning_caption(Hud.inning_text(int(snapshot["inning"]), int(snapshot["half"]) != 0),
+			int(snapshot["half"]) != 0)
 	else:
 		%Title.text = tr("LIVE BATTING")
 		%MatchContext.text = tr("INNING %d %s · %d OUT\nAWAY %d : HOME %d · %s") % [
@@ -158,7 +166,7 @@ func setup_match(request: Dictionary) -> bool:
 	if not live_only:
 		%Stats.hide()
 		%Setup.hide()
-	%Back.text = tr("CANCEL BATTING")
+	_caption(%Back, tr("CANCEL BATTING"))
 	%AutoContinue.show()
 	%Play.show()
 	if live_only and not request.get("batter_ability", {}).is_empty():
@@ -415,7 +423,7 @@ func _record(now: int) -> void:
 		"event_id": "pitch-%d" % _pitch_start})
 	if not _ticket.is_empty() and _game.phase == Practice.Phase.COMPLETE:
 		%AutoContinue.hide()
-		%Back.text = tr("RETURN TO MATCH")
+		_caption(%Back, tr("RETURN TO MATCH"))
 		appearance_completed.emit(_ticket.duplicate(), _game.result())
 
 
@@ -445,6 +453,29 @@ func _render(elapsed: float, feedback: float) -> void:
 	%Field.visual_shake = _effect.shake()
 	%Field.visual_zoom = _effect.camera_scale()
 	%Field.render(_game, elapsed, feedback, feedback if animate_swing else -1.0)
+
+
+## Live batting shows back and pause as round icons (the caption becomes the tooltip and accessible name);
+## practice keeps text buttons.
+func _caption(button: Button, caption: String) -> void:
+	if not live_only or button not in [%Back, %Pause]:
+		button.text = caption
+		return
+	button.text = ""
+	button.tooltip_text = caption
+	button.accessibility_name = caption
+	if button == %Pause:
+		button.icon = Overlay.PLAY if caption == tr("RESUME") else Overlay.PAUSE
+
+
+## PB-VISUAL-002-R2: the score bar keeps the concept width on wide screens; the swing button scales down on small ones.
+func _fit_overlay() -> void:
+	var area: Vector2 = %Play.size
+	%Dashboard.custom_minimum_size.x = minf(area.x - 28.0, Overlay.SCORE_BAR_WIDTH)
+	var diameter := clampf(minf(area.x * 0.34, area.y * 0.3), 96.0, Overlay.SWING_BUTTON)
+	if not is_equal_approx(%Swing.custom_minimum_size.x, diameter):
+		Overlay.round_button(%Swing, diameter, null, 3)
+		%Swing.add_theme_font_size_override("font_size", int(diameter * 0.24))
 
 
 func _refresh_count_lights() -> void:
@@ -483,7 +514,7 @@ func _toggle_pause() -> void:
 		_paused_at = -1
 		_game.set_paused(false)
 		_effect.set_process(_effect._duration > 0.0)
-		%Pause.text = tr("PAUSE")
+		_caption(%Pause, tr("PAUSE"))
 		set_process(true)
 
 
@@ -495,7 +526,7 @@ func _pause() -> void:
 	if live_only:
 		%AbilityAction.disabled = true
 	_effect.set_process(false)
-	%Pause.text = tr("RESUME")
+	_caption(%Pause, tr("RESUME"))
 	%Swing.disabled = true
 	%Next.disabled = true
 	set_process(false)
@@ -617,7 +648,7 @@ func show_effect_preview() -> void:
 
 
 func _select_stadium(index: int) -> void:
-	%Field.stadium_index = index
+	%Field.set_venue(index, LIVE_ZOOM)
 	_effect.clear()
 	%Field.queue_redraw()
 

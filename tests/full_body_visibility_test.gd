@@ -88,6 +88,8 @@ func _check_order(field: Control, badge: Control, label: String, review: bool) -
 	var lowest := 4096
 	var highest_body := -4096
 	var parts := 0
+	# PB-VISUAL-002: a common player (prerendered frames) is one drawn node, the whole body.
+	var figures := 0
 	for item in _items(world):
 		if not item.is_visible_in_tree():
 			continue
@@ -96,7 +98,11 @@ func _check_order(field: Control, badge: Control, label: String, review: bool) -
 		if item is Polygon2D or item is Sprite2D:
 			parts += 1
 			highest_body = maxi(highest_body, z)
-	if review:
+		elif item.name == "Frames":
+			figures += 1
+	if figures > 0:
+		check(parts >= 10 * (2 - figures), "%s: too few rig parts drawn (%d, %d common players)" % [label, parts, figures])
+	elif review:
 		check(parts >= 16, "%s: signature pitcher and review batter should both be drawn (%d)" % [label, parts])
 	else:
 		check(parts > 20, "%s: too few rig parts drawn (%d)" % [label, parts])
@@ -114,6 +120,10 @@ func _check_order(field: Control, badge: Control, label: String, review: bool) -
 
 func _check_review_body(field: Control, label: String) -> void:
 	var batter := field.batter() as Field.DirectBatter
+	if batter is Field.V2Batter:
+		# The common batter has no review layer: its frames are the whole body.
+		check(batter._sprite.is_visible_in_tree() and not batter.rig.is_visible_in_tree(), label + ": one batter")
+		return
 	var layer := batter._review_art
 	if layer == null:
 		check(false, label + ": review art must be active")

@@ -10,6 +10,7 @@ const Play := preload("res://scenes/match/play_match_screen.tscn")
 const Auto := preload("res://scripts/services/auto_match.gd")
 const Catalog := preload("res://scripts/infrastructure/player_catalog.gd")
 const Loader := preload("res://scripts/infrastructure/test_club_loader.gd")
+const Stadium := preload("res://scripts/ui/stadium_art.gd")
 const EMPTY := ["", "", ""]
 const SEEDS := [11, 12, 13]
 
@@ -261,8 +262,9 @@ func _test_modes() -> void:
 			if is_instance_valid(play._batting_screen):
 				var live: Control = play._batting_screen
 				var field: Control = live.get_node("%Field")
-				_check(field.stadium_index == 2 and field.stadium_zoom > 1.0 and not live.presentation.get("kit", {}).is_empty(),
-					mode + " live batting did not use the match dome and kits")
+				# PB-VISUAL-002: live batting plays in the rendered dusk ballpark (was the wide dome, index 2).
+				_check(field.stadium_index == Stadium.V2 and not live.presentation.get("kit", {}).is_empty(),
+					mode + " live batting did not use the match ballpark and kits")
 				direct_seen = true
 				live.auto_continue_requested.emit(play._batting_ticket.duplicate())
 				await process_frame

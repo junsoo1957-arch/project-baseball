@@ -101,7 +101,10 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 		field.next_pitch_in = maxf(0.0, 1.25 - feedback) if resolved_at >= 0 else -1.0
 		field.render(game, elapsed, feedback, -1.0)
 		var clock: float = field._pitch_clock
-		_check(previous < 0 or clock >= previous - .0001 or previous >= pitcher.set_return_time() - STEP,
+		# The common pitcher (PB-VISUAL-002) walks back to the set faster than real time: one frame covers more clip.
+		var frame_span := STEP * (float(Field.V2Frames.data()["pitcher"]["recovery"]["speed"])
+			if pitcher is Field.V2Pitcher else 1.0)
+		_check(previous < 0 or clock >= previous - .0001 or previous >= pitcher.set_return_time() - frame_span,
 			"pitch clock runs forward")
 		_check(clock <= pitcher.release_time() or elapsed >= prep - .0001, "no release before the judge")
 		_one_ball(field, game, elapsed)
@@ -134,7 +137,7 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 		field.render(game, elapsed, 0.0, -1.0)
 		if field._pitch_clock >= pitcher.hand_break_time():
 			_check(field.ball_in_hand(), "ball drawn in the hand after the hand break")
-			_check(pitcher.rig.drawn_ball_point().is_finite(), "the grip hand draws the ball")
+			_check(_drawn_ball(pitcher).is_finite(), "the grip hand draws the ball")
 		_check(pitcher.release_point().is_finite(), "finite hand")
 		_one_ball(field, game, elapsed)
 		elapsed += STEP
@@ -142,18 +145,19 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 	var before := prep - 1.0 / 240.0
 	game.advance(before)
 	field.render(game, before, 0.0, -1.0)
-	var held: Vector2 = pitcher.rig.transform * pitcher.rig.drawn_ball_point()
+	var held: Vector2 = _drawn_ball(pitcher)
 	_check(held.distance_to(field._release()) < field.size.y * .012, "ball in the hand meets the release point (%.1f px)"
 		% held.distance_to(field._release()))
 	# The release frame: the hand holds the ball exactly where the drawn flight begins.
 	game.advance(prep)
 	field.render(game, prep, 0.0, -1.0)
 	_check(is_equal_approx(float(field._pitch_clock), pitcher.release_time()), "release clip on the judge's release")
-	var hand: Vector2 = pitcher.rig.transform * pitcher.driver.release_point()
+	var hand: Vector2 = pitcher.release_point() if pitcher is Field.V2Pitcher \
+		else pitcher.rig.transform * pitcher.driver.release_point()
 	_check(hand.distance_to(field._release()) < .5, "hand at the flight's first point")
 	_check(field.project_ball(0.0, Vector2.ZERO).distance_to(field._release()) < .5, "flight starts at the release")
 	_check(not field.ball_in_hand(), "ball leaves the hand at release")
-	_check(not pitcher.rig.drawn_ball_point().is_finite(), "the open hand draws no ball after the release")
+	_check(not _drawn_ball(pitcher).is_finite(), "the open hand draws no ball after the release")
 	var radius := pitcher.release_radius()
 	_check(radius > field.size.y * .003 and radius < field.size.y * .012, "release ball size like the old flight start")
 
@@ -161,7 +165,7 @@ func _test_cycle(field: Field, config: Dictionary, swing_after: float) -> void:
 ## Exactly one ball: the pitcher's hand draws it only before the release, the field's flight only from the release.
 func _one_ball(field: Field, game: Practice, elapsed: float) -> void:
 	var pitcher: Field.MeshPitcher = field.pitcher()
-	var in_hand := pitcher.rig.drawn_ball_point().is_finite()
+	var in_hand := _drawn_ball(pitcher).is_finite()
 	var flying := game.phase == Practice.Phase.FLIGHT
 	_check(not (in_hand and flying), "never a ball in the hand and one in flight (%.3f s)" % elapsed)
 	_check(in_hand == pitcher.ball_drawn(), "the rig draws the ball exactly while the pitcher holds it")
@@ -224,3 +228,12 @@ func _test_broadcast() -> void:
 	_check(stage._pitch_clip < 0.0 and pitcher.clip == "front/set", "pitcher waits in the set without a next play")
 	stage.queue_free()
 	await process_frame
+
+
+## The ball the pitcher draws now in field pixels (Vector2.INF when none): the Build 35 rig's painted ball, or the
+## ball the common pitcher (PB-VISUAL-002) draws in its throwing hand.
+func _drawn_ball(pitcher: Field.MeshPitcher) -> Vector2:
+	if pitcher is Field.V2Pitcher:
+		return pitcher.held_ball_point()
+	var painted := pitcher.rig.drawn_ball_point()
+	return pitcher.rig.transform * painted if painted.is_finite() else Vector2.INF

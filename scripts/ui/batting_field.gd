@@ -12,6 +12,11 @@ const PitchView = preload("res://scripts/ui/pitch_view.gd")
 const Catcher = preload("res://scripts/ui/match/catcher_foreground.gd")
 const DirectBatter = preload("res://scripts/ui/characters/direct_batter.gd")
 const MeshPitcher = preload("res://scripts/ui/characters/mesh_pitcher.gd")
+## PB-VISUAL-002: generic players are the prerendered common player (V2Batter, V2Pitcher); signature players keep
+## their Build 35 rigs. The field swaps the node when the player at bat or on the mound changes kind.
+const V2Frames = preload("res://scripts/ui/characters/v2/v2_frames.gd")
+const V2Batter = preload("res://scripts/ui/characters/v2/v2_batter.gd")
+const V2Pitcher = preload("res://scripts/ui/characters/v2/v2_pitcher.gd")
 ## PB-CHAR-ASSET-002: the batter is the player's own character in a world layer that follows the field's shake and
 ## zoom; the zone and ball draw in a front layer above it so the character never hides the ball.
 ## PB-INTEGRATION-007: the pitcher (2.5D, MeshPitcher) and the batter (2.5D mesh rig) both live in that world layer;
@@ -87,13 +92,9 @@ func _ready() -> void:
 	_world = Node2D.new()
 	_world.name = "World"
 	add_child(_world)
-	_pitcher = MeshPitcher.new()
-	_pitcher.name = "Pitcher"
-	_world.add_child(_pitcher)
+	_pitcher = _new_pitcher("")
 	_pitcher.setup("", {})
-	_batter = DirectBatter.new()
-	_batter.name = "DirectBatter"
-	_world.add_child(_batter)
+	_batter = _new_batter("")
 	_batter.setup("", {})
 	_front = Control.new()
 	_front.name = "Front"
@@ -108,9 +109,31 @@ func _ready() -> void:
 	_arrange_actors()
 
 
+## PB-VISUAL-002: the pitcher node for a player (the common player for generic pitchers), in the world layer.
+func _new_pitcher(player_id: String) -> MeshPitcher:
+	var node: MeshPitcher = V2Pitcher.new() if V2Frames.pitcher_eligible(player_id) else MeshPitcher.new()
+	node.name = "Pitcher"
+	_world.add_child(node)
+	_world.move_child(node, 0)
+	return node
+
+
+func _new_batter(player_id: String) -> DirectBatter:
+	var node: DirectBatter = V2Batter.new() if V2Frames.batter_eligible(player_id) else DirectBatter.new()
+	node.name = "DirectBatter"
+	_world.add_child(node)
+	return node
+
+
+## Field pixels per pixel of the v2 park's render (0 on the other parks).
+func _park_scale() -> float:
+	return _art().size.x / float(Stadium.park()["size"][0]) if stadium_index == Stadium.V2 else 0.0
+
+
 func _arrange_actors() -> void:
 	if size.x < 2 or size.y < 2:
 		return
+	_place_v2()
 	_pitcher.arrange(_mound(), size)
 	_batter.arrange(_crossing(), _zone_unit(), size)
 	_update_actors()
@@ -168,8 +191,12 @@ func pitcher() -> MeshPitcher:
 func set_pitcher(player_id: String, kit: Dictionary) -> void:
 	if _pitcher == null:
 		return
+	if V2Frames.pitcher_eligible(player_id) != (_pitcher is V2Pitcher):
+		_pitcher.free()
+		_pitcher = _new_pitcher(player_id)
 	_pitcher.setup(player_id, kit)
 	if size.x >= 2 and size.y >= 2:
+		_place_v2()
 		_pitcher.arrange(_mound(), size)
 	_update_actors()
 
@@ -199,8 +226,12 @@ func _update_batter() -> void:
 func set_batter(player_id: String, kit: Dictionary) -> void:
 	if _batter == null:
 		return
+	if V2Frames.batter_eligible(player_id) != (_batter is V2Batter):
+		_batter.free()
+		_batter = _new_batter(player_id)
 	_batter.setup(player_id, kit)
 	if size.x >= 2 and size.y >= 2:
+		_place_v2()
 		_batter.arrange(_crossing(), _zone_unit(), size)
 	_update_batter()
 
@@ -232,6 +263,10 @@ func _refresh() -> void:
 func set_venue(index: int, zoom: float) -> void:
 	stadium_index = index
 	stadium_zoom = zoom
+	if _catcher != null:
+		# PB-VISUAL-002: the v2 park is seen from behind the batter, like the approved design, without the catcher
+		# figure; the catcher's mitt still receives every pitch (invisible), so the ball ends where it always did.
+		_catcher.modulate.a = 0.0 if index == Stadium.V2 else 1.0
 	if _pitcher != null:
 		_arrange_actors()
 	queue_redraw()
@@ -292,11 +327,32 @@ func _mound() -> Vector2:
 
 
 func _crossing() -> Vector2:
+	if stadium_index == Stadium.V2:
+		return Stadium.point(_art(), Stadium.park_anchor("zone_centre"))
 	return _plate() - Vector2(0, size.y * .142)
 
 
+## Field pixels of one zone unit. PB-VISUAL-002: on the v2 park, the rendered strike zone (projected from the park's
+## camera) over the batting config's zone half size, so the drawn zone is the zone of the rendered plate.
 func _zone_unit() -> Vector2:
+	if stadium_index == Stadium.V2:
+		var art := _art()
+		var half := (Stadium.point(art, Stadium.park_anchor("zone_bottom_right"))
+			- Stadium.point(art, Stadium.park_anchor("zone_top_left"))) * .5
+		var units: Array = Stadium.park().get("zone_half_units", [.76, .72])
+		return Vector2(half.x / float(units[0]), half.y / float(units[1]))
 	return Vector2(.102, .077) * size.y
+
+
+## PB-VISUAL-002: the common player's frames keep the v2 park's scale there (0 elsewhere: sized like the rigs).
+func _place_v2() -> void:
+	var scale := _park_scale()
+	if _pitcher is V2Pitcher:
+		_pitcher.plate_scale = scale
+		_pitcher.park_origin = _art().position
+	if _batter is V2Batter:
+		_batter.plate_scale = scale
+		_batter.park_origin = _art().position
 
 
 func _rig_unit() -> float:
@@ -354,6 +410,9 @@ func _world_transform() -> Transform2D:
 	zoom += maxf(0.0, visual_zoom - 1.0) * kick
 	var offset := size * (1.0 - zoom) * .5 + lead + visual_shake * kick
 	var backdrop := _art()
+	if stadium_index == Stadium.V2:
+		# The sky above a narrow screen's park is filled from its top row: it counts as park.
+		backdrop = backdrop.merge(Rect2(backdrop.position.x, 0, backdrop.size.x, 1))
 	# Keep the park filling the screen even during a wide pan.
 	offset = offset.clamp(size - backdrop.end * zoom, -backdrop.position * zoom)
 	return Transform2D(Vector2(zoom, 0), Vector2(0, zoom), offset)
@@ -422,6 +481,8 @@ func _draw() -> void:
 func _draw_backdrop() -> void:
 	_backdrop.draw_set_transform_matrix(_camera)
 	_backdrop.draw_texture_rect(Stadium.TEXTURES[stadium_index], _art(), false)
+	if stadium_index == Stadium.V2:
+		Stadium.sky_fill(_backdrop, _art())
 
 
 ## Absolute z of the stadium (the backdrop) for the full-body visibility check: every rig part must draw above it.

@@ -4,6 +4,7 @@ const Clubhouse = preload("res://scripts/ui/clubhouse_theme.gd")
 const Style = preload("res://scripts/ui/career_style.gd")
 const Tokens := preload("res://scripts/ui/lobby_tokens.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
+const Overlay := preload("res://scripts/ui/match/match_overlay.gd")
 
 signal back_requested
 signal match_completed(result: Dictionary, participants: PackedStringArray)
@@ -24,7 +25,11 @@ const SIDES := [Match.TeamSide.AWAY, Match.TeamSide.HOME]
 
 const SignatureBanner = preload("res://scripts/ui/signature_banner.gd")
 const Palette = preload("res://scripts/ui/match/team_palette.gd")
+const LeagueArt = preload("res://scripts/ui/league_art.gd")
 var _signature_banner: SignatureBanner
+## PB-UI-008 result card: club names beside the final score and an inning line score (R, H).
+var _result_names: Array[Label] = []
+var _line_score: GridContainer
 var _signature_seen := ""
 var _signature_meter: ProgressBar
 var _signature_action: Button
@@ -121,17 +126,24 @@ static func result_color(result: String) -> Color:
 
 
 func _ready() -> void:
-	# PB-UI-007: the same flat navy score bar, result card and buttons as the direct match (career palette).
-	%ScoreBoard.add_theme_stylebox_override("panel", Style.flat(Style.NAVY, 22, 14, 10))
+	# PB-VISUAL-002-R2: the broadcast fills the screen; title, round pause icon, glass score bar, commentary and the
+	# pace buttons float over it (the direct match uses the same overlay kit).
+	%ScoreBoard.add_theme_stylebox_override("panel", Overlay.glass(18, 12, 6))
 	Clubhouse.panel(%RewardPanel)
-	for label in [%Result, %FinalScore]:
+	for label in [%Result, %FinalScore, %MatchTitle]:
 		label.add_theme_font_override("font", Style.bold())
+	for label in [%Phase, %OfferDetails]:
+		label.add_theme_stylebox_override("normal", Overlay.glass(16, 14, 8))
 	for control in [%Auto, %TakeControl, %Start]:
 		Clubhouse.button(control, "Primary")
 	for control in [%Finish, %OfferFinish]:
 		Clubhouse.button(control, "Reward")
-	for control in [%Next, %PauseResume, %AutoContinue, %Back, %Speed, %ChangeTactics, %Mode]:
-		Clubhouse.button(control)
+	for control in [%Next, %AutoContinue, %Back, %Speed, %ChangeTactics, %Mode]:
+		Overlay.pill(control, 60.0)
+	Overlay.round_button(%PauseResume, Overlay.ICON_BUTTON, Overlay.PAUSE)
+	%Hud.custom_minimum_size.y = 78.0
+	%Stack.sort_children.connect(_place_commentary)
+	%Layout.resized.connect(_fit_overlay)
 	for index in 33:
 		var cell := Label.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -159,6 +171,7 @@ func _ready() -> void:
 	_signature_debug.pressed.connect(_fill_current_signature)
 	for control in [_signature_meter, _signature_action, _signature_debug]:
 		control.hide()
+	_build_result_card()
 	for label in MODE_LABELS:
 		%Mode.add_item(tr(label))
 	_update_speed_label()
@@ -223,7 +236,18 @@ func _change_tactic(index: int) -> void:
 
 
 func _update_speed_label() -> void:
-	%Speed.text = "배속 %d×" % _game.speed
+	%Speed.text = "배속 ×%d.0" % _game.speed
+
+
+## PB-VISUAL-002-R2: the score bar keeps the concept width on wide screens.
+func _fit_overlay() -> void:
+	%ScoreBoard.custom_minimum_size.x = minf(%Layout.size.x - 28.0, Overlay.SCORE_BAR_WIDTH + 40.0)
+
+
+## The commentary box sits right above whatever controls the bottom of the overlay shows.
+func _place_commentary() -> void:
+	if %StageGap.visible:
+		_view.set_bottom_inset(%Layout.get_global_rect().end.y - %StageGap.get_global_rect().end.y)
 
 
 func _cycle_speed() -> void:
@@ -359,6 +383,7 @@ func _refresh() -> void:
 	var closing: bool = final and _director.is_playing()
 	_view.visible = not final or closing
 	%Body.visible = final and not closing
+	%StageGap.visible = not %Body.visible
 	%BoxScore.visible = final
 	if final:
 		%Content.move_child(%BoxScore, 0)
@@ -380,6 +405,9 @@ func _refresh() -> void:
 			tr(tactics["start"].to_upper()), tr(tactics["active"].to_upper()), tactics["changes"],
 			tr(away_tactics["start"].to_upper()), tr(away_tactics["active"].to_upper()), away_tactics["changes"]]
 		%Records.text = _team_records(away) + "\n\n" + _team_records(home)
+		_result_names[0].text = tr(away["name"])
+		_result_names[1].text = tr(home["name"])
+		_fill_line_score(state, away, home)
 		%Body.scroll_vertical = 0
 		return
 
@@ -528,7 +556,12 @@ func _update_controls() -> void:
 	%LiveControls.visible = active and not has_offer
 	%Auto.disabled = _finishing or _game.phase != AutoMatch.Phase.READY
 	%PauseResume.disabled = _finishing or _game.phase not in [AutoMatch.Phase.AUTO, AutoMatch.Phase.PAUSED]
-	%PauseResume.text = tr("RESUME") if _game.phase == AutoMatch.Phase.PAUSED else tr("PAUSE")
+	var paused := _game.phase == AutoMatch.Phase.PAUSED
+	%PauseResume.visible = active and not has_offer
+	%PauseResume.tooltip_text = tr("RESUME") if paused else tr("PAUSE")
+	%PauseResume.accessibility_name = %PauseResume.tooltip_text
+	%PauseResume.icon = Overlay.PLAY if paused else Overlay.PAUSE
+	%MatchTitle.text = "오토 매치" if %Mode.selected == 0 else tr(MODE_LABELS[maxi(%Mode.selected, 0)])
 	%Next.disabled = _finishing or not active or autoplay
 	%Finish.disabled = _finishing or not active
 	%Finish.text = "경기 처리 중…" if _finishing else "즉시 완료"
@@ -730,6 +763,92 @@ func _show_innings(state: Dictionary) -> void:
 		%Innings.get_child(index).text = values[index]
 	%EarlierInnings.visible = first > 1
 	%EarlierInnings.text = tr("Earlier innings") + "\n" + "\n".join(earlier)
+
+
+## Names on both sides of the final score, the line score under the hero, and flat reward and record cards.
+func _build_result_card() -> void:
+	var hero: Control = %ResultRibbon.get_parent()
+	hero.custom_minimum_size.y = 200
+	for side in 2:
+		var name := Label.new()
+		name.name = "AwayName" if side == 0 else "HomeName"
+		name.anchor_left = 0.0 if side == 0 else 0.68
+		name.anchor_right = 0.32 if side == 0 else 1.0
+		name.anchor_top = 0.42
+		name.anchor_bottom = 0.92
+		name.offset_left = 18
+		name.offset_right = -18
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name.add_theme_font_override("font", Style.bold())
+		name.add_theme_font_size_override("font_size", 20)
+		name.add_theme_color_override("font_color", Style.ON_NAVY_MUTED if side == 0 else Style.ON_NAVY)
+		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hero.add_child(name)
+		_result_names.append(name)
+	%Result.add_theme_font_size_override("font_size", 30)
+	%FinalScore.add_theme_font_size_override("font_size", 64)
+	%FinalScore.add_theme_color_override("font_color", Style.ON_NAVY)
+	var panel := PanelContainer.new()
+	panel.name = "LineScorePanel"
+	panel.add_theme_stylebox_override("panel", Style.flat(Style.NAVY_SOFT, 20, 16, 14))
+	%BoxScore.add_child(panel)
+	%BoxScore.move_child(panel, hero.get_index() + 1)
+	_line_score = GridContainer.new()
+	_line_score.name = "LineScore"
+	_line_score.add_theme_constant_override("h_separation", 4)
+	_line_score.add_theme_constant_override("v_separation", 8)
+	panel.add_child(_line_score)
+	%RewardPanel.add_theme_stylebox_override("panel", Style.flat(Style.NAVY_SOFT, 20, 22, 18))
+	%MatchGold.add_theme_font_override("font", Style.bold())
+	%MatchGold.add_theme_color_override("font_color", Color("#ffd977"))
+	%MatchGrowth.add_theme_font_size_override("font_size", 20)
+	%MatchGrowth.add_theme_color_override("font_color", Style.ON_NAVY)
+	%Records.add_theme_font_size_override("font_size", 19)
+	%Records.add_theme_color_override("font_color", Style.ON_NAVY_MUTED)
+	%Records.add_theme_stylebox_override("normal", Style.flat(Style.NAVY_SOFT, 20, 22, 18))
+
+
+## Innings played, then runs and hits, for both clubs (display only; read from the finished match state).
+func _fill_line_score(state: Dictionary, away: Dictionary, home: Dictionary) -> void:
+	for child in _line_score.get_children():
+		_line_score.remove_child(child)
+		child.queue_free()
+	var innings := maxi(9, int(state["inning"]))
+	_line_score.columns = innings + 3
+	var cells := [""]
+	for inning in range(1, innings + 1):
+		cells.append(str(inning))
+	cells.append_array(["R", "H"])
+	for team in [away, home]:
+		var side := Match.TeamSide.AWAY if team == away else Match.TeamSide.HOME
+		cells.append(LeagueArt.monogram(str(team["name"])))
+		for inning in range(1, innings + 1):
+			var unplayed: bool = inning > int(state["inning"]) or (side == Match.TeamSide.HOME
+				and inning == int(state["inning"]) and state["half"] == Match.Half.TOP)
+			cells.append("–" if unplayed else str(team["inning_runs"].get(inning, 0)))
+		var hits := 0
+		for card_id in team["batting_order"]:
+			hits += int(team["records"][card_id]["hits"])
+		cells.append_array([str(_game.score(side)), str(hits)])
+	var columns := innings + 3
+	for index in cells.size():
+		var column := index % columns
+		var cell := Label.new()
+		cell.text = cells[index]
+		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size.x = 52 if column == 0 else 0
+		var heading := index < columns
+		var total := column >= columns - 2
+		cell.add_theme_font_size_override("font_size", 16 if heading else 20)
+		cell.add_theme_color_override("font_color", Style.ON_NAVY_MUTED if heading or column == 0 else Style.ON_NAVY)
+		if total or column == 0:
+			cell.add_theme_font_override("font", Style.bold())
+		if total and not heading:
+			cell.add_theme_color_override("font_color", Color("#ffd977") if column == columns - 2 else Style.ON_NAVY)
+		_line_score.add_child(cell)
 
 
 func _team_records(team: Dictionary) -> String:

@@ -1,0 +1,115 @@
+{
+ "_about": "PB-VISUAL-002 render settings. Metres: home plate centre at the origin, +y toward centre field, +x toward first base, z up. Camera fov is the vertical angle in degrees, size the plate render in pixels. Colours are sRGB hex.",
+ "schema_version": 1,
+ "field": {
+  "base_distance": 27.43,
+  "rubber_y": 18.44,
+  "mound_radius": 2.74,
+  "mound_height": 0.25,
+  "infield_arc": 29.0,
+  "fence_line": 99.0,
+  "fence_centre": 121.0,
+  "fence_height": 3.2,
+  "warning_track": 4.5,
+  "backstop_y": -13.0,
+  "zone": [
+   0.35,
+   0.85
+  ]
+ },
+ "sky": {
+  "zenith": "#2c4a9e",
+  "upper": "#6f70c4",
+  "middle": "#f08fae",
+  "horizon": "#ffa774",
+  "glow": "#ffc07e",
+  "cloud_lit": "#ffbf98",
+  "cloud_shade": "#7d6aa6",
+  "cloud_cover": 0.8,
+  "strength": 1.45
+ },
+ "lights": {
+  "tower_energy": 6000.0,
+  "tower_colour": "#fff1dc",
+  "fill_energy": 1.2,
+  "fill_colour": "#c4b6ff",
+  "rim_energy": 2.5,
+  "rim_colour": "#ffb37a",
+  "exposure": 0.15
+ },
+ "render": {
+  "samples": 96,
+  "character_samples": 64,
+  "haze": "#b9a0c8",
+  "haze_strength": 0.3,
+  "haze_start": 110.0,
+  "haze_end": 420.0,
+  "look": "AgX - Punchy"
+ },
+ "cameras": {
+  "direct": {
+   "size": [
+    2400,
+    1800
+   ],
+   "position": [
+    0.233,
+    -3.347,
+    1.175
+   ],
+   "target": [
+    -5.59,
+    50.0,
+    -2.68
+   ],
+   "fov": 40.0
+  },
+  "broadcast": {
+   "size": [
+    1800,
+    2000
+   ],
+   "position": [
+    -0.53,
+    -58.75,
+    34.13
+   ],
+   "target": [
+    -0.63,
+    34.0,
+    -3.23
+   ],
+   "fov": 60.9
+  }
+ },
+ "players": {
+  "scale": 0.775,
+  "batter": {
+   "position": [
+    -0.58,
+    -0.39,
+    0.0
+   ],
+   "yaw": 180
+  },
+  "pitcher": {
+   "position": [
+    0.0,
+    18.44,
+    0.25
+   ],
+   "yaw": 0,
+   "scale": 1.3
+  },
+  "broadcast_near": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "broadcast_mid": [
+   0.0,
+   24.0,
+   0.0
+  ]
+ }
+}

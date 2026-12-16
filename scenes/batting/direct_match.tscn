@@ -11,101 +11,20 @@
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
 script = ExtResource("1")
 live_only = true
 
-[node name="Play" type="VBoxContainer" parent="."]
+[node name="Play" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Dashboard" type="PanelContainer" parent="Play"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Rows" type="VBoxContainer" parent="Play/Dashboard"]
-layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="Scoreline" type="HBoxContainer" parent="Play/Dashboard/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="AwayCrest" type="TextureRect" parent="Play/Dashboard/Rows/Scoreline"]
-layout_mode = 2
-custom_minimum_size = Vector2(58,58)
-texture = ExtResource("4")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="AwayScore" type="Label" parent="Play/Dashboard/Rows/Scoreline"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 43
-vertical_alignment = 1
-
-[node name="MatchContext" type="Label" parent="Play/Dashboard/Rows/Scoreline"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 23
-size_flags_horizontal = 3
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1,0.87,0.61,1)
-
-[node name="HomeScore" type="Label" parent="Play/Dashboard/Rows/Scoreline"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 43
-vertical_alignment = 1
-
-[node name="HomeCrest" type="TextureRect" parent="Play/Dashboard/Rows/Scoreline"]
-layout_mode = 2
-custom_minimum_size = Vector2(58,58)
-texture = ExtResource("5")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Statusline" type="HBoxContainer" parent="Play/Dashboard/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Readout" type="VBoxContainer" parent="Play/Dashboard/Rows/Statusline"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Players" type="Label" parent="Play/Dashboard/Rows/Statusline/Readout"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text_overrun_behavior = 3
-theme_override_colors/font_color = Color(0.73,0.84,0.94,1)
-
-[node name="Count" type="RichTextLabel" parent="Play/Dashboard/Rows/Statusline/Readout"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/normal_font_size = 21
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
 mouse_filter = 2
-
-[node name="LiveRunners" type="Control" parent="Play/Dashboard/Rows/Statusline"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(104,54)
-clip_contents = true
-script = ExtResource("3")
 
 [node name="Field" type="Control" parent="Play"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-custom_minimum_size = Vector2(0,220)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 clip_contents = true
 mouse_filter = 2
 script = ExtResource("2")
@@ -115,11 +34,13 @@ live_framing = true
 unique_name_in_owner = true
 z_index = 2
 anchor_left = 1.0
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = -197.0
-offset_top = 14.0
+offset_top = -290.0
 offset_right = -14.0
-offset_bottom = 91.0
+offset_bottom = -213.0
 mouse_filter = 2
 
 [node name="PitchReadout" type="Label" parent="Play/Field/PitchBadge"]
@@ -134,8 +55,8 @@ unique_name_in_owner = true
 z_index = 2
 anchor_left = 0.12
 anchor_right = 0.88
-anchor_top = 0.20
-anchor_bottom = 0.20
+anchor_top = 0.25
+anchor_bottom = 0.25
 offset_bottom = 65.0
 visible = false
 mouse_filter = 2
@@ -147,89 +68,214 @@ theme_override_font_sizes/font_size = 25
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ActionDeck" type="PanelContainer" parent="Play"]
+[node name="Overlay" type="MarginContainer" parent="Play"]
+unique_name_in_owner = true
+z_index = 30
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 16
+
+[node name="Stack" type="VBoxContainer" parent="Play/Overlay"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="Play/Overlay/Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Back" type="Button" parent="Play/Overlay/Stack/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(60, 60)
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 19
 
-[node name="Actions" type="VBoxContainer" parent="Play/ActionDeck"]
+[node name="Gap" type="Control" parent="Play/Overlay/Stack/TopBar"]
 layout_mode = 2
-theme_override_constants/separation = 6
+size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="BatControls" type="HBoxContainer" parent="Play/ActionDeck/Actions"]
+[node name="Pause" type="Button" parent="Play/Overlay/Stack/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 60)
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 19
+
+[node name="ScoreRow" type="CenterContainer" parent="Play/Overlay/Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Dashboard" type="PanelContainer" parent="Play/Overlay/Stack/ScoreRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Rows" type="VBoxContainer" parent="Play/Overlay/Stack/ScoreRow/Dashboard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Scoreline" type="HBoxContainer" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Signature" type="VBoxContainer" parent="Play/ActionDeck/Actions/BatControls"]
+[node name="AwayCrest" type="TextureRect" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Scoreline"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AwayScore" type="Label" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Scoreline"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(34, 0)
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MatchContext" type="Label" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Scoreline"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+size_flags_horizontal = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.87, 0.61, 1)
+
+[node name="HomeScore" type="Label" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Scoreline"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(34, 0)
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HomeCrest" type="TextureRect" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Scoreline"]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Statusline" type="HBoxContainer" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Readout" type="VBoxContainer" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Statusline"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Count" type="RichTextLabel" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Statusline/Readout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+mouse_filter = 2
+
+[node name="Players" type="Label" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Statusline/Readout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.73, 0.84, 0.94, 1)
+
+[node name="LiveRunners" type="Control" parent="Play/Overlay/Stack/ScoreRow/Dashboard/Rows/Statusline"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(76, 44)
+clip_contents = true
+script = ExtResource("3")
+
+[node name="Gap" type="Control" parent="Play/Overlay/Stack"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ActionDeck" type="PanelContainer" parent="Play/Overlay/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Actions" type="HBoxContainer" parent="Play/Overlay/Stack/ActionDeck"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Controls" type="VBoxContainer" parent="Play/Overlay/Stack/ActionDeck/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Signature" type="VBoxContainer" parent="Play/Overlay/Stack/ActionDeck/Actions/Controls"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.64
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(176, 0)
 theme_override_constants/separation = 2
 
-[node name="AbilityAction" type="Button" parent="Play/ActionDeck/Actions/BatControls/Signature"]
+[node name="AbilityAction" type="Button" parent="Play/Overlay/Stack/ActionDeck/Actions/Controls/Signature"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 56)
 text = "필살기"
 text_overrun_behavior = 3
 
-[node name="Charge" type="ProgressBar" parent="Play/ActionDeck/Actions/BatControls/Signature"]
+[node name="Charge" type="ProgressBar" parent="Play/Overlay/Stack/ActionDeck/Actions/Controls/Signature"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 14)
+show_percentage = false
 mouse_filter = 2
 
-[node name="Swing" type="Button" parent="Play/ActionDeck/Actions/BatControls"]
+[node name="Next" type="Button" parent="Play/Overlay/Stack/ActionDeck/Actions/Controls"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 105)
-size_flags_horizontal = 3
-text = "SWING"
-theme_override_font_sizes/font_size = 35
-
-[node name="Controls" type="HBoxContainer" parent="Play/ActionDeck/Actions"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Next" type="Button" parent="Play/ActionDeck/Actions/Controls"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 61)
-size_flags_horizontal = 3
+custom_minimum_size = Vector2(176, 56)
+size_flags_horizontal = 0
 text = "NEXT PITCH"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 
-[node name="Pause" type="Button" parent="Play/ActionDeck/Actions/Controls"]
+[node name="AutoContinue" type="Button" parent="Play/Overlay/Stack/ActionDeck/Actions/Controls"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 61)
-size_flags_horizontal = 3
-text = "PAUSE"
-theme_override_font_sizes/font_size = 19
-
-[node name="AutoContinue" type="Button" parent="Play/ActionDeck/Actions/Controls"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 61)
-size_flags_horizontal = 3
+custom_minimum_size = Vector2(176, 56)
+size_flags_horizontal = 0
 text = "AUTO CONTINUE"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 
-[node name="Back" type="Button" parent="Play/ActionDeck/Actions"]
+[node name="Swing" type="Button" parent="Play/Overlay/Stack/ActionDeck/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 57)
-size_flags_horizontal = 3
-text = "CANCEL BATTING"
-theme_override_font_sizes/font_size = 19
+custom_minimum_size = Vector2(156, 156)
+size_flags_horizontal = 8
+size_flags_vertical = 8
+text = "SWING"
+theme_override_font_sizes/font_size = 38
 
-[connection signal="pressed" from="Play/ActionDeck/Actions/BatControls/Swing" to="." method="_swing"]
+[connection signal="pressed" from="Play/Overlay/Stack/ActionDeck/Actions/Swing" to="." method="_swing"]
 
-[connection signal="pressed" from="Play/ActionDeck/Actions/Controls/Next" to="." method="_next"]
+[connection signal="pressed" from="Play/Overlay/Stack/ActionDeck/Actions/Controls/Next" to="." method="_next"]
 
-[connection signal="pressed" from="Play/ActionDeck/Actions/Controls/Pause" to="." method="_toggle_pause"]
+[connection signal="pressed" from="Play/Overlay/Stack/TopBar/Pause" to="." method="_toggle_pause"]
 
-[connection signal="pressed" from="Play/ActionDeck/Actions/Controls/AutoContinue" to="." method="_auto_continue"]
+[connection signal="pressed" from="Play/Overlay/Stack/ActionDeck/Actions/Controls/AutoContinue" to="." method="_auto_continue"]
 
-[connection signal="pressed" from="Play/ActionDeck/Actions/Back" to="." method="_back"]
+[connection signal="pressed" from="Play/Overlay/Stack/TopBar/Back" to="." method="_back"]

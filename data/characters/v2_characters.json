@@ -1,0 +1,29 @@
+{
+ "schema_version": 1,
+ "_about": "PB-VISUAL-002 common player (prerendered from tools/visual2). Display only. enabled turns the common player off everywhere (the Build 35 rigs come back). Generic players use it; a signature player (id starting with signature-, a stage skin of its own or a signature pitch) keeps its own art. sets are frame atlases with their JSON (tools/visual2/render_frames.py); looks give each original player id a stable skin and hair colour (the same player looks the same in every screen). pitcher.events are the delivery's clock (seconds) and recovery shortens the walk back to the set after the finish.",
+ "enabled": true,
+ "sets": {
+  "batter": "res://assets/characters/v2/batter.json",
+  "pitcher": "res://assets/characters/v2/pitcher.json",
+  "fielder": "res://assets/characters/v2/b_fielder.json",
+  "broadcast_pitcher": "res://assets/characters/v2/b_pitcher.json",
+  "broadcast_batter": "res://assets/characters/v2/b_batter.json",
+  "catcher": "res://assets/characters/v2/b_catcher.json",
+  "umpire": "res://assets/characters/v2/b_umpire.json",
+  "runner": "res://assets/characters/v2/b_runner.json"
+ },
+ "broadcast_roles": {"fielder": "fielder", "pitcher": "broadcast_pitcher", "batter": "broadcast_batter",
+  "catcher": "catcher", "umpire": "umpire", "runner": "runner"},
+ "pitcher": {
+  "events": {"windup": 1.75, "hand_break": 2.25, "plant": 2.9, "release": 3.0333, "finish": 3.3333,
+   "set_return": 5.875, "length": 5.96},
+  "recovery": {"real_seconds": 0.55, "ramp_seconds": 0.2, "speed": 4.0},
+  "ball_radius": 0.03
+ },
+ "looks": {
+  "base_skin": "#fcc0a0",
+  "base_hair": "#2a2128",
+  "skin": ["#fcc0a0", "#f6c4a4", "#eab08e", "#dca07c", "#c78a66", "#f9cdb2"],
+  "hair": ["#2a2128", "#1d1a1f", "#3a2a24", "#4a3328", "#2b2733", "#5a3d2b"]
+ }
+}

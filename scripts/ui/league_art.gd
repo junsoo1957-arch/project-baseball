@@ -173,7 +173,7 @@ class Segmented extends HBoxContainer:
 	func _init() -> void:
 		add_theme_constant_override("separation", 6)
 
-	func add_item(caption: String, accent := Color("#ffd977")) -> Button:
+	func add_item(caption: String, accent := Kit.Style.ACCENT) -> Button:
 		var chip := Button.new()
 		chip.text = caption
 		chip.name = "Item%d" % _items.size()
@@ -362,10 +362,15 @@ class Row extends Control:
 
 	func surface() -> void:
 		var box := Rect2(Vector2(0, 2), size - Vector2(0, 4))
-		var top := Color(0.10, 0.22, 0.42, 0.92) if highlight else Color(0.06, 0.14, 0.29, 0.88)
-		var bottom := Color(0.06, 0.13, 0.27, 0.95) if highlight else Color(0.03, 0.08, 0.18, 0.92)
-		Tokens.draw_surface(self, box, top, bottom, Tokens.GOLD if highlight else Color("#2f5b90"), 14.0, 0.0,
-			2.5 if highlight else 1.5)
+		# PB-UI-008: flat list row; the user's club gets an accent tint and rim instead of gold gloss.
+		var row := StyleBoxFlat.new()
+		row.bg_color = Color("#24407a") if highlight else Color("#1b3260")
+		row.set_corner_radius_all(14)
+		row.anti_aliasing = true
+		if highlight:
+			row.border_color = Kit.Style.ACCENT
+			row.set_border_width_all(2)
+		draw_style_box(row, box)
 		if accent.a > 0.0:
 			draw_colored_polygon(Tokens.rounded(Rect2(box.position + Vector2(5, 10), Vector2(5, box.size.y - 20)), 2.5), accent)
 

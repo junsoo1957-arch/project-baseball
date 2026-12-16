@@ -1,0 +1,73 @@
+{
+ "schema_version": 1,
+ "_about": "PB-VISUAL-002 direct batting park (tools/visual2/export_game.py). size is the render size the character frames are in; anchors are shares of the image. The image covers the screen height and shows at least min_visible_x of its width around focus_x; zone_half_units is the batting config's zone half size, so the drawn zone is the rendered one.",
+ "texture": "res://assets/stadiums/v2/direct.webp",
+ "size": [
+  2400,
+  1800
+ ],
+ "focus_x": 0.5,
+ "min_visible_x": 0.36,
+ "zone_half_units": [
+  0.76,
+  0.72
+ ],
+ "anchors": {
+  "plate": [
+   0.5395,
+   0.8734
+  ],
+  "plate_front": [
+   0.5438,
+   0.8456
+  ],
+  "rubber": [
+   0.6013,
+   0.46
+  ],
+  "zone_top_left": [
+   0.4747,
+   0.5333
+  ],
+  "zone_top_right": [
+   0.6067,
+   0.5352
+  ],
+  "zone_bottom_left": [
+   0.475,
+   0.7329
+  ],
+  "zone_bottom_right": [
+   0.6056,
+   0.7375
+  ],
+  "zone_centre": [
+   0.54,
+   0.6353
+  ],
+  "batter_feet": [
+   0.3382,
+   0.9226
+  ],
+  "batter_head": [
+   0.3322,
+   0.2288
+  ],
+  "pitcher_feet": [
+   0.6012,
+   0.4606
+  ],
+  "pitcher_head": [
+   0.6017,
+   0.3643
+  ],
+  "catcher": [
+   0.5054,
+   1.0937
+  ],
+  "fence_centre": [
+   0.6107,
+   0.4144
+  ]
+ }
+}

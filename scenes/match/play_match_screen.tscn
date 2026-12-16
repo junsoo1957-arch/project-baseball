@@ -14,10 +14,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_bottom = 0
 script = ExtResource("1")
 
 [node name="PlayTimer" type="Timer" parent="."]
@@ -28,32 +28,86 @@ one_shot = true
 unique_name_in_owner = true
 script = ExtResource("7")
 
-[node name="Layout" type="VBoxContainer" parent="."]
+[node name="Layout" type="Control" parent="."]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_constants/separation = 10
+mouse_filter = 2
 
-[node name="ScoreBoard" type="PanelContainer" parent="Layout"]
+[node name="Spectator" parent="Layout" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Chrome" type="MarginContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 16
+
+[node name="Stack" type="VBoxContainer" parent="Layout/Chrome"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="Layout/Chrome/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MatchTitle" type="Label" parent="Layout/Chrome/Stack/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_y = 2
+text_overrun_behavior = 3
+text = "오토 매치"
+
+[node name="ScoreRow" type="CenterContainer" parent="Layout/Chrome/Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PauseResume" type="Button" parent="Layout/Chrome/Stack/TopBar"]
+layout_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 60)
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 21
+
+[node name="ScoreBoard" type="PanelContainer" parent="Layout/Chrome/Stack/ScoreRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ScorePanel"
 
-[node name="ScoreStack" type="VBoxContainer" parent="Layout/ScoreBoard"]
+[node name="ScoreStack" type="VBoxContainer" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard"]
 layout_mode = 2
 
-[node name="Hud" type="Control" parent="Layout/ScoreBoard/ScoreStack"]
+[node name="Hud" type="Control" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard/ScoreStack"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 92)
 script = ExtResource("6")
 drawer_path = NodePath("../Innings")
 
-[node name="ScoreLine" type="HBoxContainer" parent="Layout/ScoreBoard/ScoreStack"]
+[node name="ScoreLine" type="HBoxContainer" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard/ScoreStack"]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="AwayCrest" type="TextureRect" parent="Layout/ScoreBoard/ScoreStack/ScoreLine"]
+[node name="AwayCrest" type="TextureRect" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard/ScoreStack/ScoreLine"]
 layout_mode = 2
 custom_minimum_size = Vector2(49, 49)
 mouse_filter = 2
@@ -61,7 +115,7 @@ texture = ExtResource("5")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Score" type="Label" parent="Layout/ScoreBoard/ScoreStack/ScoreLine"]
+[node name="Score" type="Label" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard/ScoreStack/ScoreLine"]
 theme_override_colors/font_color = Color(0.85, 1, 0.73, 1)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -71,7 +125,7 @@ theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 horizontal_alignment = 1
 
-[node name="HomeCrest" type="TextureRect" parent="Layout/ScoreBoard/ScoreStack/ScoreLine"]
+[node name="HomeCrest" type="TextureRect" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard/ScoreStack/ScoreLine"]
 layout_mode = 2
 custom_minimum_size = Vector2(49, 49)
 mouse_filter = 2
@@ -79,7 +133,7 @@ texture = ExtResource("4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Innings" type="GridContainer" parent="Layout/ScoreBoard/ScoreStack"]
+[node name="Innings" type="GridContainer" parent="Layout/Chrome/Stack/ScoreRow/ScoreBoard/ScoreStack"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -87,60 +141,55 @@ columns = 11
 theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 2
 
-[node name="Phase" type="Label" parent="Layout"]
+[node name="Phase" type="Label" parent="Layout/Chrome/Stack"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 horizontal_alignment = 1
 
-[node name="Spectator" parent="Layout" instance=ExtResource("2")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Body" type="ScrollContainer" parent="Layout"]
+[node name="Body" type="ScrollContainer" parent="Layout/Chrome/Stack"]
 layout_mode = 2
 unique_name_in_owner = true
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Content" type="VBoxContainer" parent="Layout/Body"]
+[node name="Content" type="VBoxContainer" parent="Layout/Chrome/Stack/Body"]
 layout_mode = 2
 unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="TacticsStatus" type="Label" parent="Layout/Body/Content"]
+[node name="TacticsStatus" type="Label" parent="Layout/Chrome/Stack/Body/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 24
 
-[node name="EarlierInnings" type="Label" parent="Layout/Body/Content"]
+[node name="EarlierInnings" type="Label" parent="Layout/Chrome/Stack/Body/Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 18
 
-[node name="Stranded" type="Label" parent="Layout/Body/Content"]
+[node name="Stranded" type="Label" parent="Layout/Chrome/Stack/Body/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 18
 
-[node name="BoxScore" type="VBoxContainer" parent="Layout/Body/Content"]
+[node name="BoxScore" type="VBoxContainer" parent="Layout/Chrome/Stack/Body/Content"]
 layout_mode = 2
 unique_name_in_owner = true
 visible = false
 theme_override_constants/separation = 12
 
-[node name="ResultHero" type="Control" parent="Layout/Body/Content/BoxScore"]
+[node name="ResultHero" type="Control" parent="Layout/Chrome/Stack/Body/Content/BoxScore"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 190)
 
-[node name="ResultRibbon" type="Panel" parent="Layout/Body/Content/BoxScore/ResultHero"]
+[node name="ResultRibbon" type="Panel" parent="Layout/Chrome/Stack/Body/Content/BoxScore/ResultHero"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -148,7 +197,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Summary" type="VBoxContainer" parent="Layout/Body/Content/BoxScore/ResultHero"]
+[node name="Summary" type="VBoxContainer" parent="Layout/Chrome/Stack/Body/Content/BoxScore/ResultHero"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -156,56 +205,101 @@ anchor_bottom = 1.0
 alignment = 1
 mouse_filter = 2
 
-[node name="Result" type="Label" parent="Layout/Body/Content/BoxScore/ResultHero/Summary"]
+[node name="Result" type="Label" parent="Layout/Chrome/Stack/Body/Content/BoxScore/ResultHero/Summary"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
-[node name="FinalScore" type="Label" parent="Layout/Body/Content/BoxScore/ResultHero/Summary"]
+[node name="FinalScore" type="Label" parent="Layout/Chrome/Stack/Body/Content/BoxScore/ResultHero/Summary"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 60
 horizontal_alignment = 1
 
-[node name="RewardPanel" type="PanelContainer" parent="Layout/Body/Content/BoxScore"]
+[node name="RewardPanel" type="PanelContainer" parent="Layout/Chrome/Stack/Body/Content/BoxScore"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="RewardRows" type="VBoxContainer" parent="Layout/Body/Content/BoxScore/RewardPanel"]
+[node name="RewardRows" type="VBoxContainer" parent="Layout/Chrome/Stack/Body/Content/BoxScore/RewardPanel"]
 layout_mode = 2
 theme_override_constants/separation = 9
 
-[node name="MatchGold" type="Label" parent="Layout/Body/Content/BoxScore/RewardPanel/RewardRows"]
+[node name="MatchGold" type="Label" parent="Layout/Chrome/Stack/Body/Content/BoxScore/RewardPanel/RewardRows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
-[node name="MatchGrowth" type="Label" parent="Layout/Body/Content/BoxScore/RewardPanel/RewardRows"]
+[node name="MatchGrowth" type="Label" parent="Layout/Chrome/Stack/Body/Content/BoxScore/RewardPanel/RewardRows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
-[node name="Records" type="Label" parent="Layout/Body/Content/BoxScore"]
+[node name="Records" type="Label" parent="Layout/Chrome/Stack/Body/Content/BoxScore"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
 
-[node name="LiveControls" type="VBoxContainer" parent="Layout"]
+[node name="StageGap" type="Control" parent="Layout/Chrome/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Mode" type="OptionButton" parent="Layout/Chrome/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+
+[node name="Offer" type="VBoxContainer" parent="Layout/Chrome/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="OfferDetails" type="Label" parent="Layout/Chrome/Stack/Offer"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="TakeControl" type="Button" parent="Layout/Chrome/Stack/Offer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text = "TAKE CONTROL"
+
+[node name="AutoContinue" type="Button" parent="Layout/Chrome/Stack/Offer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text = "AUTO CONTINUE"
+
+[node name="OfferFinish" type="Button" parent="Layout/Chrome/Stack/Offer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 23
+text = "FINISH MATCH"
+
+[node name="LiveControls" type="VBoxContainer" parent="Layout/Chrome/Stack"]
 layout_mode = 2
 unique_name_in_owner = true
 visible = false
 theme_override_constants/separation = 8
 
-[node name="Pace" type="HBoxContainer" parent="Layout/LiveControls"]
+[node name="Pace" type="HBoxContainer" parent="Layout/Chrome/Stack/LiveControls"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_constants/separation = 8
 
-[node name="Auto" type="Button" parent="Layout/LiveControls/Pace"]
+[node name="Auto" type="Button" parent="Layout/Chrome/Stack/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
@@ -213,7 +307,7 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 text = "AUTO PLAY"
 
-[node name="Next" type="Button" parent="Layout/LiveControls/Pace"]
+[node name="Next" type="Button" parent="Layout/Chrome/Stack/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
@@ -221,22 +315,14 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 text = "NEXT AT BAT"
 
-[node name="PauseResume" type="Button" parent="Layout/LiveControls/Pace"]
-layout_mode = 2
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 21
-text = "PAUSE"
-
-[node name="Speed" type="Button" parent="Layout/LiveControls/Pace"]
+[node name="Speed" type="Button" parent="Layout/Chrome/Stack/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 
-[node name="Finish" type="Button" parent="Layout/LiveControls/Pace"]
+[node name="Finish" type="Button" parent="Layout/Chrome/Stack/LiveControls/Pace"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
@@ -244,56 +330,17 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 text = "FINISH MATCH"
 
-[node name="Step" type="HBoxContainer" parent="Layout/LiveControls"]
+[node name="Step" type="HBoxContainer" parent="Layout/Chrome/Stack/LiveControls"]
 visible = false
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_constants/separation = 10
 
-[node name="Mode" type="OptionButton" parent="Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-
-[node name="Offer" type="VBoxContainer" parent="Layout"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="OfferDetails" type="Label" parent="Layout/Offer"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 22
-
-[node name="TakeControl" type="Button" parent="Layout/Offer"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-text = "TAKE CONTROL"
-
-[node name="AutoContinue" type="Button" parent="Layout/Offer"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-text = "AUTO CONTINUE"
-
-[node name="OfferFinish" type="Button" parent="Layout/Offer"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
-theme_override_font_sizes/font_size = 23
-text = "FINISH MATCH"
-
-[node name="Footer" type="HBoxContainer" parent="Layout"]
+[node name="Footer" type="HBoxContainer" parent="Layout/Chrome/Stack"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Start" type="Button" parent="Layout/Footer"]
+[node name="Start" type="Button" parent="Layout/Chrome/Stack/Footer"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
@@ -302,7 +349,7 @@ size_flags_stretch_ratio = 2.0
 theme_override_font_sizes/font_size = 23
 text = "START MATCH"
 
-[node name="ChangeTactics" type="MenuButton" parent="Layout/Footer"]
+[node name="ChangeTactics" type="MenuButton" parent="Layout/Chrome/Stack/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -310,7 +357,7 @@ custom_minimum_size = Vector2(0, 64)
 theme_override_font_sizes/font_size = 21
 text = "CHANGE TACTICS"
 
-[node name="Back" type="Button" parent="Layout/Footer"]
+[node name="Back" type="Button" parent="Layout/Chrome/Stack/Footer"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
@@ -319,14 +366,14 @@ theme_override_font_sizes/font_size = 21
 text = "BACK TO MAIN"
 
 [connection signal="timeout" from="PlayTimer" to="." method="_on_timeout"]
-[connection signal="pressed" from="Layout/LiveControls/Pace/Auto" to="." method="_auto_play"]
-[connection signal="pressed" from="Layout/LiveControls/Pace/PauseResume" to="." method="_pause_resume"]
-[connection signal="pressed" from="Layout/LiveControls/Pace/Next" to="." method="_next"]
-[connection signal="pressed" from="Layout/LiveControls/Pace/Finish" to="." method="_finish"]
-[connection signal="pressed" from="Layout/LiveControls/Pace/Speed" to="." method="_cycle_speed"]
-[connection signal="pressed" from="Layout/Footer/Start" to="." method="_start"]
-[connection signal="pressed" from="Layout/Footer/Back" to="." method="_back"]
+[connection signal="pressed" from="Layout/Chrome/Stack/LiveControls/Pace/Auto" to="." method="_auto_play"]
+[connection signal="pressed" from="Layout/Chrome/Stack/TopBar/PauseResume" to="." method="_pause_resume"]
+[connection signal="pressed" from="Layout/Chrome/Stack/LiveControls/Pace/Next" to="." method="_next"]
+[connection signal="pressed" from="Layout/Chrome/Stack/LiveControls/Pace/Finish" to="." method="_finish"]
+[connection signal="pressed" from="Layout/Chrome/Stack/LiveControls/Pace/Speed" to="." method="_cycle_speed"]
+[connection signal="pressed" from="Layout/Chrome/Stack/Footer/Start" to="." method="_start"]
+[connection signal="pressed" from="Layout/Chrome/Stack/Footer/Back" to="." method="_back"]
 
-[connection signal="pressed" from="Layout/Offer/TakeControl" to="." method="_take_control"]
-[connection signal="pressed" from="Layout/Offer/AutoContinue" to="." method="_continue_offer"]
-[connection signal="pressed" from="Layout/Offer/OfferFinish" to="." method="_finish"]
+[connection signal="pressed" from="Layout/Chrome/Stack/Offer/TakeControl" to="." method="_take_control"]
+[connection signal="pressed" from="Layout/Chrome/Stack/Offer/AutoContinue" to="." method="_continue_offer"]
+[connection signal="pressed" from="Layout/Chrome/Stack/Offer/OfferFinish" to="." method="_finish"]

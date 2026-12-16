@@ -87,10 +87,13 @@ func _check_recovery(pitcher: Field.MeshPitcher) -> void:
 		var time := pitcher.follow_time(float(frame) / 240.0)
 		_check(time >= previous and time - previous < .06, "follow-through and hold advance without a jump")
 		previous = time
-	_check(previous == pitcher.driver.length, "returns to the final set")
+	_check(previous == pitcher.motion_length(), "returns to the final set")
 
 
 func _check_delivery(pitcher: Field.MeshPitcher) -> void:
+	if pitcher is Field.V2Pitcher:
+		_check_frame_delivery(pitcher)
+		return
 	var driver := pitcher.driver
 	var release := pitcher.release_time()
 	var plant := driver.event("plant")
@@ -123,6 +126,32 @@ func _check_delivery(pitcher: Field.MeshPitcher) -> void:
 		% [pitcher.player_id, peak_times[0], peak_times[1], peak_times[2]])
 	_check(peak_times[0] < peak_times[1] and peak_times[1] <= peak_times[2],
 		"hips lead the shoulders and throwing hand")
+
+
+## PB-VISUAL-002: the common pitcher's prerendered delivery (motion-captured): the front foot lifts before the stride
+## and stays planted from the plant through the release, and the throwing hand is fastest at the release.
+func _check_frame_delivery(pitcher: Field.V2Pitcher) -> void:
+	var frames := pitcher.frames
+	var events: Dictionary = Field.V2Frames.data()["pitcher"]["events"]
+	var plant := float(events["plant"])
+	var release := pitcher.release_time()
+	var lifted: Vector2 = frames.anchor_at(lerpf(float(events["hand_break"]), plant, 0.4), "ankle_l")
+	var landed: Vector2 = frames.anchor_at(plant, "ankle_l")
+	var standing: float = frames.anchor(0, "feet").y - frames.anchor(0, "head").y
+	_check(lifted.y < landed.y - standing * 0.15, "leg lifts before stride")
+	for frame in range(0, roundi((release - plant) * 240.0) + 1):
+		var foot: Vector2 = frames.anchor_at(plant + float(frame) / 240.0, "ankle_l")
+		_check(foot.distance_to(landed) < standing * 0.04, "front ankle stays planted through release")
+	var fastest := 0.0
+	var fastest_at := 0.0
+	for frame in range(1, 240):
+		var time := release - 0.5 + float(frame) / 240.0
+		var step: float = frames.anchor_at(time, "hand_r").distance_to(frames.anchor_at(time - 1.0 / 240.0, "hand_r"))
+		if step > fastest:
+			fastest = step
+			fastest_at = time
+	print("%s common pitcher: hand fastest at %.4f s (release %.4f s)" % [pitcher.player_id, fastest_at, release])
+	_check(absf(fastest_at - release) < 0.09, "the throwing hand is fastest at the release")
 
 
 func _check_break_profiles() -> void:

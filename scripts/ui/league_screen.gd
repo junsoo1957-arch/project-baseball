@@ -100,7 +100,7 @@ func _ready() -> void:
 	add_child(Kit.backdrop())
 	var margins := _margins(self, "Margins")
 	_root = VBoxContainer.new()
-	_root.add_theme_constant_override("separation", 10)
+	_root.add_theme_constant_override("separation", 8)
 	_add(margins, _root, "Layout")
 	_build_header()
 	_build_season_card()
@@ -233,7 +233,7 @@ func _build_dock() -> void:
 	_day.pressed.connect(_advance.bind(true))
 	var auto_box := Kit.panel(6)
 	_add(dock, auto_box, "AutoBox")
-	var column := _vbox(auto_box, "AutoColumn", 4)
+	var column := _vbox(auto_box, "AutoColumn", 2)
 	var caption := HBoxContainer.new()
 	column.add_child(caption)
 	caption.add_child(Kit.label("자동 진행", 20, Color.WHITE, true))
@@ -245,7 +245,7 @@ func _build_dock() -> void:
 	_scope = League.Segmented.new()
 	for label in ["라운드", "시즌"]:
 		var chip := _scope.add_item(label)
-		chip.custom_minimum_size = Vector2(70, 44)
+		chip.custom_minimum_size = Vector2(100, 56)
 	_add(caption, _scope, "AutoScope")
 	_ranges = League.Segmented.new()
 	for label in AUTO_LABELS:

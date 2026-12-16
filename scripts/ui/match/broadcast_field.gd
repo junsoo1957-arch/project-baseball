@@ -14,6 +14,7 @@ signal sound_event(name: String)
 const Palette := preload("res://scripts/ui/match/team_palette.gd")
 const Venue := preload("res://scripts/ui/match/stadium_venue.gd")
 const Rig := preload("res://scripts/ui/characters/ball_player_rig.gd")
+const SpriteFigure := preload("res://scripts/ui/characters/v2/sprite_figure.gd")
 const Library := preload("res://scripts/ui/characters/rig_library.gd")
 const Skins := preload("res://scripts/ui/characters/character_skins.gd")
 const UMPIRE_KIT := {"main": Color("#22324a"), "accent": Color("#8aa0bd"), "pants": Color("#58667a"),
@@ -105,8 +106,10 @@ func _layer(layer_name: String) -> Control:
 	return layer
 
 
+## PB-VISUAL-002: every figure is a SpriteFigure: the common player's frames for generic players, the Build 35 rig
+## parts for signature skins and for clips without frames.
 func _rig(role: String) -> Node2D:
-	var rig := Rig.new()
+	var rig := SpriteFigure.new()
 	rig.name = role.capitalize() + str(_cast.get_child_count())
 	_cast.add_child(rig)
 	rig.setup(role)
@@ -147,7 +150,9 @@ func _player_of(card_id: String) -> String:
 
 
 func _wear(rig: Node2D, card_id: String) -> void:
-	rig.set_skin(Skins.stage_skin(_player_of(card_id), rig.role))
+	var player := _player_of(card_id)
+	rig.set_skin(Skins.stage_skin(player, rig.role))
+	rig.set_player(player)
 
 
 func show_snapshot(match_id: String, play: int, bases: PackedStringArray, labels: Dictionary,
@@ -321,7 +326,7 @@ func _put(rig: Node2D, field: Rect2, anchor: Vector2, figure: String, facing := 
 	var height := float(_venue["figures"][figure]) * field.size.y * Venue.depth_scale(_venue, anchor.y)
 	rig.place(foot, height, facing)
 	rig.visible = true
-	_feet.append([foot, height])
+	_feet.append([foot, height, rig])
 	return foot
 
 
@@ -603,6 +608,9 @@ func _arrival(route: Dictionary) -> float:
 func _draw_shadows() -> void:
 	for foot in _feet:
 		var height: float = foot[1]
+		if _venue.get("frame_shadows", false) and foot[2].uses_frames():
+			# The common player's frames carry their own rendered shadow.
+			continue
 		_ellipse(_shadows, foot[0], Vector2(height * 0.2, height * 0.05), Color(0, 0, 0, 0.32))
 
 
