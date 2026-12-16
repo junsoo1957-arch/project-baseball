@@ -1,5 +1,11 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-016 · Build 36
+
+- 통합 브랜치 `pb-integration-016`은 Build 35 `fb1a068516bfd983a2ed27b8e59ab1166a6b8a12`에서 시작했다. 스토리 `ab1f682`와 UI-008·VISUAL-002 이력을 포함한 `f7c01d3`를 병합했다.
+- Android ARM64 Build 36 / `0.0.33-dev`는 기존 패키지 `com.junsoo1957arch.projectbaseball`과 Actions 고정 서명 단계를 사용한다. 로컬 내보내기, 회귀 및 실행 영상은 검수 ZIP에서 확인한다.
+- Android 업데이트 검수는 Build 35 기존 저장본에서 시작한다. 로비와 관리 화면, 커리어 대사 재개, 실제 직접 타격과 자동 경기, 폴드 접힘·펼침 및 분할 화면을 확인한다.
+
 ## PB-INTEGRATION-015 · Build 35
 
 - 통합 브랜치는 `pb-integration-015`이며 Build 34의 `c378e120638312f58c8748c8201c532a32e99acc`에서 시작했다. PB-CAREER-007의 `f877f10`과 PB-UI-007 `84fe986`을 포함한 R2의 `e87b9e5`를 병합했다.

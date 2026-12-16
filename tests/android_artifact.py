@@ -30,6 +30,8 @@ ART = [*LOBBY_TEXTURES,
     *(f"assets/characters/pb017b/swing_{number:02}.png" for number in range(1, 10)),
     *(f"assets/stadiums/{name}.webp" for name in ("outdoor_sunset", "indoor_dome", "indoor_wide", "lobby_r2")),
     "assets/stadiums/auto_field_r2.svg",
+    *(f"assets/stadiums/v2/{name}.webp" for name in ("direct", "broadcast")),
+    *(f"assets/ui/match/{name}.svg" for name in ("back", "mic", "pause", "play")),
     *(f"assets/ui/arcade/{name}.svg" for name in ("bat", "blue", "cards", "field", "gold", "growth", "home",
                                                  "navy", "pack", "settings", "tactics", "team", "violet")),
 ]
@@ -38,11 +40,12 @@ ART = [*LOBBY_TEXTURES,
 CHARACTER_JSON = sorted(
     path.relative_to(ROOT).as_posix()
     for path in [*(ROOT / "data/characters").glob("*.json"), *(ROOT / "data/audio").glob("*.json"),
-                 *(ROOT / "assets/characters/rig").rglob("*.json"), *(ROOT / "assets/characters/mesh").rglob("*.json")])
+                 *(ROOT / "assets/characters/rig").rglob("*.json"), *(ROOT / "assets/characters/mesh").rglob("*.json"),
+                 *(ROOT / "assets/characters/v2").glob("*.json")])
 CHARACTER_ART = sorted(
     path.relative_to(ROOT).as_posix()
-    for folder in ("assets/characters/rig", "assets/characters/fx")
-    for pattern in ("*.png", "*.jpg") for path in (ROOT / folder).rglob(pattern))
+    for folder in ("assets/characters/rig", "assets/characters/fx", "assets/characters/v2")
+    for pattern in ("*.png", "*.jpg", "*.webp") for path in (ROOT / folder).rglob(pattern))
 # PB-INTEGRATION-007: the 2.5D mesh rig images are imported as Image resources (mesh_rig.gd reads their pixels).
 MESH_IMAGES = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "assets/characters/mesh").rglob("*.png"))
 CHARACTER_SCRIPTS = sorted(
@@ -106,7 +109,7 @@ def verify(apk, aapt):
                        "data/config/career_review.json", "data/config/career_growth_review.json",
                        "data/config/career_tournament_review.json", "data/config/career_draft_review.json",
                        "data/config/career_pro_review.json", "data/config/career_season_review.json",
-                       "data/ui/career_presentation.json"):
+                       "data/ui/career_presentation.json", "data/ui/v2_park.json", "data/ui/stadium_venues.json"):
             packaged = json.loads(archive.read("assets/" + config))
             if packaged != json.loads((ROOT / config).read_text(encoding="utf-8")):
                 raise SystemExit(f"Packaged settings differ from checkout: {config}")
@@ -121,11 +124,11 @@ def verify(apk, aapt):
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art",
                        "arcade_ui", "runner_field", "r3_art_preview", "clubhouse_theme",
-                       "lobby", "lobby_action", "lobby_theme", "lobby_button", "touch_scroll"):
+                       "lobby", "lobby_action", "lobby_theme", "lobby_button", "touch_scroll", "ui_action"):
             if archive.getinfo(f"assets/scripts/ui/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for scene in ("scenes/lobby/lobby", "scenes/career/career_screen",
-                      "scenes/match/play_match_screen", "scenes/batting/batting_screen"):
+                      "scenes/match/play_match_screen", "scenes/batting/batting_screen", "scenes/batting/direct_match"):
             remap = archive.read(f"assets/{scene}.tscn.remap").decode("utf-8")
             compiled = match(r'^path="res://([^"]+\.scn)"$', remap)
             if archive.getinfo("assets/" + compiled).file_size <= 0:
@@ -146,7 +149,7 @@ def verify_characters(archive, prefix):
             raise SystemExit(f"Packaged character settings differ from checkout: {config}")
     for resource in CHARACTER_ART:
         descriptor = archive.read(prefix + resource + ".import").decode("utf-8")
-        target = match(r'^path(?:\.[a-z0-9_]+)?="res://([^"]+\.ctex)"$', descriptor)
+        target = match(r'^path(?:\.etc2)?="res://([^"]+\.ctex)"$', descriptor)
         if archive.open(prefix + target).read(4) != b"GST2":
             raise SystemExit(f"Invalid compiled character texture: {resource}")
     for resource in MESH_IMAGES:

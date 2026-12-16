@@ -1405,6 +1405,17 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
 | 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 화면당 기존 2.5D 리그 1~3개를 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
 
+## PB-INTEGRATION-016 · Build 36 UI·그래픽·스토리 통합
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `sha256sum -c`, `git bundle verify`, 객체 검증을 켠 `git fetch` | PASS · R2 번들이 첨부 체크섬과 일치했다. Build 35 위에 UI-008 두 커밋, VISUAL-002와 R2가 차례대로 들어 있는 것을 확인했다. 별첨 원본 검수 ZIP은 첨부 전송 한도 때문에 열지 못했다. |
+| `godot --headless --path . --editor --import`, `python3 tests/check_project.py` | PASS · 에셋 가져오기와 프로젝트 검사가 종료 코드 0이었다. |
+| 로비 배치, `pb_ui_008_test.gd`, `visual_002_test.gd`, `presentation_test.gd`, `career_story_present_test.gd` | PASS · 관리 화면과 경기 그래픽, 모바일 화면 크기, 커리어 대사 재개 및 실제 경기 결과를 확인했다. |
+| Android 워크플로 YAML 및 셸 구문 검사 | PASS · UI-008 및 VISUAL-002 검사 등록, 기존 커리어 검사 및 Build 35 고정 서명 단계 유지. |
+| 전체 회귀·통계, Linux Godot 화면 기록, 로컬 Android APK | 실제 실행 결과와 로그는 검수 ZIP에 기록한다. |
+| GitHub Actions 고정 서명과 Android 실기기 | NOT RUN · 기존 설정을 그대로 사용한다. 기존 APK에서의 업데이트 설치는 기기에서 검수한다. |
+
 ## PB-STORY-PRESENT-001 · 커리어 스토리 진행
 
 | 실제 명령 또는 검증 | 결과 |
