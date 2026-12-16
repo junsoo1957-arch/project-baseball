@@ -135,6 +135,7 @@ func _ui_case() -> void:
 	career = main._career_screen
 	_check(career._store.state().get("stage") == "match_ready", "continue D1 via lobby")
 	_press(career, "Story_friend")
+	_press(career, "StoryContinue")
 	_press(career, "LaunchCareerMatch")
 	var screen: Control = career._match_screen
 	_press(screen, "Back")
@@ -165,7 +166,14 @@ func _press(parent: Node, id: String) -> void:
 	var button := parent.find_child(id, true, false) as Button
 	_check(is_instance_valid(button), "button " + id)
 	if button != null:
-		button.pressed.emit()
+		if parent is Career:
+			for tap in 8:
+				if button.is_visible_in_tree() or not is_instance_valid(parent._story):
+					break
+				parent._story.advance()
+		_check(button.is_visible_in_tree(), "visible button " + id)
+		if button.is_visible_in_tree():
+			button.pressed.emit()
 
 
 func _json(path: String) -> Variant:
