@@ -106,6 +106,9 @@ func _field() -> void:
 
 
 func _helmet_switch(batter: Node2D) -> void:
+	if batter is Field.V2Batter:
+		_frames_head_path(batter)
+		return
 	var layer = batter._review_art
 	if layer == null:
 		_check(false, "The ordinary batter uses the R3 art in the common field")
@@ -128,6 +131,21 @@ func _helmet_switch(batter: Node2D) -> void:
 		last_key = key
 	print("R3 helmet at %d cel boundaries: maximum adjacent movement %.3f field px at 120 Hz" % [cuts, peak])
 	_check(cuts == 6 and peak < 7.0, "The helmet follows a continuous path across the six pose cuts")
+
+
+## PB-VISUAL-002: the ordinary batter is the common player's frames; the drawn helmet (the frame's head anchor)
+## follows a continuous path through the swing at 120 Hz (no jump between frames).
+func _frames_head_path(batter: Field.V2Batter) -> void:
+	var last := Vector2.INF
+	var peak := 0.0
+	for tick in 301:
+		batter._show(float(tick) / 120.0)
+		var point: Vector2 = batter._origin + batter.frames.anchor(batter.frame_index(), "head") * batter._scale
+		if last.is_finite():
+			peak = maxf(peak, last.distance_to(point))
+		last = point
+	print("Common batter helmet: maximum adjacent movement %.3f field px at 120 Hz" % peak)
+	_check(peak < 7.0, "The helmet follows a continuous path through the swing frames")
 
 
 func _practice_loop() -> void:

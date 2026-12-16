@@ -1,0 +1,39 @@
+{
+ "_about": "PB-VISUAL-002 framing of the dusk ballpark in the game (export_game.py merges it with the projected anchors).",
+ "direct": {
+  "focus_x": 0.5,
+  "min_visible_x": 0.36,
+  "zone_half_units": [
+   0.76,
+   0.72
+  ]
+ },
+ "broadcast_default": "dusk_v2",
+ "broadcast": {
+  "visible": [
+   0.62,
+   0.86
+  ],
+  "top_bias": 0.3,
+  "backdrop_tint": "#2a2f5a",
+  "frame_shadows": true,
+  "figures": {
+   "fielder": 0.061,
+   "pitcher": 0.065,
+   "catcher": 0.058,
+   "batter": 0.072,
+   "runner": 0.065,
+   "umpire": 0.065
+  },
+  "depth": {
+   "far_y": 0.45,
+   "near_y": 0.78,
+   "far_scale": 0.72
+  },
+  "crop_y": [
+   0.0,
+   0.77
+  ]
+ },
+ "grass_saturation": 1.45
+}

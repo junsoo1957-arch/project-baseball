@@ -24,7 +24,8 @@ const Palette = preload("res://scripts/ui/match/team_palette.gd")
 ## PB-ANIM-001: practice faces the usual test opponent's colours (display only).
 const PRACTICE_OPPONENT := "test-silver-ridge"
 ## PB-ART-003: live matches use the same wide dome as the spectator stage, enlarged about home plate.
-const LIVE_STADIUM := 2
+## PB-VISUAL-002: live matches play in the rendered dusk ballpark (was the wide dome, index 2).
+const LIVE_STADIUM := Stadium.V2
 const LIVE_ZOOM := 1.75
 
 @export var live_only := false
@@ -105,6 +106,7 @@ func _ready() -> void:
 	if not live_only:
 		for label in Stadium.LABELS:
 			%StadiumChoice.add_item(tr(label))
+		%StadiumChoice.select(Stadium.V2)
 		%StadiumChoice.item_selected.connect(_select_stadium)
 		for id in Effect.IDS:
 			%Preset.add_item(tr(id))
@@ -617,7 +619,7 @@ func show_effect_preview() -> void:
 
 
 func _select_stadium(index: int) -> void:
-	%Field.stadium_index = index
+	%Field.set_venue(index, LIVE_ZOOM)
 	_effect.clear()
 	%Field.queue_redraw()
 

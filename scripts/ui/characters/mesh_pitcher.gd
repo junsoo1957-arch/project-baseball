@@ -98,6 +98,11 @@ func arrange(mound: Vector2, field_size: Vector2) -> void:
 	show_time(shown)
 
 
+## Length of the motion clock (the follow-through ends here).
+func motion_length() -> float:
+	return driver.length
+
+
 func release_time() -> float:
 	return driver.event("release")
 

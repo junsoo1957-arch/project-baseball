@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "_about": "PB-ART-004-R1 broadcast stage backgrounds. Anchors are shares of the background image (0..1). visible is the share of the image width and height that must stay on screen; top_bias places any spare height (0 top, 1 bottom). figures are character heights as shares of the drawn image height; depth lerps the scale from far_scale at far_y to 1.0 at near_y. A portrait background only needs a new entry with its own anchors.",
-  "broadcast": "dome_wide",
+  "broadcast": "dusk_v2",
   "venues": {
     "dome_wide": {
       "label": "Indoor dome, wide (temporary landscape source)",
@@ -20,6 +20,21 @@
       "fence_y": 0.47,
       "figures": {"fielder": 0.085, "pitcher": 0.1, "catcher": 0.1, "batter": 0.12, "runner": 0.09, "umpire": 0.1},
       "depth": {"far_y": 0.58, "near_y": 0.94, "far_scale": 0.82}
+    },
+    "dusk_v2": {
+      "label": "Dusk ballpark (PB-VISUAL-002 render)",
+      "texture": "res://assets/stadiums/v2/broadcast.webp",
+      "visible": [0.62, 0.86],
+      "top_bias": 0.3,
+      "backdrop_tint": "#2a2f5a",
+      "frame_shadows": true,
+      "figures": {"fielder": 0.061, "pitcher": 0.065, "catcher": 0.058, "batter": 0.072, "runner": 0.065, "umpire": 0.065},
+      "depth": {"far_y": 0.45, "near_y": 0.78, "far_scale": 0.72},
+      "bases": [[0.7219, 0.6813], [0.5058, 0.5981], [0.2918, 0.6811], [0.5083, 0.8088]],
+      "fielders": {"1B": [0.6789, 0.6539], "2B": [0.5764, 0.6083], "SS": [0.4355, 0.6082], "3B": [0.3341, 0.6537], "LF": [0.2988, 0.4994], "CF": [0.5043, 0.4708], "RF": [0.7105, 0.4996], "P": [0.5069, 0.6843], "C": [0.5085, 0.8181]},
+      "batter_box": [0.4988, 0.8063],
+      "umpire": [0.5086, 0.8268],
+      "fence_y": 0.4309
     }
   }
 }

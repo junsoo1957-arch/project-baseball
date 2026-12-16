@@ -32,7 +32,8 @@ static func venue(id := "") -> Dictionary:
 	return {"id": id, "texture": load(raw["texture"]), "visible": _vec(raw["visible"]),
 		"top_bias": float(raw.get("top_bias", 0.5)), "backdrop_tint": Color(raw.get("backdrop_tint", "#3a5271")),
 		"bases": bases, "fielders": fielders, "batter_box": _vec(raw["batter_box"]), "umpire": _vec(raw["umpire"]),
-		"fence_y": float(raw["fence_y"]), "figures": raw["figures"], "depth": raw["depth"]}
+		"fence_y": float(raw["fence_y"]), "figures": raw["figures"], "depth": raw["depth"],
+		"frame_shadows": bool(raw.get("frame_shadows", false))}
 
 
 static func _vec(value: Array) -> Vector2:

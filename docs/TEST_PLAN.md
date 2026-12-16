@@ -1498,3 +1498,22 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 영상: 임시 `override.cfg`(창 크기 지정, 커밋하지 않음 · 녹화 후 삭제) + `godot --rendering-driver opengl3 --fixed-fps 30 --write-movie <dir>/frame.png --script res://tests/ui_008_capture.gd -- --mode=video`(720x1280), `--only=team,equipment,facilities,missions`(1066x1280), `tests/match_capture.gd -- --clip=75 --speed=4 --seed=11`(720x1280, 결과 화면 이후 정지 구간 잘라냄) | PASS · 38.4초 + 15.1초 + 21.5초, ffmpeg 합본 75초(1066x1280, 좁은 영상은 네이비 여백) |
 | 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면) | NOT RUN · 실기기 검수 단계가 남아 있다. |
 | Android 내보내기·서명, Android CI 테스트 목록 등록 | NOT RUN · Build 36 통합 범위(별도 승인) |
+
+## PB-VISUAL-002 · 승인 비주얼 콘셉트 기반 그래픽 재설계 (1단계)
+
+2026-12-16 UTC · Godot 4.7.2.stable.official.ed1daf0bf, 클라우드 Linux 컨테이너, xvfb + OpenGL3. 기준 PB-UI-008 `2804187`(Build 35 `fb1a068516bfd983a2ed27b8e59ab1166a6b8a12` 위). 상세: `docs/PB-VISUAL-002.md`.
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `python3 tests/check_project.py` 및 `tests/*_test.gd` 전체(각각 `--check-only` 후 `godot --headless --path . --script res://tests/<name>.gd`) | PASS · 82개 통과(신규 `visual_002_test` 포함), 0개 실패, check-only 실패 0건 |
+| `godot --headless --path . --script res://tests/visual_002_test.gd` | PASS · `failures=0`. 프레임 세트 로드·4096 이하 아틀라스·절반 크기 마스크·리그 클립 길이 일치, 투구 이벤트 순서, 선수별 외형 고정·다양성(40명 중 7종 이상), 시그니처 선수 제외, 중계 구장 `dusk_v2`, 구장 좌표와 존 단위 일치, 6개 창(360x800, 720x1280, 360x922, 600x720, 412x450, 1280x720)의 구장 채움과 존·홈·투수판·타자 머리 화면 안, 3개 창에서 투수 발이 투수판 위(화면 높이 2% 이내), 타자 발이 타석 위(3% 이내), 임팩트 프레임 스위트 스폿이 공 통과점 위(0.5 px 이내), 시그니처↔일반 선수 교체, 구단색 칠하기 |
+| 개발 중 `visual_002_test` 실패와 수정 | (1) 3개 창 "sweet spot on the crossing at contact": 배치 계산은 가장 가까운 프레임의 앵커를, 표시는 시각 보간 앵커를 써서 어긋났다. 둘 다 보간 앵커로 맞췄다. (2) 1280x720 "batter_head on screen (y −20)": 세로 고정 게임(`project.godot` orientation 1)의 가로 창에서 폭을 채운 구장이 헬멧 윗부분을 자른다. 가로 창은 존·홈·투수판만 확인하도록 테스트를 바꿨다(제한에 기록). (3) 프레임 재렌더 후 "batter stands in the drawn box": 렌더 캐시의 t=0 프레임 1장이 이전 카메라로 렌더된 것이었다. 그 프레임을 지우고 다시 렌더링해 해결 |
+| `gameplay_004_test` 공통 타자 헬멧 경로 | PASS · 120 Hz 인접 이동 최대 4.549 px(기준 7 px). 처음 7.503 px로 실패: 복귀 구간 프레임 간격(0.07초)이 넓었다. 복귀 1.7–2.2초를 1/24초 간격으로 다시 렌더링(준비 구간은 0.09초로 넓혀 총 57프레임 유지) |
+| `pitch_005_test`, `pitch_motion_test`, `direct_batter_test`, `full_body_visibility_test`(40개 순간), `match_presentation_test`, `character_rig_test` | PASS · 투구 릴리스·손 떼기 동기화, 스윙 시계, 전신 화면 안, 중계 연출 유지 |
+| `save_compat_test`, `smoke_test`, `presentation_test`, 경기·성장·스토리 테스트 | PASS · 전체 회귀에 포함. 저장 구조·데이터 변경 없음 |
+| `git diff --check`, PB-UI-008(`2804187`)·Build 35 대비 `scripts/ui/lobby*.gd scenes/lobby scripts/ui/career_screen.gd career_style.gd scripts/domain scripts/services scripts/infrastructure project.godot` 차이 | PASS · 공백 오류 없음, 보호 경로 차이 0줄. `data/`는 `stadium_venues.json`의 중계 구장 항목 추가(`broadcast` 값과 `dusk_v2` 블록)만 바뀜 |
+| 캡처: `xvfb-run -a -s "-screen 0 1440x2560x24" godot --path . --rendering-driver opengl3 --script res://tests/match_capture.gd -- --capture-dir=<dir> --prefix=v2 --seed=11`, `tests/direct_batting_capture.gd -- --appearances=3` | PASS · 수정 후 19장 + 스윙 8장. 수정 전은 PB-UI-008 캡처. 비교 8장 `docs/pb-visual-002/` |
+| 영상: 임시 `override.cfg`(720x1280, 커밋하지 않음 · 녹화 후 삭제) + `godot --rendering-driver opengl3 --fixed-fps 30 --write-movie <file>.avi --script res://tests/direct_batting_capture.gd -- --appearances=3`, `tests/match_capture.gd -- --clip=40 --speed=1 --seed=11`, ffmpeg `libx264 -crf 22` | PASS · 수정 전후 각 28.6초·40.1초 정상 속도, 나란히 비교 2개 |
+| 성능: `xvfb-run ... godot --path . --rendering-driver opengl3 --script res://tools/visual2/measure_screens.gd -- --out=<json>`(수정 전은 `2804187` 작업 트리에서 연이어) | PASS · 4장 표. 무손실 텍스처일 때 직접 타격 247.6 MB → VRAM 압축 후 150.2 MB |
+| 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면), 기기 GPU 프레임 시간, ETC2 화질 | NOT RUN · 통합 빌드 단계(별도 승인) |
+| Android 내보내기·서명, APK 리소스 검사, Android CI 테스트 목록 등록 | NOT RUN · 통합 빌드 범위(별도 승인). `export_presets.cfg` 포함 목록에 `assets/characters/v2/*.json`만 추가 |
