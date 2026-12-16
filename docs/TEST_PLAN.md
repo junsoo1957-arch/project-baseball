@@ -1405,6 +1405,16 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | Android 내보내기, 실기기 표시·터치·성능 | NOT RUN · 디자인 검수용 로컬 커밋이다. Build 34 통합 승인 후 확인한다. |
 | 캐릭터 리그 로드 시간·메모리 측정 | NOT RUN · 화면당 기존 2.5D 리그 1~3개를 쓴다. 기기 측정은 Android 검수 때 함께 한다. |
 
+## PB-STORY-PRESENT-001 · 커리어 스토리 진행
+
+| 실제 명령 또는 검증 | 결과 |
+| --- | --- |
+| `godot --headless --path . --script res://tests/career_story_present_test.gd` | PASS · 시작 카드와 입력 중복 차단, 선택지 순서, 실제 경기 후 대화, 저장 실패 후 같은 대사 재시도, 앱 재실행 후 화자·다음 화면 복원, 중복 경기 보상 차단, 기존 프로 계약 및 데뷔 복원을 확인했다. |
+| `godot --headless --path . --script res://tests/pb_ui_007_test.gd` | PASS · 기존 모바일 4개 화면에서 대사와 선택지 표시, 프로필 접기 및 스크롤을 확인했다. |
+| Godot Movie Maker 24 fps, Build 35와 수정본 | PASS · 실제 D1 대화부터 자동 경기 결과 및 다음 훈련까지 재생했다. 두 영상의 난수 시드는 동일했으며 양쪽 모두 9:4와 16 XP를 기록했다. |
+| 전체 Godot 회귀 및 통계 스크립트 | 개별 종료 코드와 로그는 검수 ZIP의 `test-results.tsv` 및 `logs/`에 기록한다. |
+| Android 기기 설치 및 Build 36 | NOT RUN · Build 35 설정에서 Linux Godot 실행을 검수했다. |
+
 ## PB-INTEGRATION-015 · Build 35 UI 및 커리어 저장
 
 2026-12-16 UTC · Linux, Godot 4.7.2.stable.official.ed1daf0bf, JDK 21, Android Build Tools 35.0.0.

@@ -19,6 +19,7 @@ const STADIUM = preload("res://assets/stadiums/outdoor_sunset.webp")
 const PORTRAIT = preload("res://assets/characters/fx/encore/cut_in_portrait.jpg")
 const Style = preload("res://scripts/ui/career_style.gd")
 const Presentation = preload("res://scripts/ui/presentation.gd")
+const StoryPlayer = preload("res://scripts/ui/career_story_player.gd")
 const PRESENTATION := "res://data/ui/career_presentation.json"
 const AMATEUR_DAYS := {0: "훈련", 1: "경기", 2: "훈련", 3: "경기", 4: "훈련", 5: "훈련", 6: "경기", 7: "드래프트"}
 const RESULT_NAMES := {"WIN": "승리", "LOSS": "패배", "DRAW": "무승부"}
@@ -39,6 +40,7 @@ var _match_screen: Control
 var _pending_result: Dictionary = {}
 var _pro_story := ""
 var _view_season := 0
+var _story: StoryPlayer
 ## Screen-only state: "profile" while the player profile is open.
 var _panel := ""
 ## Screen-only state: "closing" while the coach's last talk is open over the final tournament result.
@@ -56,15 +58,12 @@ func _ready() -> void:
 
 
 func _render() -> void:
-	if is_instance_valid(_shell):
-		remove_child(_shell)
-		_shell.queue_free()
-	_dock = null
-	_fold = {}
-	_frames = []
+	_clear_view()
 	_fit_width.call_deferred()
 	var profile := {} if _store.blocked else _store.state()
 	var pending := "" if _store.blocked else _store.pending_dialogue()
+	if not profile.is_empty() and _panel.is_empty() and _story_checkpoint(profile, pending):
+		return
 	match _view_mode(profile, pending):
 		"story":
 			_tournament_story(pending)
@@ -95,6 +94,17 @@ func _render() -> void:
 		"tryout_ready": _tryout_ready(profile)
 		"contract_signed", "pro_welcome": _pro_entry(profile)
 		"pro_home": _pro_home(profile)
+
+
+func _clear_view() -> void:
+	if is_instance_valid(_shell):
+		remove_child(_shell)
+		_shell.queue_free()
+	_shell = null
+	_story = null
+	_dock = null
+	_fold = {}
+	_frames.clear()
 
 
 ## Which layout draws the current state: home, story conversation, profile, or a stage page.
@@ -842,19 +852,28 @@ func _scene_response(scene: String, profile: Dictionary) -> void:
 
 
 func _postgame_dialogue(profile: Dictionary, day: int) -> void:
+	var panel := _section("경기 후")
+	for entry in _postgame_beats(profile, day):
+		_quote(panel, entry["speaker"], entry["line"])
+	if day == 3:
+		Style.label(panel, "라이벌 성적 비교 대기", 19, Style.MUTED)
+
+
+func _postgame_beats(profile: Dictionary, day: int) -> Array:
 	var schedule: Dictionary = profile["tournament"]
 	var result: Dictionary = schedule["matches"][str(day)]
 	var tag: String = Tournament.assess({"game": result}, profile["athlete"]["position"] == "SP", false)["tag"]
 	var review: Dictionary = Tournament.settings()["match_dialogue"]
-	var panel := _section("경기 후")
+	var beats := []
 	if day == 1 and schedule["choices"].has("joker") and not result.get("imported", false):
-		_quote(panel, "카일 베넷 · 대회 공용 평가표", review["first_review"][tag])
+		beats.append({"speaker": "카일 베넷 · 대회 공용 평가표", "line": review["first_review"][tag],
+			"look": _scene_look("joker")})
 	else:
-		_quote(panel, "감독 · 경기 기록 검토", review["coach_review"][tag])
-	_quote(panel, "감독", review["team_review"][result["result"]])
+		beats.append({"speaker": "감독 · 경기 기록 검토", "line": review["coach_review"][tag]})
+	beats.append({"speaker": "감독", "line": review["team_review"][result["result"]]})
 	if day == 3:
-		_quote(panel, "차도현", review["phantom_neutral"])
-		Style.label(panel, "라이벌 성적 비교 대기", 19, Style.MUTED)
+		beats.append({"speaker": "차도현", "line": review["phantom_neutral"], "look": _scene_look("phantom")})
+	return beats
 
 
 func _evaluation(profile: Dictionary) -> void:
@@ -1100,9 +1119,14 @@ func _pro_entry(profile: Dictionary) -> void:
 		look = {"background": look.get("background", "wide"), "colors": Setup.colors(profile["athlete"]["appearance"])}
 		narration = "등번호 %02d · %s · %s" % [draft["membership"]["jersey"], profile["athlete"]["name"],
 			Setup.APPEARANCES[profile["athlete"]["appearance"]]]
-	_story_frame("EP.08 · 첫 번째 유니폼", agreement["club_name"], speaker, [text], look, narration)
-	Style.button(_body, ["유니폼 확인", "감독 만나기", "입단 확인"][page], func(): _changed(_store.advance_pro_welcome()),
-		"AdvanceCareerWelcome", "Primary", 80)
+	var next := ["유니폼 확인", "감독 만나기", "입단 확인"][page] as String
+	var advance := func():
+		var current := _store.state()
+		if current["stage"] == "pro_welcome" and current["draft"]["welcome_page"] == page:
+			_changed(_store.advance_pro_welcome())
+	_story_frame("EP.08 · 첫 번째 유니폼", agreement["club_name"], speaker, [text], look, narration,
+		{"goal": next, "tone": Color("#116e62"), "action": advance, "intro": page == 0})
+	Style.button(_body, next, advance, "AdvanceCareerWelcome", "Primary", 66)
 
 
 # --- Pro pages: EP.11 debut, EP.12 rivals and the season report ------------------------------------------------------
@@ -1345,15 +1369,7 @@ func _pro_story_page(profile: Dictionary) -> void:
 	var box: Dictionary = game["record"]
 	_page("EP.11 · 첫 공식 기록", "나의 첫 등판" if position == "SP" else "나의 첫 타석",
 		"D%d · 1군 공식 경기 · 홈 %d : %d 원정" % [game["day"], game["runs_for"], game["runs_against"]], profile)
-	var line := "debut_batter"
-	if position == "SP":
-		line = "debut_pitcher_no_out" if box["outs_recorded"] == 0 else (
-			"debut_pitcher_strikeout" if box["strikeouts"] > 0 else "debut_pitcher")
-	elif box["hits"] > 0:
-		line = "debut_batter_hit"
-	elif box["walks"] > 0:
-		line = "debut_batter_walk"
-	Style.label(Style.card(_body), "“%s”" % _pro_text(line), 25, Style.INK)
+	Style.label(Style.card(_body), "“%s”" % _debut_line(profile), 25, Style.INK)
 	var record := _section("데뷔전 기록")
 	Style.stats(record, _stat_items(position, box, true))
 	var extra := [["볼넷", box["walks"]], ["타수", box["at_bats"]]] if position != "SP" else \
@@ -1364,6 +1380,20 @@ func _pro_story_page(profile: Dictionary) -> void:
 			if _store.pro_ack_debut(): _open_pro_story("")
 			else: _message(_store.status), "ConfirmProDebut")
 	_act("프로 홈으로", _open_pro_story.bind(""), "BackToProHome", "Secondary")
+
+
+func _debut_line(profile: Dictionary) -> String:
+	var position: String = profile["athlete"]["position"]
+	var box: Dictionary = profile["pro"]["debut"]["game"]["record"]
+	var line := "debut_batter"
+	if position == "SP":
+		line = "debut_pitcher_no_out" if box["outs_recorded"] == 0 else (
+			"debut_pitcher_strikeout" if box["strikeouts"] > 0 else "debut_pitcher")
+	elif box["hits"] > 0:
+		line = "debut_batter_hit"
+	elif box["walks"] > 0:
+		line = "debut_batter_walk"
+	return _pro_text(line)
 
 
 func _competition_name(kind: String) -> String:
@@ -1859,13 +1889,16 @@ func _stat_items(position: String, box: Dictionary, full: bool) -> Array:
 
 ## Full-screen conversation: the place behind, the speaker standing in front, the line and the choices at the bottom.
 func _story_frame(episode: String, setting: String, speaker: String, lines: Array, look: Dictionary,
-		narration := "") -> void:
+		narration := "", scene := {}) -> void:
 	_modern_shell(Style.NAVY)
-	Style.backdrop(_shell, _background(look.get("background", "outdoor")))
+	var background := Style.backdrop(_shell, _background(look.get("background", "outdoor")))
 	Style.fade(_shell, Color(Style.NAVY, 0.1), Color(Style.NAVY, 0.96), 0.32)
 	var shade := Style.fade(_shell, Color(Style.NAVY, 0.88), Color(Style.NAVY, 0.0))
 	shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	shade.offset_bottom = 220
+	var tap_surface := Control.new()
+	tap_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shell.add_child(tap_surface)
 	var stand := Control.new()
 	stand.name = "Speaker"
 	stand.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1874,8 +1907,6 @@ func _story_frame(episode: String, setting: String, speaker: String, lines: Arra
 	stand.anchor_top = 0.135
 	stand.anchor_bottom = 0.8
 	_shell.add_child(stand)
-	var kit: Dictionary = look["colors"] if look.has("colors") else _kit(look.get("kit", {}))
-	Style.figure(stand, "pitcher", look.get("skin", ""), kit, 0.98, look.get("expression", ""))
 	var top := MarginContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -1916,9 +1947,10 @@ func _story_frame(episode: String, setting: String, speaker: String, lines: Arra
 	indent.add_theme_constant_override("margin_left", 22)
 	indent.z_index = 1
 	talk.add_child(indent)
-	var plate := Style.chip(indent, speaker, Style.ACCENT)
+	var tone: Color = scene.get("tone", Style.ACCENT)
+	var plate := Style.chip(indent, speaker, tone)
 	plate.name = "SpeakerPlate"
-	plate.add_theme_stylebox_override("panel", Style.flat(Style.ACCENT, 14, 20, 7))
+	plate.add_theme_stylebox_override("panel", Style.flat(tone, 14, 20, 7))
 	plate.get_child(0).add_theme_font_size_override("font_size", 24)
 	var box := Style.card(talk, Color(1, 1, 1, 0.97), 12)
 	var frame := box.get_parent() as PanelContainer
@@ -1926,51 +1958,171 @@ func _story_frame(episode: String, setting: String, speaker: String, lines: Arra
 	var paper := Style.flat(Color(1, 1, 1, 0.97), 22, 30, 26)
 	paper.content_margin_top = 36
 	frame.add_theme_stylebox_override("panel", paper)
-	var texts: Array[Label] = []
 	if not narration.is_empty():
 		var note := Style.label(box, narration, 22, Style.MUTED)
 		note.add_theme_constant_override("line_spacing", 6)
-		texts.append(note)
-	for line in lines:
-		var text: String = line
-		var said := Style.label(box, text.trim_prefix(speaker + " · "), 30, Style.INK)
-		said.add_theme_constant_override("line_spacing", 8)
-		texts.append(said)
+	var said := Style.label(box, "", 30, Style.INK)
+	said.name = "StoryLine"
+	said.add_theme_constant_override("line_spacing", 8)
+	var goal := str(scene.get("goal", ""))
+	var progress := Style.label(box, "", 18, Style.MUTED)
+	progress.name = "StoryProgress"
+	var hint := Style.label(box, "", 18, tone, true)
+	hint.name = "StoryHint"
 	_body = VBoxContainer.new()
 	_body.name = "CareerContent"
 	_body.add_theme_constant_override("separation", 12)
 	dock.add_child(_body)
 	_toast()
-	_story_entrance(stand, talk, frame, texts)
-
-
-## PB-UI-007: the speaker rises in, the box fades up, the lines type out and the choices follow.
-## A tap on the box shows everything at once. Off when the player turned visual effects off.
-func _story_entrance(stand: Control, talk: Control, frame: Control, texts: Array[Label]) -> void:
+	_story = StoryPlayer.new()
+	_shell.add_child(_story)
+	_story.intro = _story_title(episode, setting, goal, tone)
+	_story.line = said
+	_story.hint = hint
+	_story.choices = _body
+	_story.continue_action = scene.get("action", Callable())
+	var track := str(scene.get("track", ""))
+	var scene_id := str(scene.get("id", ""))
+	var resume := 0
+	if not track.is_empty():
+		resume = int(_store.story_position(track, scene_id).get("beat", 0))
+		_story.save_beat = func(index: int) -> bool:
+			if _store.remember_story(track, scene_id, index, false):
+				return true
+			_message(_store.status)
+			return false
 	var presentation := Presentation.current()
-	if presentation != null and not bool(presentation.options.get("effects", true)):
-		return
-	var tween := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	stand.modulate.a = 0.0
-	tween.tween_property(stand, "modulate:a", 1.0, 0.3)
-	for edge in ["offset_top", "offset_bottom"]:
-		stand.set(edge, 40.0)
-		tween.tween_property(stand, edge, 0.0, 0.42)
-	talk.modulate.a = 0.0
-	tween.tween_property(talk, "modulate:a", 1.0, 0.24).set_delay(0.08)
-	var start := 0.2
-	for label in texts:
-		var seconds := clampf(label.text.length() * 0.022, 0.25, 1.1)
-		label.visible_ratio = 0.0
-		tween.tween_property(label, "visible_ratio", 1.0, seconds).set_delay(start).set_trans(Tween.TRANS_LINEAR)
-		start += seconds
-	_body.modulate.a = 0.0
-	tween.tween_property(_body, "modulate:a", 1.0, 0.22).set_delay(start)
+	var effects := presentation == null or bool(presentation.options.get("effects", true))
+	_story.paint_beat = func(index: int):
+		var entry: Variant = lines[index]
+		var name_now := str(entry.get("speaker", speaker)) if entry is Dictionary else speaker
+		var look_now: Dictionary = entry.get("look", look) if entry is Dictionary else look
+		var text := str(entry["line"]) if entry is Dictionary else str(entry)
+		plate.get_child(0).text = name_now
+		said.text = text.trim_prefix(name_now + " · ")
+		progress.text = "%d / %d" % [index + 1, lines.size()]
+		if not goal.is_empty():
+			progress.text += "  ·  다음 " + goal
+		if stand.get_meta("story_look", {}) != look_now or stand.get_child_count() == 0:
+			for child in stand.get_children():
+				stand.remove_child(child)
+				child.queue_free()
+			stand.set_meta("story_look", look_now.duplicate(true))
+			background.texture = _background(look_now.get("background", "outdoor"))
+			var kit: Dictionary = look_now["colors"] if look_now.has("colors") else _kit(look_now.get("kit", {}))
+			Style.figure(stand, "pitcher", look_now.get("skin", ""), kit, 0.98, look_now.get("expression", ""))
+			if effects:
+				stand.modulate.a = 0.12
+				stand.create_tween().tween_property(stand, "modulate:a", 1.0, 0.28)
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
-	frame.gui_input.connect(func(event: InputEvent) -> void:
-		var tapped: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
-		if tapped and tween.is_valid() and tween.is_running():
-			tween.custom_step(10.0))
+	frame.gui_input.connect(_story.on_touch)
+	tap_surface.gui_input.connect(_story.on_touch)
+	_story.start(lines.size(), resume, effects, scene.get("intro", true))
+
+
+func _story_title(episode: String, setting: String, goal: String, tone: Color) -> Control:
+	var title := MarginContainer.new()
+	title.name = "StoryTitleCard"
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	title.anchor_top = 0.24
+	title.anchor_bottom = 0.24
+	_frames.append([title, "margin"])
+	_shell.add_child(title)
+	var contents := Style.card(title, Color(Style.NAVY, 0.96), 10)
+	(contents.get_parent() as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contents.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Style.label(contents, setting, 20, Style.ON_NAVY_MUTED)
+	Style.label(contents, episode, 36, Color.WHITE, true)
+	if not goal.is_empty():
+		Style.label(contents, "다음 " + goal, 22, Color.WHITE)
+	var rule := ColorRect.new()
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.color = tone
+	rule.custom_minimum_size.y = 4
+	contents.add_child(rule)
+	title.hide()
+	return title
+
+
+## Keep authored milestones in the existing career flow, using only committed match/season records.
+func _story_checkpoint(profile: Dictionary, pending: String) -> bool:
+	var stage: String = profile["stage"]
+	if stage == "complete":
+		var receipt: Dictionary = profile["result"]
+		var day := int(profile["tournament"]["day"])
+		if pending == "closing" and not receipt.get("legacy", false):
+			_tournament_story(pending)
+			return true
+		if day in [1, 3] and not receipt.get("legacy", false) and not receipt.get("imported", false):
+			var id: String = receipt["match_id"]
+			if not _story_seen("postgame", id):
+				_review_story("EP.03 · 첫 평가" if day == 1 else "EP.04 · 서로의 기록",
+					"아마추어 대회 · D%d" % day, _postgame_beats(profile, day), _scene_look("closing"),
+					_score_line(receipt), "경기 기록", "postgame", id, Color("#31578c"), _render)
+				return true
+		return false
+	if stage != "pro_home" or profile.get("season", {}).is_empty():
+		return false
+	var pro: Dictionary = profile["pro"]
+	var season: Dictionary = profile["season"]
+	var club: String = profile["draft"]["contract"]["club_name"]
+	var look := _scene_look("pro_coach")
+	if _pro_story == "rivals" and not season["ledger"]["results"].is_empty():
+		var id := str(int(season["number"]))
+		if not _story_seen("rivals", id):
+			var personal: Dictionary = Season.year_book(pro["book"], season["opening_book"])["first_team"]
+			_review_story("EP.12 · 동기들의 전쟁", "시즌 %d · 1군 공식 경기" % season["number"],
+				[_season_text("rival_intro"), _season_text("rival_ready" if personal["appearances"] > 0 else "rival_unplayed")],
+				_scene_look("pro_plan"), "동기 공식 기록", "동기 기록 비교", "rivals", id, Color("#695192"), _render)
+			return true
+	if not _pro_story.is_empty() or _view_season > 0:
+		return false
+	var debut: Dictionary = pro["debut"]
+	if not debut.is_empty() and not debut["seen"]:
+		var game: Dictionary = debut["game"]
+		var id: String = game["match_id"]
+		if not _story_seen("debut", id):
+			var player_look := look.merged({"speaker": profile["athlete"]["name"],
+				"colors": Setup.colors(profile["athlete"]["appearance"])}, true)
+			_review_story("EP.11 · 첫 공식 기록", "%s · 1군 공식 경기" % club,
+				[_debut_line(profile)], player_look, _score_line(game), "데뷔전 기록", "debut", id,
+				Color("#116e62"), _open_pro_story.bind("debut"))
+			return true
+	if season["archive"].size() == season["number"]:
+		var number := int(season["number"])
+		var id := str(number)
+		if not _story_seen("season", id):
+			var saved: Dictionary = season["archive"].back()
+			var first: Dictionary = saved["book"]["first_team"]
+			var summary := "1군 %d출전 · 구단 평가 %d출전" % [first["appearances"],
+				saved["book"]["evaluation"]["appearances"]]
+			var line := _season_text("season_unplayed" if first["appearances"] == 0 else "season_first") if number == 1 else summary
+			var report_look := look.merged({"speaker": "감독" if number == 1 else "시즌 기록"}, true)
+			_review_story("시즌 %d 결산" % number, club, [line], report_look, summary if number == 1 else "",
+				"시즌 결산 및 계약", "season", id, Color("#99632a"), _render)
+			return true
+	return false
+
+
+func _story_seen(track: String, id: String) -> bool:
+	return _store.story_position(track, id).get("seen", false)
+
+
+func _score_line(result: Dictionary) -> String:
+	return "%s  %d : %d" % [RESULT_NAMES[result["result"]], result["runs_for"], result["runs_against"]]
+
+
+func _review_story(episode: String, setting: String, lines: Array, look: Dictionary, narration: String,
+		goal: String, track: String, id: String, tone: Color, next: Callable) -> void:
+	var finish := func():
+		if _store.remember_story(track, id, lines.size() - 1, true):
+			next.call()
+		else:
+			_message(_store.status)
+	_story_frame(episode, setting, look.get("speaker", "감독"), lines, look, narration,
+		{"goal": goal, "tone": tone, "track": track, "id": id, "action": finish})
+	Style.button(_body, goal + " 보기", finish, "StoryContinue", "Primary", 66)
 
 
 func _scene_look(key: String) -> Dictionary:
@@ -1979,24 +2131,40 @@ func _scene_look(key: String) -> Dictionary:
 
 func _tournament_story(scene: String) -> void:
 	var spec: Dictionary = Tournament.settings()["scenes"][scene]
-	_story_frame(spec["episode"], spec["setting"], spec["speaker"], [spec["line"]], _scene_look(scene))
+	var look := _scene_look(scene)
+	var goal := "대회 최종 평가" if scene == "closing" else "대회 일정"
+	var tone := Color("#695192") if scene == "phantom" else Style.ACCENT
+	var narration := _score_line(_store.state()["result"]) if scene == "closing" else ""
+	_story_frame(spec["episode"], spec["setting"], spec["speaker"], [spec["line"]], look, narration,
+		{"goal": goal, "tone": tone})
 	var choices: Dictionary = spec["choices"]
 	for id in choices:
 		Style.button(_body, choices[id][0], func():
-			_scene = ""
-			_changed(_store.choose_dialogue(scene, id)), "Story_" + id, "Primary", 80)
+			if _store.choose_dialogue(scene, id):
+				_scene = ""
+				_choice_feedback(spec["episode"], spec["setting"], spec["speaker"], choices[id][0],
+					choices[id][1], look, goal, tone, _render)
+			else:
+				_message(_store.status), "Story_" + id, "Primary", 70)
 
 
 ## EP.09: the coach's first talk; the answer is the pro training plan.
 func _plan_story(profile: Dictionary) -> void:
 	var look := _scene_look("pro_plan")
 	var pitching: bool = profile["athlete"]["position"] == "SP"
-	_story_frame("EP.09 · 프로는 다르다", "%s · 시즌 %d" % [profile["draft"]["contract"]["club_name"],
-		profile["season"]["number"]], look.get("speaker", "코치"),
-		[_pro_text("coach_intro"), _pro_text("pitcher_intro" if pitching else "batter_intro")], look)
+	var episode := "EP.09 · 프로는 다르다"
+	var setting := "%s · 시즌 %d" % [profile["draft"]["contract"]["club_name"], profile["season"]["number"]]
+	var speaker := str(look.get("speaker", "코치"))
+	_story_frame(episode, setting, speaker,
+		[_pro_text("coach_intro"), _pro_text("pitcher_intro" if pitching else "batter_intro")], look, "",
+		{"goal": "프로 훈련 계획 선택", "track": "conversation", "id": "pro-plan"})
 	for plan in Pro.PLANS:
-		Style.button(_body, _pro_text("plan_" + plan), func(): _changed(_store.pro_plan(plan)), "ProPlan_" + plan,
-			"Primary", 80)
+		var title := _pro_text("plan_" + plan)
+		Style.button(_body, title, func():
+			if _store.pro_plan(plan):
+				_choice_feedback(episode, setting, speaker, title, "", look, "프로 훈련 일정", Style.ACCENT, _render)
+			else:
+				_message(_store.status), "ProPlan_" + plan, "Primary", 70)
 
 
 ## EP.10: Kang Taewoong's public material or the league rookie workshop.
@@ -2007,13 +2175,27 @@ func _mentor_story(profile: Dictionary) -> void:
 	var lines := [_pro_text("mentor_quote")]
 	if workshop:
 		lines.append(_pro_text("mentor_pitcher" if profile["athlete"]["position"] == "SP" else "mentor_batter"))
-	_story_frame("EP.10 · 믿음이라는 것", "리그 신인 교육 · D%d" % pro["day"] if workshop else "신인 교육 자료",
-		look.get("speaker", "강태웅 · 빅베어"), lines, look, "" if workshop else _pro_text("mentor_public"))
+	var episode := "EP.10 · 믿음이라는 것"
+	var setting := "리그 신인 교육 · D%d" % pro["day"] if workshop else "신인 교육 자료"
+	var speaker := str(look.get("speaker", "강태웅 · 빅베어"))
+	_story_frame(episode, setting, speaker, lines, look, "" if workshop else _pro_text("mentor_public"),
+		{"goal": "프로 일정", "track": "conversation", "id": "workshop" if workshop else "mentor-public"})
 	for choice in Pro.RESPONSES:
-		Style.button(_body, _pro_text("choose_" + choice), func():
+		var title := _pro_text("choose_" + choice)
+		Style.button(_body, title, func():
 			if _store.pro_teamwork(choice, workshop):
-				_open_pro_story("")
-				if workshop: _message("강태웅 · " + _pro_text("mentor_" + choice))
+				_pro_story = ""
+				_choice_feedback(episode, setting, speaker, title, _pro_text("mentor_" + choice) if workshop else "",
+					look, "프로 일정", Style.ACCENT, _render)
 			else:
-				_message(_store.status), "ProMentor_" + choice, "Primary", 80)
+				_message(_store.status), "ProMentor_" + choice, "Primary", 70)
 	Style.button(_body, "프로 홈으로", _open_pro_story.bind(""), "BackToProHome", "Ghost", 60)
+
+
+func _choice_feedback(episode: String, setting: String, speaker: String, choice: String, response: String,
+		look: Dictionary, goal: String, tone: Color, next: Callable) -> void:
+	var caption := "선택 저장 · " + choice
+	_clear_view()
+	_story_frame(episode, setting, speaker, [response if not response.is_empty() else choice], look, caption,
+		{"goal": goal, "tone": tone, "action": next, "intro": false})
+	Style.button(_body, "계속", next, "StoryContinue", "Primary", 66)

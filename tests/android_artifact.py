@@ -116,7 +116,7 @@ def verify(apk, aapt):
                        "scripts/services/career_league", "scripts/ui/play_match_screen",
                        "scripts/infrastructure/career_store", "scripts/services/career_setup",
                        "scripts/ui/career_opening", "scripts/ui/career_screen",
-                       "scripts/ui/career_style"):
+                       "scripts/ui/career_style", "scripts/ui/career_story_player"):
             if archive.getinfo(f"assets/{script}.gdc").file_size <= 0:
                 raise SystemExit(f"Compiled script missing or empty: {script}")
         for script in ("batter_sprite", "batting_field", "pitch_view", "batted_trajectory", "stadium_art",

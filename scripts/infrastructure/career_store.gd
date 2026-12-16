@@ -12,6 +12,7 @@ const CareerLeague = preload("res://scripts/services/career_league.gd")
 const VERSION := 6
 const FILE := "career-review.json"
 const RECORD_KEYS := Growth.RECORD_KEYS
+const STORY_TRACKS := ["conversation", "postgame", "debut", "rivals", "season"]
 var status := ""
 var blocked := false
 var _directory: String
@@ -25,6 +26,31 @@ func _init(directory := DEFAULT_DIRECTORY) -> void:
 
 func state() -> Dictionary:
 	return _data.duplicate(true)
+
+
+## Optional presentation bookmarks in a v6 save. They never gate simulation, rewards or story choices.
+func story_position(track: String, scene_id: String) -> Dictionary:
+	var views: Variant = _data.get("story_presentation", {})
+	var entry: Variant = views.get(track) if views is Dictionary else null
+	if entry is Dictionary and entry.get("scene") == scene_id and _integer(entry.get("beat"), 0, 20) \
+			and entry.get("seen") is bool:
+		return entry.duplicate()
+	return {}
+
+
+func remember_story(track: String, scene_id: String, beat: int, seen: bool) -> bool:
+	if track not in STORY_TRACKS or scene_id.is_empty() or scene_id.length() > 96 or not _integer(beat, 0, 20):
+		return _fail("이 장면의 진행 위치를 저장할 수 없습니다.")
+	var previous := story_position(track, scene_id)
+	if previous.get("seen", false) or (not seen and beat <= int(previous.get("beat", -1))):
+		return true
+	var next := state()
+	var views: Variant = next.get("story_presentation", {})
+	if views is not Dictionary:
+		views = {}
+	views[track] = {"scene": scene_id, "beat": beat, "seen": seen}
+	next["story_presentation"] = views
+	return _save(next, _has_pro())
 
 
 func open() -> void:

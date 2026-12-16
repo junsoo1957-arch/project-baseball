@@ -61,11 +61,18 @@ func _story_and_profile(size: Vector2i) -> void:
 		var tap := InputEventMouseButton.new()
 		tap.button_index = MOUSE_BUTTON_LEFT
 		tap.pressed = true
+		_check(not career._body.visible, "the choices start hidden" + tag)
+		for index in 3:
+			if career._story.beat == 1:
+				break
+			box.gui_input.emit(tap)
+		_check(career._story.beat == 1 and not career._body.visible, "taps advance to the next line before choices" + tag)
 		box.gui_input.emit(tap)
 		await process_frame
-		_check(lines.all(func(label: Label) -> bool: return is_equal_approx(label.visible_ratio, 1.0))
-			and is_equal_approx(career._body.modulate.a, 1.0), "a tap shows the whole dialogue and the choices" + tag)
+		_check(career._body.visible, "choices appear after the last line" + tag)
 	(career._shell.find_child("ProPlan_balance", true, false) as Button).pressed.emit()
+	career._story.advance()
+	(career._shell.find_child("StoryContinue", true, false) as Button).pressed.emit()
 	await _frames(2)
 	career._open_profile()
 	await _frames(4)

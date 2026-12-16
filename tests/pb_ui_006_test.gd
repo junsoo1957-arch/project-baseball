@@ -87,6 +87,8 @@ func _amateur_flow() -> void:
 	_flat_and_fitting(career, "story")
 	_check(_inside(career, "StoryDock"), "dialogue dock inside the screen")
 	_press(career, "Story_friend")
+	_check(_has(career, "StoryContinue"), "choice feedback is shown")
+	_press(career, "StoryContinue")
 	await process_frame
 	_check(career._store.state()["tournament"]["choices"].get("joker") == "friend", "choice saved by the store")
 	_check(_mode(career) == "home" and _has(career, "LaunchCareerDirect") and _has(career, "LaunchCareerMatch"),
@@ -117,6 +119,8 @@ func _amateur_flow() -> void:
 				await process_frame
 			auto.get_node("%Back").pressed.emit()
 			await process_frame
+			_check(_has(career, "StoryContinue"), "completed match opens the postgame dialogue")
+			_press(career, "StoryContinue")
 			var completed: Dictionary = career._store.state()
 			_check(completed["stage"] == "complete" and completed["progress"]["games"] == 1
 				and _has(career, "NextCareerTraining"), "auto match settles once and opens the new result screen")
@@ -152,6 +156,7 @@ func _pro_flow() -> void:
 	for plan in ["strength", "balance", "recover"]:
 		_check(_has(career, "ProPlan_" + plan), "plan choice " + plan)
 	_press(career, "ProPlan_balance")
+	_press(career, "StoryContinue")
 	await process_frame
 	_check(career._store.state()["pro"]["plan"] == "balance" and _mode(career) == "home", "plan saved, pro home shown")
 	for action in ["rest", "balanced_training", "contact", "power", "discipline"]:
@@ -234,7 +239,7 @@ func _opening_and_creation() -> void:
 	await process_frame
 
 
-## D6 result page, the coach's last talk opened from it, then the draft wait page.
+## D6 opens the coach's last talk before the result page and draft wait.
 func _tournament_end() -> void:
 	var directory := _base.path_join("final")
 	var store := Store.new(directory)
@@ -250,14 +255,11 @@ func _tournament_end() -> void:
 	_check(store.state()["stage"] == "complete" and store.pending_dialogue() == "closing", "D6 played, closing pending")
 	var main := await _open(directory)
 	var career: Control = main._career_screen
-	_check(_mode(career) == "page" and _has(career, "OpenClosing") and _has(career, "Provisional"),
-		"final result page with the evaluation and the talk button")
-	_flat_and_fitting(career, "final result")
-	_press(career, "OpenClosing")
-	await process_frame
-	_check(_mode(career) == "story" and _has(career, "Story_hope"), "closing talk is a story view")
+	_check(_mode(career) == "story" and _has(career, "Story_hope"), "final result opens the closing talk")
 	_press(career, "Story_hope")
+	_press(career, "StoryContinue")
 	await process_frame
+	_flat_and_fitting(career, "final result")
 	_check(career._store.state()["tournament"]["choices"].get("closing") == "hope" and _mode(career) == "page"
 		and _has(career, "EnterDraftWait") and career._scene.is_empty(), "answer saved, back to the result page")
 	_press(career, "EnterDraftWait")
@@ -352,11 +354,13 @@ func _season_pages() -> void:
 		if year == 0:
 			main = await _open(directory)
 			career = main._career_screen
+			_press(career, "StoryContinue")
 			_check(_mode(career) == "page" and _has(career, "NextProSeason") and _has(career, "SeasonGoal_debut")
 				and _has(career, "SeasonRivals"), "season 1 report with fixed contract")
 			_flat_and_fitting(career, "season report")
 			_press(career, "SeasonRivals")
 			await process_frame
+			_press(career, "StoryContinue")
 			_press(career, "RivalChoice_self")
 			await process_frame
 			_check(career._store.state()["season"]["rival_choice"] == "self" and _has(career, "BackToSeason"),
@@ -370,6 +374,7 @@ func _season_pages() -> void:
 	_check(ok and store.state()["season"]["offer"].get("status") == "open", "two seasons played, renewal open")
 	main = await _open(directory)
 	career = main._career_screen
+	_press(career, "StoryContinue")
 	_check(_has(career, "AcceptRenewal") and _has(career, "DeclineRenewal") and _has(career, "Provisional"),
 		"renewal offer with tagged terms")
 	_flat_and_fitting(career, "renewal")
@@ -480,6 +485,11 @@ func _press(career: Control, id: String) -> void:
 	var button := career._shell.find_child(id, true, false) as Button
 	_check(button != null, "button " + id)
 	if button != null:
+		for tap in 8:
+			if button.is_visible_in_tree() or not is_instance_valid(career._story):
+				break
+			career._story.advance()
+		_check(button.is_visible_in_tree(), "visible action " + id)
 		button.pressed.emit()
 
 
