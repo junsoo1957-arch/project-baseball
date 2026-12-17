@@ -1575,3 +1575,18 @@ godot --resolution 720x1280 --path . --script res://tests/presentation_test.gd -
 | 영상: 임시 `override.cfg`(720x1280, 녹화 후 삭제·커밋 안 함) + `godot --path . --rendering-driver opengl3 --fixed-fps 30 --write-movie <file>.avi --script res://tests/ui_009_capture.gd -- --mode=video --only=growth,practice,settings,save`, 커리어 프로 훈련 임시 스크립트, ffmpeg `libx264 -crf 22 -pix_fmt yuv420p` 합본 | PASS · 29초(구단 훈련 2회와 성장 결과 스크롤, 타격 연습 시작, 설정, 저장 데이터) + 18초(커리어 프로 훈련 2회와 성장 결과), 합본 47초 720x1280. `override.cfg` 삭제 확인 |
 | 실제 Android 기기(일반 휴대폰, 갤럭시 폴드 접힘·펼침, 분할 화면) | NOT RUN · Build 37 통합·실기기 검수 단계(별도 승인) |
 | Android 내보내기·서명, APK 리소스 검사, Android CI 테스트 목록에 `pb_ui_009_test` 등록 | NOT RUN · Build 37 통합 범위(별도 승인) |
+
+## PB-INTEGRATION-017 · Build 37
+
+Godot 4.7.2.stable.official.ed1daf0bf, Linux 클라우드 환경. Build 36 위에 PB-UI-009를 fast-forward로 통합했다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `sha256sum -c`, `git bundle verify`, `git bundle list-heads` | PASS · 첨부 체크섬, Build 36 선행 커밋 및 UI-009 최종 커밋 일치 |
+| `godot --headless --editor --import`, `python3 tests/check_project.py`, `git diff --check` | PASS · 프로젝트 임포트, 필수 파일과 설정, 공백 검사 |
+| `tests/*_test.gd` 전체 및 통계 스크립트 3개 headless 실행 | 회귀 84개와 통계 3개가 종료 코드 0. 리그 UI 기능 검사는 통과했고, 기존 Build 36에서도 재현된 `league_art.gd:257` 삼각분할 오류 로그 1건을 남겼다. |
+| `pb_ui_009_test.gd` | PASS · 2,127개 확인, 실패 0. 훈련 전후 실제 성장 기록, 저장 및 다시 열기, 같은 프레임 훈련 중복 입력과 커리어 같은 날 재훈련 차단을 확인했다. |
+| Build 36에서 작성된 커리어 및 감독 프로필 사본 불러오기 | PASS · 커리어 시즌 3 및 완료 시즌 2개 유지, 커리어 파일 SHA-256 일치. 감독 모드 GOLD, 카드, 라인업과 경기 기록 유지 및 커리어 화면 진입 시 감독 데이터 독립성 확인. |
+| `career_match_settlement_test.gd` | PASS · 경기 저장과 실패 후 재시도, 백업 경고, XP 중복 지급 방지 |
+| Android 워크플로 YAML과 셸 문법, 서명 단계 비교 | PASS · UI-009 회귀 검사 등록, Build 36과 같은 서명 단계 사용 |
+| Android APK 및 실기기 | APK 패키지, 리소스와 서명 확인 결과는 Actions 로그와 검수 자료에 기록한다. 휴대폰 업데이트 설치와 실제 폴드 화면은 실기기 검수 항목이다. |

@@ -105,7 +105,9 @@ static func status(message: String) -> String:
 
 func _attach_click(node: Node) -> void:
 	if node is BaseButton and not node.has_meta(&"manual_click_sound"):
-		node.pressed.connect(play.bind("click"))
+		var click := play.bind("click")
+		if not node.pressed.is_connected(click):
+			node.pressed.connect(click)
 	elif node is ScrollContainer:
 		# PB-UI-007: every list scrolls by touch drag with inertia (scripts/ui/touch_scroll.gd).
 		TouchScroll.attach.call_deferred(node)

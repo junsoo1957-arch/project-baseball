@@ -132,6 +132,8 @@ func _club_growth() -> void:
 		var gold: int = store.gold()
 		var log_size: int = store.training_log(id).size()
 		screen._train()
+		# Repeating the input in the same frame must not charge or award a second session.
+		screen._train()
 		await _settle()
 		var result: Control = screen.get_node_or_null("GrowthResult")
 		_expect(result != null, "session %d: no separate growth result screen" % session)
@@ -341,6 +343,7 @@ func _career_pro() -> void:
 	await _settle()
 	var day := int(career._store.state()["pro"]["day"])
 	career._pro_train("contact", day)
+	_expect(not career._store.pro_train("contact", day), "the same pro training day cannot be rewarded twice")
 	await _settle()
 	var pro: Dictionary = career._store.state()["pro"]
 	_expect(pro["log"].size() == 1 and int(pro["log"][0]["mean"]) == Pro.skill_mean(pro["skills"])

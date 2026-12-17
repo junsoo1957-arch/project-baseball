@@ -1,5 +1,11 @@
 # PROJECT BASEBALL 인수인계
 
+## PB-INTEGRATION-017 · Build 37
+
+- 기준은 Build 36 `5ab2e9fca490ae45e2f8c9119489df00ef88841e`이며 `pb-integration-017`에 PB-UI-009 `2a2c910`을 통합했다.
+- 기존 구단·선수 커리어 저장을 이어서 사용한다. 성장 그래프의 신규 훈련 기록은 실제 저장 완료 시점부터 쌓인다.
+- Android ARM64 Build 37 / `0.0.34-dev`에 기존 패키지 ID `com.junsoo1957arch.projectbaseball` 및 Actions 고정 서명 설정을 사용한다. 실행 결과와 검수 기록은 전달자료에서 확인한다.
+
 ## PB-INTEGRATION-016 · Build 36
 
 - 통합 브랜치 `pb-integration-016`은 Build 35 `fb1a068516bfd983a2ed27b8e59ab1166a6b8a12`에서 시작했다. 스토리 `ab1f682`와 UI-008·VISUAL-002 이력을 포함한 `f7c01d3`를 병합했다.
